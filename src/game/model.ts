@@ -3,6 +3,11 @@
 
 export type Id = number
 
+export interface Point {
+  x: number
+  y: number
+}
+
 /** Объект 2×2 на сетке; x/y — левая верхняя клетка. */
 export interface GridObject {
   id: Id
@@ -12,11 +17,11 @@ export interface GridObject {
 
 export interface Hive extends GridObject {
   nectar: number
-  /** Обещано летящим пчёлам: nectar + reservedNectar ≤ hiveNectarCapacity. */
+  /** Обещано пчёлам в пути: nectar + reservedNectar ≤ hiveNectarCapacity. */
   reservedNectar: number
   honey: number
-  /** Секунды текущей партии; null — переработка не идёт. 5 нектара уже списаны. */
-  processing: number | null
+  /** Секунды текущей партии; null — партии нет. 5 нектара уже списаны. */
+  processingProgress: number | null
 }
 
 export interface FlowerBed extends GridObject {
@@ -26,16 +31,24 @@ export interface FlowerBed extends GridObject {
   reservedSlots: number
 }
 
-export type BeePhase = 'Idle' | 'FlyingToFlower' | 'Collecting' | 'Returning'
+export type BeeState = 'Idle' | 'FlyingToFlower' | 'Collecting' | 'Returning'
 
 export interface Bee {
   id: Id
   hiveId: Id
-  phase: BeePhase
+  state: BeeState
+  /** Только FlyingToFlower и Collecting — пока держится резерв цветника. */
   targetFlowerId: Id | null
-  /** Секунды, прожитые в текущей фазе. */
+  /** Секунды, прожитые в текущем состоянии. */
   progress: number
-  carrying: number
+  /** 1 при возврате с нектаром, 0 при возврате после отменённого рейса. */
+  carryingNectar: number
+  /**
+   * Точка старта текущего перелёта (центр в клетках). Конец — текущий центр цели:
+   * перенос улья меняет финиш возврата, но не старт уже начатого полёта.
+   * Рендер интерполирует позицию от legFrom к цели по progress.
+   */
+  legFrom: Point | null
   /**
    * Только для Idle: остаток тика после возврата в улей. Если пчелу назначат
    * в этом же тике, её полёт стартует с этим прогрессом — дробное время не теряется.
@@ -65,12 +78,13 @@ export interface GameState {
   nextId: Id
   coins: number
   purchasedBeeCount: number
-  hasExtractor: boolean
-  autoSell: boolean
   plots: Plot[]
   // Массивы хранятся в порядке возрастания id — системы обходят их как есть.
   hives: Hive[]
   flowers: FlowerBed[]
   bees: Bee[]
+  /** Уникальные постройки MVP; их наличие и есть флаг эффекта. */
+  extractor: GridObject | null
+  shop: GridObject | null
   stats: Stats
 }

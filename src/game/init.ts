@@ -4,7 +4,7 @@ import type { Bee, FlowerBed, GameState, Hive, Id } from './model'
 // Низкоуровневые фабрики: без проверок денег и клеток — это задача будущих команд.
 
 export function addHive(state: GameState, x: number, y: number): Hive {
-  const hive: Hive = { id: state.nextId++, x, y, nectar: 0, reservedNectar: 0, honey: 0, processing: null }
+  const hive: Hive = { id: state.nextId++, x, y, nectar: 0, reservedNectar: 0, honey: 0, processingProgress: null }
   state.hives.push(hive)
   return hive
 }
@@ -21,7 +21,7 @@ export function addFlower(state: GameState, x: number, y: number, cfg: Config = 
 export function addBee(state: GameState, hiveId: Id): Bee {
   const bee: Bee = {
     id: state.nextId++, hiveId,
-    phase: 'Idle', targetFlowerId: null, progress: 0, carrying: 0, idleCarry: 0,
+    state: 'Idle', targetFlowerId: null, progress: 0, carryingNectar: 0, legFrom: null, idleCarry: 0,
   }
   state.bees.push(bee)
   return bee
@@ -35,8 +35,6 @@ export function createEmptyState(nowMs: number): GameState {
     nextId: 1,
     coins: 0,
     purchasedBeeCount: 0,
-    hasExtractor: false,
-    autoSell: false,
     plots: [
       { id: 'center', x: 0, y: 0, unlocked: true },
       { id: 'north', x: 0, y: -1, unlocked: false },
@@ -47,6 +45,8 @@ export function createEmptyState(nowMs: number): GameState {
     hives: [],
     flowers: [],
     bees: [],
+    extractor: null,
+    shop: null,
     stats: { nectarDelivered: 0, honeyProduced: 0, coinsEarned: 0 },
   }
 }

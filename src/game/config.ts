@@ -22,6 +22,16 @@ export const CONFIG = {
   honeyPrice: 3,
   initialBees: 2,
   plotSize: 8,
+
+  prices: {
+    beeBase: 25,
+    beeGrowth: 1.18,
+    hive: 160,
+    flower: 45,
+    extractor: 100,
+    shop: 300,
+  },
+  plotPrices: { center: 0, north: 250, east: 400, south: 600, west: 850 } as Record<string, number>,
 }
 
 export type Config = typeof CONFIG

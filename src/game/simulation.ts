@@ -1,16 +1,9 @@
 import { CONFIG, processDuration, type Config } from './config'
-import type { Bee, FlowerBed, GameState, GridObject, Hive, Id } from './model'
+import type { Bee, FlowerBed, GameState, Hive, Id } from './model'
+import { centerOf, distance, objectDistance } from './grid'
 
 /** Допуск на накопление ошибки float (0.2 × 5 ≠ 1.0 ровно). */
 const EPS = 1e-9
-
-export const centerOf = (o: GridObject) => ({ x: o.x + 1, y: o.y + 1 })
-
-export function distance(a: GridObject, b: GridObject): number {
-  const ca = centerOf(a)
-  const cb = centerOf(b)
-  return Math.hypot(ca.x - cb.x, ca.y - cb.y)
-}
 
 /**
  * Один фиксированный шаг симуляции. Порядок систем (ТЗ 5.3):
@@ -31,9 +24,19 @@ export function tick(state: GameState, dt = CONFIG.simulationDtMs / 1000, cfg: C
   state.time += dt
 }
 
+/** Длительность текущего состояния пчелы. Перелёты — от legFrom до текущего центра цели. */
+export function beeStateDuration(bee: Bee, hive: Hive, flower: FlowerBed | undefined, cfg: Config = CONFIG): number {
+  switch (bee.state) {
+    case 'Collecting': return cfg.collectTime
+    case 'FlyingToFlower': return distance(bee.legFrom!, centerOf(flower!)) / cfg.beeSpeed
+    case 'Returning': return distance(bee.legFrom!, centerOf(hive)) / cfg.beeSpeed
+    case 'Idle': return 0
+  }
+}
+
 /**
- * Проводит пчелу через столько фаз, сколько успевает за dt.
- * Остаток времени после завершения фазы переходит в следующую — дробное время не теряется.
+ * Проводит пчелу через столько состояний, сколько успевает за dt.
+ * Остаток времени после завершения состояния переходит в следующее — дробное время не теряется.
  */
 function advanceBee(
   state: GameState, bee: Bee, dt: number,
@@ -42,12 +45,11 @@ function advanceBee(
   bee.idleCarry = 0
   let t = dt
 
-  while (bee.phase !== 'Idle') {
+  while (bee.state !== 'Idle') {
     const hive = hives.get(bee.hiveId)!
-    const flower = flowers.get(bee.targetFlowerId!)!
-    const duration = bee.phase === 'Collecting' ? cfg.collectTime : distance(hive, flower) / cfg.beeSpeed
-    // need может быть отрицательным, если полёт стартовал с переносом остатка больше длительности.
-    const need = duration - bee.progress
+    const flower = bee.targetFlowerId === null ? undefined : flowers.get(bee.targetFlowerId)
+    // need может быть отрицательным: старт с переносом остатка или цель стала ближе.
+    const need = beeStateDuration(bee, hive, flower, cfg) - bee.progress
 
     if (t + EPS < need) {
       bee.progress += t
@@ -56,21 +58,25 @@ function advanceBee(
     t = Math.max(0, t - need)
     bee.progress = 0
 
-    if (bee.phase === 'FlyingToFlower') {
-      bee.phase = 'Collecting'
-    } else if (bee.phase === 'Collecting') {
-      flower.reservedNectar -= cfg.beeCapacity
-      flower.nectar = Math.max(0, flower.nectar - cfg.beeCapacity)
-      flower.reservedSlots -= 1
-      bee.carrying = cfg.beeCapacity
-      bee.phase = 'Returning'
-    } else {
-      hive.reservedNectar -= bee.carrying
-      hive.nectar += bee.carrying
-      state.stats.nectarDelivered += bee.carrying
-      bee.carrying = 0
+    if (bee.state === 'FlyingToFlower') {
+      bee.state = 'Collecting'
+      bee.legFrom = null
+    } else if (bee.state === 'Collecting') {
+      flower!.reservedNectar -= cfg.beeCapacity
+      flower!.nectar = Math.max(0, flower!.nectar - cfg.beeCapacity)
+      flower!.reservedSlots -= 1
+      bee.carryingNectar = cfg.beeCapacity
+      bee.legFrom = centerOf(flower!)
       bee.targetFlowerId = null
-      bee.phase = 'Idle'
+      bee.state = 'Returning'
+    } else {
+      // Резерв улья держится ровно на несомый нектар; у отменённого рейса он уже снят.
+      hive.reservedNectar -= bee.carryingNectar
+      hive.nectar += bee.carryingNectar
+      state.stats.nectarDelivered += bee.carryingNectar
+      bee.carryingNectar = 0
+      bee.legFrom = null
+      bee.state = 'Idle'
       bee.idleCarry = t // доживёт до assignBee в конце этого тика
     }
   }
@@ -84,27 +90,27 @@ function advanceBee(
  * следующая партия сразу после завершённой стартует без потери остатка.
  */
 function processHive(state: GameState, hive: Hive, dt: number, cfg: Config): void {
-  const duration = processDuration(cfg, state.hasExtractor)
-  let t = hive.processing === null ? 0 : dt
+  const duration = processDuration(cfg, state.extractor !== null)
+  let t = hive.processingProgress === null ? 0 : dt
 
   while (true) {
-    if (hive.processing === null) {
+    if (hive.processingProgress === null) {
       if (hive.nectar < cfg.nectarPerHoney || hive.honey + 1 > cfg.hiveHoneyCapacity) break
       hive.nectar -= cfg.nectarPerHoney
-      hive.processing = 0
+      hive.processingProgress = 0
     }
-    const need = duration - hive.processing
+    const need = duration - hive.processingProgress
     if (t + EPS < need) {
-      hive.processing += t
+      hive.processingProgress += t
       break
     }
     t = Math.max(0, t - need)
-    hive.processing = null
+    hive.processingProgress = null
     hive.honey += 1
     state.stats.honeyProduced += 1
   }
 
-  if (state.autoSell && hive.honey > 0) {
+  if (state.shop && hive.honey > 0) {
     const coins = hive.honey * cfg.honeyPrice
     state.coins += coins
     state.stats.coinsEarned += coins
@@ -114,7 +120,7 @@ function processHive(state: GameState, hive: Hive, dt: number, cfg: Config): voi
 
 /** Выбор ближайшего цветника и атомарное резервирование места в улье, слота и нектара цветника. */
 function assignBee(bee: Bee, hives: Map<Id, Hive>, flowers: FlowerBed[], cfg: Config): void {
-  if (bee.phase !== 'Idle') return
+  if (bee.state !== 'Idle') return
   const carry = bee.idleCarry
   bee.idleCarry = 0
 
@@ -126,7 +132,7 @@ function assignBee(bee: Bee, hives: Map<Id, Hive>, flowers: FlowerBed[], cfg: Co
   for (const flower of flowers) {
     if (flower.nectar - flower.reservedNectar < cfg.beeCapacity - EPS) continue
     if (flower.reservedSlots >= cfg.flowerSlots) continue
-    const d = distance(hive, flower)
+    const d = objectDistance(hive, flower)
     if (d < bestDistance) { // строгое «<»: при равенстве остаётся меньший id
       best = flower
       bestDistance = d
@@ -137,7 +143,8 @@ function assignBee(bee: Bee, hives: Map<Id, Hive>, flowers: FlowerBed[], cfg: Co
   best.reservedNectar += cfg.beeCapacity
   best.reservedSlots += 1
   hive.reservedNectar += cfg.beeCapacity
-  bee.phase = 'FlyingToFlower'
+  bee.state = 'FlyingToFlower'
   bee.targetFlowerId = best.id
+  bee.legFrom = centerOf(hive)
   bee.progress = carry // вылет «задним числом» — в момент возврата внутри тика
 }

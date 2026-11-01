@@ -1,7 +1,13 @@
 import { CONFIG, type Config } from './config'
-import type { GameState } from './model'
+import type { Bee, GameState } from './model'
 
 const EPS = 1e-6
+
+/** Сколько места в улье держит пчела: весь рейс до сбора — beeCapacity, на возврате — несомое. */
+const hiveReservationOf = (bee: Bee, cfg: Config) =>
+  bee.state === 'FlyingToFlower' || bee.state === 'Collecting' ? cfg.beeCapacity
+    : bee.state === 'Returning' ? bee.carryingNectar
+      : 0
 
 /**
  * Проверка согласованности резервов и запасов. Пустой массив — всё в порядке.
@@ -10,21 +16,21 @@ const EPS = 1e-6
 export function checkInvariants(state: GameState, cfg: Config = CONFIG): string[] {
   const errors: string[] = []
   const fail = (msg: string) => errors.push(msg)
+  const hiveIds = new Set(state.hives.map((h) => h.id))
+  const flowerIds = new Set(state.flowers.map((f) => f.id))
 
   for (const hive of state.hives) {
     const bees = state.bees.filter((b) => b.hiveId === hive.id)
-    const inFlight = bees.filter((b) => b.phase !== 'Idle').length * cfg.beeCapacity
+    const reserved = bees.reduce((s, b) => s + hiveReservationOf(b, cfg), 0)
     if (bees.length > cfg.hiveMaxBees) fail(`hive ${hive.id}: ${bees.length} bees`)
-    if (hive.reservedNectar !== inFlight) fail(`hive ${hive.id}: reserved ${hive.reservedNectar} ≠ in flight ${inFlight}`)
+    if (hive.reservedNectar !== reserved) fail(`hive ${hive.id}: reserved ${hive.reservedNectar} ≠ ${reserved}`)
     if (hive.nectar < 0) fail(`hive ${hive.id}: nectar ${hive.nectar}`)
     if (hive.nectar + hive.reservedNectar > cfg.hiveNectarCapacity) fail(`hive ${hive.id}: nectar overflow`)
     if (hive.honey < 0 || hive.honey > cfg.hiveHoneyCapacity) fail(`hive ${hive.id}: honey ${hive.honey}`)
   }
 
   for (const flower of state.flowers) {
-    const reserving = state.bees.filter(
-      (b) => b.targetFlowerId === flower.id && (b.phase === 'FlyingToFlower' || b.phase === 'Collecting'),
-    ).length
+    const reserving = state.bees.filter((b) => b.targetFlowerId === flower.id).length
     if (flower.reservedSlots !== reserving) fail(`flower ${flower.id}: slots ${flower.reservedSlots} ≠ ${reserving}`)
     if (flower.reservedNectar !== reserving * cfg.beeCapacity) fail(`flower ${flower.id}: reserved nectar mismatch`)
     if (flower.reservedSlots > cfg.flowerSlots) fail(`flower ${flower.id}: slot overflow`)
@@ -33,8 +39,13 @@ export function checkInvariants(state: GameState, cfg: Config = CONFIG): string[
   }
 
   for (const bee of state.bees) {
-    if ((bee.carrying > 0) !== (bee.phase === 'Returning')) fail(`bee ${bee.id}: carrying in ${bee.phase}`)
-    if ((bee.targetFlowerId === null) !== (bee.phase === 'Idle')) fail(`bee ${bee.id}: target in ${bee.phase}`)
+    const holdsFlower = bee.state === 'FlyingToFlower' || bee.state === 'Collecting'
+    if (!hiveIds.has(bee.hiveId)) fail(`bee ${bee.id}: no hive ${bee.hiveId}`)
+    if (bee.carryingNectar > 0 && bee.state !== 'Returning') fail(`bee ${bee.id}: carrying in ${bee.state}`)
+    if ((bee.targetFlowerId !== null) !== holdsFlower) fail(`bee ${bee.id}: target in ${bee.state}`)
+    if (bee.targetFlowerId !== null && !flowerIds.has(bee.targetFlowerId)) fail(`bee ${bee.id}: no flower`)
+    const flying = bee.state === 'FlyingToFlower' || bee.state === 'Returning'
+    if ((bee.legFrom !== null) !== flying) fail(`bee ${bee.id}: legFrom in ${bee.state}`)
   }
 
   return errors

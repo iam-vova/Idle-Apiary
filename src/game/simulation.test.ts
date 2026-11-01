@@ -3,7 +3,8 @@ import { CONFIG, type Config } from './config'
 import { addBee, addFlower, addHive, createEmptyState, initializeGame } from './init'
 import { checkInvariants } from './invariants'
 import type { GameState } from './model'
-import { distance, tick } from './simulation'
+import { objectDistance as distance } from './grid'
+import { tick } from './simulation'
 
 const DT = CONFIG.simulationDtMs / 1000
 
@@ -44,7 +45,7 @@ describe('стартовое состояние', () => {
     expect(state.flowers).toHaveLength(1)
     expect(state.flowers[0]!.nectar).toBe(18)
     expect(state.bees).toHaveLength(2)
-    expect(state.bees.every((b) => b.phase === 'Idle' && b.hiveId === state.hives[0]!.id)).toBe(true)
+    expect(state.bees.every((b) => b.state === 'Idle' && b.hiveId === state.hives[0]!.id)).toBe(true)
     expect(distance(state.hives[0]!, state.flowers[0]!)).toBe(2)
     expect(state.purchasedBeeCount).toBe(0)
     expect(checkInvariants(state)).toEqual([])
@@ -53,7 +54,7 @@ describe('стартовое состояние', () => {
   it('пчёлы начинают работать без действий игрока', () => {
     const state = initializeGame(0)
     run(state, 1)
-    expect(state.bees.every((b) => b.phase === 'FlyingToFlower')).toBe(true)
+    expect(state.bees.every((b) => b.state === 'FlyingToFlower')).toBe(true)
     run(state, 20) // первый вылет в 0.2, рейс 4 с → доставка в 4.2
     expect(state.stats.nectarDelivered).toBe(2)
   })
@@ -94,7 +95,7 @@ describe('время рейса', () => {
     const { state, bee } = singleBeeSetup(4, 3, cfg)
     run(state, 2, cfg)
     // тик 2: полёт 0.1 + сбор 0.05 + 0.05 из 0.1 возврата
-    expect(bee.phase).toBe('Returning')
+    expect(bee.state).toBe('Returning')
     expect(bee.progress).toBeCloseTo(0.05, 9)
 
     const fresh = singleBeeSetup(4, 3, cfg)
@@ -113,14 +114,14 @@ describe('резервирование', () => {
     hive.honey = CONFIG.hiveHoneyCapacity // склад мёда полон → переработка не освобождает место
 
     run(state, 1)
-    expect(state.bees.filter((b) => b.phase !== 'Idle')).toHaveLength(1)
+    expect(state.bees.filter((b) => b.state !== 'Idle')).toHaveLength(1)
     expect(hive.reservedNectar).toBe(1)
 
     run(state, 100)
     expect(hive.nectar).toBe(30)
     expect(hive.reservedNectar).toBe(0)
     expect(state.stats.nectarDelivered).toBe(1)
-    expect(state.bees.every((b) => b.phase === 'Idle')).toBe(true)
+    expect(state.bees.every((b) => b.state === 'Idle')).toBe(true)
   })
 
   it('цветник: за последнюю единицу нектара летит только одна пчела', () => {
@@ -130,7 +131,7 @@ describe('резервирование', () => {
 
     run(state, 1) // регенерация до назначения: 1.16 доступно → ровно один вылет
     expect(flower.reservedNectar).toBe(1)
-    expect(state.bees.filter((b) => b.phase === 'FlyingToFlower')).toHaveLength(1)
+    expect(state.bees.filter((b) => b.state === 'FlyingToFlower')).toHaveLength(1)
   })
 
   it('цветник обслуживает не больше трёх пчёл одновременно', () => {
@@ -138,7 +139,7 @@ describe('резервирование', () => {
     for (let i = 0; i < 3; i++) addBee(state, hive.id)
     run(state, 1)
     expect(flower.reservedSlots).toBe(3)
-    expect(state.bees.filter((b) => b.phase === 'Idle')).toHaveLength(1)
+    expect(state.bees.filter((b) => b.state === 'Idle')).toHaveLength(1)
   })
 
   it('при равном расстоянии выбирается цветник с меньшим id, а не по геометрии', () => {
@@ -161,11 +162,11 @@ describe('резервирование', () => {
     addFlower(state, 5, 6)
     addFlower(state, 10, 5)
     for (let i = 0; i < 6; i++) { addBee(state, h1.id); addBee(state, h2.id) }
-    state.autoSell = true
+    state.shop = { id: 998, x: 22, y: 20 }
     run(state, 9000) // 30 минут
     expect(state.stats.nectarDelivered).toBeGreaterThan(0)
     // всё доставленное либо лежит в улье, либо ушло в мёд (5:1), либо в текущей партии
-    const inHives = state.hives.reduce((s, h) => s + h.nectar + (h.processing !== null ? 5 : 0), 0)
+    const inHives = state.hives.reduce((s, h) => s + h.nectar + (h.processingProgress !== null ? 5 : 0), 0)
     expect(inHives + state.stats.honeyProduced * 5).toBe(state.stats.nectarDelivered)
     expect(state.stats.coinsEarned).toBe(state.stats.honeyProduced * CONFIG.honeyPrice)
   })
@@ -184,17 +185,17 @@ describe('переработка мёда', () => {
     const { state, hive } = hiveWithNectar(5)
     run(state, 1)
     expect(hive.nectar).toBe(0)
-    expect(hive.processing).toBe(0)
+    expect(hive.processingProgress).toBe(0)
     run(state, 29)
     expect(hive.honey).toBe(0)
     run(state, 1)
     expect(hive.honey).toBe(1)
-    expect(hive.processing).toBeNull()
+    expect(hive.processingProgress).toBeNull()
   })
 
   it('медогонка: 4 секунды на мёд', () => {
     const { state, hive } = hiveWithNectar(5)
-    state.hasExtractor = true
+    state.extractor = { id: 999, x: 20, y: 20 } // в обход команд: позиция в ядре не важна
     run(state, 20)
     expect(hive.honey).toBe(0)
     run(state, 1)
@@ -215,7 +216,7 @@ describe('переработка мёда', () => {
     run(state, 100)
     expect(hive.nectar).toBe(10)
     expect(hive.honey).toBe(25)
-    expect(hive.processing).toBeNull()
+    expect(hive.processingProgress).toBeNull()
   })
 
   it('начатая партия гарантированно помещается, следующая уже нет', () => {
@@ -223,12 +224,12 @@ describe('переработка мёда', () => {
     run(state, 100)
     expect(hive.honey).toBe(25)
     expect(hive.nectar).toBe(5)
-    expect(hive.processing).toBeNull()
+    expect(hive.processingProgress).toBeNull()
   })
 
   it('автопродажа продаёт каждую единицу мёда один раз', () => {
     const { state, hive } = hiveWithNectar(15)
-    state.autoSell = true
+    state.shop = { id: 998, x: 22, y: 20 }
     run(state, 91)
     expect(hive.honey).toBe(0)
     expect(state.coins).toBe(3 * CONFIG.honeyPrice)
@@ -243,7 +244,7 @@ describe('детерминизм', () => {
     for (let i = 0; i < 4; i++) addBee(state, hive.id)
     addFlower(state, 4, 5) // диагональ
     addFlower(state, 0, 0)
-    state.autoSell = true
+    state.shop = { id: 998, x: 22, y: 20 }
     return state
   }
 

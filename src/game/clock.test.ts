@@ -13,7 +13,7 @@ function busyFarm(withShop: boolean): GameState {
   const hive = state.hives[0]!
   for (let i = 0; i < 4; i++) addBee(state, hive.id)
   addFlower(state, 4, 5) // диагональ — дробные фазы
-  state.autoSell = withShop
+  state.shop = withShop ? { id: 998, x: 22, y: 20 } : null
   return state
 }
 
@@ -100,7 +100,7 @@ describe('догоняющий расчёт времени', () => {
       addFlower(state, x, y + 2)
       for (let b = 0; b < 6; b++) addBee(state, hive.id)
     }
-    state.autoSell = true
+    state.shop = { id: 998, x: 22, y: 20 }
 
     const t0 = performance.now()
     catchUp(state, START + TWO_HOURS)
