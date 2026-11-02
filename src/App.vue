@@ -11,6 +11,7 @@ import type { BuildingType, Point } from './game/model'
 import { createScene, type Overlay } from './rendering/scene'
 import { beeTargetHive, describeSelection, ERROR_TEXT, shopItems, type Selection, type SelectionInfo, type ShopItem } from './ui/describe'
 import { currentHint, formatDuration, snapshot, summarize, type Hint, type OfflineSummary } from './ui/hints'
+import { clearLog, logEvent, printLog } from './ui/playtest'
 import SidePanel from './ui/SidePanel.vue'
 
 // Состояние игры — обычный объект вне реактивности Vue: его меняют только симуляция и команды.
@@ -40,9 +41,13 @@ function say(text: string, error = true) {
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => (toast.value = null), 2500)
 }
-function check(result: commands.CommandResult): boolean {
+/** what — подпись для журнала плейтеста (dev): bee, hive, flower, shop, plot north… */
+function check(result: commands.CommandResult, what?: string): boolean {
   if (!result.ok) say(ERROR_TEXT[result.error])
-  else persist()
+  else {
+    persist()
+    if (import.meta.env.DEV && what) logEvent(state, what)
+  }
   sync()
   return result.ok
 }
@@ -73,6 +78,7 @@ function persist() {
 function resetProgress() {
   resetting = true
   save.clear(store)
+  if (import.meta.env.DEV) clearLog()
   location.reload()
 }
 
@@ -119,14 +125,14 @@ function cancel() {
 function buy(type: ShopItem['type']) {
   if (type === 'bee') {
     const hive = beeTargetHive(state, selection.value)
-    if (hive) check(commands.purchaseBee(state, hive.id))
+    if (hive) check(commands.purchaseBee(state, hive.id), 'bee')
     return
   }
   mode.value = activeType.value === type ? { kind: 'idle' } : { kind: 'build', type }
 }
 
 function unlock(plotId: string) {
-  if (check(commands.unlockPlot(state, plotId))) {
+  if (check(commands.unlockPlot(state, plotId), `plot ${plotId}`)) {
     say('Новый участок открыт!', false)
     select(null)
   }
@@ -164,7 +170,7 @@ function onMapClick() {
   const m = mode.value
   if (m.kind === 'build') {
     const { x, y } = ghostOrigin(pointer)
-    if (check(commands.placeBuilding(state, m.type, x, y))) {
+    if (check(commands.placeBuilding(state, m.type, x, y), m.type)) {
       cancel()
       select({ kind: 'object', id: state.nextId - 1 })
     }
@@ -233,7 +239,7 @@ onMounted(async () => {
   if (loaded.source === 'backup') say('Основное сохранение повреждено — восстановлена резервная копия')
   if (loaded.source === 'none' && loaded.corrupted) say('Сохранение повреждено — начата новая игра')
 
-  if (import.meta.env.DEV) Object.assign(window, { game: { state, commands } })
+  if (import.meta.env.DEV) Object.assign(window, { game: { state, commands, log: printLog, clearLog } })
 })
 
 onBeforeUnmount(() => {
@@ -256,7 +262,7 @@ onBeforeUnmount(() => {
       <span class="chip">Нектар <b>{{ hud.nectar }}</b></span>
       <span class="chip" :class="{ glow: tip?.target === 'honey' }">Мёд <b>{{ hud.honey }}</b></span>
       <span class="chip">+{{ hud.honeyPerMin.toFixed(1) }} мёда/мин</span>
-      <span v-if="hud.storageFull" class="chip alert">Склад мёда полон — продай мёд</span>
+      <span v-if="hud.storageFull" class="chip full">Склад мёда полон</span>
       <button class="sell" :class="{ glow: tip?.target === 'sell' }" :disabled="hud.autoSell || hud.honey === 0" @click="sell">{{ sellLabel }}</button>
       <button class="reset" title="Сбросить прогресс" @click="confirmReset = true">⟲</button>
     </header>
@@ -285,7 +291,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
-      <SidePanel :items="items" :info="info" :active-type="activeType" :highlight="tip?.target === 'bee' ? 'bee' : null" @buy="buy" @buy-bee="(id) => check(commands.purchaseBee(state, id))" @move="(id) => (mode = { kind: 'move', id })" @unlock="unlock" />
+      <SidePanel :items="items" :info="info" :active-type="activeType" :highlight="tip?.target === 'bee' ? 'bee' : null" @buy="buy" @buy-bee="(id) => check(commands.purchaseBee(state, id), 'bee')" @move="(id) => (mode = { kind: 'move', id })" @unlock="unlock" />
     </main>
   </div>
 </template>
@@ -300,7 +306,7 @@ html, body, #app { margin: 0; height: 100%; background: #1f2a1c; }
 .title { font-weight: bold; margin-right: 8px; letter-spacing: 1px; }
 .chip { background: #3d5c35; padding: 4px 10px; border-radius: 6px; }
 .chip b { color: #ffcc33; }
-.chip.alert { background: #a8302c; font-weight: bold; animation: glow 1.2s ease-in-out infinite; }
+.chip.full { background: #f0a020; color: #2b1d14; font-weight: bold; } /* обычная часть цикла, не ошибка */
 .sell { margin-left: auto; background: #f0a020; color: #2b1d14; border: 2px solid #2b1d14; border-radius: 6px; padding: 6px 14px; font: inherit; font-weight: bold; cursor: pointer; }
 .sell:disabled { opacity: 0.55; cursor: default; }
 .main { flex: 1; min-height: 0; display: flex; }

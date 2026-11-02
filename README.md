@@ -4,7 +4,7 @@
 
 ```
 npm install
-npm run dev        # игра; в dev-режиме window.game = { state, commands }
+npm run dev        # игра; в dev-режиме window.game = { state, commands, log, clearLog }
 npm test
 npm run typecheck
 ```
@@ -25,6 +25,7 @@ npm run typecheck
 - `src/game/save.ts` — JSON в localStorage: основная запись + резерв, проверка формы и резервов, миграции по `version`.
 - `src/ui/hints.ts` — подсказки первого входа (ТЗ 7.2) и офлайн-итог.
 - `src/game/balance.test.ts` — плейтест на цифрах: бот (стратегии «рост» и «комфорт») играет 30 минут по сценариям цен и печатает таблицу: второй улей, лавка, самая длинная пауза роста, пчёл к 30-й минуте. Рамки текущего конфига проверяются тестом.
+- `src/ui/playtest.ts` — журнал ручного плейтеста (dev): покупки по игровым часам; `game.log()` печатает таблицу и сводку в колонках бота. Сброс прогресса чистит и журнал.
 - `src/game/invariants.ts` — `checkInvariants(state)` для тестов и будущей валидации сохранений.
 
 ## Правила, которые держит код
