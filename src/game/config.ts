@@ -27,6 +27,7 @@ export const CONFIG = {
     beeBase: 25,
     beeGrowth: 1.18,
     hive: 160,
+    firstExtraHive: 100, // второй улей на карте: дешевле, чтобы рост не вставал на 7–12 мин (см. balance.test)
     flower: 45,
     extractor: 100,
     shop: 300,

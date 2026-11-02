@@ -45,7 +45,7 @@ describe('hiveStatus — объяснение узкого места', () => {
 describe('shopItems', () => {
   it('недоступно по деньгам и уникальности', () => {
     const state = initializeGame(0)
-    state.coins = 100
+    state.coins = CONFIG.prices.firstExtraHive - 1
     const byType = Object.fromEntries(shopItems(state, null).map((i) => [i.type, i]))
     expect(byType.bee!.disabled).toBe(false)
     expect(byType.hive!.reason).toBe('Недостаточно монет')

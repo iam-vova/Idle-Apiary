@@ -1,27 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import { catchUp } from './clock'
-import { beePrice, placeBuilding, purchaseBee, sellHoney, unlockPlot, type BuildingType } from './commands'
-import { CONFIG } from './config'
+import { beePrice, buildingPrice, placeBuilding, purchaseBee, sellHoney, unlockPlot } from './commands'
+import { CONFIG, type Config } from './config'
 import { checkPlacement, isPlotAdjacent, objectDistance } from './grid'
 import { initializeGame } from './init'
-import type { GameState } from './model'
+import type { BuildingType, GameState } from './model'
 
-// Плейтест на цифрах: бот играет как внимательный игрок — заходит раз в 10 с, продаёт мёд,
-// покупает самое полезное из доступного. Это не баланс-тест «на прохождение», а отчёт:
-// когда наступают вехи и сколько длятся паузы, где купить нечего.
+// Плейтест на цифрах: бот заходит раз в 10 с, продаёт мёд и покупает по своей стратегии.
+// Не тест «на прохождение», а отчёт для решений по балансу: вехи и паузы роста.
 
 const STEP_MS = 10_000
 const MINUTES = 30
 
-type Event = { t: number; what: string }
+/**
+ * growth  — игрок видит «Нет улья со свободным местом» и в первую очередь расширяет пасеку.
+ * comfort — после медогонки копит на лавку, чтобы не продавать руками; улей — потом.
+ */
+type Strategy = 'growth' | 'comfort'
 
-/** Свободное место 2×2 как можно ближе к улью. */
-function spotNear(state: GameState, hiveIndex = 0): { x: number; y: number } | null {
-  const hive = state.hives[hiveIndex]!
+function spotNear(state: GameState, cfg: Config): { x: number; y: number } | null {
+  const hive = state.hives[0]!
   let best: { x: number; y: number; d: number } | null = null
   for (let y = -8; y < 16; y++) {
     for (let x = -8; x < 16; x++) {
-      if (checkPlacement(state, x, y)) continue
+      if (checkPlacement(state, x, y, undefined, cfg)) continue
       const d = objectDistance(hive, { id: -1, x, y })
       if (!best || d < best.d) best = { x, y, d }
     }
@@ -29,68 +31,79 @@ function spotNear(state: GameState, hiveIndex = 0): { x: number; y: number } | n
   return best
 }
 
-const beesIn = (s: GameState, hiveId: number) => s.bees.filter((b) => b.hiveId === hiveId).length
-const freeSlots = (s: GameState) => s.flowers.length * CONFIG.flowerSlots - s.bees.length
-
-/** Одна покупка за шаг. Приоритет: пчела (если цветов хватает) → цветник → медогонка → лавка → улей → участок. */
-function buyOne(state: GameState): string | null {
+function buyOne(state: GameState, cfg: Config, strategy: Strategy): string | null {
+  const can = (type: BuildingType) => state.coins >= buildingPrice(state, type, cfg)
   const place = (type: BuildingType) => {
-    const spot = spotNear(state)
-    return spot && placeBuilding(state, type, spot.x, spot.y).ok ? type : null
+    const spot = spotNear(state, cfg)
+    return spot && placeBuilding(state, type, spot.x, spot.y, cfg).ok ? type : null
   }
-  const roomyHive = state.hives.find((h) => beesIn(state, h.id) < CONFIG.hiveMaxBees)
-  const p = CONFIG.prices
+  const roomyHive = state.hives.find((h) => state.bees.filter((b) => b.hiveId === h.id).length < cfg.hiveMaxBees)
+  const freeSlots = state.flowers.length * cfg.flowerSlots - state.bees.length
 
-  if (roomyHive && freeSlots(state) > 0 && state.coins >= beePrice(state)) {
-    return purchaseBee(state, roomyHive.id).ok ? `bee #${state.purchasedBeeCount}` : null
+  if (roomyHive && freeSlots > 0 && state.coins >= beePrice(state, cfg)) {
+    return purchaseBee(state, roomyHive.id, cfg).ok ? 'bee' : null
   }
-  if (freeSlots(state) <= 0 && state.coins >= p.flower) return place('flower')
-  if (!state.extractor && state.coins >= p.extractor) return place('extractor')
-  // Игрок, которому надоело продавать руками, после медогонки копит на лавку и ничего больше не берёт.
-  if (!state.shop && state.extractor) return state.coins >= p.shop ? place('shop') : null
-  if (!roomyHive && state.coins >= p.hive) return place('hive')
+  if (freeSlots <= 0 && can('flower')) return place('flower')
+  if (strategy === 'growth' && !roomyHive) return can('hive') ? place('hive') : null
+  if (!state.extractor) return can('extractor') ? place('extractor') : null
+  if (!state.shop) return can('shop') ? place('shop') : null
+  if (!roomyHive && can('hive')) return place('hive')
   const plot = state.plots.find((pl) => !pl.unlocked && isPlotAdjacent(state, pl))
-  if (plot && state.coins >= (CONFIG.plotPrices[plot.id] ?? 0) && spotNear(state) === null) {
-    return unlockPlot(state, plot.id).ok ? `plot ${plot.id}` : null
+  if (plot && state.coins >= (cfg.plotPrices[plot.id] ?? 0) && spotNear(state, cfg) === null) {
+    return unlockPlot(state, plot.id, cfg).ok ? `plot ${plot.id}` : null
   }
   return null
 }
 
-function play() {
-  const state = initializeGame(0)
-  const events: Event[] = []
-  let idleStreak = 0
-  let longestIdle = 0
-
+export function play(cfg: Config, strategy: Strategy) {
+  const state = initializeGame(0, cfg)
+  const events: { t: number; what: string }[] = []
   for (let t = STEP_MS; t <= MINUTES * 60_000; t += STEP_MS) {
-    catchUp(state, t)
-    sellHoney(state)
-    let bought = false
-    for (let what = buyOne(state); what; what = buyOne(state)) {
-      events.push({ t: t / 1000, what })
-      bought = true
-    }
-    idleStreak = bought ? 0 : idleStreak + STEP_MS / 1000
-    longestIdle = Math.max(longestIdle, idleStreak)
+    catchUp(state, t, cfg)
+    sellHoney(state, cfg)
+    for (let what = buyOne(state, cfg, strategy); what; what = buyOne(state, cfg, strategy)) events.push({ t: t / 1000, what })
   }
-  return { state, events, longestIdle }
+  // «Заметный рост» — новая пчела или новый улей: то, что игрок видит на поляне.
+  const growth = [0, ...events.filter((e) => e.what === 'bee' || e.what === 'hive').map((e) => e.t), MINUTES * 60]
+  const longestGap = Math.max(...growth.slice(1).map((t, i) => t - growth[i]!))
+  const hives = events.filter((e) => e.what === 'hive')
+  return {
+    secondHive: hives[0]?.t ?? null,
+    shop: events.find((e) => e.what === 'shop')?.t ?? null,
+    longestGap,
+    bees: state.bees.length,
+    events,
+  }
 }
 
-const fmt = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`
+const SCENARIOS: Record<string, Config> = {
+  'A  улей 160, 6 пчёл': { ...CONFIG, prices: { ...CONFIG.prices, firstExtraHive: 160 } },
+  'B  первый улей 100': { ...CONFIG, prices: { ...CONFIG.prices, firstExtraHive: 100 } },
+  'C  улей 160, 8 пчёл': { ...CONFIG, hiveMaxBees: 8, prices: { ...CONFIG.prices, firstExtraHive: 160 } },
+}
+
+const fmt = (sec: number | null) => (sec === null ? '  —  ' : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`.padStart(5))
 
 describe('баланс: 30 минут активной игры', () => {
-  it('вехи и паузы', () => {
-    const { state, events, longestIdle } = play()
-    const when = (what: string) => events.find((e) => e.what.startsWith(what))?.t
+  it('сравнение сценариев', () => {
+    const rows = ['', 'сценарий               стратегия  2-й улей  лавка  пауза роста  пчёл/30 мин']
+    for (const [name, cfg] of Object.entries(SCENARIOS)) {
+      for (const strategy of ['growth', 'comfort'] as const) {
+        const r = play(cfg, strategy)
+        rows.push(`${name.padEnd(22)} ${strategy.padEnd(9)}  ${fmt(r.secondHive)}    ${fmt(r.shop)}  ${fmt(r.longestGap)}        ${r.bees}`)
+      }
+    }
+    console.log(rows.join('\n'))
+  })
 
-    console.log(
-      ['', ...events.map((e) => `  ${fmt(e.t).padStart(5)}  ${e.what}`),
-        `  итог: ${state.bees.length} пчёл, ${state.flowers.length} цветников, ${state.hives.length} ульев, мёда ${state.stats.honeyProduced}, монет заработано ${state.stats.coinsEarned}`,
-        `  самая длинная пауза без покупок: ${fmt(longestIdle)}`].join('\n'),
-    )
-
-    // Мягкие рамки из ТЗ 6: первая пчела в первые минуты, лавка — в первые полчаса.
-    expect(when('bee')!).toBeLessThan(3 * 60)
-    expect(when('shop')).toBeDefined()
+  // Рамки текущего конфига (выбран вариант B): ловят случайную поломку баланса при правках цен.
+  it('текущий конфиг: первая пчела, второй улей, пауза роста, лавка', () => {
+    const growth = play(CONFIG, 'growth')
+    expect(growth.events.find((e) => e.what === 'bee')!.t).toBeLessThan(3 * 60)
+    expect(growth.secondHive!).toBeLessThanOrEqual(12 * 60)
+    expect(growth.longestGap).toBeLessThanOrEqual(5 * 60)
+    const shop = play(CONFIG, 'comfort').shop
+    expect(shop!).toBeGreaterThanOrEqual(15 * 60)
+    expect(shop!).toBeLessThanOrEqual(25 * 60)
   })
 })

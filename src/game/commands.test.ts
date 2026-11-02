@@ -60,12 +60,14 @@ describe('purchaseBee', () => {
 })
 
 describe('placeBuilding', () => {
-  it('новый улей пустой, деньги списаны', () => {
-    const { state } = rich(200)
+  it('новый улей пустой, деньги списаны; второй улей дешевле, дальше — базовая цена', () => {
+    const { state } = rich(300)
     expect(placeBuilding(state, 'hive', 0, 0)).toEqual({ ok: true })
-    expect(state.coins).toBe(40)
+    expect(state.coins).toBe(300 - CONFIG.prices.firstExtraHive)
     const hive = state.hives[1]!
     expect([hive.nectar, hive.honey, state.bees.filter((b) => b.hiveId === hive.id).length]).toEqual([0, 0, 0])
+    expect(placeBuilding(state, 'hive', 0, 5)).toEqual({ ok: true })
+    expect(state.coins).toBe(300 - CONFIG.prices.firstExtraHive - CONFIG.prices.hive)
   })
 
   it('объекты могут стоять вплотную, но не пересекаться', () => {

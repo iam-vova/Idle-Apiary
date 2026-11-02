@@ -1,4 +1,4 @@
-import { beePrice, type CommandError } from '../game/commands'
+import { beePrice, hivePrice, type CommandError } from '../game/commands'
 import { CONFIG, processDuration } from '../game/config'
 import { isPlotAdjacent, kindOf } from '../game/grid'
 import type { BuildingType, GameState, Hive, Id } from '../game/model'
@@ -102,7 +102,7 @@ export function shopItems(state: GameState, selection: Selection): ShopItem[] {
   return [
     item('bee', 'Пчела', 'в выбранный улей', beePrice(state), beeTargetHive(state, selection) ? null : 'Нет улья со свободным местом'),
     item('flower', 'Цветник', `до ${CONFIG.flowerSlots} пчёл, ${CONFIG.flowerCapacity} нектара`, p.flower, null),
-    item('hive', 'Улей', 'Улей без пчёл', p.hive, null),
+    item('hive', 'Улей', 'Улей без пчёл', hivePrice(state), null),
     item('extractor', 'Медогонка', '+50% к переработке', p.extractor, state.extractor ? ERROR_TEXT.alreadyBuilt : null),
     item('shop', 'Лавка', 'Автопродажа мёда', p.shop, state.shop ? ERROR_TEXT.alreadyBuilt : null),
   ]

@@ -20,7 +20,7 @@ const loaded = save.load(store)
 const state = loaded.source === 'none' ? initializeGame(Date.now()) : loaded.data.state
 const hintsDone = new Set(loaded.source === 'none' ? [] : loaded.data.hintsDone)
 const host = ref<HTMLDivElement>()
-const hud = reactive({ coins: 0, nectar: 0, honey: 0, honeyPerMin: 0, autoSell: false })
+const hud = reactive({ coins: 0, nectar: 0, honey: 0, honeyPerMin: 0, autoSell: false, storageFull: false })
 const items = shallowRef<ShopItem[]>([])
 const info = shallowRef<SelectionInfo | null>(null)
 
@@ -95,6 +95,7 @@ function sync(now = Date.now()) {
   hud.nectar = state.hives.reduce((s, h) => s + h.nectar, 0)
   hud.honey = state.hives.reduce((s, h) => s + h.honey, 0)
   hud.autoSell = state.shop !== null
+  hud.storageFull = !state.shop && state.hives.some((h) => h.honey >= CONFIG.hiveHoneyCapacity)
   sampleRate(now)
   items.value = shopItems(state, selection.value)
   info.value = describeSelection(state, selection.value)
@@ -255,6 +256,7 @@ onBeforeUnmount(() => {
       <span class="chip">Нектар <b>{{ hud.nectar }}</b></span>
       <span class="chip" :class="{ glow: tip?.target === 'honey' }">Мёд <b>{{ hud.honey }}</b></span>
       <span class="chip">+{{ hud.honeyPerMin.toFixed(1) }} мёда/мин</span>
+      <span v-if="hud.storageFull" class="chip alert">Склад мёда полон — продай мёд</span>
       <button class="sell" :class="{ glow: tip?.target === 'sell' }" :disabled="hud.autoSell || hud.honey === 0" @click="sell">{{ sellLabel }}</button>
       <button class="reset" title="Сбросить прогресс" @click="confirmReset = true">⟲</button>
     </header>
@@ -298,6 +300,7 @@ html, body, #app { margin: 0; height: 100%; background: #1f2a1c; }
 .title { font-weight: bold; margin-right: 8px; letter-spacing: 1px; }
 .chip { background: #3d5c35; padding: 4px 10px; border-radius: 6px; }
 .chip b { color: #ffcc33; }
+.chip.alert { background: #a8302c; font-weight: bold; animation: glow 1.2s ease-in-out infinite; }
 .sell { margin-left: auto; background: #f0a020; color: #2b1d14; border: 2px solid #2b1d14; border-radius: 6px; padding: 6px 14px; font: inherit; font-weight: bold; cursor: pointer; }
 .sell:disabled { opacity: 0.55; cursor: default; }
 .main { flex: 1; min-height: 0; display: flex; }

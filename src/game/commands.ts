@@ -26,6 +26,14 @@ const fail = (error: CommandError): CommandResult => ({ ok: false, error })
 export const beePrice = (state: GameState, cfg: Config = CONFIG) =>
   Math.ceil(cfg.prices.beeBase * cfg.prices.beeGrowth ** state.purchasedBeeCount)
 
+/** Второй улей (первый купленный) может стоить иначе, остальные — по базовой цене. */
+export const hivePrice = (state: GameState, cfg: Config = CONFIG) =>
+  state.hives.length === 1 ? cfg.prices.firstExtraHive : cfg.prices.hive
+
+/** Цена постройки для магазина и команды — одна функция, чтобы они не разошлись. */
+export const buildingPrice = (state: GameState, type: BuildingType, cfg: Config = CONFIG) =>
+  type === 'hive' ? hivePrice(state, cfg) : cfg.prices[type]
+
 export function purchaseBee(state: GameState, hiveId: Id, cfg: Config = CONFIG): CommandResult {
   const hive = state.hives.find((h) => h.id === hiveId)
   if (!hive) return fail('notFound')
@@ -43,7 +51,7 @@ export function placeBuilding(
   state: GameState, type: BuildingType, x: number, y: number, cfg: Config = CONFIG,
 ): CommandResult {
   if ((type === 'extractor' && state.extractor) || (type === 'shop' && state.shop)) return fail('alreadyBuilt')
-  const price = cfg.prices[type]
+  const price = buildingPrice(state, type, cfg)
   if (state.coins < price) return fail('notEnoughCoins')
   const placementError = checkPlacement(state, x, y, undefined, cfg)
   if (placementError) return fail(placementError)
