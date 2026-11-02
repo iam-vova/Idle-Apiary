@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { catchUp } from '../game/clock'
-import { purchaseBee, sellHoney, unlockPlot } from '../game/commands'
+import { harvestHive, purchaseBee, unlockPlot, waterFlower } from '../game/commands'
 import { CONFIG } from '../game/config'
 import { initializeGame } from '../game/init'
 import { currentHint, formatDuration, snapshot, summarize } from './hints'
 
 describe('подсказки первого входа (ТЗ 7.2)', () => {
-  it('сценарий: мёд → продажа → пчела → цель участка', () => {
+  it('сценарий: мёд → сбор → пчела → полив → цель участка', () => {
     const state = initializeGame(0)
     const done = new Set<string>()
     const ids: (string | undefined)[] = []
@@ -15,32 +15,33 @@ describe('подсказки первого входа (ТЗ 7.2)', () => {
     step() // старт
     catchUp(state, 25_000) // первый мёд (~18 с)
     step()
-    sellHoney(state)
+    harvestHive(state, state.hives[0]!.id)
     step()
     state.coins = 30
     step()
     purchaseBee(state, state.hives[0]!.id)
     step()
+    waterFlower(state, state.flowers[0]!.id)
+    step()
     state.coins = 300
     unlockPlot(state, 'north')
     step()
 
-    expect(ids).toEqual(['intro', 'firstSale', undefined, 'firstBee', 'plotGoal', undefined])
-    expect([...done]).toEqual(expect.arrayContaining(['intro', 'firstSale', 'firstBee', 'plotGoal']))
+    expect(ids).toEqual(['intro', 'firstHarvest', undefined, 'firstBee', 'firstWater', 'plotGoal', undefined])
   })
 
   it('выполненная подсказка не возвращается', () => {
     const state = initializeGame(0)
-    const done = new Set(['intro', 'firstSale'])
+    const done = new Set(['intro', 'firstHarvest'])
     state.hives[0]!.honey = 3 // мёд снова есть, но продажа уже освоена
-    expect(currentHint(state, done)?.id).not.toBe('firstSale')
+    expect(currentHint(state, done)?.id).not.toBe('firstHarvest')
   })
 
   it('упор в склад мёда объясняется', () => {
     const state = initializeGame(0)
-    const done = new Set(['intro', 'firstSale', 'firstBee'])
+    const done = new Set(['intro', 'firstHarvest', 'firstBee', 'firstWater'])
     state.hives[0]!.honey = CONFIG.hiveHoneyCapacity
-    expect(currentHint(state, done)).toMatchObject({ id: 'honeyFull', target: 'sell' })
+    expect(currentHint(state, done)).toMatchObject({ id: 'honeyFull', target: 'map' })
   })
 })
 

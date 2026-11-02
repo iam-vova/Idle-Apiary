@@ -12,7 +12,7 @@ export function addHive(state: GameState, x: number, y: number): Hive {
 export function addFlower(state: GameState, x: number, y: number, cfg: Config = CONFIG): FlowerBed {
   const flower: FlowerBed = {
     id: state.nextId++, x, y,
-    nectar: cfg.flowerCapacity, reservedNectar: 0, reservedSlots: 0,
+    nectar: cfg.flowerCapacity, reservedNectar: 0, reservedSlots: 0, water: 0,
   }
   state.flowers.push(flower)
   return flower
@@ -29,7 +29,7 @@ export function addBee(state: GameState, hiveId: Id): Bee {
 
 export function createEmptyState(nowMs: number): GameState {
   return {
-    saveVersion: 1,
+    saveVersion: 2,
     lastUpdatedAt: nowMs,
     time: 0,
     nextId: 1,
@@ -47,7 +47,7 @@ export function createEmptyState(nowMs: number): GameState {
     bees: [],
     extractor: null,
     shop: null,
-    stats: { nectarDelivered: 0, honeyProduced: 0, coinsEarned: 0 },
+    stats: { nectarDelivered: 0, honeyProduced: 0, coinsEarned: 0, flowersWatered: 0 },
   }
 }
 

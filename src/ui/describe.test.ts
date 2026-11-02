@@ -28,9 +28,9 @@ describe('hiveStatus — объяснение узкого места', () => {
   it('полный склад мёда без лавки, с лавкой — нет', () => {
     const state = initializeGame(0)
     state.hives[0]!.honey = CONFIG.hiveHoneyCapacity
-    expect(hiveStatus(state, state.hives[0]!)).toBe('Нет места для мёда. Продай запасы')
+    expect(hiveStatus(state, state.hives[0]!)).toBe('Склад полон. Нажми на улей, чтобы собрать мёд')
     state.shop = { id: 99, x: 0, y: 0 }
-    expect(hiveStatus(state, state.hives[0]!)).not.toBe('Нет места для мёда. Продай запасы')
+    expect(hiveStatus(state, state.hives[0]!)).not.toBe('Склад полон. Нажми на улей, чтобы собрать мёд')
   })
 
   it('пустой улей и полный склад нектара', () => {
@@ -73,7 +73,7 @@ describe('describeSelection', () => {
   it('улей, цветник, участок', () => {
     const state = rich()
     const hive = describeSelection(state, { kind: 'object', id: state.hives[0]!.id })
-    expect(hive).toMatchObject({ kind: 'hive', bees: 2, speed: '1 мёд / 6 с', beePrice: 25 })
+    expect(hive).toMatchObject({ kind: 'hive', bees: 2, speed: '1 мёд / 6 с', beePrice: CONFIG.prices.beeBase })
     expect(describeSelection(state, { kind: 'object', id: state.flowers[0]!.id })).toMatchObject({ kind: 'flower', nectar: 18 })
     expect(describeSelection(state, { kind: 'plot', id: 'north' })).toEqual({ kind: 'plot', id: 'north', price: 250, available: true })
     unlockPlot(state, 'north')

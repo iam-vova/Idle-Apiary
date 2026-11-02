@@ -6,7 +6,7 @@ import type { GameState } from './model'
 
 export const SAVE_KEY = 'idle-apiary.save'
 export const BACKUP_KEY = 'idle-apiary.save.backup'
-export const CURRENT_VERSION = 1
+export const CURRENT_VERSION = 2
 
 /** Всё, что сохраняется: игра и прогресс подсказок первого входа. */
 export interface SaveData {
@@ -17,8 +17,18 @@ export interface SaveData {
 /** Подмножество Storage — тесты подставляют свою реализацию. */
 export type KeyValueStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
-/** Миграции «версия N → N+1». Пока версия одна; новые добавлять сюда по мере изменения формата. */
-const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string, unknown>> = {}
+/** Миграции «версия N → N+1». Каждая получает весь файл сохранения и возвращает его в формате N+1. */
+const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, unknown>> = {
+  // v2: полив цветников
+  1: (raw) => {
+    if (!isObject(raw.state)) return raw
+    const state = raw.state
+    if (Array.isArray(state.flowers)) for (const f of state.flowers) if (isObject(f)) f.water ??= 0
+    if (isObject(state.stats)) state.stats.flowersWatered ??= 0
+    state.saveVersion = 2
+    return raw
+  },
+}
 
 export function serialize(data: SaveData): string {
   return JSON.stringify({ version: CURRENT_VERSION, ...data })
@@ -108,12 +118,12 @@ export function validateState(s: unknown): string | null {
   if (!isObject(s)) return 'state is not an object'
   if (s.saveVersion !== CURRENT_VERSION) return 'bad saveVersion'
   if (!hasNums(s, ['lastUpdatedAt', 'time', 'nextId', 'coins', 'purchasedBeeCount'])) return 'bad counters'
-  if (!isObject(s.stats) || !hasNums(s.stats, ['nectarDelivered', 'honeyProduced', 'coinsEarned'])) return 'bad stats'
+  if (!isObject(s.stats) || !hasNums(s.stats, ['nectarDelivered', 'honeyProduced', 'coinsEarned', 'flowersWatered'])) return 'bad stats'
 
   const { plots, hives, flowers, bees } = s
   if (!Array.isArray(plots) || !plots.every((p) => isObject(p) && typeof p.id === 'string' && hasNums(p, ['x', 'y']) && typeof p.unlocked === 'boolean')) return 'bad plots'
   if (!Array.isArray(hives) || !hives.every((h) => isGridObject(h) && hasNums(h, ['nectar', 'reservedNectar', 'honey']) && (h.processingProgress === null || isNum(h.processingProgress)))) return 'bad hives'
-  if (!Array.isArray(flowers) || !flowers.every((f) => isGridObject(f) && hasNums(f, ['nectar', 'reservedNectar', 'reservedSlots']))) return 'bad flowers'
+  if (!Array.isArray(flowers) || !flowers.every((f) => isGridObject(f) && hasNums(f, ['nectar', 'reservedNectar', 'reservedSlots', 'water']))) return 'bad flowers'
   if (!Array.isArray(bees) || !bees.every((b) => isObject(b) && hasNums(b, ['id', 'hiveId', 'progress', 'carryingNectar', 'idleCarry']) && BEE_STATES.has(b.state as string))) return 'bad bees'
   for (const key of ['extractor', 'shop'] as const) {
     if (s[key] !== null && !isGridObject(s[key])) return `bad ${key}`

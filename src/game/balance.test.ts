@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { catchUp } from './clock'
-import { beePrice, buildingPrice, placeBuilding, purchaseBee, sellHoney, unlockPlot } from './commands'
+import { beePrice, buildingPrice, placeBuilding, purchaseBee, sellHoney, unlockPlot, waterFlower } from './commands'
 import { CONFIG, type Config } from './config'
 import { checkPlacement, isPlotAdjacent, objectDistance } from './grid'
 import { initializeGame } from './init'
@@ -55,19 +55,24 @@ function buyOne(state: GameState, cfg: Config, strategy: Strategy): string | nul
   return null
 }
 
-export function play(cfg: Config, strategy: Strategy) {
+/** water — бот поливает все цветники на каждом заходе (раз в 10 с при сроке 60 с — они всегда политы). */
+export function play(cfg: Config, strategy: Strategy, water = true) {
   const state = initializeGame(0, cfg)
   const events: { t: number; what: string }[] = []
   for (let t = STEP_MS; t <= MINUTES * 60_000; t += STEP_MS) {
     catchUp(state, t, cfg)
     sellHoney(state, cfg)
+    if (water) for (const f of state.flowers) waterFlower(state, f.id, cfg)
     for (let what = buyOne(state, cfg, strategy); what; what = buyOne(state, cfg, strategy)) events.push({ t: t / 1000, what })
   }
   // «Заметный рост» — новая пчела или новый улей: то, что игрок видит на поляне.
   const growth = [0, ...events.filter((e) => e.what === 'bee' || e.what === 'hive').map((e) => e.t), MINUTES * 60]
   const longestGap = Math.max(...growth.slice(1).map((t, i) => t - growth[i]!))
   const hives = events.filter((e) => e.what === 'hive')
+  const at = (what: string) => events.find((e) => e.what === what)?.t ?? null
   return {
+    firstBee: at('bee'),
+    firstFlower: at('flower'),
     secondHive: hives[0]?.t ?? null,
     shop: events.find((e) => e.what === 'shop')?.t ?? null,
     longestGap,
@@ -77,6 +82,7 @@ export function play(cfg: Config, strategy: Strategy) {
 }
 
 const SCENARIOS: Record<string, Config> = {
+  'текущий': CONFIG,
   'A  улей 160, 6 пчёл': { ...CONFIG, prices: { ...CONFIG.prices, firstExtraHive: 160 } },
   'B  первый улей 100': { ...CONFIG, prices: { ...CONFIG.prices, firstExtraHive: 100 } },
   'C  улей 160, 8 пчёл': { ...CONFIG, hiveMaxBees: 8, prices: { ...CONFIG.prices, firstExtraHive: 160 } },
@@ -96,12 +102,16 @@ describe('баланс: 30 минут активной игры', () => {
     console.log(rows.join('\n'))
   })
 
-  // Рамки текущего конфига (выбран вариант B): ловят случайную поломку баланса при правках цен.
-  it('текущий конфиг: первая пчела, второй улей, пауза роста, лавка', () => {
-    const growth = play(CONFIG, 'growth')
-    expect(growth.events.find((e) => e.what === 'bee')!.t).toBeLessThan(3 * 60)
-    expect(growth.secondHive!).toBeLessThanOrEqual(12 * 60)
-    expect(growth.longestGap).toBeLessThanOrEqual(5 * 60)
+  // Рамки текущего конфига: ловят случайную поломку темпа при правках цен.
+  // Ориентиры: пчела к 1:00, цветник к 3:00, второй улей к 10:00, лавка 15–25 мин — и без полива тоже.
+  it('текущий конфиг: ранние покупки, второй улей, пауза роста, лавка', () => {
+    for (const water of [true, false]) {
+      const growth = play(CONFIG, 'growth', water)
+      expect(growth.firstBee!).toBeLessThanOrEqual(60)
+      expect(growth.firstFlower!).toBeLessThanOrEqual(3 * 60)
+      expect(growth.secondHive!).toBeLessThanOrEqual(10 * 60)
+      expect(growth.longestGap).toBeLessThanOrEqual(5 * 60)
+    }
     const shop = play(CONFIG, 'comfort').shop
     expect(shop!).toBeGreaterThanOrEqual(15 * 60)
     expect(shop!).toBeLessThanOrEqual(25 * 60)

@@ -76,16 +76,29 @@ export function unlockPlot(state: GameState, plotId: string, cfg: Config = CONFI
   return ok()
 }
 
-/** Продаёт весь мёд из всех ульев. Возвращает выручку. */
-export function sellHoney(state: GameState, cfg: Config = CONFIG): number {
-  let coins = 0
-  for (const hive of state.hives) {
-    coins += hive.honey * cfg.honeyPrice
-    hive.honey = 0
-  }
+/** Ручной сбор: забрать все рамки из улья и сразу продать. Возвращает выручку (0 — нечего собирать). */
+export function harvestHive(state: GameState, hiveId: Id, cfg: Config = CONFIG): number {
+  const hive = state.hives.find((h) => h.id === hiveId)
+  if (!hive || hive.honey === 0) return 0
+  const coins = hive.honey * cfg.honeyPrice
+  hive.honey = 0
   state.coins += coins
   state.stats.coinsEarned += coins
   return coins
+}
+
+/** Полив: цветник на waterDuration секунд отдаёт нектар быстрее. Повторный полив продлевает до полного срока. */
+export function waterFlower(state: GameState, flowerId: Id, cfg: Config = CONFIG): CommandResult {
+  const flower = state.flowers.find((f) => f.id === flowerId)
+  if (!flower) return fail('notFound')
+  flower.water = cfg.waterDuration
+  state.stats.flowersWatered += 1
+  return ok()
+}
+
+/** Собрать мёд из всех ульев (бот и тесты; у игрока — клик по каждому улью). Возвращает выручку. */
+export function sellHoney(state: GameState, cfg: Config = CONFIG): number {
+  return state.hives.reduce((sum, hive) => sum + harvestHive(state, hive.id, cfg), 0)
 }
 
 /**

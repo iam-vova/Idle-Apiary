@@ -17,7 +17,9 @@ export function tick(state: GameState, dt = CONFIG.simulationDtMs / 1000, cfg: C
   for (const bee of state.bees) advanceBee(state, bee, dt, hives, flowers, cfg)
   for (const hive of state.hives) processHive(state, hive, dt, cfg)
   for (const flower of state.flowers) {
-    flower.nectar = Math.min(cfg.flowerCapacity, flower.nectar + cfg.flowerRegen * dt)
+    const regen = cfg.flowerRegen * (flower.water > 0 ? cfg.waterRegenFactor : 1)
+    flower.nectar = Math.min(cfg.flowerCapacity, flower.nectar + regen * dt)
+    flower.water = Math.max(0, flower.water - dt)
   }
   for (const bee of state.bees) assignBee(bee, hives, state.flowers, cfg)
 
@@ -27,7 +29,7 @@ export function tick(state: GameState, dt = CONFIG.simulationDtMs / 1000, cfg: C
 /** Длительность текущего состояния пчелы. Перелёты — от legFrom до текущего центра цели. */
 export function beeStateDuration(bee: Bee, hive: Hive, flower: FlowerBed | undefined, cfg: Config = CONFIG): number {
   switch (bee.state) {
-    case 'Collecting': return cfg.collectTime
+    case 'Collecting': return cfg.collectTime * (flower!.water > 0 ? cfg.waterCollectFactor : 1)
     case 'FlyingToFlower': return distance(bee.legFrom!, centerOf(flower!)) / cfg.beeSpeed
     case 'Returning': return distance(bee.legFrom!, centerOf(hive)) / cfg.beeSpeed
     case 'Idle': return 0
@@ -48,8 +50,11 @@ function advanceBee(
   while (bee.state !== 'Idle') {
     const hive = hives.get(bee.hiveId)!
     const flower = bee.targetFlowerId === null ? undefined : flowers.get(bee.targetFlowerId)
-    // need может быть отрицательным: старт с переносом остатка или цель стала ближе.
-    const need = beeStateDuration(bee, hive, flower, cfg) - bee.progress
+    // Отрицательный need законен только у вылета: прогресс там стартует с перенесённым остатком тика,
+    // который ещё не прожит. В остальных фазах прогресс — уже прожитое время; если длительность
+    // сократилась посреди фазы (полили цветник, улей перенесли ближе), фаза завершается сейчас, без бонуса.
+    const left = beeStateDuration(bee, hive, flower, cfg) - bee.progress
+    const need = bee.state === 'FlyingToFlower' ? left : Math.max(0, left)
 
     if (t + EPS < need) {
       bee.progress += t

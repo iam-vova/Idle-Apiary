@@ -5,7 +5,7 @@ import { hiveStatus } from './describe'
 // Подсказки первого входа по ТЗ 7.2. Каждая показывается, пока её условие верно, и больше не
 // повторяется после выполнения (id попадает в сохранение). Показывается одна — первая подходящая.
 
-export type HintTarget = 'honey' | 'sell' | 'bee' | 'plot' | 'map'
+export type HintTarget = 'honey' | 'bee' | 'plot' | 'map'
 export interface Hint { id: string; text: string; target: HintTarget }
 
 interface Rule extends Hint {
@@ -21,7 +21,7 @@ const onlyCenter = (s: GameState) => s.plots.filter((p) => p.unlocked).length ==
 const firstPlotPrice = Math.min(...Object.values(CONFIG.plotPrices).filter((p) => p > 0))
 
 const NO_FLOWERS = 'Пчёлам не хватает нектара. Построй цветник'
-const HONEY_FULL = 'Нет места для мёда. Продай запасы'
+const HONEY_FULL = 'Склад полон. Нажми на улей, чтобы собрать мёд'
 
 const RULES: Rule[] = [
   {
@@ -29,7 +29,7 @@ const RULES: Rule[] = [
     when: () => true, done: (s) => s.stats.honeyProduced > 0,
   },
   {
-    id: 'firstSale', target: 'sell', text: 'Мёд готов! Продай его за монеты',
+    id: 'firstHarvest', target: 'map', text: 'В улье есть мёд! Нажми на улей, чтобы собрать и продать',
     when: (s) => totalHoney(s) > 0 && !s.shop, done: (s) => s.stats.coinsEarned > 0,
   },
   {
@@ -37,11 +37,15 @@ const RULES: Rule[] = [
     when: (s) => s.coins >= CONFIG.prices.beeBase, done: (s) => s.purchasedBeeCount > 0,
   },
   {
+    id: 'firstWater', target: 'map', text: 'Нажми на цветник, чтобы полить: пчёлы соберут нектар быстрее',
+    when: (s) => s.purchasedBeeCount > 0, done: (s) => s.stats.flowersWatered > 0,
+  },
+  {
     id: 'noFlowers', target: 'map', text: 'Пчёлам не хватает цветников. Поставь ещё один',
     when: (s) => anyStatus(s, NO_FLOWERS), done: (s) => s.flowers.length > 1,
   },
   {
-    id: 'honeyFull', target: 'sell', text: 'Переполнено хранилище: продай мёд, чтобы ульи работали',
+    id: 'honeyFull', target: 'map', text: 'Склад переполнен: нажми на улей и собери мёд, чтобы пчёлы работали дальше',
     when: (s) => anyStatus(s, HONEY_FULL), done: (s) => s.stats.coinsEarned > 0 && !anyStatus(s, HONEY_FULL),
   },
   {

@@ -30,14 +30,15 @@ function expectRejected(state: GameState, command: () => { ok: boolean; error?: 
 }
 
 describe('purchaseBee', () => {
-  it('глобальная цена ceil(25 × 1.18^N), стартовые пчёлы не считаются', () => {
+  it('глобальная цена ceil(base × growth^N), стартовые пчёлы не считаются', () => {
+    const { beeBase, beeGrowth } = CONFIG.prices
     const { state, hive } = rich(1000)
-    expect(beePrice(state)).toBe(25)
+    expect(beePrice(state)).toBe(beeBase)
     expect(purchaseBee(state, hive.id)).toEqual({ ok: true })
-    expect(state.coins).toBe(975)
-    expect(beePrice(state)).toBe(30) // 29.5
+    expect(state.coins).toBe(1000 - beeBase)
+    expect(beePrice(state)).toBe(Math.ceil(beeBase * beeGrowth))
     purchaseBee(state, hive.id)
-    expect(beePrice(state)).toBe(35) // 34.81
+    expect(beePrice(state)).toBe(Math.ceil(beeBase * beeGrowth ** 2))
     expect(state.purchasedBeeCount).toBe(2)
     expect(state.bees.filter((b) => b.hiveId === hive.id)).toHaveLength(4)
   })
@@ -50,7 +51,7 @@ describe('purchaseBee', () => {
   })
 
   it('отказы: нет денег, полный улей, нет улья', () => {
-    const { state, hive } = rich(24)
+    const { state, hive } = rich(CONFIG.prices.beeBase - 1)
     expectRejected(state, () => purchaseBee(state, hive.id), 'notEnoughCoins')
     state.coins = 10_000
     for (let i = 0; i < 4; i++) purchaseBee(state, hive.id)
@@ -109,7 +110,7 @@ describe('placeBuilding', () => {
   })
 
   it('нехватка денег', () => {
-    const { state } = rich(44)
+    const { state } = rich(CONFIG.prices.flower - 1)
     expectRejected(state, () => placeBuilding(state, 'flower', 0, 0), 'notEnoughCoins')
   })
 })
@@ -266,7 +267,7 @@ describe('moveBuilding', () => {
 
     for (let i = 1; i <= 3000; i++) {
       run(state, 1)
-      if (i % 7 === 0) moveBuilding(state, flower.id, ...flowerSpots[(i / 7) % 2]!)
+      if (i % 23 === 0) moveBuilding(state, flower.id, ...flowerSpots[(i / 23) % 2]!) // 4.6 с: рейс (3 с) успевает
       if (i % 11 === 0) moveBuilding(state, hive.id, ...hiveSpots[(i / 11) % 2]!)
       expect(checkInvariants(state)).toEqual([])
     }

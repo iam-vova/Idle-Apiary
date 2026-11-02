@@ -29,6 +29,8 @@ export interface FlowerBed extends GridObject {
   /** Обещано пчёлам; доступно = nectar − reservedNectar. */
   reservedNectar: number
   reservedSlots: number
+  /** Секунды действия полива; 0 — не полит. Политый цветник отдаёт нектар быстрее. */
+  water: number
 }
 
 /** Объекты 2×2, которые игрок ставит на карту. */
@@ -70,10 +72,11 @@ export interface Stats {
   nectarDelivered: number
   honeyProduced: number
   coinsEarned: number
+  flowersWatered: number
 }
 
 export interface GameState {
-  saveVersion: 1
+  saveVersion: 2
   /** Wall-clock момент (мс), до которого симуляция уже досчитана. */
   lastUpdatedAt: number
   /** Сколько секунд игрового времени просчитано. */

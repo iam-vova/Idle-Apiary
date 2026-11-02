@@ -34,7 +34,9 @@ export function createScene(app: Application) {
   const hoverMark = new Graphics()
   const selectionMark = new Graphics()
   const ghost = new Container()
-  overlay.addChild(hoverMark, selectionMark, ghost)
+  const popups = new Container()
+  const popupBorn = new Map<Text, number>()
+  overlay.addChild(hoverMark, selectionMark, ghost, popups)
   const decor = new Graphics()
   camera.addChild(ground, decor, world, overlay)
   let decorKey = ''
@@ -60,12 +62,14 @@ export function createScene(app: Application) {
 
     for (const hive of state.hives) {
       seen.add(hive.id)
-      syncObject(world, objectViews, hive, drawHive, (g) => drawHoneyBar(g, hive), `${hive.honey}`)
+      const harvestable = !state.shop && hive.honey > 0
+      syncObject(world, objectViews, hive, drawHive, (g) => drawFrames(g, hive.honey, harvestable), `${hive.honey}:${harvestable}`)
     }
     for (const flower of state.flowers) {
       seen.add(flower.id)
       const bloom = Math.ceil((9 * flower.nectar) / CONFIG.flowerCapacity)
-      syncObject(world, objectViews, flower, drawFlowerBed, (g) => drawBlooms(g, bloom), `${bloom}`)
+      const wet = flower.water > 0
+      syncObject(world, objectViews, flower, drawFlowerBed, (g) => drawBlooms(g, bloom, wet), `${bloom}:${wet}`)
     }
     const working = state.hives.some((h) => h.processingProgress !== null)
     if (state.extractor) {
@@ -109,6 +113,17 @@ export function createScene(app: Application) {
       if (ui.ghost) ghost.addChild(drawGhost(ui.ghost.type, ui.ghost.valid))
     }
     if (ui.ghost) ghost.position.set(ui.ghost.x * CELL, ui.ghost.y * CELL)
+
+    for (const [label, born] of popupBorn) {
+      const age = (nowMs - born) / 1000
+      if (age >= 1) {
+        popupBorn.delete(label)
+        label.destroy()
+        continue
+      }
+      label.y -= 0.5
+      label.alpha = 1 - age * age
+    }
   }
 
   /** Экранные координаты (px канваса) → клетки мира, дробные. */
@@ -119,7 +134,19 @@ export function createScene(app: Application) {
     }
   }
 
-  return { render, screenToCell, destroy: () => camera.destroy({ children: true }) }
+  /** Всплывающий текст над точкой мира (клетки): «+15», «Полито». Чисто визуально, state не трогает. */
+  function popup(text: string, at: Point, nowMs: number) {
+    const label = new Text({
+      text,
+      style: { fontFamily: 'monospace', fontSize: 14, fontWeight: 'bold', fill: C.gold, stroke: { color: C.ink, width: 4 } },
+    })
+    label.anchor.set(0.5, 1)
+    label.position.set(at.x * CELL, at.y * CELL)
+    popups.addChild(label)
+    popupBorn.set(label, nowMs)
+  }
+
+  return { render, screenToCell, popup, destroy: () => camera.destroy({ children: true }) }
 }
 
 // ── позиции пчёл ─────────────────────────────────────────────────────────────
@@ -199,10 +226,20 @@ function drawHive(g: Graphics) {
   g.rect(26, 46, 12, 5).fill(C.ink) // леток
 }
 
-function drawHoneyBar(g: Graphics, hive: Hive) {
-  const k = hive.honey / CONFIG.hiveHoneyCapacity
-  g.rect(10, 61, 44, 4).fill({ color: C.ink, alpha: 0.6 })
-  if (k > 0) g.rect(10, 61, 44 * k, 4).fill(k >= 1 ? C.red : C.gold)
+/** Медовые рамки под ульем: каждая — honeyPerFrame мёда. Значок над крышей — «можно собрать». */
+function drawFrames(g: Graphics, honey: number, harvestable: boolean) {
+  const frames = CONFIG.hiveHoneyCapacity / CONFIG.honeyPerFrame
+  const w = 8
+  for (let i = 0; i < frames; i++) {
+    const x = 10 + i * (w + 1)
+    const fill = Math.min(1, Math.max(0, (honey - i * CONFIG.honeyPerFrame) / CONFIG.honeyPerFrame))
+    g.rect(x, 59, w, 8).fill(C.woodDark)
+    if (fill > 0) g.rect(x + 1, 60 + 6 * (1 - fill), w - 2, 6 * fill).fill(fill >= 1 ? C.gold : C.honey)
+  }
+  if (harvestable) {
+    g.circle(54, 6, 8).fill(C.cream).stroke({ width: 2, color: C.ink })
+    g.poly([54, 1, 58.5, 3.5, 58.5, 8.5, 54, 11, 49.5, 8.5, 49.5, 3.5]).fill(C.gold).stroke({ width: 1, color: C.honeyDark })
+  }
 }
 
 const BLOOM_SPOTS = [[16, 20], [32, 18], [48, 20], [14, 34], [32, 34], [50, 34], [18, 48], [32, 50], [46, 48]]
@@ -212,7 +249,11 @@ function drawFlowerBed(g: Graphics) {
   g.roundRect(4, 10, 56, 48, 8).fill(C.soil).stroke({ width: 2, color: C.ink })
 }
 
-function drawBlooms(g: Graphics, bloom: number) {
+function drawBlooms(g: Graphics, bloom: number, wet: boolean) {
+  if (wet) { // мокрая земля и капли — цветник полит
+    g.roundRect(6, 12, 52, 44, 7).fill({ color: 0x1e3a6a, alpha: 0.5 })
+    for (const [x, y] of [[9, 54], [57, 15], [55, 54], [8, 16]]) g.ellipse(x!, y!, 3, 4).fill(0x8fd8ff).stroke({ width: 1, color: 0x3a7ad0 })
+  }
   BLOOM_SPOTS.forEach(([x, y], i) => {
     g.rect(x! - 1, y!, 2, 7).fill(C.stem)
     if (i < bloom) {
@@ -259,7 +300,7 @@ function drawBee(): Graphics {
 
 const STATIC_DRAW: Record<BuildingType, (g: Graphics) => void> = {
   hive: drawHive,
-  flower: (g) => { drawFlowerBed(g); drawBlooms(g, BLOOM_SPOTS.length) },
+  flower: (g) => { drawFlowerBed(g); drawBlooms(g, BLOOM_SPOTS.length, false) },
   extractor: drawExtractor,
   shop: drawShop,
 }

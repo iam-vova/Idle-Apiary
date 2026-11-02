@@ -20,15 +20,20 @@ export const CONFIG = {
   flowerSlots: 3,
 
   honeyPrice: 3,
+  honeyPerFrame: 5, // рамка в улье — визуальная единица мёда; склад 25 = 5 рамок
+
+  waterDuration: 60, // сек действия полива
+  waterCollectFactor: 0.5, // политый цветник: сбор вдвое быстрее
+  waterRegenFactor: 1.5, // и нектар восстанавливается быстрее
   initialBees: 2,
   plotSize: 8,
 
   prices: {
-    beeBase: 25,
-    beeGrowth: 1.18,
+    beeBase: 15, // первая пчела ~0:50 (см. balance.test)
+    beeGrowth: 1.22,
     hive: 160,
     firstExtraHive: 100, // второй улей на карте: дешевле, чтобы рост не вставал на 7–12 мин (см. balance.test)
-    flower: 45,
+    flower: 35,
     extractor: 100,
     shop: 300,
   },

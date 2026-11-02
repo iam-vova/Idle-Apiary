@@ -8,6 +8,8 @@ const emit = defineEmits<{
   buyBee: [hiveId: number]
   move: [id: number]
   unlock: [plotId: string]
+  harvest: [hiveId: number]
+  water: [flowerId: number]
 }>()
 
 const TITLES: Record<SelectionInfo['kind'], string> = {
@@ -40,6 +42,7 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
         <p>Мёд: <b>{{ info.honey }}/{{ CONFIG.hiveHoneyCapacity }}</b></p>
         <p>Переработка: {{ info.speed }}</p>
         <p v-if="info.status" class="status">{{ info.status }}</p>
+        <button v-if="info.harvest" class="action" @click="emit('harvest', info.id)">Собрать мёд · +{{ info.harvest }}</button>
         <button class="action" :disabled="info.bees >= CONFIG.hiveMaxBees" @click="emit('buyBee', info.id)">Купить пчелу · {{ info.beePrice }}</button>
         <button class="action" @click="emit('move', info.id)">Переместить</button>
       </template>
@@ -48,6 +51,8 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
         <p>Запас: <b>{{ info.nectar }}/{{ CONFIG.flowerCapacity }}</b></p>
         <p>Собирают: <b>{{ info.busy }}/{{ CONFIG.flowerSlots }}</b></p>
         <p>Восстановление: {{ info.regen }}</p>
+        <p v-if="info.water">Полит: ещё {{ info.water }} с — сбор вдвое быстрее</p>
+        <button class="action" @click="emit('water', info.id)">{{ info.water ? 'Полить ещё' : 'Полить' }}</button>
         <button class="action" @click="emit('move', info.id)">Переместить</button>
       </template>
 

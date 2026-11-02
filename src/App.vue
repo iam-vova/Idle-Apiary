@@ -111,7 +111,6 @@ function sync(now = Date.now()) {
 // ── действия игрока ──────────────────────────────────────────────────────────
 const activeType = computed(() => (mode.value.kind === 'build' ? mode.value.type : null))
 const hint = computed(() => (mode.value.kind === 'idle' ? null : 'ЛКМ — поставить · ПКМ или Esc — отмена'))
-const sellLabel = computed(() => (hud.autoSell ? 'Автопродажа включена' : `Продать мёд (${hud.honey})`))
 
 function select(next: Selection) {
   selection.value = next
@@ -138,11 +137,7 @@ function unlock(plotId: string) {
   }
 }
 
-function sell() {
-  commands.sellHoney(state)
-  persist()
-  sync()
-}
+
 
 /** Левый верхний угол объекта 2×2 так, чтобы курсор был в его центре. */
 const ghostOrigin = (p: Point) => ({ x: Math.round(p.x - 1), y: Math.round(p.y - 1) })
@@ -184,15 +179,44 @@ function onMapClick() {
   const cx = Math.floor(pointer.x)
   const cy = Math.floor(pointer.y)
   const object = objectAt(state, cx, cy)
-  if (object) return select({ kind: 'object', id: object.id })
+  if (object) {
+    handwork(object.id)
+    return select({ kind: 'object', id: object.id })
+  }
   const plot = plotAt(state, cx, cy)
   select(plot && !plot.unlocked ? { kind: 'plot', id: plot.id } : null)
+}
+
+/** Ручная работа: клик по улью собирает мёд, клик по цветнику поливает. Выбор объекта — как обычно. */
+function handwork(id: number) {
+  const kind = kindOf(state, id)
+  const object = kind === 'hive' ? state.hives.find((h) => h.id === id) : state.flowers.find((f) => f.id === id)
+  if (!object) return
+  const top = { x: object.x + 1, y: object.y }
+  if (kind === 'hive') harvest(id, top)
+  else if (kind === 'flower') water(id, top)
+}
+
+function harvest(hiveId: number, at?: Point) {
+  const coins = commands.harvestHive(state, hiveId)
+  if (!coins) return
+  const hive = state.hives.find((h) => h.id === hiveId)!
+  scene?.popup(`+${coins}`, at ?? { x: hive.x + 1, y: hive.y }, Date.now())
+  persist()
+  sync()
+}
+
+function water(flowerId: number, at?: Point) {
+  if (!check(commands.waterFlower(state, flowerId))) return
+  const flower = state.flowers.find((f) => f.id === flowerId)!
+  scene?.popup('Полито', at ?? { x: flower.x + 1, y: flower.y }, Date.now())
 }
 
 const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (mode.value.kind !== 'idle' ? cancel() : select(null))
 
 // ── PixiJS и кадр ────────────────────────────────────────────────────────────
 let app: Application | undefined
+let scene: ReturnType<typeof createScene> | undefined
 let destroyed = false
 let autosave: ReturnType<typeof setInterval> | undefined
 
@@ -202,11 +226,12 @@ onMounted(async () => {
   if (destroyed) return pixi.destroy(true)
   app = pixi
   host.value!.appendChild(pixi.canvas)
-  const scene = createScene(pixi)
+  scene = createScene(pixi)
+  const view = scene
 
   pixi.stage.eventMode = 'static'
   pixi.stage.hitArea = pixi.screen
-  pixi.stage.on('pointermove', (e) => (pointer = scene.screenToCell(e.global.x, e.global.y)))
+  pixi.stage.on('pointermove', (e) => (pointer = view.screenToCell(e.global.x, e.global.y)))
   pixi.stage.on('pointertap', (e) => e.button === 0 && onMapClick())
   pixi.canvas.addEventListener('pointerleave', () => (pointer = null))
   pixi.canvas.addEventListener('contextmenu', (e) => {
@@ -233,7 +258,7 @@ onMounted(async () => {
       }
       sync(now)
     }
-    scene.render(state, now, overlay())
+    view.render(state, now, overlay())
   })
   sync()
   if (loaded.source === 'backup') say('Основное сохранение повреждено — восстановлена резервная копия')
@@ -263,7 +288,8 @@ onBeforeUnmount(() => {
       <span class="chip" :class="{ glow: tip?.target === 'honey' }">Мёд <b>{{ hud.honey }}</b></span>
       <span class="chip">+{{ hud.honeyPerMin.toFixed(1) }} мёда/мин</span>
       <span v-if="hud.storageFull" class="chip full">Склад мёда полон</span>
-      <button class="sell" :class="{ glow: tip?.target === 'sell' }" :disabled="hud.autoSell || hud.honey === 0" @click="sell">{{ sellLabel }}</button>
+      <span class="spacer" />
+      <span v-if="hud.autoSell" class="chip">Лавка продаёт мёд сама</span>
       <button class="reset" title="Сбросить прогресс" @click="confirmReset = true">⟲</button>
     </header>
     <main class="main">
@@ -278,7 +304,7 @@ onBeforeUnmount(() => {
             <p v-if="offline.capped">Тебя не было больше {{ formatDuration(offline.seconds) }} — засчитано {{ formatDuration(offline.seconds) }}.</p>
             <p v-else>Тебя не было {{ formatDuration(offline.seconds) }}.</p>
             <p>Пчёлы сделали <b>{{ offline.honey }}</b> мёда<span v-if="offline.coins">, лавка выручила <b>{{ offline.coins }}</b> монет</span>.</p>
-            <p v-if="offline.storageFull" class="warn">Склад мёда полон — продай мёд или построй лавку.</p>
+            <p v-if="offline.storageFull" class="warn">Склад мёда полон — собери мёд из ульев или построй лавку.</p>
             <button class="primary" @click="offline = null">Продолжить</button>
           </div>
         </div>
@@ -291,7 +317,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
-      <SidePanel :items="items" :info="info" :active-type="activeType" :highlight="tip?.target === 'bee' ? 'bee' : null" @buy="buy" @buy-bee="(id) => check(commands.purchaseBee(state, id), 'bee')" @move="(id) => (mode = { kind: 'move', id })" @unlock="unlock" />
+      <SidePanel :items="items" :info="info" :active-type="activeType" :highlight="tip?.target === 'bee' ? 'bee' : null" @buy="buy" @buy-bee="(id) => check(commands.purchaseBee(state, id), 'bee')" @harvest="(id) => harvest(id)" @water="(id) => water(id)" @move="(id) => (mode = { kind: 'move', id })" @unlock="unlock" />
     </main>
   </div>
 </template>
@@ -307,8 +333,7 @@ html, body, #app { margin: 0; height: 100%; background: #1f2a1c; }
 .chip { background: #3d5c35; padding: 4px 10px; border-radius: 6px; }
 .chip b { color: #ffcc33; }
 .chip.full { background: #f0a020; color: #2b1d14; font-weight: bold; } /* обычная часть цикла, не ошибка */
-.sell { margin-left: auto; background: #f0a020; color: #2b1d14; border: 2px solid #2b1d14; border-radius: 6px; padding: 6px 14px; font: inherit; font-weight: bold; cursor: pointer; }
-.sell:disabled { opacity: 0.55; cursor: default; }
+.spacer { flex: 1; }
 .main { flex: 1; min-height: 0; display: flex; }
 .stage-wrap { flex: 1; min-width: 0; position: relative; }
 .stage { position: absolute; inset: 0; overflow: hidden; }
@@ -321,9 +346,9 @@ html, body, #app { margin: 0; height: 100%; background: #1f2a1c; }
 .glow { animation: glow 1.2s ease-in-out infinite; }
 @keyframes glow { 50% { box-shadow: 0 0 0 4px #ffcc33; } }
 .hint-bubble { position: absolute; left: 12px; top: 12px; max-width: 320px; padding: 8px 12px; border-radius: 8px; background: #fff1e8; color: #2b1d14; border: 2px solid #2b1d14; font-size: 13px; pointer-events: none; }
-.hint-bubble.to-sell, .hint-bubble.to-honey { left: auto; right: 12px; }
+.hint-bubble.to-honey { left: auto; right: 12px; }
 .hint-bubble.to-bee { left: auto; right: 12px; top: 60px; }
-.hint-bubble.to-honey::before, .hint-bubble.to-sell::before { content: '▲ '; }
+.hint-bubble.to-honey::before { content: '▲ '; }
 .hint-bubble.to-bee::after { content: ' ▶'; }
 .modal-bg { position: absolute; inset: 0; background: rgba(31, 42, 28, 0.6); display: flex; align-items: center; justify-content: center; }
 .modal { background: #fdf6e3; color: #2b1d14; border: 3px solid #2b1d14; border-radius: 10px; padding: 18px 22px; max-width: 360px; text-align: center; }
