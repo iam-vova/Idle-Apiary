@@ -1,4 +1,4 @@
-import { Container, Graphics } from 'pixi.js'
+import { Container, Graphics, Sprite, Texture } from 'pixi.js'
 import { CONFIG } from '../game/config'
 
 // Векторные «спрайты» объектов 64×64 (объект 2×2 клетки по 32 px). Цель — узнаваемый силуэт
@@ -75,7 +75,7 @@ export function drawFlowerBed(g: Graphics) {
   g.ellipse(32, 48, 27, 9).fill(C.soil) // приствольный круг
   for (const [x, y, r] of BUSHES) {
     g.circle(x, y + 2, r).fill(C.leafDark)
-    g.circle(x, y, r).fill(C.leaf).stroke({ width: 2, color: C.ink })
+    g.circle(x, y, r).fill(C.leaf).stroke({ width: 1.5, color: C.ink, alpha: 0.6 }) // окружение — мягче контур, чем у персонажей
     g.circle(x - r * 0.35, y - r * 0.35, r * 0.4).fill({ color: C.leafLight, alpha: 0.8 }) // объём
   }
 }
@@ -92,9 +92,9 @@ export function drawBlooms(g: Graphics, bloom: number, wet: boolean) {
       const petal = C.petals[i % C.petals.length]!
       for (let k = 0; k < 5; k++) {
         const a = (k * Math.PI * 2) / 5
-        g.circle(x + Math.cos(a) * 3, y + Math.sin(a) * 3, 2.6).fill(petal)
+        g.circle(x + Math.cos(a) * 2.4, y + Math.sin(a) * 2.4, 2).fill(petal)
       }
-      g.circle(x, y, 2).fill(C.honeyDark)
+      g.circle(x, y, 1.6).fill(C.honeyDark)
     } else {
       g.circle(x, y, 2).fill(C.leafLight).stroke({ width: 1, color: C.leafDark }) // бутон: нектар восстанавливается
     }
@@ -144,31 +144,95 @@ export function drawShop(g: Graphics) {
   }
 }
 
-// ── пчела ────────────────────────────────────────────────────────────────────
+// ── пчела: пиксельный спрайт ────────────────────────────────────────────────
+
+/**
+ * Пиксельная пчела собирается из простых форм на сетке 18×13 (1 пиксель = 1 px мира),
+ * контур обводится автоматически. Смотрит вправо; разворот — scale.x = −1.
+ */
+const BEE_PALETTE: Record<string, string> = {
+  K: '#3b1f1a', Y: '#ffcc33', y: '#ffe98a', B: '#5c3a1e', O: '#f08a24', o: '#f6b25c', H: '#c8841c', E: '#1a0f0c', g: '#fff1e8',
+  W: '#fffaf2', w: '#d9e9f2', L: '#7d6a72',
+}
+
+function rasterize(w: number, h: number, paint: (x: number, y: number) => string | null, outline: string | null): string[] {
+  const grid: (string | null)[][] = []
+  for (let y = 0; y < h; y++) {
+    grid.push([])
+    for (let x = 0; x < w; x++) grid[y]!.push(paint(x + 0.5, y + 0.5))
+  }
+  if (outline) {
+    const filled = (x: number, y: number) => grid[y]?.[x] != null && grid[y]![x] !== outline
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (grid[y]![x] == null && (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1))) grid[y]![x] = outline
+      }
+    }
+  }
+  return grid.map((row) => row.map((c) => c ?? '.').join(''))
+}
+
+const inEllipse = (x: number, y: number, cx: number, cy: number, rx: number, ry: number) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1
+
+export const BEE_BODY = rasterize(18, 13, (x, y) => {
+  if (inEllipse(x, y, 14.2, 6.2, 2.3, 2.3)) { // голова
+    if (y > 4.6 && y < 6.6 && x > 14.6 && x < 16) return y < 5.5 ? 'g' : 'E'
+    return 'H'
+  }
+  if (inEllipse(x, y, 10.6, 6.8, 2.5, 2.6)) return y < 5.8 ? 'o' : 'O' // грудь
+  if (inEllipse(x, y, 5.6, 7.4, 4.6, 3.3)) { // брюшко с полосами
+    const band = Math.floor(x)
+    if (band === 3 || band === 6) return 'B'
+    return y < 5.6 ? 'y' : 'Y'
+  }
+  if ((x > 0.6 && x < 1.6 && y > 8 && y < 9)) return 'K' // жало
+  if (y > 9.6 && y < 11.6 && (Math.floor(x) === 8 || Math.floor(x) === 11 || Math.floor(x) === 12 && y < 10.6)) return 'K' // лапки
+  if ((Math.floor(x) === 15 && Math.floor(y) === 3) || (Math.floor(x) === 16 && Math.floor(y) === 2)) return 'K' // усик
+  return null
+}, 'K')
+
+export const BEE_WINGS = rasterize(12, 7, (x, y) => {
+  if (inEllipse(x, y, 4, 4, 3.4, 2.4) || inEllipse(x, y, 8.2, 3.4, 2.6, 2)) return y > 4.6 ? 'w' : 'W'
+  return null
+}, 'L')
+
+function textureOf(rows: string[]): Texture {
+  const canvas = document.createElement('canvas')
+  canvas.width = rows[0]!.length
+  canvas.height = rows.length
+  const ctx = canvas.getContext('2d')!
+  rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch === '.') return
+    ctx.fillStyle = BEE_PALETTE[ch]!
+    ctx.fillRect(x, y, 1, 1)
+  }))
+  const texture = Texture.from(canvas)
+  texture.source.scaleMode = 'nearest'
+  return texture
+}
+
+let beeTextures: { body: Texture; wings: Texture } | null = null
 
 export interface BeeView {
   root: Container
-  wings: Graphics
+  wings: Sprite
   drop: Graphics
 }
 
-/** Пчела крупнее клеточного масштаба, чтобы читалась как персонаж: крылья машут, с нектаром — капля. */
+/** Пчела ~18 px мира: заметна, но не перекрывает куст. Крылья машут (scale.y), с нектаром — капля. */
 export function createBee(): BeeView {
+  beeTextures ??= { body: textureOf(BEE_BODY), wings: textureOf(BEE_WINGS) }
   const root = new Container()
-  const wings = new Graphics()
-  wings.ellipse(-2, -6, 4.5, 3).fill({ color: C.cream, alpha: 0.85 }).stroke({ width: 1, color: C.ink, alpha: 0.5 })
-  wings.ellipse(2.5, -6.5, 3.5, 2.5).fill({ color: C.cream, alpha: 0.75 })
-  const body = new Graphics()
-  body.ellipse(0, 0, 7.5, 5).fill(C.gold).stroke({ width: 1.5, color: C.ink })
-  body.rect(-3, -4.5, 2.2, 9).fill(C.ink)
-  body.rect(1.2, -4.5, 1.8, 9).fill(C.ink)
-  body.circle(6.8, -0.8, 1.3).fill(C.ink) // глаз смотрит по ходу полёта
-  body.moveTo(-7.5, 0).lineTo(-10, 0.5).stroke({ width: 1.5, color: C.ink }) // жало
+  const wings = new Sprite(beeTextures.wings)
+  wings.anchor.set(0.5, 1)
+  wings.position.set(0.5, -1.5)
+  wings.alpha = 0.9
+  const body = new Sprite(beeTextures.body)
+  body.anchor.set(0.55, 0.55)
   const drop = new Graphics()
-  drop.circle(0, 8.5, 3).fill(C.honey).stroke({ width: 1, color: C.honeyDark })
-  drop.circle(-1, 7.5, 0.9).fill({ color: 0xffffff, alpha: 0.7 })
+  drop.circle(0.5, 7.5, 2.4).fill(C.honey).stroke({ width: 1, color: C.honeyDark })
+  drop.rect(-0.5, 6.2, 1, 1).fill({ color: 0xffffff, alpha: 0.8 })
   drop.visible = false
-  root.addChild(wings, body, drop)
-  root.scale.set(1.25)
+  root.addChild(body, wings, drop)
   return { root, wings, drop }
 }

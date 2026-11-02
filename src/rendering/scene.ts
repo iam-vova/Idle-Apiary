@@ -6,7 +6,7 @@ import { beeStateDuration } from '../game/simulation'
 import { createCamera } from './camera'
 import { createEffects, type Burst } from './effects'
 import {
-  BLOOM_SPOTS, C, createBee, drawBlooms, drawExtractor, drawExtractorHandle, drawFlowerBed, drawFrames, drawHive, drawShop,
+  BLOOM_SPOTS, C, createBee, hexagon, drawBlooms, drawExtractor, drawExtractorHandle, drawFlowerBed, drawFrames, drawHive, drawShop,
   type BeeView,
 } from './sprites'
 
@@ -16,6 +16,8 @@ import {
 // сцена замечает сама, сравнивая с прошлым кадром, и показывает коротким эффектом.
 
 export const CELL = 32 // базовый тайл, px
+
+export type PopupIcon = 'coin' | 'drop' | 'comb'
 
 type ObjectView = { root: Container; dynamic: Graphics; key: string; born: number }
 
@@ -33,6 +35,8 @@ interface Memory {
   honey: Map<number, number>
   objects: Set<number>
   unlocked: Set<string>
+  /** Цветок, к которому летит пчела: свой у каждой, держится весь рейс, чтобы сборщицы не слипались. */
+  landing: Map<number, { flowerId: number; spot: number; from: Point; at: Point }>
 }
 
 export function createScene(app: Application) {
@@ -46,7 +50,7 @@ export function createScene(app: Application) {
   const selectionMark = new Graphics()
   const ghost = new Container()
   const popups = new Container()
-  const popupBorn = new Map<Text, number>()
+  const popupBorn = new Map<Container, number>()
   overlay.addChild(hoverMark, selectionMark, ghost, popups)
   camera.addChild(ground, decor, world, effectsLayer, overlay)
   app.stage.addChild(camera)
@@ -55,7 +59,7 @@ export function createScene(app: Application) {
   const fx = createEffects(effectsLayer)
   const objectViews = new Map<number, ObjectView>()
   const beeViews = new Map<number, BeeView>()
-  const memory: Memory = { ready: false, beeState: new Map(), honey: new Map(), objects: new Set(), unlocked: new Set() }
+  const memory: Memory = { ready: false, beeState: new Map(), honey: new Map(), objects: new Set(), unlocked: new Set(), landing: new Map() }
   let plotsKey = ''
   let decorKey = ''
   let ghostKey = ''
@@ -117,7 +121,7 @@ export function createScene(app: Application) {
       const age = (nowMs - born) / 1000
       if (age >= 1) {
         popupBorn.delete(label)
-        label.destroy()
+        label.destroy({ children: true })
         continue
       }
       label.y -= 0.5
@@ -131,10 +135,13 @@ export function createScene(app: Application) {
     const hives = new Map(state.hives.map((h) => [h.id, h]))
     const flowers = new Map(state.flowers.map((f) => [f.id, f]))
     const seen = new Set<number>()
+    const idleSlots = new Map<number, number[]>() // улей → id ждущих пчёл, чтобы разнести их по кругу
+    for (const bee of state.bees) if (bee.state === 'Idle') idleSlots.set(bee.hiveId, [...(idleSlots.get(bee.hiveId) ?? []), bee.id])
     for (const bee of state.bees) {
       seen.add(bee.id)
       const hive = hives.get(bee.hiveId)!
       const flower = bee.targetFlowerId === null ? undefined : flowers.get(bee.targetFlowerId)
+      const spot = landingFor(bee, flower)
       let view = beeViews.get(bee.id)
       if (!view) {
         view = createBee()
@@ -150,11 +157,12 @@ export function createScene(app: Application) {
       }
       memory.beeState.set(bee.id, { state: bee.state, carrying: bee.carryingNectar })
 
-      const p = beePosition(bee, hive, flower, extra, nowMs)
+      const idle = idleSlots.get(bee.hiveId) ?? []
+      const p = beePosition(bee, hive, flower, extra, nowMs, spot, { index: idle.indexOf(bee.id), count: idle.length })
       const bob = Math.sin(nowMs / 90 + bee.id) * 1.5
       view.root.position.set(p.x * CELL, p.y * CELL + bob)
       view.root.zIndex = p.y * CELL + CELL // чуть «выше» земли в точке, где летит
-      const dx = beeHeading(bee, hive, flower)
+      const dx = beeHeading(bee, hive, spot)
       const s = Math.abs(view.root.scale.y)
       if (dx !== 0) view.root.scale.x = dx > 0 ? s : -s
       view.wings.scale.y = 0.55 + Math.abs(Math.sin(nowMs / 28 + bee.id)) * 0.6 // взмахи
@@ -162,6 +170,30 @@ export function createScene(app: Application) {
     }
     removeMissing(world, beeViews, seen, (v) => v.root)
     for (const id of memory.beeState.keys()) if (!seen.has(id)) memory.beeState.delete(id)
+    for (const id of memory.landing.keys()) if (!seen.has(id)) memory.landing.delete(id)
+  }
+
+  /**
+   * Точка посадки пчелы. Пока пчела летит к цветнику или собирает — свободный цветок этого куста,
+   * закреплённый на весь рейс. На возврате — та же точка как старт (симуляция стартует из центра куста,
+   * и без этого пчела прыгала бы со своего цветка в центр).
+   */
+  function landingFor(bee: Bee, flower: FlowerBed | undefined): Point | null {
+    const held = memory.landing.get(bee.id)
+    if (flower) {
+      if (held?.flowerId === flower.id) return { x: flower.x + held.at.x, y: flower.y + held.at.y }
+      const taken = new Set([...memory.landing.values()].filter((l) => l.flowerId === flower.id).map((l) => l.spot))
+      const spot = SPOT_ORDER.find((i) => !taken.has(i)) ?? SPOT_ORDER[bee.id % SPOT_ORDER.length]!
+      const [sx, sy] = BLOOM_SPOTS[spot]!
+      const at = { x: sx / CELL, y: sy / CELL - 0.15 }
+      memory.landing.set(bee.id, { flowerId: flower.id, spot, from: centerOf(flower), at })
+      return { x: flower.x + at.x, y: flower.y + at.y }
+    }
+    if (bee.state === 'Returning' && held && bee.legFrom && bee.legFrom.x === held.from.x && bee.legFrom.y === held.from.y) {
+      return { x: held.from.x - 1 + held.at.x, y: held.from.y - 1 + held.at.y }
+    }
+    memory.landing.delete(bee.id)
+    return null
   }
 
   /** Открытый участок: затемнение тает, по краям искры. */
@@ -185,15 +217,27 @@ export function createScene(app: Application) {
   }
 
   /** Всплывающий текст над точкой мира (клетки): «+15», «Полито». Чисто визуально, state не трогает. */
-  function popup(text: string, at: Point, nowMs: number) {
+  function popup(text: string, at: Point, nowMs: number, icon?: PopupIcon) {
+    const node = new Container()
     const label = new Text({
       text,
-      style: { fontFamily: 'monospace', fontSize: 14, fontWeight: 'bold', fill: C.gold, stroke: { color: C.ink, width: 4 } },
+      style: { fontFamily: 'monospace', fontSize: 13, fontWeight: 'bold', fill: icon === 'drop' ? C.water : C.gold, stroke: { color: C.ink, width: 4 } },
     })
-    label.anchor.set(0.5, 1)
-    label.position.set(at.x * CELL, at.y * CELL)
-    popups.addChild(label)
-    popupBorn.set(label, nowMs)
+    label.anchor.set(0, 1)
+    node.addChild(label)
+    if (icon) { // иконка ресурса слева: монета, капля, сота — чтобы «+12» не гадать, чего
+      const g = new Graphics()
+      if (icon === 'coin') g.circle(0, 0, 5).fill(C.gold).stroke({ width: 1.5, color: C.honeyDark }).rect(-0.8, -2.5, 1.6, 5).fill(C.honeyDark)
+      if (icon === 'drop') g.poly([0, -6, 4, 0, 0, 5, -4, 0]).fill(C.water).stroke({ width: 1.5, color: C.waterDark })
+      if (icon === 'comb') hexagon(g, 0, 0, 5).fill(C.gold).stroke({ width: 1.5, color: C.honeyDark })
+      g.position.set(-7, -8)
+      node.addChild(g)
+      label.x = 0
+    }
+    node.pivot.set(node.width / 2 - 12, 0)
+    node.position.set(at.x * CELL, at.y * CELL)
+    popups.addChild(node)
+    popupBorn.set(node, nowMs)
   }
 
   /** Эффект в точке мира (клетки) — для отклика на действия игрока. */
@@ -219,38 +263,40 @@ function popIn(view: ObjectView, nowMs: number) {
 
 // ── позиции пчёл ─────────────────────────────────────────────────────────────
 
-function beePosition(bee: Bee, hive: Hive, flower: FlowerBed | undefined, extra: number, nowMs: number): Point {
+/** Порядок цветков для посадки: сначала далеко разнесённые, чтобы 3 сборщицы не толкались. */
+const SPOT_ORDER = [0, 7, 8, 3, 6, 1, 2, 4, 5]
+
+function beePosition(
+  bee: Bee, hive: Hive, flower: FlowerBed | undefined, extra: number, nowMs: number,
+  spot: Point | null, idle: { index: number; count: number },
+): Point {
   const lerp = (a: Point, b: Point, k: number) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k })
   const duration = beeStateDuration(bee, hive, flower)
   const k = duration > 0 ? Math.min(1, (bee.progress + extra) / duration) : 1
   // лёгкая дуга вместо прямой: пчела «подлетает», а не едет по линейке
   const arc = (p: Point) => ({ x: p.x, y: p.y - Math.sin(k * Math.PI) * 0.35 })
+  // у летка каждая садится чуть в своё место
+  const entrance = { x: hive.x + 1 + ((bee.id % 5) - 2) * 0.12, y: hive.y + 1.45 }
 
   switch (bee.state) {
-    case 'FlyingToFlower': return arc(lerp(bee.legFrom!, landing(flower!, bee.id), k))
-    case 'Returning': return arc(lerp(bee.legFrom!, centerOf(hive), k))
+    case 'FlyingToFlower': return arc(lerp(bee.legFrom!, spot ?? centerOf(flower!), k))
+    case 'Returning': return arc(lerp(spot ?? bee.legFrom!, entrance, k))
     case 'Collecting': { // зависла над своим цветком и чуть покачивается
-      const spot = landing(flower!, bee.id)
+      const at = spot ?? centerOf(flower!)
       const a = nowMs / 160 + bee.id
-      return { x: spot.x + Math.sin(a) * 0.06, y: spot.y - 0.18 + Math.cos(a * 1.7) * 0.05 }
+      return { x: at.x + Math.sin(a) * 0.05, y: at.y + Math.cos(a * 1.7) * 0.04 }
     }
-    case 'Idle': { // ждёт у летка
+    case 'Idle': { // ждущие разнесены по кругу у летка и медленно его обходят
       const c = centerOf(hive)
-      const a = nowMs / 600 + bee.id
-      return { x: c.x + Math.cos(a) * 0.6, y: c.y + 0.6 + Math.sin(a) * 0.15 }
+      const a = nowMs / 1800 + (idle.index / Math.max(1, idle.count)) * Math.PI * 2
+      return { x: c.x + Math.cos(a) * 0.85, y: c.y + 0.75 + Math.sin(a) * 0.22 }
     }
   }
 }
 
-/** Цветок, к которому летит пчела, — у каждой свой, чтобы три сборщицы не слипались в точку. */
-function landing(flower: GridObject, beeId: number): Point {
-  const [x, y] = BLOOM_SPOTS[(beeId * 7) % BLOOM_SPOTS.length]!
-  return { x: flower.x + x / CELL, y: flower.y + y / CELL }
-}
-
-function beeHeading(bee: Bee, hive: Hive, flower: FlowerBed | undefined): number {
-  if (bee.state === 'FlyingToFlower') return landing(flower!, bee.id).x - bee.legFrom!.x
-  if (bee.state === 'Returning') return centerOf(hive).x - bee.legFrom!.x
+function beeHeading(bee: Bee, hive: Hive, spot: Point | null): number {
+  if (bee.state === 'FlyingToFlower') return (spot?.x ?? bee.legFrom!.x) - bee.legFrom!.x
+  if (bee.state === 'Returning') return hive.x + 1 - (spot?.x ?? bee.legFrom!.x)
   return 0
 }
 

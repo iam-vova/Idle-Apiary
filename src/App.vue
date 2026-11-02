@@ -202,7 +202,7 @@ function harvest(hiveId: number, at?: Point) {
   if (!coins) return
   const hive = state.hives.find((h) => h.id === hiveId)!
   const top = at ?? { x: hive.x + 1, y: hive.y }
-  scene?.popup(`+${coins}`, top, Date.now())
+  scene?.popup(`+${coins}`, top, Date.now(), 'coin')
   scene?.burst('coins', { x: hive.x + 1, y: hive.y + 0.6 }, Date.now())
   persist()
   sync()
@@ -211,7 +211,7 @@ function harvest(hiveId: number, at?: Point) {
 function water(flowerId: number, at?: Point) {
   if (!check(commands.waterFlower(state, flowerId))) return
   const flower = state.flowers.find((f) => f.id === flowerId)!
-  scene?.popup('Полито', at ?? { x: flower.x + 1, y: flower.y }, Date.now())
+  scene?.popup('60 с', at ?? { x: flower.x + 1, y: flower.y }, Date.now(), 'drop')
   scene?.burst('water', { x: flower.x + 1, y: flower.y + 1.2 }, Date.now())
 }
 

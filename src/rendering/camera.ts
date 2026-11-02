@@ -7,15 +7,15 @@ import type { GameState } from '../game/model'
 
 const KEY = 'idle-apiary.camera'
 const MARGIN_CELLS = 1.5
-const ZOOM_MIN = 0.6
-const ZOOM_MAX = 3
+const ZOOM_MIN = 0.75 // дальше — пасека крошечная
+const ZOOM_MAX = 1.8 // ближе — объекты занимают весь экран
 
 export interface CameraView { zoom: number; panX: number; panY: number }
 
 function load(): CameraView {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    if (v && [v.zoom, v.panX, v.panY].every(Number.isFinite)) return v
+    if (v && [v.zoom, v.panX, v.panY].every(Number.isFinite)) return { ...v, zoom: Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, v.zoom)) }
   } catch {
     // хранилище недоступно — камера по умолчанию
   }
