@@ -1,10 +1,11 @@
 import { Application, Container, Graphics, Text } from 'pixi.js'
 import { CONFIG } from '../game/config'
-import { centerOf } from '../game/grid'
-import type { Bee, FlowerBed, GameState, GridObject, Hive, Point } from '../game/model'
+import { allObjects, centerOf } from '../game/grid'
+import type { Bee, BuildingType, FlowerBed, GameState, GridObject, Hive, Point } from '../game/model'
 import { beeStateDuration } from '../game/simulation'
 
-// Read-only отрисовка GameState. Сцена ничего не пишет в state и не знает о командах.
+// Read-only отрисовка GameState. Сцена ничего не пишет в state и не знает о командах:
+// подсветку, ghost и выделение ей передаёт интерфейс в Overlay.
 // Временная векторная графика: силуэты и цвета по мини-гайду, спрайты заменят её позже.
 
 export const CELL = 32 // базовый тайл, px
@@ -18,18 +19,31 @@ const C = {
 
 type ObjectView = { root: Container; dynamic: Graphics; key: string }
 
+/** Состояние интерфейса, которое нужно нарисовать поверх мира. Всё в клетках. */
+export interface Overlay {
+  hover: Point | null
+  ghost: { type: BuildingType; x: number; y: number; valid: boolean } | null
+  selection: { kind: 'object'; id: number } | { kind: 'plot'; id: string } | null
+}
+
 export function createScene(app: Application) {
   const camera = new Container()
   const ground = new Container()
   const world = new Container({ sortableChildren: true }) // объекты и пчёлы, zIndex по основанию
-  camera.addChild(ground, world)
+  const overlay = new Container()
+  const hoverMark = new Graphics()
+  const selectionMark = new Graphics()
+  const ghost = new Container()
+  overlay.addChild(hoverMark, selectionMark, ghost)
+  camera.addChild(ground, world, overlay)
   app.stage.addChild(camera)
+  let ghostKey = ''
 
   const objectViews = new Map<number, ObjectView>()
   const beeViews = new Map<number, Graphics>()
   let plotsKey = ''
 
-  function render(state: GameState, nowMs: number) {
+  function render(state: GameState, nowMs: number, ui: Overlay) {
     if (plotsKey !== (plotsKey = state.plots.map((p) => +p.unlocked).join(''))) drawPlots(ground, state)
     fitCamera(camera, app, state)
 
@@ -78,9 +92,27 @@ export function createScene(app: Application) {
       if (dx !== 0) view.scale.x = dx > 0 ? 1 : -1
     }
     removeMissing(world, beeViews, seen, (v) => v)
+
+    drawHover(hoverMark, ui)
+    drawSelection(selectionMark, state, ui, nowMs)
+    const key = ui.ghost ? `${ui.ghost.type}:${ui.ghost.valid}` : ''
+    if (key !== ghostKey) {
+      ghostKey = key
+      for (const child of ghost.removeChildren()) child.destroy({ children: true })
+      if (ui.ghost) ghost.addChild(drawGhost(ui.ghost.type, ui.ghost.valid))
+    }
+    if (ui.ghost) ghost.position.set(ui.ghost.x * CELL, ui.ghost.y * CELL)
   }
 
-  return { render, destroy: () => camera.destroy({ children: true }) }
+  /** Экранные координаты (px канваса) → клетки мира, дробные. */
+  function screenToCell(px: number, py: number): Point {
+    return {
+      x: (px - camera.position.x) / camera.scale.x / CELL,
+      y: (py - camera.position.y) / camera.scale.y / CELL,
+    }
+  }
+
+  return { render, screenToCell, destroy: () => camera.destroy({ children: true }) }
 }
 
 // ── позиции пчёл ─────────────────────────────────────────────────────────────
@@ -214,6 +246,49 @@ function drawBee(): Graphics {
   g.rect(1, -3.5, 1.5, 7).fill(C.ink)
   g.circle(5.5, -0.5, 1).fill(C.ink) // глаз — по направлению полёта
   return g
+}
+
+// ── интерфейс поверх мира ────────────────────────────────────────────────────
+
+const STATIC_DRAW: Record<BuildingType, (g: Graphics) => void> = {
+  hive: drawHive,
+  flower: (g) => { drawFlowerBed(g); drawBlooms(g, BLOOM_SPOTS.length) },
+  extractor: drawExtractor,
+  shop: drawShop,
+}
+
+function drawGhost(type: BuildingType, valid: boolean): Container {
+  const node = new Container()
+  const frame = new Graphics()
+  const color = valid ? 0x3ad06a : C.red
+  frame.rect(0, 0, 2 * CELL, 2 * CELL).fill({ color, alpha: 0.3 }).stroke({ width: 3, color })
+  const body = new Graphics()
+  STATIC_DRAW[type](body)
+  body.alpha = 0.6
+  node.addChild(frame, body)
+  return node
+}
+
+function drawHover(g: Graphics, ui: Overlay) {
+  g.clear()
+  if (!ui.hover || ui.ghost) return
+  g.rect(Math.floor(ui.hover.x) * CELL, Math.floor(ui.hover.y) * CELL, CELL, CELL)
+    .fill({ color: C.cream, alpha: 0.18 }).stroke({ width: 2, color: C.cream, alpha: 0.6 })
+}
+
+function drawSelection(g: Graphics, state: GameState, ui: Overlay, nowMs: number) {
+  g.clear()
+  const sel = ui.selection
+  if (!sel) return
+  const pulse = 0.65 + Math.sin(nowMs / 200) * 0.35
+  if (sel.kind === 'object') {
+    const o = allObjects(state).find((x) => x.id === sel.id)
+    if (o) g.roundRect(o.x * CELL - 3, o.y * CELL - 3, 2 * CELL + 6, 2 * CELL + 6, 6).stroke({ width: 3, color: C.gold, alpha: pulse })
+  } else {
+    const plot = state.plots.find((p) => p.id === sel.id)
+    const size = CONFIG.plotSize * CELL
+    if (plot) g.rect(plot.x * size + 4, plot.y * size + 4, size - 8, size - 8).stroke({ width: 4, color: C.gold, alpha: pulse })
+  }
 }
 
 // ── земля и камера ───────────────────────────────────────────────────────────

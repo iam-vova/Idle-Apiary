@@ -1,7 +1,7 @@
 import { CONFIG, type Config } from './config'
-import { centerOf, checkPlacement, type PlacementError } from './grid'
+import { allObjects, centerOf, checkPlacement, isPlotAdjacent, type PlacementError } from './grid'
 import { addBee, addFlower, addHive } from './init'
-import type { Bee, GameState, GridObject, Id, Point } from './model'
+import type { Bee, BuildingType, GameState, GridObject, Id, Point } from './model'
 import { beeStateDuration } from './simulation'
 
 // Команды — единственный способ, которым UI меняет состояние. Выполняются между тиками.
@@ -18,7 +18,7 @@ export type CommandError =
 
 export type CommandResult = { ok: true } | { ok: false; error: CommandError }
 
-export type BuildingType = 'hive' | 'flower' | 'extractor' | 'shop'
+export type { BuildingType }
 
 const ok = (): CommandResult => ({ ok: true })
 const fail = (error: CommandError): CommandResult => ({ ok: false, error })
@@ -59,10 +59,7 @@ export function unlockPlot(state: GameState, plotId: string, cfg: Config = CONFI
   const plot = state.plots.find((p) => p.id === plotId)
   if (!plot) return fail('notFound')
   if (plot.unlocked) return fail('plotUnlocked')
-  const adjacent = state.plots.some(
-    (p) => p.unlocked && Math.abs(p.x - plot.x) + Math.abs(p.y - plot.y) === 1,
-  )
-  if (!adjacent) return fail('plotNotAdjacent')
+  if (!isPlotAdjacent(state, plot)) return fail('plotNotAdjacent')
   const price = cfg.plotPrices[plot.id] ?? 0
   if (state.coins < price) return fail('notEnoughCoins')
 
@@ -120,10 +117,7 @@ export function moveBuilding(state: GameState, id: Id, x: number, y: number, cfg
 }
 
 function findObject(state: GameState, id: Id): GridObject | undefined {
-  return state.hives.find((o) => o.id === id)
-    ?? state.flowers.find((o) => o.id === id)
-    ?? [state.extractor, state.shop].find((o) => o?.id === id)
-    ?? undefined
+  return allObjects(state).find((o) => o.id === id)
 }
 
 /** Где сейчас пчела, летящая к цветнику или собирающая на нём (до переноса цветника). */

@@ -1,0 +1,106 @@
+import { beePrice, type CommandError } from '../game/commands'
+import { CONFIG, processDuration } from '../game/config'
+import { isPlotAdjacent, kindOf } from '../game/grid'
+import type { BuildingType, GameState, Hive, Id } from '../game/model'
+
+// Чистые функции «состояние → что показать в интерфейсе». Без Vue и PixiJS, поэтому тестируются как ядро.
+
+/** Тексты ТЗ 7.3 и недостающие к ним. */
+export const ERROR_TEXT: Record<CommandError, string> = {
+  notEnoughCoins: 'Недостаточно монет',
+  hiveFull: `В этом улье уже ${CONFIG.hiveMaxBees} пчёл`,
+  cellsOccupied: 'Место занято. Выбери свободные клетки',
+  cellsLocked: 'Эта земля ещё не куплена',
+  alreadyBuilt: 'Такая постройка уже есть',
+  plotUnlocked: 'Участок уже открыт',
+  plotNotAdjacent: 'Можно купить только соседний участок',
+  notFound: 'Объект не найден',
+}
+
+export type Selection = { kind: 'object'; id: Id } | { kind: 'plot'; id: string } | null
+
+export type SelectionInfo =
+  | {
+    kind: 'hive'; id: Id; bees: number; nectar: number; inFlight: number; honey: number
+    speed: string; beePrice: number; status: string | null
+  }
+  | { kind: 'flower'; id: Id; nectar: number; busy: number; regen: string }
+  | { kind: 'extractor' | 'shop'; id: Id; effect: string; status: string }
+  | { kind: 'plot'; id: string; price: number; available: boolean }
+
+/** Узкое место улья — первое, что мешает производству (ТЗ 6.3: интерфейс объясняет каждое). */
+export function hiveStatus(state: GameState, hive: Hive): string | null {
+  const bees = state.bees.filter((b) => b.hiveId === hive.id)
+  if (!state.shop && hive.honey >= CONFIG.hiveHoneyCapacity) return 'Нет места для мёда. Продай запасы'
+  if (bees.length === 0) return 'Улей без пчёл. Купи пчелу'
+  if (hive.nectar + hive.reservedNectar >= CONFIG.hiveNectarCapacity) return 'Склад нектара полон: улей не успевает перерабатывать'
+  // После тика пчела остаётся Idle, только если ей некуда лететь: место в улье есть (проверено выше).
+  if (bees.some((b) => b.state === 'Idle')) return 'Пчёлам не хватает нектара. Построй цветник'
+  return null
+}
+
+export function describeSelection(state: GameState, selection: Selection): SelectionInfo | null {
+  if (!selection) return null
+  if (selection.kind === 'plot') {
+    const plot = state.plots.find((p) => p.id === selection.id)
+    if (!plot || plot.unlocked) return null
+    return { kind: 'plot', id: plot.id, price: CONFIG.plotPrices[plot.id] ?? 0, available: isPlotAdjacent(state, plot) }
+  }
+
+  const id = selection.id
+  switch (kindOf(state, id)) {
+    case 'hive': {
+      const hive = state.hives.find((h) => h.id === id)!
+      return {
+        kind: 'hive', id,
+        bees: state.bees.filter((b) => b.hiveId === id).length,
+        nectar: hive.nectar, inFlight: hive.reservedNectar, honey: hive.honey,
+        speed: `1 мёд / ${processDuration(CONFIG, state.extractor !== null)} с`,
+        beePrice: beePrice(state),
+        status: hiveStatus(state, hive),
+      }
+    }
+    case 'flower': {
+      const flower = state.flowers.find((f) => f.id === id)!
+      return { kind: 'flower', id, nectar: Math.floor(flower.nectar), busy: flower.reservedSlots, regen: `${CONFIG.flowerRegen} нектара/с` }
+    }
+    case 'extractor': {
+      const working = state.hives.some((h) => h.processingProgress !== null)
+      return { kind: 'extractor', id, effect: 'Переработка во всех ульях на 50% быстрее', status: working ? 'Работает' : 'Ждёт нектар' }
+    }
+    case 'shop':
+      return { kind: 'shop', id, effect: 'Сразу продаёт готовый мёд', status: 'Автопродажа включена' }
+    default:
+      return null
+  }
+}
+
+export type ShopItem = {
+  type: BuildingType | 'bee'; label: string; note: string; price: number
+  disabled: boolean; reason: string | null
+}
+
+/** Куда пойдёт пчела из магазина: выбранный улей, иначе первый со свободным местом. */
+export function beeTargetHive(state: GameState, selection: Selection): Hive | undefined {
+  const hasRoom = (h: Hive) => state.bees.filter((b) => b.hiveId === h.id).length < CONFIG.hiveMaxBees
+  if (selection?.kind === 'object') {
+    const selected = state.hives.find((h) => h.id === selection.id)
+    if (selected) return hasRoom(selected) ? selected : undefined
+  }
+  return state.hives.find(hasRoom)
+}
+
+export function shopItems(state: GameState, selection: Selection): ShopItem[] {
+  const item = (type: ShopItem['type'], label: string, note: string, price: number, blocked: string | null): ShopItem => {
+    const reason = blocked ?? (state.coins < price ? ERROR_TEXT.notEnoughCoins : null)
+    return { type, label, note, price, disabled: reason !== null, reason }
+  }
+  const p = CONFIG.prices
+  return [
+    item('bee', 'Пчела', 'в выбранный улей', beePrice(state), beeTargetHive(state, selection) ? null : 'Нет улья со свободным местом'),
+    item('flower', 'Цветник', `до ${CONFIG.flowerSlots} пчёл, ${CONFIG.flowerCapacity} нектара`, p.flower, null),
+    item('hive', 'Улей', 'Улей без пчёл', p.hive, null),
+    item('extractor', 'Медогонка', '+50% к переработке', p.extractor, state.extractor ? ERROR_TEXT.alreadyBuilt : null),
+    item('shop', 'Лавка', 'Автопродажа мёда', p.shop, state.shop ? ERROR_TEXT.alreadyBuilt : null),
+  ]
+}

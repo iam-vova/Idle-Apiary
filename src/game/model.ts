@@ -31,6 +31,9 @@ export interface FlowerBed extends GridObject {
   reservedSlots: number
 }
 
+/** Объекты 2×2, которые игрок ставит на карту. */
+export type BuildingType = 'hive' | 'flower' | 'extractor' | 'shop'
+
 export type BeeState = 'Idle' | 'FlyingToFlower' | 'Collecting' | 'Returning'
 
 export interface Bee {

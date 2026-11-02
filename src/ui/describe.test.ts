@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest'
+import { placeBuilding, purchaseBee, unlockPlot } from '../game/commands'
+import { CONFIG } from '../game/config'
+import { initializeGame } from '../game/init'
+import { tick } from '../game/simulation'
+import { beeTargetHive, describeSelection, hiveStatus, shopItems } from './describe'
+
+const rich = () => {
+  const state = initializeGame(0)
+  state.coins = 10_000
+  return state
+}
+
+describe('hiveStatus — объяснение узкого места', () => {
+  it('всё работает — без сообщения', () => {
+    const state = initializeGame(0)
+    tick(state)
+    expect(hiveStatus(state, state.hives[0]!)).toBeNull()
+  })
+
+  it('мало цветов: лишние пчёлы стоят', () => {
+    const state = rich()
+    for (let i = 0; i < 2; i++) purchaseBee(state, state.hives[0]!.id) // 4 пчелы на 3 слота
+    tick(state)
+    expect(hiveStatus(state, state.hives[0]!)).toBe('Пчёлам не хватает нектара. Построй цветник')
+  })
+
+  it('полный склад мёда без лавки, с лавкой — нет', () => {
+    const state = initializeGame(0)
+    state.hives[0]!.honey = CONFIG.hiveHoneyCapacity
+    expect(hiveStatus(state, state.hives[0]!)).toBe('Нет места для мёда. Продай запасы')
+    state.shop = { id: 99, x: 0, y: 0 }
+    expect(hiveStatus(state, state.hives[0]!)).not.toBe('Нет места для мёда. Продай запасы')
+  })
+
+  it('пустой улей и полный склад нектара', () => {
+    const state = rich()
+    placeBuilding(state, 'hive', 0, 0)
+    expect(hiveStatus(state, state.hives[1]!)).toBe('Улей без пчёл. Купи пчелу')
+    state.hives[0]!.nectar = CONFIG.hiveNectarCapacity
+    expect(hiveStatus(state, state.hives[0]!)).toMatch(/Склад нектара полон/)
+  })
+})
+
+describe('shopItems', () => {
+  it('недоступно по деньгам и уникальности', () => {
+    const state = initializeGame(0)
+    state.coins = 100
+    const byType = Object.fromEntries(shopItems(state, null).map((i) => [i.type, i]))
+    expect(byType.bee!.disabled).toBe(false)
+    expect(byType.hive!.reason).toBe('Недостаточно монет')
+    expect(byType.hive!.note).toBe('Улей без пчёл')
+
+    state.coins = 10_000
+    placeBuilding(state, 'extractor', 0, 0)
+    const after = Object.fromEntries(shopItems(state, null).map((i) => [i.type, i]))
+    expect(after.extractor!.reason).toBe('Такая постройка уже есть')
+  })
+
+  it('пчела идёт в выбранный улей; полный выбранный улей блокирует покупку', () => {
+    const state = rich()
+    placeBuilding(state, 'hive', 0, 0)
+    const [first, second] = state.hives
+    expect(beeTargetHive(state, null)).toBe(first)
+    expect(beeTargetHive(state, { kind: 'object', id: second!.id })).toBe(second)
+    for (let i = 0; i < 4; i++) purchaseBee(state, first!.id)
+    expect(beeTargetHive(state, { kind: 'object', id: first!.id })).toBeUndefined()
+    expect(beeTargetHive(state, null)).toBe(second) // без выбора — первый со свободным местом
+  })
+})
+
+describe('describeSelection', () => {
+  it('улей, цветник, участок', () => {
+    const state = rich()
+    const hive = describeSelection(state, { kind: 'object', id: state.hives[0]!.id })
+    expect(hive).toMatchObject({ kind: 'hive', bees: 2, speed: '1 мёд / 6 с', beePrice: 25 })
+    expect(describeSelection(state, { kind: 'object', id: state.flowers[0]!.id })).toMatchObject({ kind: 'flower', nectar: 18 })
+    expect(describeSelection(state, { kind: 'plot', id: 'north' })).toEqual({ kind: 'plot', id: 'north', price: 250, available: true })
+    unlockPlot(state, 'north')
+    expect(describeSelection(state, { kind: 'plot', id: 'north' })).toBeNull() // открытый участок не выделяется
+  })
+
+  it('медогонка ускоряет переработку в описании улья', () => {
+    const state = rich()
+    placeBuilding(state, 'extractor', 0, 0)
+    expect(describeSelection(state, { kind: 'object', id: state.hives[0]!.id })).toMatchObject({ speed: '1 мёд / 4 с' })
+  })
+})
