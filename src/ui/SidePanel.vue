@@ -2,7 +2,7 @@
 import { CONFIG } from '../game/config'
 import type { ShopItem, SelectionInfo } from './describe'
 
-defineProps<{ items: ShopItem[]; info: SelectionInfo | null; activeType: string | null }>()
+defineProps<{ items: ShopItem[]; info: SelectionInfo | null; activeType: string | null; highlight: string | null }>()
 const emit = defineEmits<{
   buy: [type: ShopItem['type']]
   buyBee: [hiveId: number]
@@ -22,7 +22,7 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
       v-for="item in items"
       :key="item.type"
       class="item"
-      :class="{ active: activeType === item.type }"
+      :class="{ active: activeType === item.type, glow: highlight === item.type }"
       :disabled="item.disabled"
       :title="item.reason ?? ''"
       @click="emit('buy', item.type)"
@@ -35,7 +35,7 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
       <h3>{{ TITLES[info.kind] }}</h3>
 
       <template v-if="info.kind === 'hive'">
-        <p>Пчёлы: <b>{{ info.bees }}/{{ CONFIG.hiveMaxBees }}</b></p>
+        <p>Пчёлы: <b>{{ info.bees }}/{{ CONFIG.hiveMaxBees }}</b><span v-if="info.bees"> · в работе {{ info.working }}</span></p>
         <p>Нектар: <b>{{ info.nectar }}/{{ CONFIG.hiveNectarCapacity }}</b><span v-if="info.inFlight"> (+{{ info.inFlight }} в пути)</span></p>
         <p>Мёд: <b>{{ info.honey }}/{{ CONFIG.hiveHoneyCapacity }}</b></p>
         <p>Переработка: {{ info.speed }}</p>
@@ -46,7 +46,7 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
 
       <template v-else-if="info.kind === 'flower'">
         <p>Запас: <b>{{ info.nectar }}/{{ CONFIG.flowerCapacity }}</b></p>
-        <p>Пчёлы: <b>{{ info.busy }}/{{ CONFIG.flowerSlots }}</b></p>
+        <p>Собирают: <b>{{ info.busy }}/{{ CONFIG.flowerSlots }}</b></p>
         <p>Восстановление: {{ info.regen }}</p>
         <button class="action" @click="emit('move', info.id)">Переместить</button>
       </template>
@@ -71,6 +71,8 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
 h3 { margin: 4px 0; font-size: 14px; color: #2f5d2f; letter-spacing: 1px; text-transform: uppercase; }
 .item { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; padding: 8px 10px; border: 2px solid transparent; border-radius: 6px; background: #efe4c8; font: inherit; color: inherit; cursor: pointer; }
 .item:hover:not(:disabled) { border-color: #c06a1e; }
+.glow { animation: glow 1.2s ease-in-out infinite; }
+@keyframes glow { 50% { box-shadow: 0 0 0 4px #ffcc33; } }
 .item.active { border-color: #2f5d2f; background: #dcebc6; }
 .item:disabled { opacity: 0.5; cursor: default; }
 .name { display: flex; flex-direction: column; font-weight: bold; }

@@ -21,7 +21,7 @@ export type Selection = { kind: 'object'; id: Id } | { kind: 'plot'; id: string 
 
 export type SelectionInfo =
   | {
-    kind: 'hive'; id: Id; bees: number; nectar: number; inFlight: number; honey: number
+    kind: 'hive'; id: Id; bees: number; working: number; nectar: number; inFlight: number; honey: number
     speed: string; beePrice: number; status: string | null
   }
   | { kind: 'flower'; id: Id; nectar: number; busy: number; regen: string }
@@ -34,8 +34,10 @@ export function hiveStatus(state: GameState, hive: Hive): string | null {
   if (!state.shop && hive.honey >= CONFIG.hiveHoneyCapacity) return 'Нет места для мёда. Продай запасы'
   if (bees.length === 0) return 'Улей без пчёл. Купи пчелу'
   if (hive.nectar + hive.reservedNectar >= CONFIG.hiveNectarCapacity) return 'Склад нектара полон: улей не успевает перерабатывать'
-  // После тика пчела остаётся Idle, только если ей некуда лететь: место в улье есть (проверено выше).
-  if (bees.some((b) => b.state === 'Idle')) return 'Пчёлам не хватает нектара. Построй цветник'
+  // Пчела ждёт, а свободного цветника (слот + нектар) нет. Только что купленная пчела вылетит
+  // в ближайший тик — без проверки цветников она мигала бы этим сообщением.
+  const flowerFree = state.flowers.some((f) => f.reservedSlots < CONFIG.flowerSlots && f.nectar - f.reservedNectar >= CONFIG.beeCapacity)
+  if (bees.some((b) => b.state === 'Idle') && !flowerFree) return 'Пчёлам не хватает нектара. Построй цветник'
   return null
 }
 
@@ -54,6 +56,7 @@ export function describeSelection(state: GameState, selection: Selection): Selec
       return {
         kind: 'hive', id,
         bees: state.bees.filter((b) => b.hiveId === id).length,
+        working: state.bees.filter((b) => b.hiveId === id && b.state !== 'Idle').length,
         nectar: hive.nectar, inFlight: hive.reservedNectar, honey: hive.honey,
         speed: `1 мёд / ${processDuration(CONFIG, state.extractor !== null)} с`,
         beePrice: beePrice(state),

@@ -5,14 +5,20 @@ import { catchUp } from './game/clock'
 import * as commands from './game/commands'
 import { checkPlacement, isCellUnlocked, kindOf, objectAt, plotAt } from './game/grid'
 import { initializeGame } from './game/init'
+import * as save from './game/save'
+import { CONFIG } from './game/config'
 import type { BuildingType, Point } from './game/model'
 import { createScene, type Overlay } from './rendering/scene'
 import { beeTargetHive, describeSelection, ERROR_TEXT, shopItems, type Selection, type SelectionInfo, type ShopItem } from './ui/describe'
+import { currentHint, formatDuration, snapshot, summarize, type Hint, type OfflineSummary } from './ui/hints'
 import SidePanel from './ui/SidePanel.vue'
 
 // Состояние игры — обычный объект вне реактивности Vue: его меняют только симуляция и команды.
 // Во Vue уходят копии для панелей — после каждого тика и после каждого действия игрока.
-const state = initializeGame(Date.now())
+const store = safeStorage()
+const loaded = save.load(store)
+const state = loaded.source === 'none' ? initializeGame(Date.now()) : loaded.data.state
+const hintsDone = new Set(loaded.source === 'none' ? [] : loaded.data.hintsDone)
 const host = ref<HTMLDivElement>()
 const hud = reactive({ coins: 0, nectar: 0, honey: 0, honeyPerMin: 0, autoSell: false })
 const items = shallowRef<ShopItem[]>([])
@@ -21,6 +27,9 @@ const info = shallowRef<SelectionInfo | null>(null)
 type Mode = { kind: 'idle' } | { kind: 'build'; type: BuildingType } | { kind: 'move'; id: number }
 const mode = ref<Mode>({ kind: 'idle' })
 const selection = shallowRef<Selection>(null)
+const tip = shallowRef<Hint | null>(null)
+const offline = shallowRef<OfflineSummary | null>(null)
+const confirmReset = ref(false)
 let pointer: Point | null = null // клетки мира, дробные; не реактивно — читается в кадре
 
 // ── сообщения ────────────────────────────────────────────────────────────────
@@ -33,9 +42,41 @@ function say(text: string, error = true) {
 }
 function check(result: commands.CommandResult): boolean {
   if (!result.ok) say(ERROR_TEXT[result.error])
+  else persist()
   sync()
   return result.ok
 }
+
+// ── сохранение ───────────────────────────────────────────────────────────────
+/** localStorage может быть недоступен (приватный режим, iframe) — тогда играем без сохранения. */
+function safeStorage(): save.KeyValueStore {
+  try {
+    const probe = '__apiary_probe__'
+    localStorage.setItem(probe, probe)
+    localStorage.removeItem(probe)
+    return localStorage
+  } catch {
+    const memory = new Map<string, string>()
+    return { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => void memory.set(k, v), removeItem: (k) => void memory.delete(k) }
+  }
+}
+
+let resetting = false
+let saveFailed = false
+function persist() {
+  if (resetting) return
+  const ok = save.write(store, { state, hintsDone: [...hintsDone] })
+  if (!ok && !saveFailed) say('Не удалось сохранить прогресс')
+  saveFailed = !ok
+}
+
+function resetProgress() {
+  resetting = true
+  save.clear(store)
+  location.reload()
+}
+
+const onHidden = () => document.visibilityState === 'hidden' && persist()
 
 // ── синхронизация панелей ────────────────────────────────────────────────────
 const samples: { t: number; produced: number }[] = []
@@ -57,6 +98,7 @@ function sync(now = Date.now()) {
   sampleRate(now)
   items.value = shopItems(state, selection.value)
   info.value = describeSelection(state, selection.value)
+  tip.value = currentHint(state, hintsDone)
 }
 
 // ── действия игрока ──────────────────────────────────────────────────────────
@@ -91,6 +133,7 @@ function unlock(plotId: string) {
 
 function sell() {
   commands.sellHoney(state)
+  persist()
   sync()
 }
 
@@ -144,6 +187,7 @@ const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (mode.value.kind !== '
 // ── PixiJS и кадр ────────────────────────────────────────────────────────────
 let app: Application | undefined
 let destroyed = false
+let autosave: ReturnType<typeof setInterval> | undefined
 
 onMounted(async () => {
   const pixi = new Application()
@@ -163,14 +207,30 @@ onMounted(async () => {
     cancel()
   })
   window.addEventListener('keydown', onKey)
+  document.addEventListener('visibilitychange', onHidden)
+  window.addEventListener('pagehide', persist)
+  autosave = setInterval(persist, 15_000)
 
   // Один путь продвижения времени: кадр, возврат во вкладку и (позже) загрузка — всё через catchUp.
+  // Загрузка сохранения и возврат во вкладку — тот же catchUp; большой скачок показываем итогом.
   pixi.ticker.add(() => {
     const now = Date.now()
-    if (catchUp(state, now) > 0) sync(now)
+    const before = snapshot(state)
+    const awayMs = now - state.lastUpdatedAt
+    const ticks = catchUp(state, now)
+    if (ticks > 0) {
+      if (ticks * CONFIG.simulationDtMs >= 60_000) {
+        offline.value = summarize(before, state, ticks, awayMs)
+        samples.length = 0 // скорость «мёда/мин» считаем по живой игре, без офлайн-скачка
+        persist()
+      }
+      sync(now)
+    }
     scene.render(state, now, overlay())
   })
   sync()
+  if (loaded.source === 'backup') say('Основное сохранение повреждено — восстановлена резервная копия')
+  if (loaded.source === 'none' && loaded.corrupted) say('Сохранение повреждено — начата новая игра')
 
   if (import.meta.env.DEV) Object.assign(window, { game: { state, commands } })
 })
@@ -178,6 +238,10 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   destroyed = true
   window.removeEventListener('keydown', onKey)
+  document.removeEventListener('visibilitychange', onHidden)
+  window.removeEventListener('pagehide', persist)
+  clearInterval(autosave)
+  persist()
   clearTimeout(toastTimer)
   app?.destroy(true, { children: true })
 })
@@ -189,17 +253,37 @@ onBeforeUnmount(() => {
       <span class="title">IDLE APIARY</span>
       <span class="chip">Монеты <b>{{ hud.coins }}</b></span>
       <span class="chip">Нектар <b>{{ hud.nectar }}</b></span>
-      <span class="chip">Мёд <b>{{ hud.honey }}</b></span>
+      <span class="chip" :class="{ glow: tip?.target === 'honey' }">Мёд <b>{{ hud.honey }}</b></span>
       <span class="chip">+{{ hud.honeyPerMin.toFixed(1) }} мёда/мин</span>
-      <button class="sell" :disabled="hud.autoSell || hud.honey === 0" @click="sell">{{ sellLabel }}</button>
+      <button class="sell" :class="{ glow: tip?.target === 'sell' }" :disabled="hud.autoSell || hud.honey === 0" @click="sell">{{ sellLabel }}</button>
+      <button class="reset" title="Сбросить прогресс" @click="confirmReset = true">⟲</button>
     </header>
     <main class="main">
       <div class="stage-wrap">
         <div ref="host" class="stage" :class="{ building: mode.kind !== 'idle' }" />
         <div v-if="hint" class="hint">{{ hint }}</div>
         <div v-if="toast" class="toast" :class="{ ok: !toast.error }">{{ toast.text }}</div>
+        <div v-if="tip" class="hint-bubble" :class="'to-' + tip.target">{{ tip.text }}</div>
+        <div v-if="offline" class="modal-bg">
+          <div class="modal">
+            <h2>С возвращением!</h2>
+            <p v-if="offline.capped">Тебя не было больше {{ formatDuration(offline.seconds) }} — засчитано {{ formatDuration(offline.seconds) }}.</p>
+            <p v-else>Тебя не было {{ formatDuration(offline.seconds) }}.</p>
+            <p>Пчёлы сделали <b>{{ offline.honey }}</b> мёда<span v-if="offline.coins">, лавка выручила <b>{{ offline.coins }}</b> монет</span>.</p>
+            <p v-if="offline.storageFull" class="warn">Склад мёда полон — продай мёд или построй лавку.</p>
+            <button class="primary" @click="offline = null">Продолжить</button>
+          </div>
+        </div>
+        <div v-if="confirmReset" class="modal-bg">
+          <div class="modal">
+            <h2>Сбросить прогресс?</h2>
+            <p>Пасека начнётся заново. Это нельзя отменить.</p>
+            <button class="danger" @click="resetProgress">Сбросить</button>
+            <button class="primary" @click="confirmReset = false">Отмена</button>
+          </div>
+        </div>
       </div>
-      <SidePanel :items="items" :info="info" :active-type="activeType" @buy="buy" @buy-bee="(id) => check(commands.purchaseBee(state, id))" @move="(id) => (mode = { kind: 'move', id })" @unlock="unlock" />
+      <SidePanel :items="items" :info="info" :active-type="activeType" :highlight="tip?.target === 'bee' ? 'bee' : null" @buy="buy" @buy-bee="(id) => check(commands.purchaseBee(state, id))" @move="(id) => (mode = { kind: 'move', id })" @unlock="unlock" />
     </main>
   </div>
 </template>
@@ -223,5 +307,22 @@ html, body, #app { margin: 0; height: 100%; background: #1f2a1c; }
 .hint, .toast { position: absolute; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 6px; pointer-events: none; }
 .hint { bottom: 12px; background: rgba(43, 29, 20, 0.8); }
 .toast { top: 12px; background: #a8302c; font-weight: bold; }
+.reset { background: transparent; color: #fff1e8; border: 1px solid #5c7a52; border-radius: 6px; padding: 4px 8px; font: inherit; cursor: pointer; opacity: 0.6; }
+.reset:hover { opacity: 1; }
+.glow { animation: glow 1.2s ease-in-out infinite; }
+@keyframes glow { 50% { box-shadow: 0 0 0 4px #ffcc33; } }
+.hint-bubble { position: absolute; left: 12px; top: 12px; max-width: 320px; padding: 8px 12px; border-radius: 8px; background: #fff1e8; color: #2b1d14; border: 2px solid #2b1d14; font-size: 13px; pointer-events: none; }
+.hint-bubble.to-sell, .hint-bubble.to-honey { left: auto; right: 12px; }
+.hint-bubble.to-bee { left: auto; right: 12px; top: 60px; }
+.hint-bubble.to-honey::before, .hint-bubble.to-sell::before { content: '▲ '; }
+.hint-bubble.to-bee::after { content: ' ▶'; }
+.modal-bg { position: absolute; inset: 0; background: rgba(31, 42, 28, 0.6); display: flex; align-items: center; justify-content: center; }
+.modal { background: #fdf6e3; color: #2b1d14; border: 3px solid #2b1d14; border-radius: 10px; padding: 18px 22px; max-width: 360px; text-align: center; }
+.modal h2 { margin: 0 0 10px; font-size: 18px; color: #2f5d2f; }
+.modal p { margin: 6px 0; font-size: 14px; }
+.modal .warn { color: #a8302c; font-weight: bold; }
+.modal button { margin: 12px 4px 0; padding: 8px 18px; border: 2px solid #2b1d14; border-radius: 6px; font: inherit; font-weight: bold; cursor: pointer; }
+.primary { background: #f0a020; }
+.danger { background: #e8504a; color: #fff1e8; }
 .toast.ok { background: #f0a020; color: #2b1d14; }
 </style>
