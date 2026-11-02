@@ -90,7 +90,7 @@ describe('время рейса', () => {
     // полёт 0.1 с, сбор 0.05 с → рейс 0.25 с, почти весь рейс укладывается в тик
     const cfg: Config = {
       ...CONFIG, beeSpeed: 20, collectTime: 0.05,
-      hiveNectarCapacity: 10_000, flowerCapacity: 10_000,
+      hiveLevels: [{ nectar: 10_000, honey: 25, speed: 1 }], flowerCapacity: 10_000,
     }
     const { state, bee } = singleBeeSetup(4, 3, cfg)
     run(state, 2, cfg)
@@ -111,7 +111,7 @@ describe('резервирование', () => {
     addFlower(state, 0, 3)
     for (let i = 0; i < 6; i++) addBee(state, hive.id)
     hive.nectar = 29
-    hive.honey = CONFIG.hiveHoneyCapacity // склад мёда полон → переработка не освобождает место
+    hive.honey = CONFIG.hiveLevels[0]!.honey // склад мёда полон → переработка не освобождает место
 
     run(state, 1)
     expect(state.bees.filter((b) => b.state !== 'Idle')).toHaveLength(1)

@@ -27,7 +27,7 @@ describe('hiveStatus — объяснение узкого места', () => {
 
   it('полный склад мёда без лавки, с лавкой — нет', () => {
     const state = initializeGame(0)
-    state.hives[0]!.honey = CONFIG.hiveHoneyCapacity
+    state.hives[0]!.honey = CONFIG.hiveLevels[0]!.honey
     expect(hiveStatus(state, state.hives[0]!)).toBe('Склад полон. Нажми на улей, чтобы собрать мёд')
     state.shop = { id: 99, x: 0, y: 0 }
     expect(hiveStatus(state, state.hives[0]!)).not.toBe('Склад полон. Нажми на улей, чтобы собрать мёд')
@@ -37,7 +37,7 @@ describe('hiveStatus — объяснение узкого места', () => {
     const state = rich()
     placeBuilding(state, 'hive', 0, 0)
     expect(hiveStatus(state, state.hives[1]!)).toBe('Улей без пчёл. Купи пчелу')
-    state.hives[0]!.nectar = CONFIG.hiveNectarCapacity
+    state.hives[0]!.nectar = CONFIG.hiveLevels[0]!.nectar
     expect(hiveStatus(state, state.hives[0]!)).toMatch(/Склад нектара полон/)
   })
 })

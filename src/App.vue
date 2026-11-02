@@ -6,13 +6,14 @@ import * as commands from './game/commands'
 import { checkPlacement, isCellUnlocked, kindOf, objectAt, plotAt } from './game/grid'
 import { initializeGame } from './game/init'
 import * as save from './game/save'
-import { CONFIG } from './game/config'
+import { CONFIG, honeyCapacity } from './game/config'
 import type { BuildingType, Point } from './game/model'
 import { createScene, type Overlay } from './rendering/scene'
-import { beeTargetHive, describeSelection, ERROR_TEXT, shopItems, type Selection, type SelectionInfo, type ShopItem } from './ui/describe'
+import { beeTargetHive, describeHover, describeSelection, ERROR_TEXT, shopItems, type Selection, type SelectionInfo, type ShopItem } from './ui/describe'
 import { currentHint, formatDuration, snapshot, summarize, type Hint, type OfflineSummary } from './ui/hints'
 import { clearLog, logEvent, printLog } from './ui/playtest'
 import SidePanel from './ui/SidePanel.vue'
+import { isSoundOn, setBuzz, setSound, sfx, suspendAudio, unlockAudio } from './audio/sfx'
 
 // Состояние игры — обычный объект вне реактивности Vue: его меняют только симуляция и команды.
 // Во Vue уходят копии для панелей — после каждого тика и после каждого действия игрока.
@@ -43,8 +44,14 @@ function say(text: string, error = true) {
 }
 /** what — подпись для журнала плейтеста (dev): bee, hive, flower, shop, plot north… */
 function check(result: commands.CommandResult, what?: string): boolean {
-  if (!result.ok) say(ERROR_TEXT[result.error])
-  else {
+  if (!result.ok) {
+    say(ERROR_TEXT[result.error])
+    sfx.error()
+  } else {
+    if (what === 'bee') sfx.bee()
+    else if (what === 'upgrade') sfx.build()
+    else if (what?.startsWith('plot')) sfx.expand()
+    else if (what) sfx.build()
     persist()
     if (import.meta.env.DEV && what) logEvent(state, what)
   }
@@ -82,7 +89,17 @@ function resetProgress() {
   location.reload()
 }
 
-const onHidden = () => document.visibilityState === 'hidden' && persist()
+const onHidden = () => {
+  const hidden = document.visibilityState === 'hidden'
+  suspendAudio(hidden)
+  if (hidden) persist()
+}
+const soundOn = ref(isSoundOn())
+function toggleSound() {
+  soundOn.value = !soundOn.value
+  setSound(soundOn.value)
+  unlockAudio()
+}
 
 // ── синхронизация панелей ────────────────────────────────────────────────────
 const samples: { t: number; produced: number }[] = []
@@ -96,16 +113,28 @@ function sampleRate(now: number) {
   hud.honeyPerMin = minutes > 0 ? (state.stats.honeyProduced - first.produced) / minutes : 0
 }
 
+// ── подсказка при наведении: цифры объекта и что даст клик ──────────────────
+const hover = shallowRef<{ lines: string[]; x: number; y: number } | null>(null)
+let cursor: Point | null = null // px канваса
+
+function updateHover() {
+  if (!pointer || !cursor || mode.value.kind !== 'idle') return (hover.value = null)
+  const object = objectAt(state, Math.floor(pointer.x), Math.floor(pointer.y))
+  if (!object) return (hover.value = null)
+  hover.value = { lines: describeHover(state, object.id), x: cursor.x + 16, y: cursor.y + 12 }
+}
+
 function sync(now = Date.now()) {
   hud.coins = state.coins
   hud.nectar = state.hives.reduce((s, h) => s + h.nectar, 0)
   hud.honey = state.hives.reduce((s, h) => s + h.honey, 0)
   hud.autoSell = state.shop !== null
-  hud.storageFull = !state.shop && state.hives.some((h) => h.honey >= CONFIG.hiveHoneyCapacity)
+  hud.storageFull = !state.shop && state.hives.some((h) => h.honey >= honeyCapacity(CONFIG, h))
   sampleRate(now)
   items.value = shopItems(state, selection.value)
   info.value = describeSelection(state, selection.value)
   tip.value = currentHint(state, hintsDone)
+  updateHover()
 }
 
 // ── действия игрока ──────────────────────────────────────────────────────────
@@ -200,6 +229,7 @@ function handwork(id: number) {
 function harvest(hiveId: number, at?: Point) {
   const coins = commands.harvestHive(state, hiveId)
   if (!coins) return
+  sfx.coins(coins)
   const hive = state.hives.find((h) => h.id === hiveId)!
   const top = at ?? { x: hive.x + 1, y: hive.y }
   scene?.popup(`+${coins}`, top, Date.now(), 'coin')
@@ -210,8 +240,9 @@ function harvest(hiveId: number, at?: Point) {
 
 function water(flowerId: number, at?: Point) {
   if (!check(commands.waterFlower(state, flowerId))) return
+  sfx.splash()
   const flower = state.flowers.find((f) => f.id === flowerId)!
-  scene?.popup('60 с', at ?? { x: flower.x + 1, y: flower.y }, Date.now(), 'drop')
+  scene?.popup('сбор ×2 · 60 с', at ?? { x: flower.x + 1, y: flower.y }, Date.now(), 'drop')
   scene?.burst('water', { x: flower.x + 1, y: flower.y + 1.2 }, Date.now())
 }
 
@@ -229,7 +260,8 @@ onMounted(async () => {
   if (destroyed) return pixi.destroy(true)
   app = pixi
   host.value!.appendChild(pixi.canvas)
-  scene = createScene(pixi)
+  scene = createScene(pixi, (e) => e === 'comb' && sfx.comb())
+  window.addEventListener('pointerdown', unlockAudio, { once: true }) // звук разрешён только после жеста
   const view = scene
 
   pixi.stage.eventMode = 'static'
@@ -242,6 +274,8 @@ onMounted(async () => {
   })
   pixi.stage.on('pointermove', (e) => {
     pointer = view.screenToCell(e.global.x, e.global.y)
+    cursor = { x: e.global.x, y: e.global.y }
+    updateHover()
     if (!drag) return
     const dx = e.global.x - drag.x
     const dy = e.global.y - drag.y
@@ -259,7 +293,10 @@ onMounted(async () => {
     const rect = pixi.canvas.getBoundingClientRect()
     view.zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - rect.left, e.clientY - rect.top)
   }, { passive: false })
-  pixi.canvas.addEventListener('pointerleave', () => (pointer = null))
+  pixi.canvas.addEventListener('pointerleave', () => {
+    pointer = null
+    hover.value = null
+  })
   pixi.canvas.addEventListener('contextmenu', (e) => {
     e.preventDefault()
     cancel()
@@ -271,7 +308,10 @@ onMounted(async () => {
 
   // Один путь продвижения времени: кадр, возврат во вкладку и (позже) загрузка — всё через catchUp.
   // Загрузка сохранения и возврат во вкладку — тот же catchUp; большой скачок показываем итогом.
+  let flying = -1
   pixi.ticker.add(() => {
+    const busy = state.bees.reduce((n, b) => n + (b.state === 'Idle' ? 0 : 1), 0)
+    if (busy !== flying) setBuzz((flying = busy))
     const now = Date.now()
     const before = snapshot(state)
     const awayMs = now - state.lastUpdatedAt
@@ -316,6 +356,7 @@ onBeforeUnmount(() => {
       <span v-if="hud.storageFull" class="chip full">Склад мёда полон</span>
       <span class="spacer" />
       <span v-if="hud.autoSell" class="chip">Лавка продаёт мёд сама</span>
+      <button class="reset" :class="{ muted: !soundOn }" :title="soundOn ? 'Выключить звук' : 'Включить звук'" @click="toggleSound">♪</button>
       <button class="reset" title="Сбросить прогресс" @click="confirmReset = true">⟲</button>
     </header>
     <main class="main">
@@ -323,6 +364,9 @@ onBeforeUnmount(() => {
         <div ref="host" class="stage" :class="{ building: mode.kind !== 'idle' }" />
         <div v-if="hint" class="hint">{{ hint }}</div>
         <div v-if="toast" class="toast" :class="{ ok: !toast.error }">{{ toast.text }}</div>
+        <div v-if="hover" class="hover-tip" :style="{ left: hover.x + 'px', top: hover.y + 'px' }">
+          <div v-for="(line, i) in hover.lines" :key="i" :class="{ head: i === 0, act: line.startsWith('Клик') }">{{ line }}</div>
+        </div>
         <div v-if="tip" class="hint-bubble" :class="'to-' + tip.target">{{ tip.text }}</div>
         <div v-if="offline" class="modal-bg">
           <div class="modal">
@@ -343,7 +387,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
-      <SidePanel :items="items" :info="info" :active-type="activeType" :highlight="tip?.target === 'bee' ? 'bee' : null" @buy="buy" @buy-bee="(id) => check(commands.purchaseBee(state, id), 'bee')" @harvest="(id) => harvest(id)" @water="(id) => water(id)" @move="(id) => (mode = { kind: 'move', id })" @unlock="unlock" />
+      <SidePanel :items="items" :info="info" :active-type="activeType" :highlight="tip?.target === 'bee' ? 'bee' : null" @buy="buy" @buy-bee="(id) => check(commands.purchaseBee(state, id), 'bee')" @harvest="(id) => harvest(id)" @upgrade="(id) => check(commands.upgradeHive(state, id), 'upgrade')" :coins="hud.coins" @water="(id) => water(id)" @move="(id) => (mode = { kind: 'move', id })" @unlock="unlock" />
     </main>
   </div>
 </template>
@@ -369,8 +413,12 @@ html, body, #app { margin: 0; height: 100%; background: #1f2a1c; }
 .toast { top: 12px; background: #a8302c; font-weight: bold; }
 .reset { background: transparent; color: #fff1e8; border: 1px solid #5c7a52; border-radius: 6px; padding: 4px 8px; font: inherit; cursor: pointer; opacity: 0.6; }
 .reset:hover { opacity: 1; }
+.reset.muted { text-decoration: line-through; opacity: 0.35; }
 .glow { animation: glow 1.2s ease-in-out infinite; }
 @keyframes glow { 50% { box-shadow: 0 0 0 4px #ffcc33; } }
+.hover-tip { position: absolute; pointer-events: none; background: rgba(43, 29, 20, 0.92); color: #fff1e8; border-radius: 6px; padding: 6px 9px; font-size: 12px; line-height: 1.45; white-space: nowrap; z-index: 2; }
+.hover-tip .head { font-weight: bold; color: #ffcc33; }
+.hover-tip .act { color: #8fd8ff; }
 .hint-bubble { position: absolute; left: 12px; top: 12px; max-width: 320px; padding: 8px 12px; border-radius: 8px; background: #fff1e8; color: #2b1d14; border: 2px solid #2b1d14; font-size: 13px; pointer-events: none; }
 .hint-bubble.to-honey { left: auto; right: 12px; }
 .hint-bubble.to-bee { left: auto; right: 12px; top: 60px; }

@@ -1,4 +1,4 @@
-import { CONFIG } from '../game/config'
+import { CONFIG, honeyCapacity, nectarCapacity } from '../game/config'
 import type { GameState } from '../game/model'
 import { hiveStatus } from './describe'
 
@@ -45,6 +45,10 @@ const RULES: Rule[] = [
     when: (s) => anyStatus(s, NO_FLOWERS), done: (s) => s.flowers.length > 1,
   },
   {
+    id: 'nectarFull', target: 'map', text: 'Улей не успевает перерабатывать нектар. Выбери улей и поставь надставку: больше места, переработка быстрее',
+    when: (s) => s.hives.some((h) => h.nectar + h.reservedNectar >= nectarCapacity(CONFIG, h)), done: (s) => s.hives.some((h) => h.level > 1),
+  },
+  {
     id: 'honeyFull', target: 'map', text: 'Склад переполнен: нажми на улей и собери мёд, чтобы пчёлы работали дальше',
     when: (s) => anyStatus(s, HONEY_FULL), done: (s) => s.stats.coinsEarned > 0 && !anyStatus(s, HONEY_FULL),
   },
@@ -78,7 +82,7 @@ export function summarize(before: Snapshot, state: GameState, ticks: number, awa
     honey: state.stats.honeyProduced - before.honeyProduced,
     coins: state.stats.coinsEarned - before.coinsEarned,
     capped: awayMs > CONFIG.maxCatchUpMs,
-    storageFull: !state.shop && state.hives.some((h) => h.honey >= CONFIG.hiveHoneyCapacity),
+    storageFull: !state.shop && state.hives.some((h) => h.honey >= honeyCapacity(CONFIG, h)),
   }
 }
 

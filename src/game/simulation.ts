@@ -1,4 +1,4 @@
-import { CONFIG, processDuration, type Config } from './config'
+import { CONFIG, honeyCapacity, nectarCapacity, processDuration, type Config } from './config'
 import type { Bee, FlowerBed, GameState, Hive, Id } from './model'
 import { centerOf, distance, objectDistance } from './grid'
 
@@ -95,12 +95,12 @@ function advanceBee(
  * следующая партия сразу после завершённой стартует без потери остатка.
  */
 function processHive(state: GameState, hive: Hive, dt: number, cfg: Config): void {
-  const duration = processDuration(cfg, state.extractor !== null)
+  const duration = processDuration(cfg, state.extractor !== null, hive)
   let t = hive.processingProgress === null ? 0 : dt
 
   while (true) {
     if (hive.processingProgress === null) {
-      if (hive.nectar < cfg.nectarPerHoney || hive.honey + 1 > cfg.hiveHoneyCapacity) break
+      if (hive.nectar < cfg.nectarPerHoney || hive.honey + 1 > honeyCapacity(cfg, hive)) break
       hive.nectar -= cfg.nectarPerHoney
       hive.processingProgress = 0
     }
@@ -130,7 +130,7 @@ function assignBee(bee: Bee, hives: Map<Id, Hive>, flowers: FlowerBed[], cfg: Co
   bee.idleCarry = 0
 
   const hive = hives.get(bee.hiveId)!
-  if (hive.nectar + hive.reservedNectar + cfg.beeCapacity > cfg.hiveNectarCapacity) return
+  if (hive.nectar + hive.reservedNectar + cfg.beeCapacity > nectarCapacity(cfg, hive)) return
 
   let best: FlowerBed | null = null
   let bestDistance = Infinity

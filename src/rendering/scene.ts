@@ -1,12 +1,12 @@
 import { Application, Container, Graphics, Text } from 'pixi.js'
-import { CONFIG } from '../game/config'
+import { CONFIG, honeyCapacity, nectarCapacity } from '../game/config'
 import { allObjects, centerOf } from '../game/grid'
 import type { Bee, BuildingType, FlowerBed, GameState, GridObject, Hive, Point } from '../game/model'
 import { beeStateDuration } from '../game/simulation'
 import { createCamera } from './camera'
 import { createEffects, type Burst } from './effects'
 import {
-  BLOOM_SPOTS, C, createBee, hexagon, drawBlooms, drawExtractor, drawExtractorHandle, drawFlowerBed, drawFrames, drawHive, drawShop,
+  BLOOM_SPOTS, C, createBee, hexagon, drawBlooms, drawExtractor, drawExtractorHandle, drawFlowerBed, drawHive, drawHiveBody, drawShop, drawWaterBadge,
   type BeeView,
 } from './sprites'
 
@@ -32,6 +32,7 @@ export interface Overlay {
 interface Memory {
   ready: boolean // первый кадр после загрузки не анимируем: всё «новое» — просто загруженное
   beeState: Map<number, { state: Bee['state']; carrying: number }>
+  level: Map<number, number>
   honey: Map<number, number>
   objects: Set<number>
   unlocked: Set<string>
@@ -41,7 +42,10 @@ interface Memory {
   delivered: Map<number, number>
 }
 
-export function createScene(app: Application) {
+/** События сцены для звука: сцена сама их замечает, а что с ними делать — решает UI. */
+export type SceneEvent = 'comb'
+
+export function createScene(app: Application, onEvent: (e: SceneEvent) => void = () => {}) {
   const camera = new Container()
   const ground = new Container()
   const decor = new Graphics()
@@ -61,7 +65,7 @@ export function createScene(app: Application) {
   const fx = createEffects(effectsLayer)
   const objectViews = new Map<number, ObjectView>()
   const beeViews = new Map<number, BeeView>()
-  const memory: Memory = { ready: false, beeState: new Map(), honey: new Map(), objects: new Set(), unlocked: new Set(), landing: new Map(), delivered: new Map() }
+  const memory: Memory = { ready: false, beeState: new Map(), level: new Map(), honey: new Map(), objects: new Set(), unlocked: new Set(), landing: new Map(), delivered: new Map() }
   let plotsKey = ''
   let decorKey = ''
   let ghostKey = ''
@@ -90,17 +94,35 @@ export function createScene(app: Application) {
     }
 
     for (const hive of state.hives) {
-      const harvestable = !state.shop && hive.honey > 0
-      sync(hive, drawHive, (g) => drawFrames(g, hive.honey, harvestable), `${hive.honey}:${harvestable}`)
+      const look = {
+        level: hive.level, honey: hive.honey, honeyCap: honeyCapacity(CONFIG, hive),
+        nectar: hive.nectar, nectarCap: nectarCapacity(CONFIG, hive), harvestable: !state.shop && hive.honey > 0,
+      }
+      sync(hive, drawHive, (g) => drawHiveBody(g, look), Object.values(look).join(':'))
       squash(objectViews.get(hive.id)!, memory.delivered.get(hive.id), nowMs)
       const before = memory.honey.get(hive.id)
-      if (memory.ready && before !== undefined && hive.honey > before) fx.burst('comb', (hive.x + 1) * CELL, (hive.y + 1.8) * CELL, nowMs)
+      if (memory.ready && before !== undefined && hive.honey > before) {
+        fx.burst('comb', (hive.x + 1) * CELL, (hive.y + 1.8) * CELL, nowMs)
+        onEvent('comb')
+      }
       memory.honey.set(hive.id, hive.honey)
+      const wasLevel = memory.level.get(hive.id)
+      if (memory.ready && wasLevel !== undefined && hive.level > wasLevel) { // надставка: улей вырос на корпус
+        const view = objectViews.get(hive.id)!
+        view.born = nowMs
+        for (let i = 0; i < 3; i++) fx.burst('sparkle', (hive.x + 0.5 + 0.5 * i) * CELL, (hive.y + 0.6) * CELL, nowMs)
+      }
+      memory.level.set(hive.id, hive.level)
     }
     for (const flower of state.flowers) {
       const bloom = Math.ceil((BLOOM_SPOTS.length * flower.nectar) / CONFIG.flowerCapacity)
       const wet = flower.water > 0
-      sync(flower, drawFlowerBed, (g) => drawBlooms(g, bloom, wet), `${bloom}:${wet}`)
+      const thirsty = !wet && flower.reservedSlots > 0 // пчёлы здесь, а цветник сухой — полив поможет прямо сейчас
+      const waterStep = Math.ceil(flower.water / 2) * 2 // кольцо-таймер обновляется раз в 2 с
+      sync(flower, drawFlowerBed, (g) => {
+        drawBlooms(g, bloom, wet)
+        drawWaterBadge(g, waterStep, thirsty)
+      }, `${bloom}:${waterStep}:${thirsty}`)
     }
     const working = state.hives.some((h) => h.processingProgress !== null)
     if (state.extractor) sync(state.extractor, drawExtractor, (g) => drawExtractorHandle(g, working ? nowMs : 0), `${working ? nowMs : 0}`)
@@ -297,7 +319,8 @@ function waitSlot(hive: Hive, place: { index: number; count: number }, bee: Bee,
   const t = (place.index + 0.5) / Math.max(1, place.count)
   const a = Math.PI * (1.08 + t * 0.84) // от левого бока через верх к правому
   const drift = Math.sin(nowMs / 900 + bee.id * 1.7)
-  return { x: c.x + Math.cos(a) * 1.35 + drift * 0.08, y: c.y - 0.15 + Math.sin(a) * 1.05 + Math.cos(nowMs / 700 + bee.id) * 0.06 }
+  const tall = (hive.level - 1) * 0.5 // надставки поднимают крышу — дуга ожидания поднимается вместе с ней
+  return { x: c.x + Math.cos(a) * 1.35 + drift * 0.08, y: c.y - 0.15 - tall + Math.sin(a) * (1.05 + tall * 0.5) + Math.cos(nowMs / 700 + bee.id) * 0.06 }
 }
 
 function beePosition(
@@ -373,7 +396,11 @@ function removeMissing<V>(world: Container, views: Map<number, V>, seen: Set<num
 // ── интерфейс поверх мира ────────────────────────────────────────────────────
 
 const STATIC_DRAW: Record<BuildingType, (g: Graphics) => void> = {
-  hive: drawHive,
+  hive: (g) => {
+    drawHive(g)
+    const lvl = CONFIG.hiveLevels[0]!
+    drawHiveBody(g, { level: 1, honey: 0, honeyCap: lvl.honey, nectar: 0, nectarCap: lvl.nectar, harvestable: false })
+  },
   flower: (g) => { drawFlowerBed(g); drawBlooms(g, BLOOM_SPOTS.length, false) },
   extractor: drawExtractor,
   shop: drawShop,

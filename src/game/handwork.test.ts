@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { harvestHive, moveBuilding, waterFlower } from './commands'
+import { harvestHive, moveBuilding, upgradeHive, upgradePrice, waterFlower } from './commands'
 import { CONFIG } from './config'
 import { addBee, addFlower, addHive, createEmptyState, initializeGame } from './init'
 import { checkInvariants } from './invariants'
@@ -28,10 +28,10 @@ describe('ручной сбор мёда', () => {
   it('сбор освобождает склад — переработка продолжается', () => {
     const state = initializeGame(0)
     const hive = state.hives[0]!
-    hive.honey = CONFIG.hiveHoneyCapacity
+    hive.honey = CONFIG.hiveLevels[0]!.honey
     hive.nectar = 10
     run(state, 50)
-    expect(hive.honey).toBe(CONFIG.hiveHoneyCapacity) // встали
+    expect(hive.honey).toBe(CONFIG.hiveLevels[0]!.honey) // встали
     harvestHive(state, hive.id)
     run(state, 31)
     expect(hive.honey).toBe(1)
@@ -111,22 +111,82 @@ describe('перенос улья ближе к возвращающейся п�
   })
 })
 
-describe('миграция сохранения v1 → v2', () => {
+describe('миграция сохранения v1 → v3', () => {
   it('старое сохранение без полива загружается и играет дальше', () => {
     const state = initializeGame(0)
     run(state, 30)
     const v1 = JSON.parse(JSON.stringify({ version: 1, state, hintsDone: ['intro'] }))
     v1.state.saveVersion = 1
     for (const f of v1.state.flowers) delete f.water
+    for (const h of v1.state.hives) delete h.level
     delete v1.state.stats.flowersWatered
 
     const result = parse(JSON.stringify(v1))
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.data.state.saveVersion).toBe(2)
+    expect(result.data.state.saveVersion).toBe(3)
+    expect(result.data.state.hives[0]!.level).toBe(1)
     expect(result.data.state.flowers[0]!.water).toBe(0)
     expect(result.data.state.stats.flowersWatered).toBe(0)
     expect(result.data.hintsDone).toEqual(['intro'])
     run(result.data.state, 10)
+  })
+})
+
+describe('надставки улья', () => {
+  it('цены по уровням, деньги списываются, максимум — 3-й уровень', () => {
+    const state = initializeGame(0)
+    const hive = state.hives[0]!
+    state.coins = 1000
+    expect(upgradePrice(hive)).toBe(CONFIG.prices.hiveUpgrade[0])
+    expect(upgradeHive(state, hive.id)).toEqual({ ok: true })
+    expect(hive.level).toBe(2)
+    expect(upgradeHive(state, hive.id)).toEqual({ ok: true })
+    expect(state.coins).toBe(1000 - CONFIG.prices.hiveUpgrade[0]! - CONFIG.prices.hiveUpgrade[1]!)
+    expect(upgradePrice(hive)).toBeNull()
+    const before = structuredClone(state)
+    expect(upgradeHive(state, hive.id)).toEqual({ ok: false, error: 'maxLevel' })
+    expect(state).toEqual(before)
+  })
+
+  it('нет денег — отказ без изменений', () => {
+    const state = initializeGame(0)
+    state.coins = CONFIG.prices.hiveUpgrade[0]! - 1
+    const before = structuredClone(state)
+    expect(upgradeHive(state, state.hives[0]!.id)).toEqual({ ok: false, error: 'notEnoughCoins' })
+    expect(state).toEqual(before)
+  })
+
+  it('вместимость растёт: склад мёда 25 → 40, нектар 30 → 45', () => {
+    const state = initializeGame(0)
+    const hive = state.hives[0]!
+    state.bees.length = 0
+    hive.nectar = 30
+    hive.honey = 25
+    run(state, 50)
+    expect(hive.honey).toBe(25) // встал
+    state.coins = 100
+    upgradeHive(state, hive.id)
+    run(state, 31) // партия 6 с / 1.25 = 4.8 с
+    expect(hive.honey).toBeGreaterThan(25)
+    hive.nectar = 45
+    expect(checkInvariants(state)).toEqual([])
+  })
+
+  it('переработка быстрее: уровень 2 — 4.8 с на мёд, с медогонкой — 3.2 с', () => {
+    const state = createEmptyState(0)
+    const hive = addHive(state, 2, 3)
+    hive.level = 2
+    hive.nectar = 5
+    run(state, 24) // 0.2 старт + 4.8
+    expect(hive.honey).toBe(0)
+    run(state, 1)
+    expect(hive.honey).toBe(1)
+
+    hive.nectar = 5
+    state.extractor = { id: 99, x: 10, y: 10 }
+    run(state, 1) // старт партии в конце тика
+    run(state, 16) // 3.2 с
+    expect(hive.honey).toBe(2)
   })
 })

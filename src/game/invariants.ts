@@ -1,4 +1,4 @@
-import { CONFIG, type Config } from './config'
+import { CONFIG, honeyCapacity, maxHiveLevel, nectarCapacity, type Config } from './config'
 import type { Bee, GameState } from './model'
 
 const EPS = 1e-6
@@ -25,8 +25,11 @@ export function checkInvariants(state: GameState, cfg: Config = CONFIG): string[
     if (bees.length > cfg.hiveMaxBees) fail(`hive ${hive.id}: ${bees.length} bees`)
     if (hive.reservedNectar !== reserved) fail(`hive ${hive.id}: reserved ${hive.reservedNectar} ≠ ${reserved}`)
     if (hive.nectar < 0) fail(`hive ${hive.id}: nectar ${hive.nectar}`)
-    if (hive.nectar + hive.reservedNectar > cfg.hiveNectarCapacity) fail(`hive ${hive.id}: nectar overflow`)
-    if (hive.honey < 0 || hive.honey > cfg.hiveHoneyCapacity) fail(`hive ${hive.id}: honey ${hive.honey}`)
+    if (!Number.isInteger(hive.level) || hive.level < 1 || hive.level > maxHiveLevel(cfg)) fail(`hive ${hive.id}: level ${hive.level}`)
+    else {
+      if (hive.nectar + hive.reservedNectar > nectarCapacity(cfg, hive)) fail(`hive ${hive.id}: nectar overflow`)
+      if (hive.honey < 0 || hive.honey > honeyCapacity(cfg, hive)) fail(`hive ${hive.id}: honey ${hive.honey}`)
+    }
   }
 
   for (const flower of state.flowers) {

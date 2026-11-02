@@ -2,7 +2,7 @@
 import { CONFIG } from '../game/config'
 import type { ShopItem, SelectionInfo } from './describe'
 
-defineProps<{ items: ShopItem[]; info: SelectionInfo | null; activeType: string | null; highlight: string | null }>()
+defineProps<{ items: ShopItem[]; info: SelectionInfo | null; activeType: string | null; highlight: string | null; coins: number }>()
 const emit = defineEmits<{
   buy: [type: ShopItem['type']]
   buyBee: [hiveId: number]
@@ -10,6 +10,7 @@ const emit = defineEmits<{
   unlock: [plotId: string]
   harvest: [hiveId: number]
   water: [flowerId: number]
+  upgrade: [hiveId: number]
 }>()
 
 const TITLES: Record<SelectionInfo['kind'], string> = {
@@ -38,11 +39,13 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
 
       <template v-if="info.kind === 'hive'">
         <p>Пчёлы: <b>{{ info.bees }}/{{ CONFIG.hiveMaxBees }}</b><span v-if="info.bees"> · в работе {{ info.working }}</span></p>
-        <p>Нектар: <b>{{ info.nectar }}/{{ CONFIG.hiveNectarCapacity }}</b><span v-if="info.inFlight"> (+{{ info.inFlight }} в пути)</span></p>
-        <p>Мёд: <b>{{ info.honey }}/{{ CONFIG.hiveHoneyCapacity }}</b></p>
+        <p>Уровень: <b>{{ info.level }}/{{ info.maxLevel }}</b></p>
+        <p>Нектар: <b>{{ info.nectar }}/{{ info.nectarCap }}</b><span v-if="info.inFlight"> (+{{ info.inFlight }} в пути)</span></p>
+        <p>Мёд: <b>{{ info.honey }}/{{ info.honeyCap }}</b></p>
         <p>Переработка: {{ info.speed }}</p>
         <p v-if="info.status" class="status">{{ info.status }}</p>
         <button v-if="info.harvest" class="action" @click="emit('harvest', info.id)">Собрать мёд · +{{ info.harvest }}</button>
+        <button v-if="info.upgradePrice !== null" class="action" :disabled="coins < info.upgradePrice" title="Новый корпус: +15 нектара, +15 мёда, переработка быстрее" @click="emit('upgrade', info.id)">Надставка · {{ info.upgradePrice }}</button>
         <button class="action" :disabled="info.bees >= CONFIG.hiveMaxBees" @click="emit('buyBee', info.id)">Купить пчелу · {{ info.beePrice }}</button>
         <button class="action" @click="emit('move', info.id)">Переместить</button>
       </template>

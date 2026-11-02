@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { catchUp } from './clock'
-import { beePrice, buildingPrice, placeBuilding, purchaseBee, sellHoney, unlockPlot, waterFlower } from './commands'
-import { CONFIG, type Config } from './config'
+import { beePrice, buildingPrice, placeBuilding, purchaseBee, sellHoney, unlockPlot, upgradeHive, upgradePrice, waterFlower } from './commands'
+import { CONFIG, nectarCapacity, type Config } from './config'
 import { checkPlacement, isPlotAdjacent, objectDistance } from './grid'
 import { initializeGame } from './init'
 import type { BuildingType, GameState } from './model'
@@ -44,6 +44,9 @@ function buyOne(state: GameState, cfg: Config, strategy: Strategy): string | nul
     return purchaseBee(state, roomyHive.id, cfg).ok ? 'bee' : null
   }
   if (freeSlots <= 0 && can('flower')) return place('flower')
+  // улей упёрся в переработку (склад нектара полон) — надставка, если хватает
+  const choked = state.hives.find((h) => h.nectar + h.reservedNectar >= nectarCapacity(cfg, h) && upgradePrice(h, cfg) !== null)
+  if (choked && state.coins >= upgradePrice(choked, cfg)!) return upgradeHive(state, choked.id, cfg).ok ? 'upgrade' : null
   if (strategy === 'growth' && !roomyHive) return can('hive') ? place('hive') : null
   if (!state.extractor) return can('extractor') ? place('extractor') : null
   if (!state.shop) return can('shop') ? place('shop') : null
@@ -65,8 +68,8 @@ export function play(cfg: Config, strategy: Strategy, water = true) {
     if (water) for (const f of state.flowers) waterFlower(state, f.id, cfg)
     for (let what = buyOne(state, cfg, strategy); what; what = buyOne(state, cfg, strategy)) events.push({ t: t / 1000, what })
   }
-  // «Заметный рост» — новая пчела или новый улей: то, что игрок видит на поляне.
-  const growth = [0, ...events.filter((e) => e.what === 'bee' || e.what === 'hive').map((e) => e.t), MINUTES * 60]
+  // «Заметный рост» — новая пчела, улей или надставка: то, что игрок видит на поляне.
+  const growth = [0, ...events.filter((e) => e.what === 'bee' || e.what === 'hive' || e.what === 'upgrade').map((e) => e.t), MINUTES * 60]
   const longestGap = Math.max(...growth.slice(1).map((t, i) => t - growth[i]!))
   const hives = events.filter((e) => e.what === 'hive')
   const at = (what: string) => events.find((e) => e.what === what)?.t ?? null
@@ -103,14 +106,15 @@ describe('баланс: 30 минут активной игры', () => {
   })
 
   // Рамки текущего конфига: ловят случайную поломку темпа при правках цен.
-  // Ориентиры: пчела к 1:00, цветник к 3:00, второй улей к 10:00, лавка 15–25 мин — и без полива тоже.
+  // Ориентиры: пчела к 1:00, цветник к 3:00, второй улей к 11:00, пауза роста ≤ 3:30, лавка 15–25 мин — и без полива тоже.
+  // Второй улей сдвинулся с 10:00: окно 7–10 мин теперь закрывает надставка (тоже видимый рост), пауза сократилась с 4:30 до 3:10.
   it('текущий конфиг: ранние покупки, второй улей, пауза роста, лавка', () => {
     for (const water of [true, false]) {
       const growth = play(CONFIG, 'growth', water)
       expect(growth.firstBee!).toBeLessThanOrEqual(60)
       expect(growth.firstFlower!).toBeLessThanOrEqual(3 * 60)
-      expect(growth.secondHive!).toBeLessThanOrEqual(10 * 60)
-      expect(growth.longestGap).toBeLessThanOrEqual(5 * 60)
+      expect(growth.secondHive!).toBeLessThanOrEqual(11 * 60)
+      expect(growth.longestGap).toBeLessThanOrEqual(3.5 * 60)
     }
     const shop = play(CONFIG, 'comfort').shop
     expect(shop!).toBeGreaterThanOrEqual(15 * 60)

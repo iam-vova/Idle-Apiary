@@ -17,7 +17,9 @@ export interface GridObject {
 
 export interface Hive extends GridObject {
   nectar: number
-  /** Обещано пчёлам в пути: nectar + reservedNectar ≤ hiveNectarCapacity. */
+  /** 1 — базовый улей; надставки поднимают уровень (вместимость и скорость, CONFIG.hiveLevels). */
+  level: number
+  /** Обещано пчёлам в пути: nectar + reservedNectar ≤ вместимость уровня. */
   reservedNectar: number
   honey: number
   /** Секунды текущей партии; null — партии нет. 5 нектара уже списаны. */
@@ -76,7 +78,7 @@ export interface Stats {
 }
 
 export interface GameState {
-  saveVersion: 2
+  saveVersion: 3
   /** Wall-clock момент (мс), до которого симуляция уже досчитана. */
   lastUpdatedAt: number
   /** Сколько секунд игрового времени просчитано. */

@@ -15,6 +15,7 @@ export type CommandError =
   | 'plotUnlocked'
   | 'plotNotAdjacent'
   | 'notFound'
+  | 'maxLevel'
 
 export type CommandResult = { ok: true } | { ok: false; error: CommandError }
 
@@ -73,6 +74,21 @@ export function unlockPlot(state: GameState, plotId: string, cfg: Config = CONFI
 
   state.coins -= price
   plot.unlocked = true
+  return ok()
+}
+
+/** Цена следующей надставки улья; null — улей уже максимального уровня. */
+export const upgradePrice = (hive: { level: number }, cfg: Config = CONFIG) => cfg.prices.hiveUpgrade[hive.level - 1] ?? null
+
+/** Надставка: новый корпус — больше нектара и мёда, переработка быстрее. */
+export function upgradeHive(state: GameState, hiveId: Id, cfg: Config = CONFIG): CommandResult {
+  const hive = state.hives.find((h) => h.id === hiveId)
+  if (!hive) return fail('notFound')
+  const price = upgradePrice(hive, cfg)
+  if (price === null) return fail('maxLevel')
+  if (state.coins < price) return fail('notEnoughCoins')
+  state.coins -= price
+  hive.level += 1
   return ok()
 }
 

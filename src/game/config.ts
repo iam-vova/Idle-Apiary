@@ -8,8 +8,15 @@ export const CONFIG = {
   collectTime: 2, // сек
   beeCapacity: 1,
 
-  hiveNectarCapacity: 30, // nectar + reservedNectar
-  hiveHoneyCapacity: 25, // на улей
+  /**
+   * Уровни улья: каждая надставка (новый корпус) — +15 нектара, +15 мёда (3 рамки) и переработка быстрее.
+   * nectar — предел nectar + reservedNectar; honey — склад мёда; speed — множитель скорости переработки.
+   */
+  hiveLevels: [
+    { nectar: 30, honey: 25, speed: 1 },
+    { nectar: 45, honey: 40, speed: 1.25 },
+    { nectar: 60, honey: 55, speed: 1.5 },
+  ],
   hiveMaxBees: 6,
   nectarPerHoney: 5,
   processTime: 6, // сек на 1 мёд
@@ -36,12 +43,18 @@ export const CONFIG = {
     flower: 35,
     extractor: 100,
     shop: 300,
+    hiveUpgrade: [60, 150], // надставки: на 2-й и 3-й уровень
   },
   plotPrices: { center: 0, north: 250, east: 400, south: 600, west: 850 } as Record<string, number>,
 }
 
 export type Config = typeof CONFIG
 
-/** Длительность переработки 1 мёда с учётом медогонки. */
-export const processDuration = (cfg: Config, hasExtractor: boolean) =>
-  cfg.processTime / (hasExtractor ? 1 + cfg.extractorSpeedBonus : 1)
+export const levelOf = (cfg: Config, hive: { level: number }) => cfg.hiveLevels[hive.level - 1]!
+export const nectarCapacity = (cfg: Config, hive: { level: number }) => levelOf(cfg, hive).nectar
+export const honeyCapacity = (cfg: Config, hive: { level: number }) => levelOf(cfg, hive).honey
+export const maxHiveLevel = (cfg: Config) => cfg.hiveLevels.length
+
+/** Длительность переработки 1 мёда: медогонка и уровень улья ускоряют. */
+export const processDuration = (cfg: Config, hasExtractor: boolean, hive: { level: number }) =>
+  cfg.processTime / ((hasExtractor ? 1 + cfg.extractorSpeedBonus : 1) * levelOf(cfg, hive).speed)

@@ -4,7 +4,7 @@ import type { Bee, FlowerBed, GameState, Hive, Id } from './model'
 // Низкоуровневые фабрики: без проверок денег и клеток — это задача будущих команд.
 
 export function addHive(state: GameState, x: number, y: number): Hive {
-  const hive: Hive = { id: state.nextId++, x, y, nectar: 0, reservedNectar: 0, honey: 0, processingProgress: null }
+  const hive: Hive = { id: state.nextId++, x, y, level: 1, nectar: 0, reservedNectar: 0, honey: 0, processingProgress: null }
   state.hives.push(hive)
   return hive
 }
@@ -29,7 +29,7 @@ export function addBee(state: GameState, hiveId: Id): Bee {
 
 export function createEmptyState(nowMs: number): GameState {
   return {
-    saveVersion: 2,
+    saveVersion: 3,
     lastUpdatedAt: nowMs,
     time: 0,
     nextId: 1,

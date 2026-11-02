@@ -6,7 +6,7 @@ import type { GameState } from './model'
 
 export const SAVE_KEY = 'idle-apiary.save'
 export const BACKUP_KEY = 'idle-apiary.save.backup'
-export const CURRENT_VERSION = 2
+export const CURRENT_VERSION = 3
 
 /** Всё, что сохраняется: игра и прогресс подсказок первого входа. */
 export interface SaveData {
@@ -26,6 +26,14 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
     if (Array.isArray(state.flowers)) for (const f of state.flowers) if (isObject(f)) f.water ??= 0
     if (isObject(state.stats)) state.stats.flowersWatered ??= 0
     state.saveVersion = 2
+    return raw
+  },
+  // v3: надставки улья
+  2: (raw) => {
+    if (!isObject(raw.state)) return raw
+    const state = raw.state
+    if (Array.isArray(state.hives)) for (const h of state.hives) if (isObject(h)) h.level ??= 1
+    state.saveVersion = 3
     return raw
   },
 }
@@ -122,7 +130,7 @@ export function validateState(s: unknown): string | null {
 
   const { plots, hives, flowers, bees } = s
   if (!Array.isArray(plots) || !plots.every((p) => isObject(p) && typeof p.id === 'string' && hasNums(p, ['x', 'y']) && typeof p.unlocked === 'boolean')) return 'bad plots'
-  if (!Array.isArray(hives) || !hives.every((h) => isGridObject(h) && hasNums(h, ['nectar', 'reservedNectar', 'honey']) && (h.processingProgress === null || isNum(h.processingProgress)))) return 'bad hives'
+  if (!Array.isArray(hives) || !hives.every((h) => isGridObject(h) && hasNums(h, ['level', 'nectar', 'reservedNectar', 'honey']) && (h.processingProgress === null || isNum(h.processingProgress)))) return 'bad hives'
   if (!Array.isArray(flowers) || !flowers.every((f) => isGridObject(f) && hasNums(f, ['nectar', 'reservedNectar', 'reservedSlots', 'water']))) return 'bad flowers'
   if (!Array.isArray(bees) || !bees.every((b) => isObject(b) && hasNums(b, ['id', 'hiveId', 'progress', 'carryingNectar', 'idleCarry']) && BEE_STATES.has(b.state as string))) return 'bad bees'
   for (const key of ['extractor', 'shop'] as const) {

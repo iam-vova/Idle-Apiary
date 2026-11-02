@@ -43,9 +43,9 @@ describe('догоняющий расчёт времени', () => {
   it('офлайн без лавки упирается в склад и не создаёт монет', () => {
     const state = initializeGame(START)
     catchUp(state, START + TWO_HOURS)
-    expect(state.hives[0]!.honey).toBe(CONFIG.hiveHoneyCapacity)
+    expect(state.hives[0]!.honey).toBe(CONFIG.hiveLevels[0]!.honey)
     expect(state.coins).toBe(0)
-    expect(state.stats.honeyProduced).toBe(CONFIG.hiveHoneyCapacity)
+    expect(state.stats.honeyProduced).toBe(CONFIG.hiveLevels[0]!.honey)
   })
 
   it('отсутствие дольше 2 часов обрезается до 7200 секунд', () => {

@@ -1,5 +1,5 @@
-import { beePrice, hivePrice, type CommandError } from '../game/commands'
-import { CONFIG, processDuration } from '../game/config'
+import { beePrice, hivePrice, upgradePrice, type CommandError } from '../game/commands'
+import { CONFIG, honeyCapacity, maxHiveLevel, nectarCapacity, processDuration } from '../game/config'
 import { isPlotAdjacent, kindOf } from '../game/grid'
 import type { BuildingType, GameState, Hive, Id } from '../game/model'
 
@@ -15,13 +15,15 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   plotUnlocked: 'Участок уже открыт',
   plotNotAdjacent: 'Можно купить только соседний участок',
   notFound: 'Объект не найден',
+  maxLevel: 'Улей уже максимального уровня',
 }
 
 export type Selection = { kind: 'object'; id: Id } | { kind: 'plot'; id: string } | null
 
 export type SelectionInfo =
   | {
-    kind: 'hive'; id: Id; bees: number; working: number; harvest: number; nectar: number; inFlight: number; honey: number
+    kind: 'hive'; id: Id; level: number; maxLevel: number; nectarCap: number; honeyCap: number; upgradePrice: number | null
+    bees: number; working: number; harvest: number; nectar: number; inFlight: number; honey: number
     speed: string; beePrice: number; status: string | null
   }
   | { kind: 'flower'; id: Id; nectar: number; busy: number; regen: string; water: number }
@@ -31,9 +33,9 @@ export type SelectionInfo =
 /** Узкое место улья — первое, что мешает производству (ТЗ 6.3: интерфейс объясняет каждое). */
 export function hiveStatus(state: GameState, hive: Hive): string | null {
   const bees = state.bees.filter((b) => b.hiveId === hive.id)
-  if (!state.shop && hive.honey >= CONFIG.hiveHoneyCapacity) return 'Склад полон. Нажми на улей, чтобы собрать мёд'
+  if (!state.shop && hive.honey >= honeyCapacity(CONFIG, hive)) return 'Склад полон. Нажми на улей, чтобы собрать мёд'
   if (bees.length === 0) return 'Улей без пчёл. Купи пчелу'
-  if (hive.nectar + hive.reservedNectar >= CONFIG.hiveNectarCapacity) return 'Склад нектара полон: улей не успевает перерабатывать'
+  if (hive.nectar + hive.reservedNectar >= nectarCapacity(CONFIG, hive)) return 'Склад нектара полон: улей не успевает перерабатывать. Поставь надставку или медогонку'
   // Пчела ждёт, а свободного цветника (слот + нектар) нет. Только что купленная пчела вылетит
   // в ближайший тик — без проверки цветников она мигала бы этим сообщением.
   const flowerFree = state.flowers.some((f) => f.reservedSlots < CONFIG.flowerSlots && f.nectar - f.reservedNectar >= CONFIG.beeCapacity)
@@ -59,7 +61,10 @@ export function describeSelection(state: GameState, selection: Selection): Selec
         working: state.bees.filter((b) => b.hiveId === id && b.state !== 'Idle').length,
         harvest: state.shop ? 0 : hive.honey * CONFIG.honeyPrice,
         nectar: hive.nectar, inFlight: hive.reservedNectar, honey: hive.honey,
-        speed: `1 мёд / ${processDuration(CONFIG, state.extractor !== null)} с`,
+        speed: `1 мёд / ${+processDuration(CONFIG, state.extractor !== null, hive).toFixed(1)} с`,
+        level: hive.level, maxLevel: maxHiveLevel(CONFIG),
+        nectarCap: nectarCapacity(CONFIG, hive), honeyCap: honeyCapacity(CONFIG, hive),
+        upgradePrice: upgradePrice(hive),
         beePrice: beePrice(state),
         status: hiveStatus(state, hive),
       }
@@ -108,4 +113,35 @@ export function shopItems(state: GameState, selection: Selection): ShopItem[] {
     item('extractor', 'Медогонка', '+50% к переработке', p.extractor, state.extractor ? ERROR_TEXT.alreadyBuilt : null),
     item('shop', 'Лавка', 'Сама собирает и продаёт мёд', p.shop, state.shop ? ERROR_TEXT.alreadyBuilt : null),
   ]
+}
+
+/** Короткая подсказка при наведении: главное число и что даст клик. */
+export function describeHover(state: GameState, id: Id): string[] {
+  switch (kindOf(state, id)) {
+    case 'hive': {
+      const hive = state.hives.find((h) => h.id === id)!
+      const lines = [
+        `Улей · уровень ${hive.level}/${maxHiveLevel(CONFIG)}`,
+        `Нектар ${hive.nectar}/${nectarCapacity(CONFIG, hive)} · мёд ${hive.honey}/${honeyCapacity(CONFIG, hive)}`,
+      ]
+      if (!state.shop && hive.honey > 0) lines.push(`Клик — собрать мёд: +${hive.honey * CONFIG.honeyPrice} монет`)
+      const status = hiveStatus(state, hive)
+      if (status) lines.push(status)
+      return lines
+    }
+    case 'flower': {
+      const flower = state.flowers.find((f) => f.id === id)!
+      return [
+        'Цветник',
+        `Нектар ${Math.floor(flower.nectar)}/${CONFIG.flowerCapacity} · собирают ${flower.reservedSlots}/${CONFIG.flowerSlots}`,
+        flower.water > 0 ? `Полит: ещё ${Math.ceil(flower.water)} с — сбор вдвое быстрее` : 'Клик — полить: 60 с пчёлы собирают вдвое быстрее',
+      ]
+    }
+    case 'extractor':
+      return ['Медогонка', 'Переработка во всех ульях на 50% быстрее']
+    case 'shop':
+      return ['Лавка', 'Сама собирает и продаёт мёд']
+    default:
+      return []
+  }
 }

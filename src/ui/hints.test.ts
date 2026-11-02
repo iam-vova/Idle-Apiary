@@ -40,7 +40,7 @@ describe('подсказки первого входа (ТЗ 7.2)', () => {
   it('упор в склад мёда объясняется', () => {
     const state = initializeGame(0)
     const done = new Set(['intro', 'firstHarvest', 'firstBee', 'firstWater'])
-    state.hives[0]!.honey = CONFIG.hiveHoneyCapacity
+    state.hives[0]!.honey = CONFIG.hiveLevels[0]!.honey
     expect(currentHint(state, done)).toMatchObject({ id: 'honeyFull', target: 'map' })
   })
 })
@@ -52,7 +52,7 @@ describe('офлайн-итог', () => {
     const away = 10 * 3600 * 1000
     const ticks = catchUp(state, away)
     expect(summarize(before, state, ticks, away)).toEqual({
-      seconds: 7200, honey: CONFIG.hiveHoneyCapacity, coins: 0, capped: true, storageFull: true,
+      seconds: 7200, honey: CONFIG.hiveLevels[0]!.honey, coins: 0, capped: true, storageFull: true,
     })
   })
 
