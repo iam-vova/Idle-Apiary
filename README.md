@@ -18,12 +18,13 @@ npm run typecheck
 - `src/game/simulation.ts` — `tick(state, dt)`.
 - `src/game/commands.ts` — `purchaseBee`, `placeBuilding`, `moveBuilding`, `unlockPlot`, `sellHoney`. Возвращают `{ ok } | { ok: false, error }`; при отказе state не меняется.
 - `src/game/clock.ts` — `catchUp(state, nowMs)`: единственная точка продвижения времени.
-- `src/rendering/scene.ts` — `createScene(app).render(state, nowMs)`: только читает state. Временная векторная графика вместо спрайтов.
+- `src/rendering/scene.ts` — `createScene(app).render(state, nowMs)`: только читает state. Временная векторная графика вместо спрайтов; у каждого участка свой пейзаж под замком и декор на свободных клетках после покупки.
 - `src/App.vue` — цикл кадра (`catchUp` → `render`), режимы карты (обычный / строительство / перенос), клики и клавиши.
 - `src/ui/describe.ts` — чистые функции «state → что показать»: магазин, панель выбранного объекта, узкие места улья, тексты ошибок из ТЗ 7.3.
 - `src/ui/SidePanel.vue` — магазин и панель выбранного объекта.
 - `src/game/save.ts` — JSON в localStorage: основная запись + резерв, проверка формы и резервов, миграции по `version`.
 - `src/ui/hints.ts` — подсказки первого входа (ТЗ 7.2) и офлайн-итог.
+- `src/game/balance.test.ts` — плейтест на цифрах: бот играет 30 минут и печатает вехи и паузы без покупок.
 - `src/game/invariants.ts` — `checkInvariants(state)` для тестов и будущей валидации сохранений.
 
 ## Правила, которые держит код

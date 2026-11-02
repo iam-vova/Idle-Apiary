@@ -11,7 +11,7 @@ import { beeStateDuration } from '../game/simulation'
 export const CELL = 32 // базовый тайл, px
 
 const C = {
-  grassA: 0x8fd05a, grassB: 0x84c652, locked: 0x4f7a3c, lockedLine: 0x456c34, lockedEdge: 0x2f4f26,
+  grassA: 0x8fd05a, grassB: 0x84c652, lockedEdge: 0x2f4f26,
   ink: 0x2b1d14, wood: 0x8b5a2b, woodDark: 0x5c3a1e, honey: 0xf0a020, honeyDark: 0xc06a1e, gold: 0xffcc33,
   soil: 0x6b4423, stem: 0x4a9a3a, metal: 0x7a7088, metalLight: 0xc2c3c7, red: 0xe8504a, cream: 0xfff1e8,
   petals: [0xc79cf0, 0xfff1e8, 0xe8504a, 0x8a5cc8],
@@ -35,7 +35,9 @@ export function createScene(app: Application) {
   const selectionMark = new Graphics()
   const ghost = new Container()
   overlay.addChild(hoverMark, selectionMark, ghost)
-  camera.addChild(ground, world, overlay)
+  const decor = new Graphics()
+  camera.addChild(ground, decor, world, overlay)
+  let decorKey = ''
   app.stage.addChild(camera)
   let ghostKey = ''
 
@@ -45,6 +47,11 @@ export function createScene(app: Application) {
 
   function render(state: GameState, nowMs: number, ui: Overlay) {
     if (plotsKey !== (plotsKey = state.plots.map((p) => +p.unlocked).join(''))) drawPlots(ground, state)
+    const layout = plotsKey + allObjects(state).map((o) => `${o.x},${o.y}`).join(';')
+    if (decorKey !== layout) {
+      decorKey = layout
+      drawDecor(decor, state)
+    }
     fitCamera(camera, app, state)
 
     // Время внутри текущего тика: геймплей шагает по 0.2 с, а полёт рисуем плавно.
@@ -293,6 +300,23 @@ function drawSelection(g: Graphics, state: GameState, ui: Overlay, nowMs: number
 
 // ── земля и камера ───────────────────────────────────────────────────────────
 
+/** Характер участка: пейзаж под замком и декор на его свободных клетках после покупки. */
+const PLOT_THEME: Record<string, { name: string; kind: 'meadow' | 'forest' | 'flowers' | 'pond' | 'hills' }> = {
+  center: { name: 'Поляна', kind: 'meadow' },
+  north: { name: 'Лес', kind: 'forest' },
+  east: { name: 'Цветущий луг', kind: 'flowers' },
+  south: { name: 'Пруд', kind: 'pond' },
+  west: { name: 'Холмы', kind: 'hills' },
+}
+const themeOf = (id: string) => PLOT_THEME[id] ?? PLOT_THEME.center!
+
+/** Детерминированный «случай» по координатам: декор не прыгает между кадрами и перезагрузками. */
+function hash(x: number, y: number, salt = 0): number {
+  let h = (x * 374761393 + y * 668265263 + salt * 2147483647) | 0
+  h = Math.imul(h ^ (h >>> 13), 1274126177)
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+
 function drawPlots(ground: Container, state: GameState) {
   for (const child of ground.removeChildren()) child.destroy({ children: true })
   const size = CONFIG.plotSize * CELL
@@ -302,29 +326,99 @@ function drawPlots(ground: Container, state: GameState) {
     node.position.set(plot.x * size, plot.y * size)
     const g = new Graphics()
     node.addChild(g)
-    if (plot.unlocked) {
-      for (let cy = 0; cy < CONFIG.plotSize; cy++) {
-        for (let cx = 0; cx < CONFIG.plotSize; cx++) {
-          g.rect(cx * CELL, cy * CELL, CELL, CELL).fill((cx + cy) % 2 ? C.grassA : C.grassB)
-        }
+    for (let cy = 0; cy < CONFIG.plotSize; cy++) {
+      for (let cx = 0; cx < CONFIG.plotSize; cx++) {
+        g.rect(cx * CELL, cy * CELL, CELL, CELL).fill((cx + cy) % 2 ? C.grassA : C.grassB)
       }
-    } else {
-      g.rect(0, 0, size, size).fill(C.locked)
-      for (let d = -size; d < size; d += 24) {
-        g.moveTo(Math.max(d, 0), Math.max(-d, 0)).lineTo(Math.min(d + size, size), Math.min(size - d, size))
-      }
-      g.stroke({ width: 6, color: C.lockedLine })
+    }
+    if (!plot.unlocked) {
+      const theme = themeOf(plot.id)
+      // камера видит только край закрытого участка, обращённый к открытой земле — туда и тянем главное
+      const focus = { x: size / 2 - Math.sign(plot.x) * 2.2 * CELL, y: size / 2 - Math.sign(plot.y) * 2.2 * CELL }
+      drawLandscape(g, theme.kind, plot.x, plot.y, size, focus)
+      const mask = new Graphics().rect(0, 0, size, size).fill(0xffffff)
+      node.addChild(mask)
+      g.mask = mask
+      g.rect(0, 0, size, size).fill({ color: 0x1f2a1c, alpha: 0.45 })
       g.rect(2, 2, size - 4, size - 4).stroke({ width: 4, color: C.lockedEdge })
       const label = new Text({
-        text: `Закрыто\n${CONFIG.plotPrices[plot.id] ?? 0} мон.`,
-        style: { fontFamily: 'monospace', fontSize: 16, fontWeight: 'bold', fill: C.cream, align: 'center' },
+        text: `${theme.name}\n${CONFIG.plotPrices[plot.id] ?? 0} мон.`,
+        style: { fontFamily: 'monospace', fontSize: 16, fontWeight: 'bold', fill: C.cream, align: 'center', stroke: { color: C.ink, width: 4 } },
       })
       label.anchor.set(0.5)
-      // ближе к открытой земле: камера показывает только край закрытого участка
-      label.position.set(size / 2 - Math.sign(plot.x) * 2.2 * CELL, size / 2 - Math.sign(plot.y) * 2.2 * CELL)
+      label.position.set(focus.x, focus.y)
       node.addChild(label)
     }
     ground.addChild(node)
+  }
+}
+
+/** Пейзаж закрытого участка — чтобы хотелось открыть не только ради клеток. */
+function drawLandscape(g: Graphics, kind: string, px: number, py: number, size: number, focus: Point) {
+  const r = (i: number, salt: number) => hash(px * 31 + i, py * 17 + i * 7, salt)
+  if (kind === 'forest') {
+    g.rect(0, 0, size, size).fill({ color: 0x3f7a34, alpha: 0.7 })
+    for (let i = 0; i < 26; i++) {
+      const x = r(i, 1) * size, y = r(i, 2) * size, s = 10 + r(i, 3) * 8
+      g.rect(x - 2, y, 4, s * 0.8).fill(C.woodDark)
+      g.circle(x, y - s * 0.2, s).fill(i % 3 ? 0x2f6b2f : 0x3a8a3a).stroke({ width: 2, color: C.ink })
+    }
+  } else if (kind === 'flowers') {
+    for (let i = 0; i < 90; i++) {
+      const x = r(i, 1) * size, y = r(i, 2) * size
+      g.circle(x, y, 3 + r(i, 3) * 2).fill(C.petals[i % C.petals.length]!)
+    }
+  } else if (kind === 'pond') {
+    const { x: fx, y: fy } = focus
+    g.ellipse(fx, fy, size * 0.34, size * 0.22).fill(0x3a7ad0).stroke({ width: 4, color: 0x8fd8ff })
+    g.ellipse(fx - size * 0.1, fy - size * 0.05, size * 0.1, size * 0.03).fill({ color: 0x8fd8ff, alpha: 0.6 })
+    for (let i = 0; i < 14; i++) {
+      const a = r(i, 1) * Math.PI * 2, x = fx + Math.cos(a) * size * 0.38, y = fy + Math.sin(a) * size * 0.26
+      g.rect(x, y - 10, 2, 12).fill(C.stem)
+      g.rect(x - 1, y - 14, 4, 6).fill(C.woodDark)
+    }
+  } else if (kind === 'hills') {
+    for (let i = 0; i < 4; i++) {
+      g.ellipse(r(i, 1) * size, size * (0.3 + r(i, 2) * 0.5), size * 0.28, size * 0.16).fill(i % 2 ? 0x6fae4a : 0x7cbc52).stroke({ width: 2, color: 0x4a7a34 })
+    }
+    for (let i = 0; i < 12; i++) g.ellipse(r(i, 4) * size, r(i, 5) * size, 7, 5).fill(C.metalLight).stroke({ width: 2, color: C.metal })
+  }
+}
+
+/** Мелкий декор на свободных открытых клетках: трава, цветочки, камешки — по характеру участка. */
+function drawDecor(g: Graphics, state: GameState) {
+  g.clear()
+  const busy = new Set<string>()
+  for (const o of allObjects(state)) for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) busy.add(`${o.x + dx},${o.y + dy}`)
+
+  for (const plot of state.plots) {
+    if (!plot.unlocked) continue
+    const kind = themeOf(plot.id).kind
+    for (let cy = 0; cy < CONFIG.plotSize; cy++) {
+      for (let cx = 0; cx < CONFIG.plotSize; cx++) {
+        const gx = plot.x * CONFIG.plotSize + cx, gy = plot.y * CONFIG.plotSize + cy
+        if (busy.has(`${gx},${gy}`)) continue
+        const roll = hash(gx, gy)
+        if (roll > 0.42) continue
+        const x = gx * CELL + 6 + hash(gx, gy, 1) * 20, y = gy * CELL + 8 + hash(gx, gy, 2) * 18
+        const pick = hash(gx, gy, 3)
+        if (pick < 0.45) { // пучок травы
+          g.moveTo(x - 3, y + 4).lineTo(x - 4, y - 2).moveTo(x, y + 4).lineTo(x, y - 4).moveTo(x + 3, y + 4).lineTo(x + 4, y - 2)
+          g.stroke({ width: 2, color: C.stem })
+        } else if (pick < 0.7 || kind === 'flowers') { // цветочек
+          g.rect(x - 1, y, 2, 5).fill(C.stem)
+          g.circle(x, y, 2.5).fill(C.petals[Math.floor(hash(gx, gy, 4) * C.petals.length)]!)
+        } else if (kind === 'forest') { // гриб
+          g.rect(x - 1, y, 3, 4).fill(C.cream)
+          g.ellipse(x + 0.5, y, 4, 2.5).fill(C.red)
+        } else if (kind === 'pond') { // камыш
+          g.rect(x, y - 6, 2, 10).fill(C.stem)
+          g.rect(x - 1, y - 9, 4, 5).fill(C.woodDark)
+        } else { // камешек
+          g.ellipse(x, y + 2, 4, 3).fill(C.metalLight).stroke({ width: 1, color: C.metal })
+        }
+      }
+    }
   }
 }
 
