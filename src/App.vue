@@ -9,6 +9,7 @@ import * as save from './game/save'
 import { CONFIG, honeyCapacity } from './game/config'
 import type { BuildingType, Point } from './game/model'
 import { loadArt } from './rendering/art'
+import { ICON } from './ui/icons'
 import { createScene, type Overlay } from './rendering/scene'
 import { beeTargetHive, describeHover, describeSelection, ERROR_TEXT, shopItems, type Selection, type SelectionInfo, type ShopItem } from './ui/describe'
 import { currentHint, formatDuration, snapshot, summarize, type Hint, type OfflineSummary } from './ui/hints'
@@ -115,14 +116,15 @@ function sampleRate(now: number) {
 }
 
 // ── подсказка при наведении: цифры объекта и что даст клик ──────────────────
-const hover = shallowRef<{ lines: string[]; x: number; y: number } | null>(null)
+const hover = shallowRef<{ lines: string[]; x: number; y: number; flip: boolean } | null>(null)
 let cursor: Point | null = null // px канваса
 
 function updateHover() {
   if (!pointer || !cursor || mode.value.kind !== 'idle') return (hover.value = null)
   const object = objectAt(state, Math.floor(pointer.x), Math.floor(pointer.y))
   if (!object) return (hover.value = null)
-  hover.value = { lines: describeHover(state, object.id), x: cursor.x + 16, y: cursor.y + 12 }
+  const flip = cursor.x > (host.value?.clientWidth ?? 0) - 340 // у правого края — подсказка слева от курсора
+  hover.value = { lines: describeHover(state, object.id), x: flip ? cursor.x - 16 : cursor.x + 16, y: cursor.y + 12, flip }
 }
 
 function sync(now = Date.now()) {
@@ -350,42 +352,42 @@ onBeforeUnmount(() => {
 <template>
   <div class="layout">
     <header class="hud">
-      <span class="title">IDLE APIARY</span>
-      <span class="chip">Монеты <b>{{ hud.coins }}</b></span>
-      <span class="chip">Нектар <b>{{ hud.nectar }}</b></span>
-      <span class="chip" :class="{ glow: tip?.target === 'honey' }">Мёд <b>{{ hud.honey }}</b></span>
-      <span class="chip">+{{ hud.honeyPerMin.toFixed(1) }} мёда/мин</span>
+      <span class="logo"><img class="px" :src="ICON.bee" alt="" />Пасека</span>
+      <span class="chip" title="Монеты"><img class="px" :src="ICON.coin" alt="" /><b>{{ hud.coins }}</b></span>
+      <span class="chip" title="Нектар в ульях"><img class="px" :src="ICON.nectar" alt="" /><b>{{ hud.nectar }}</b></span>
+      <span class="chip" :class="{ glow: tip?.target === 'honey' }" title="Мёд в ульях"><img class="px" :src="ICON.honey" alt="" /><b>{{ hud.honey }}</b></span>
+      <span class="chip rate" title="Мёда в минуту"><img class="px" :src="ICON.comb" alt="" /><b>+{{ hud.honeyPerMin.toFixed(1) }}</b>/мин</span>
       <span v-if="hud.storageFull" class="chip full">Склад мёда полон</span>
       <span class="spacer" />
-      <span v-if="hud.autoSell" class="chip">Лавка продаёт мёд сама</span>
-      <button class="reset" :class="{ muted: !soundOn }" :title="soundOn ? 'Выключить звук' : 'Включить звук'" @click="toggleSound">♪</button>
-      <button class="reset" title="Сбросить прогресс" @click="confirmReset = true">⟲</button>
+      <span v-if="hud.autoSell" class="chip note">Лавка продаёт мёд сама</span>
+      <button class="btn-wood plain icon-btn" :class="{ muted: !soundOn }" :title="soundOn ? 'Выключить звук' : 'Включить звук'" @click="toggleSound"><img class="px" :src="ICON.sound" alt="" /></button>
+      <button class="btn-wood plain icon-btn" title="Сбросить прогресс" @click="confirmReset = true"><img class="px" :src="ICON.reset" alt="" /></button>
     </header>
     <main class="main">
       <div class="stage-wrap">
         <div ref="host" class="stage" :class="{ building: mode.kind !== 'idle' }" />
         <div v-if="hint" class="hint">{{ hint }}</div>
         <div v-if="toast" class="toast" :class="{ ok: !toast.error }">{{ toast.text }}</div>
-        <div v-if="hover" class="hover-tip" :style="{ left: hover.x + 'px', top: hover.y + 'px' }">
+        <div v-if="hover" class="hover-tip" :style="{ left: hover.x + 'px', top: hover.y + 'px', transform: hover.flip ? 'translateX(-100%)' : undefined }">
           <div v-for="(line, i) in hover.lines" :key="i" :class="{ head: i === 0, act: line.startsWith('Клик') }">{{ line }}</div>
         </div>
-        <div v-if="tip" class="hint-bubble" :class="'to-' + tip.target">{{ tip.text }}</div>
+        <div v-if="tip" class="hint-bubble parchment" :class="'to-' + tip.target">{{ tip.text }}</div>
         <div v-if="offline" class="modal-bg">
-          <div class="modal">
+          <div class="modal parchment">
             <h2>С возвращением!</h2>
             <p v-if="offline.capped">Тебя не было больше {{ formatDuration(offline.seconds) }} — засчитано {{ formatDuration(offline.seconds) }}.</p>
             <p v-else>Тебя не было {{ formatDuration(offline.seconds) }}.</p>
             <p>Пчёлы сделали <b>{{ offline.honey }}</b> мёда<span v-if="offline.coins">, лавка выручила <b>{{ offline.coins }}</b> монет</span>.</p>
             <p v-if="offline.storageFull" class="warn">Склад мёда полон — собери мёд из ульев или построй лавку.</p>
-            <button class="primary" @click="offline = null">Продолжить</button>
+            <button class="btn-wood" @click="offline = null">Продолжить</button>
           </div>
         </div>
         <div v-if="confirmReset" class="modal-bg">
-          <div class="modal">
+          <div class="modal parchment">
             <h2>Сбросить прогресс?</h2>
             <p>Пасека начнётся заново. Это нельзя отменить.</p>
-            <button class="danger" @click="resetProgress">Сбросить</button>
-            <button class="primary" @click="confirmReset = false">Отмена</button>
+            <button class="btn-wood danger" @click="resetProgress">Сбросить</button>
+            <button class="btn-wood plain" @click="confirmReset = false">Отмена</button>
           </div>
         </div>
       </div>
@@ -394,45 +396,53 @@ onBeforeUnmount(() => {
   </div>
 </template>
 
-<style>
-html, body, #app { margin: 0; height: 100%; background: #1f2a1c; }
-</style>
-
 <style scoped>
-.layout { display: flex; flex-direction: column; height: 100%; font-family: ui-monospace, monospace; color: #fff1e8; }
-.hud { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: #263b22; flex-wrap: wrap; }
-.title { font-weight: bold; margin-right: 8px; letter-spacing: 1px; }
-.chip { background: #3d5c35; padding: 4px 10px; border-radius: 6px; }
-.chip b { color: #ffcc33; }
-.chip.full { background: #f0a020; color: #2b1d14; font-weight: bold; } /* обычная часть цикла, не ошибка */
+.layout { display: flex; flex-direction: column; height: 100%; color: var(--cream); }
+.hud {
+  display: flex; gap: 8px; align-items: center; padding: 7px 12px; flex-wrap: wrap;
+  background: var(--wood-dark); border-bottom: 4px solid var(--wood-deep); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12);
+}
+.logo { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 20px; margin-right: 6px; color: var(--gold); text-shadow: 0 2px 0 var(--wood-deep); }
+.logo img { width: 26px; height: 26px; }
+.chip {
+  display: flex; align-items: center; gap: 6px; padding: 3px 12px 3px 6px; font-size: 18px;
+  background: var(--wood-deep); border: 2px solid #c99a5b; border-radius: 999px; box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+.chip img { width: 24px; height: 24px; }
+.chip b { color: var(--cream); min-width: 2ch; }
+.chip.rate { font-size: 15px; color: #e6cfa3; }
+.chip.rate b { color: var(--gold); }
+.chip.full { background: var(--honey); color: var(--ink); border-color: var(--ink); font-weight: 700; padding: 4px 12px; } /* обычная часть цикла, не ошибка */
+.chip.note { font-size: 14px; padding: 4px 12px; color: #e6cfa3; }
 .spacer { flex: 1; }
+.icon-btn { width: 36px; height: 34px; padding: 3px; display: flex; align-items: center; justify-content: center; }
+.icon-btn img { width: 24px; height: 24px; }
+.icon-btn.muted img { opacity: 0.35; }
 .main { flex: 1; min-height: 0; display: flex; }
-.stage-wrap { flex: 1; min-width: 0; position: relative; }
+.stage-wrap { flex: 1; min-width: 0; position: relative; overflow: hidden; }
 .stage { position: absolute; inset: 0; overflow: hidden; }
 .stage.building { cursor: crosshair; }
-.hint, .toast { position: absolute; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 6px; pointer-events: none; }
-.hint { bottom: 12px; background: rgba(43, 29, 20, 0.8); }
-.toast { top: 12px; background: #a8302c; font-weight: bold; }
-.reset { background: transparent; color: #fff1e8; border: 1px solid #5c7a52; border-radius: 6px; padding: 4px 8px; font: inherit; cursor: pointer; opacity: 0.6; }
-.reset:hover { opacity: 1; }
-.reset.muted { text-decoration: line-through; opacity: 0.35; }
+.hint, .toast { position: absolute; left: 50%; transform: translateX(-50%); padding: 6px 16px; border-radius: 8px; pointer-events: none; font-size: 16px; }
+.hint { bottom: 14px; background: rgba(59, 36, 20, 0.88); border: 2px solid #c99a5b; }
+.toast { top: 14px; background: var(--red); border: 2px solid var(--ink); font-weight: 700; color: var(--cream); }
+.toast.ok { background: var(--honey); color: var(--ink); }
 .glow { animation: glow 1.2s ease-in-out infinite; }
-@keyframes glow { 50% { box-shadow: 0 0 0 4px #ffcc33; } }
-.hover-tip { position: absolute; pointer-events: none; background: rgba(43, 29, 20, 0.92); color: #fff1e8; border-radius: 6px; padding: 6px 9px; font-size: 12px; line-height: 1.45; white-space: nowrap; z-index: 2; }
-.hover-tip .head { font-weight: bold; color: #ffcc33; }
-.hover-tip .act { color: #8fd8ff; }
-.hint-bubble { position: absolute; left: 12px; top: 12px; max-width: 320px; padding: 8px 12px; border-radius: 8px; background: #fff1e8; color: #2b1d14; border: 2px solid #2b1d14; font-size: 13px; pointer-events: none; }
+@keyframes glow { 50% { box-shadow: 0 0 0 4px var(--gold); } }
+.hover-tip {
+  position: absolute; pointer-events: none; z-index: 2; white-space: nowrap; font-size: 15px; line-height: 1.35;
+  background: rgba(59, 36, 20, 0.94); color: var(--cream); border: 2px solid #c99a5b; border-radius: 8px; padding: 6px 10px;
+}
+.hover-tip .head { font-weight: 700; color: var(--gold); }
+.hover-tip .act { color: #9fe0ff; }
+.hint-bubble { position: absolute; left: 12px; top: 12px; max-width: 340px; padding: 8px 14px; font-size: 16px; line-height: 1.25; pointer-events: none; }
 .hint-bubble.to-honey { left: auto; right: 12px; }
 .hint-bubble.to-bee { left: auto; right: 12px; top: 60px; }
 .hint-bubble.to-honey::before { content: '▲ '; }
 .hint-bubble.to-bee::after { content: ' ▶'; }
 .modal-bg { position: absolute; inset: 0; background: rgba(31, 42, 28, 0.6); display: flex; align-items: center; justify-content: center; }
-.modal { background: #fdf6e3; color: #2b1d14; border: 3px solid #2b1d14; border-radius: 10px; padding: 18px 22px; max-width: 360px; text-align: center; }
-.modal h2 { margin: 0 0 10px; font-size: 18px; color: #2f5d2f; }
-.modal p { margin: 6px 0; font-size: 14px; }
-.modal .warn { color: #a8302c; font-weight: bold; }
-.modal button { margin: 12px 4px 0; padding: 8px 18px; border: 2px solid #2b1d14; border-radius: 6px; font: inherit; font-weight: bold; cursor: pointer; }
-.primary { background: #f0a020; }
-.danger { background: #e8504a; color: #fff1e8; }
-.toast.ok { background: #f0a020; color: #2b1d14; }
+.modal { padding: 18px 24px; max-width: 380px; text-align: center; }
+.modal h2 { margin: 0 0 10px; font-size: 24px; color: var(--leaf); }
+.modal p { margin: 6px 0; font-size: 16px; }
+.modal .warn { color: var(--red); font-weight: 700; }
+.modal button { margin: 14px 4px 0; padding: 8px 20px; font-size: 16px; }
 </style>

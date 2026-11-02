@@ -5,10 +5,10 @@ import type { Bee, BuildingType, FlowerBed, GameState, GridObject, Hive, Point }
 import { beeStateDuration } from '../game/simulation'
 import { createCamera } from './camera'
 import { createEffects, type Burst } from './effects'
-import { ART } from './art'
+import { ART, FONT } from './art'
 import { CELL, drawDecor, drawPlots } from './landscape'
 import {
-  BLOOM_SPOTS, BUSH_AT, C, HIVE_BASE, hiveRoofY, createBee, hexagon, drawBlooms, drawExtractor, drawExtractorHandle, drawFlowerBed, drawHive, drawHiveBody, drawShop, drawWaterBadge,
+  BLOOM_SPOTS, BUSH_AT, C, HIVE_BASE, hiveRoofY, createBee, hexagon, drawBlooms, drawExtractor, drawFlowerBed, drawHive, drawHiveBody, drawShop, drawWaterBadge,
   type BeeView,
 } from './sprites'
 
@@ -130,8 +130,9 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
       objectViews.get(flower.id)!.skin.tint = wet ? 0xc9d6ff : 0xffffff // политая земля и листья темнее
     }
     const working = state.hives.some((h) => h.processingProgress !== null)
-    if (state.extractor) sync(state.extractor, drawExtractor, (g) => drawExtractorHandle(g, working ? nowMs : 0), `${working ? nowMs : 0}`)
-    if (state.shop) sync(state.shop, drawShop, () => {}, '')
+    // медогонка работает — барабан мелко трясётся (крутят ручку)
+    if (state.extractor) sync(state.extractor, drawExtractor, () => {}, '', { ...EXTRACTOR_SKIN(), x: 32 + (working ? Math.round(Math.sin(nowMs / 45)) : 0) })
+    if (state.shop) sync(state.shop, drawShop, () => {}, '', SHOP_SKIN())
     removeMissing(world, objectViews, seen, (v) => v.root)
     memory.objects = new Set(seen)
 
@@ -256,9 +257,9 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
   /** Всплывающий текст над точкой мира (клетки): «+15», «Полито». Чисто визуально, state не трогает. */
   function popup(text: string, at: Point, nowMs: number, icon?: PopupIcon) {
     const node = new Container()
-    const label = new Text({
+    const label = new Text({ resolution: 3,
       text,
-      style: { fontFamily: 'monospace', fontSize: 13, fontWeight: 'bold', fill: icon === 'drop' ? C.water : C.gold, stroke: { color: C.ink, width: 4 } },
+      style: { fontFamily: FONT, fontSize: 13, fill: icon === 'drop' ? C.water : C.gold, stroke: { color: C.ink, width: 4 } },
     })
     label.anchor.set(0, 1)
     node.addChild(label)
@@ -410,6 +411,8 @@ function removeMissing<V>(world: Container, views: Map<number, V>, seen: Set<num
 /** Леток на спрайте улья, px объекта. */
 const ENTRANCE = { x: 29, y: 47 }
 const hiveSkin = (level: number): Skin => ({ texture: ART.hive[level - 1]!, x: 32, y: HIVE_BASE, ax: 0.5, ay: 1 })
+const EXTRACTOR_SKIN = (): Skin => ({ texture: ART.extractor, x: 32, y: 61, ax: 0.5, ay: 1 })
+const SHOP_SKIN = (): Skin => ({ texture: ART.shop, x: 32, y: 61, ax: 0.5, ay: 1 })
 const BUSH_SKIN = (): Skin => ({ texture: ART.bed, x: BUSH_AT.x, y: BUSH_AT.y, ax: 0, ay: 0 })
 
 const STATIC_DRAW: Record<BuildingType, (g: Graphics) => void> = {
@@ -431,8 +434,8 @@ function drawGhost(type: BuildingType, valid: boolean): Container {
   const body = new Container()
   const g = new Graphics()
   STATIC_DRAW[type](g)
-  const skin = type === 'hive' ? hiveSkin(1) : type === 'flower' ? BUSH_SKIN() : null
-  if (skin) {
+  const skin = { hive: hiveSkin(1), flower: BUSH_SKIN(), extractor: EXTRACTOR_SKIN(), shop: SHOP_SKIN() }[type]
+  {
     const sprite = new Sprite(skin.texture)
     sprite.anchor.set(skin.ax, skin.ay)
     sprite.position.set(skin.x, skin.y)

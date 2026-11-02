@@ -2,7 +2,7 @@ import { Container, Graphics, Sprite, Text, TilingSprite, type Texture } from 'p
 import { CONFIG } from '../game/config'
 import { allObjects } from '../game/grid'
 import type { GameState, Plot } from '../game/model'
-import { ART, type DecorName } from './art'
+import { ART, FONT, type DecorName } from './art'
 import { grassTexture } from './ground'
 import { C } from './sprites'
 
@@ -160,13 +160,13 @@ function lockBadge(plot: Plot): Container {
   const node = new Container()
   const { x, y } = focusOf(plot.x, plot.y)
   node.position.set(Math.round(x), Math.round(y))
-  const name = new Text({
+  const name = new Text({ resolution: 3,
     text: themeOf(plot.id).name,
-    style: { fontFamily: 'monospace', fontSize: 12, fontWeight: 'bold', fill: C.cream, stroke: { color: C.ink, width: 3 } },
+    style: { fontFamily: FONT, fontSize: 12, fill: C.cream, stroke: { color: C.ink, width: 3 } },
   })
   name.anchor.set(0.5, 1)
   name.position.set(0, -14)
-  const price = new Text({ text: `${CONFIG.plotPrices[plot.id] ?? 0}`, style: { fontFamily: 'monospace', fontSize: 13, fontWeight: 'bold', fill: C.cream } })
+  const price = new Text({ resolution: 3, text: `${CONFIG.plotPrices[plot.id] ?? 0}`, style: { fontFamily: FONT, fontSize: 13, fill: C.cream } })
   price.anchor.set(0, 0.5)
   const w = 30 + price.width
   const g = new Graphics()

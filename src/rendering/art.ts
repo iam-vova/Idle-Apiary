@@ -15,13 +15,20 @@ export type DecorName = (typeof DECOR_NAMES)[number]
 export const ART = {
   hive: [] as Texture[], // по уровню: hive[level - 1]
   bed: Texture.EMPTY,
+  extractor: Texture.EMPTY,
+  shop: Texture.EMPTY,
   trees: [] as Texture[],
   decor: {} as Record<DecorName, Texture>,
   fence: Texture.EMPTY, // секция: столб — жерди — столб, 30 px; укладывается с шагом 21
   fencePost: Texture.EMPTY, // левый столб секции — для заборов вдоль вертикали
 }
 
+/** Пиксельный шрифт интерфейса — и для надписей на поляне (подключён в main.ts). */
+export const FONT = '"Tiny5", monospace'
+
 export async function loadArt() {
+  // Text в Pixi рисуется один раз — шрифт должен быть загружен до первой надписи
+  await Promise.all(['400 16px "Tiny5"'].map((f) => document.fonts.load(f, 'Пасека 0')))
   const load = async (name: string) => {
     const t = await Assets.load<Texture>(url(name))
     t.source.scaleMode = 'nearest'
@@ -29,6 +36,8 @@ export async function loadArt() {
   }
   ART.hive = await Promise.all(['hive-1', 'hive-2', 'hive-3'].map(load))
   ART.bed = await load('bed')
+  ART.extractor = await load('extractor')
+  ART.shop = await load('shop')
   ART.trees = await Promise.all(['tree-1', 'tree-2', 'tree-3', 'tree-4', 'tree-5'].map(load))
   for (const name of DECOR_NAMES) ART.decor[name] = await load(name)
   ART.fence = await load('fence')

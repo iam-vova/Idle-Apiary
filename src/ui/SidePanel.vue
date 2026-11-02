@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CONFIG } from '../game/config'
 import type { ShopItem, SelectionInfo } from './describe'
+import { ICON } from './icons'
 
 defineProps<{ items: ShopItem[]; info: SelectionInfo | null; activeType: string | null; highlight: string | null; coins: number }>()
 const emit = defineEmits<{
@@ -20,7 +21,7 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
 
 <template>
   <aside class="panel">
-    <h3>Магазин</h3>
+    <h3 class="ribbon">Магазин</h3>
     <button
       v-for="item in items"
       :key="item.type"
@@ -30,65 +31,85 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
       :title="item.reason ?? ''"
       @click="emit('buy', item.type)"
     >
+      <span class="thumb"><img class="px" :src="ICON[item.type]" alt="" /></span>
       <span class="name">{{ item.label }}<small>{{ item.reason ?? item.note }}</small></span>
-      <span class="price">{{ item.price }}</span>
+      <span class="price"><img class="px coin" :src="ICON.coin" alt="" />{{ item.price }}</span>
     </button>
 
     <section v-if="info" class="info">
-      <h3>{{ TITLES[info.kind] }}</h3>
+      <h3 class="ribbon">{{ TITLES[info.kind] }}</h3>
 
       <template v-if="info.kind === 'hive'">
-        <p>Пчёлы: <b>{{ info.bees }}/{{ CONFIG.hiveMaxBees }}</b><span v-if="info.bees"> · в работе {{ info.working }}</span></p>
-        <p>Уровень: <b>{{ info.level }}/{{ info.maxLevel }}</b></p>
-        <p>Нектар: <b>{{ info.nectar }}/{{ info.nectarCap }}</b><span v-if="info.inFlight"> (+{{ info.inFlight }} в пути)</span></p>
-        <p>Мёд: <b>{{ info.honey }}/{{ info.honeyCap }}</b></p>
-        <p>Переработка: {{ info.speed }}</p>
+        <p class="row"><img class="px ic" :src="ICON.bee" alt="" />Пчёлы <b>{{ info.bees }}/{{ CONFIG.hiveMaxBees }}</b><span v-if="info.bees" class="dim"> · в работе {{ info.working }}</span></p>
+        <p class="row"><img class="px ic" :src="ICON.hive" alt="" />Уровень <b>{{ info.level }}/{{ info.maxLevel }}</b></p>
+        <p class="row"><img class="px ic" :src="ICON.nectar" alt="" />Нектар <b>{{ info.nectar }}/{{ info.nectarCap }}</b><span v-if="info.inFlight" class="dim"> +{{ info.inFlight }} в пути</span></p>
+        <p class="row"><img class="px ic" :src="ICON.honey" alt="" />Мёд <b>{{ info.honey }}/{{ info.honeyCap }}</b></p>
+        <p class="dim">Переработка: {{ info.speed }}</p>
         <p v-if="info.status" class="status">{{ info.status }}</p>
-        <button v-if="info.harvest" class="action" @click="emit('harvest', info.id)">Собрать мёд · +{{ info.harvest }}</button>
-        <button v-if="info.upgradePrice !== null" class="action" :disabled="coins < info.upgradePrice" title="Новый корпус: +15 нектара, +15 мёда, переработка быстрее" @click="emit('upgrade', info.id)">Надставка · {{ info.upgradePrice }}</button>
-        <button class="action" :disabled="info.bees >= CONFIG.hiveMaxBees" @click="emit('buyBee', info.id)">Купить пчелу · {{ info.beePrice }}</button>
-        <button class="action" @click="emit('move', info.id)">Переместить</button>
+        <button v-if="info.harvest" class="btn-wood action" @click="emit('harvest', info.id)">Собрать мёд · +{{ info.harvest }}</button>
+        <button v-if="info.upgradePrice !== null" class="btn-wood action" :disabled="coins < info.upgradePrice" title="Новый корпус: больше нектара и мёда, переработка быстрее" @click="emit('upgrade', info.id)">Надставка · {{ info.upgradePrice }}</button>
+        <button class="btn-wood action" :disabled="info.bees >= CONFIG.hiveMaxBees" @click="emit('buyBee', info.id)">Купить пчелу · {{ info.beePrice }}</button>
+        <button class="btn-wood plain action" @click="emit('move', info.id)">Переместить</button>
       </template>
 
       <template v-else-if="info.kind === 'flower'">
-        <p>Запас: <b>{{ info.nectar }}/{{ CONFIG.flowerCapacity }}</b></p>
-        <p>Собирают: <b>{{ info.busy }}/{{ CONFIG.flowerSlots }}</b></p>
-        <p>Восстановление: {{ info.regen }}</p>
-        <p v-if="info.water">Полит: ещё {{ info.water }} с — сбор вдвое быстрее</p>
-        <button class="action" @click="emit('water', info.id)">{{ info.water ? 'Полить ещё' : 'Полить' }}</button>
-        <button class="action" @click="emit('move', info.id)">Переместить</button>
+        <p class="row"><img class="px ic" :src="ICON.nectar" alt="" />Запас <b>{{ info.nectar }}/{{ CONFIG.flowerCapacity }}</b></p>
+        <p class="row"><img class="px ic" :src="ICON.bee" alt="" />Собирают <b>{{ info.busy }}/{{ CONFIG.flowerSlots }}</b></p>
+        <p class="dim">Восстановление: {{ info.regen }}</p>
+        <p v-if="info.water" class="row"><img class="px ic" :src="ICON.water" alt="" />Полит: ещё {{ info.water }} с — сбор ×2</p>
+        <button class="btn-wood action" @click="emit('water', info.id)">{{ info.water ? 'Полить ещё' : 'Полить' }}</button>
+        <button class="btn-wood plain action" @click="emit('move', info.id)">Переместить</button>
       </template>
 
       <template v-else-if="info.kind === 'plot'">
-        <p>Стоимость: <b>{{ info.price }}</b></p>
+        <p class="row"><img class="px ic" :src="ICON.coin" alt="" />Стоимость <b>{{ info.price }}</b></p>
         <p v-if="!info.available" class="status">Можно купить только соседний участок</p>
-        <button class="action" :disabled="!info.available" @click="emit('unlock', info.id)">Купить участок</button>
+        <button class="btn-wood action" :disabled="!info.available" @click="emit('unlock', info.id)">Купить участок</button>
       </template>
 
       <template v-else>
         <p>{{ info.effect }}</p>
-        <p>Статус: {{ info.status }}</p>
-        <button class="action" @click="emit('move', info.id)">Переместить</button>
+        <p class="dim">Статус: {{ info.status }}</p>
+        <button class="btn-wood plain action" @click="emit('move', info.id)">Переместить</button>
       </template>
     </section>
   </aside>
 </template>
 
 <style scoped>
-.panel { width: 250px; padding: 12px; background: #fdf6e3; color: #2b1d14; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
-h3 { margin: 4px 0; font-size: 14px; color: #2f5d2f; letter-spacing: 1px; text-transform: uppercase; }
-.item { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; padding: 8px 10px; border: 2px solid transparent; border-radius: 6px; background: #efe4c8; font: inherit; color: inherit; cursor: pointer; }
-.item:hover:not(:disabled) { border-color: #c06a1e; }
+.panel {
+  width: 264px; padding: 12px 12px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px;
+  background: var(--parchment); color: var(--ink);
+  border-left: 6px solid var(--wood-dark); box-shadow: inset 2px 0 0 var(--wood), inset 4px 0 0 var(--parchment-dark);
+}
+.ribbon {
+  margin: 2px -4px 4px; padding: 5px 10px; font-size: 16px; font-weight: 700; letter-spacing: 1px;
+  color: var(--cream); background: var(--wood); border: 2px solid var(--wood-deep); border-radius: 6px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2); text-shadow: 0 2px 0 var(--wood-deep);
+}
+.item {
+  display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 8px;
+  background: var(--cream); border: 2px solid var(--parchment-dark); border-radius: 8px;
+  box-shadow: 0 2px 0 var(--parchment-dark); font: inherit; color: inherit; cursor: pointer;
+}
+.item:hover:not(:disabled) { border-color: var(--honey); }
+.item.active { border-color: var(--leaf); background: #e3efc8; }
+.item:disabled { opacity: 0.55; cursor: default; }
+.item:disabled .thumb img { filter: grayscale(0.8); }
 .glow { animation: glow 1.2s ease-in-out infinite; }
-@keyframes glow { 50% { box-shadow: 0 0 0 4px #ffcc33; } }
-.item.active { border-color: #2f5d2f; background: #dcebc6; }
-.item:disabled { opacity: 0.5; cursor: default; }
-.name { display: flex; flex-direction: column; font-weight: bold; }
-.name small { font-weight: normal; font-size: 11px; opacity: 0.75; }
-.price { font-weight: bold; color: #8b5a2b; }
-.info { margin-top: 10px; border-top: 2px dashed #d8c9a3; padding-top: 6px; }
-.info p { margin: 4px 0; font-size: 13px; }
-.status { color: #a8302c; font-weight: bold; }
-.action { display: block; width: 100%; margin-top: 6px; padding: 7px; border: 2px solid #2b1d14; border-radius: 6px; background: #f0a020; font: inherit; font-weight: bold; cursor: pointer; }
-.action:disabled { opacity: 0.5; cursor: default; }
+@keyframes glow { 50% { box-shadow: 0 0 0 4px var(--gold); } }
+.thumb { width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center; background: #ead7a8; border-radius: 6px; }
+.thumb img { max-width: 36px; max-height: 36px; }
+.name { flex: 1; display: flex; flex-direction: column; font-weight: 700; font-size: 16px; line-height: 1.1; }
+.name small { font-weight: 400; font-size: 12px; opacity: 0.75; margin-top: 2px; }
+.price { display: flex; align-items: center; gap: 3px; font-weight: 700; font-size: 16px; color: var(--wood-dark); }
+.coin { width: 16px; height: 16px; }
+.info { margin-top: 8px; display: flex; flex-direction: column; gap: 2px; }
+.info p { margin: 2px 0; font-size: 15px; }
+.row { display: flex; align-items: center; gap: 6px; }
+.row b { margin-left: auto; }
+.ic { width: 18px; height: 18px; }
+.dim { opacity: 0.7; font-size: 13px !important; }
+.status { color: var(--red); font-weight: 700; }
+.action { display: block; width: 100%; margin-top: 8px; padding: 7px; font-size: 15px; }
 </style>

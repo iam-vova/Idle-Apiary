@@ -121,47 +121,14 @@ export function drawBlooms(g: Graphics, bloom: number, wet: boolean) {
   })
 }
 
-// ── медогонка: бочка на ножках с ручкой и краником ───────────────────────────
+// ── медогонка и лавка: спрайты (ART.extractor, ART.shop), здесь — только тени ──
 
 export function drawExtractor(g: Graphics) {
   shadow(g, 22)
-  g.rect(16, 50, 4, 9).fill(C.metalDark)
-  g.rect(44, 50, 4, 9).fill(C.metalDark)
-  g.rect(14, 18, 36, 34).fill(C.metalLight).stroke({ width: 2, color: C.ink })
-  g.rect(14, 18, 8, 34).fill({ color: 0xffffff, alpha: 0.25 }) // блик
-  g.rect(14, 26, 36, 3).fill(C.metal)
-  g.rect(14, 42, 36, 3).fill(C.metal)
-  g.ellipse(32, 18, 18, 5).fill(C.metal).stroke({ width: 2, color: C.ink })
-  // краник с каплей мёда
-  g.rect(48, 44, 7, 4).fill(C.metalDark)
-  g.ellipse(55, 51, 2, 3).fill(C.honey)
 }
-
-/** Ручка крутится, пока в любом улье идёт переработка. */
-export function drawExtractorHandle(g: Graphics, t: number) {
-  const a = t / 220
-  const hx = 32 + Math.cos(a) * 10
-  const hy = 14 + Math.sin(a) * 3
-  g.rect(31, 6, 2, 10).fill(C.metalDark)
-  g.moveTo(32, 8).lineTo(hx, hy - 4).stroke({ width: 3, color: C.metalDark })
-  g.circle(hx, hy - 4, 3).fill(C.woodDark).stroke({ width: 1, color: C.ink })
-}
-
-// ── лавка ────────────────────────────────────────────────────────────────────
 
 export function drawShop(g: Graphics) {
   shadow(g, 28)
-  g.rect(8, 22, 4, 34).fill(C.woodDark)
-  g.rect(52, 22, 4, 34).fill(C.woodDark)
-  g.rect(6, 36, 52, 20).fill(C.wood).stroke({ width: 2, color: C.ink })
-  g.rect(6, 36, 52, 3).fill(C.woodLight)
-  for (let i = 0; i < 6; i++) g.rect(4 + i * 9.33, 12, 9.33, 12).fill(i % 2 ? C.cream : C.red)
-  for (let i = 0; i < 6; i++) g.circle(8.7 + i * 9.33, 24, 4.6).fill(i % 2 ? C.cream : C.red) // фестоны навеса
-  g.rect(4, 12, 56, 12).stroke({ width: 2, color: C.ink })
-  for (const x of [14, 28, 42]) { // баночки мёда
-    g.roundRect(x, 27, 9, 10, 2).fill(C.honey).stroke({ width: 1.5, color: C.ink })
-    g.rect(x + 1, 25, 7, 3).fill(C.cream).stroke({ width: 1, color: C.ink })
-  }
 }
 
 // ── пчела: пиксельный спрайт ────────────────────────────────────────────────
