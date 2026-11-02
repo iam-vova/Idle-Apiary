@@ -201,7 +201,9 @@ function harvest(hiveId: number, at?: Point) {
   const coins = commands.harvestHive(state, hiveId)
   if (!coins) return
   const hive = state.hives.find((h) => h.id === hiveId)!
-  scene?.popup(`+${coins}`, at ?? { x: hive.x + 1, y: hive.y }, Date.now())
+  const top = at ?? { x: hive.x + 1, y: hive.y }
+  scene?.popup(`+${coins}`, top, Date.now())
+  scene?.burst('coins', { x: hive.x + 1, y: hive.y + 0.6 }, Date.now())
   persist()
   sync()
 }
@@ -210,6 +212,7 @@ function water(flowerId: number, at?: Point) {
   if (!check(commands.waterFlower(state, flowerId))) return
   const flower = state.flowers.find((f) => f.id === flowerId)!
   scene?.popup('Полито', at ?? { x: flower.x + 1, y: flower.y }, Date.now())
+  scene?.burst('water', { x: flower.x + 1, y: flower.y + 1.2 }, Date.now())
 }
 
 const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (mode.value.kind !== 'idle' ? cancel() : select(null))
@@ -231,8 +234,31 @@ onMounted(async () => {
 
   pixi.stage.eventMode = 'static'
   pixi.stage.hitArea = pixi.screen
-  pixi.stage.on('pointermove', (e) => (pointer = view.screenToCell(e.global.x, e.global.y)))
-  pixi.stage.on('pointertap', (e) => e.button === 0 && onMapClick())
+  // Камера: колесо — зум к курсору; перетаскивание левой (в обычном режиме) или средней кнопкой — сдвиг.
+  // Клик засчитывается, только если мышь почти не двигалась, — иначе это было перетаскивание.
+  let drag: { x: number; y: number; moved: boolean } | null = null
+  pixi.stage.on('pointerdown', (e) => {
+    if (e.button === 1 || (e.button === 0 && mode.value.kind === 'idle')) drag = { x: e.global.x, y: e.global.y, moved: false }
+  })
+  pixi.stage.on('pointermove', (e) => {
+    pointer = view.screenToCell(e.global.x, e.global.y)
+    if (!drag) return
+    const dx = e.global.x - drag.x
+    const dy = e.global.y - drag.y
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return
+    drag.moved = true
+    view.panBy(dx, dy)
+    drag.x = e.global.x
+    drag.y = e.global.y
+  })
+  pixi.stage.on('pointerup', () => setTimeout(() => (drag = null)))
+  pixi.stage.on('pointerupoutside', () => (drag = null))
+  pixi.stage.on('pointertap', (e) => e.button === 0 && !drag?.moved && onMapClick())
+  pixi.canvas.addEventListener('wheel', (e) => {
+    e.preventDefault()
+    const rect = pixi.canvas.getBoundingClientRect()
+    view.zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - rect.left, e.clientY - rect.top)
+  }, { passive: false })
   pixi.canvas.addEventListener('pointerleave', () => (pointer = null))
   pixi.canvas.addEventListener('contextmenu', (e) => {
     e.preventDefault()
