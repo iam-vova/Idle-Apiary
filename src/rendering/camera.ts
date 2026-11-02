@@ -39,6 +39,11 @@ export function createCamera(app: Application, camera: Container, cell: number) 
   }
 
   const baseScale = () => Math.min(app.screen.width / bounds.w, app.screen.height / bounds.h)
+  /** Пиксель-арт без «рваных» пикселей: 1 px мира = целое число пикселей экрана (с учётом retina). */
+  const snap = (s: number) => {
+    const dpr = app.renderer.resolution
+    return Math.max(1, Math.round(s * dpr)) / dpr
+  }
 
   /** Центр кадра не уходит дальше открытой земли с полями — пасеку нельзя «потерять». */
   function clampPan() {
@@ -56,7 +61,7 @@ export function createCamera(app: Application, camera: Container, cell: number) 
     const minY = Math.min(...ys) * size - margin
     bounds = { minX, minY, w: (Math.max(...xs) + 1) * size + margin - minX, h: (Math.max(...ys) + 1) * size + margin - minY }
 
-    const scale = baseScale() * view.zoom
+    const scale = snap(baseScale() * view.zoom)
     const cx = bounds.minX + bounds.w / 2 + view.panX
     const cy = bounds.minY + bounds.h / 2 + view.panY
     camera.scale.set(scale)
@@ -71,7 +76,7 @@ export function createCamera(app: Application, camera: Container, cell: number) 
     const worldX = (sx - camera.position.x) / before
     const worldY = (sy - camera.position.y) / before
     view.zoom = next
-    const after = baseScale() * next
+    const after = snap(baseScale() * next)
     // центр кадра сдвигается так, чтобы world-точка осталась под курсором
     const centerX = worldX - (sx - app.screen.width / 2) / after
     const centerY = worldY - (sy - app.screen.height / 2) / after

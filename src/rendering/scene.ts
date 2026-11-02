@@ -1,12 +1,14 @@
-import { Application, Container, Graphics, Text } from 'pixi.js'
+import { Application, Container, Graphics, Sprite, Text, type Texture } from 'pixi.js'
 import { CONFIG, honeyCapacity, nectarCapacity } from '../game/config'
 import { allObjects, centerOf } from '../game/grid'
 import type { Bee, BuildingType, FlowerBed, GameState, GridObject, Hive, Point } from '../game/model'
 import { beeStateDuration } from '../game/simulation'
 import { createCamera } from './camera'
 import { createEffects, type Burst } from './effects'
+import { ART } from './art'
+import { CELL, drawDecor, drawPlots } from './landscape'
 import {
-  BLOOM_SPOTS, C, createBee, hexagon, drawBlooms, drawExtractor, drawExtractorHandle, drawFlowerBed, drawHive, drawHiveBody, drawShop, drawWaterBadge,
+  BLOOM_SPOTS, BUSH_AT, C, HIVE_BASE, hiveRoofY, createBee, hexagon, drawBlooms, drawExtractor, drawExtractorHandle, drawFlowerBed, drawHive, drawHiveBody, drawShop, drawWaterBadge,
   type BeeView,
 } from './sprites'
 
@@ -15,11 +17,13 @@ import {
 // Изменения state между кадрами (сдача нектара, новый мёд, новые пчёлы и постройки, открытая земля)
 // сцена замечает сама, сравнивая с прошлым кадром, и показывает коротким эффектом.
 
-export const CELL = 32 // базовый тайл, px
+export { CELL }
 
 export type PopupIcon = 'coin' | 'drop' | 'comb'
 
-type ObjectView = { root: Container; dynamic: Graphics; key: string; born: number }
+type ObjectView = { root: Container; skin: Sprite; dynamic: Graphics; key: string; born: number }
+/** Спрайт объекта: текстура и точка привязки (anchor) в координатах объекта 64×64. */
+type Skin = { texture: Texture; x: number; y: number; ax: number; ay: number }
 
 /** Состояние интерфейса, которое нужно нарисовать поверх мира. Всё в клетках. */
 export interface Overlay {
@@ -48,7 +52,7 @@ export type SceneEvent = 'comb'
 export function createScene(app: Application, onEvent: (e: SceneEvent) => void = () => {}) {
   const camera = new Container()
   const ground = new Container()
-  const decor = new Graphics()
+  const decor = new Container()
   const world = new Container({ sortableChildren: true }) // объекты и пчёлы, zIndex по основанию
   const effectsLayer = new Container()
   const overlay = new Container()
@@ -83,9 +87,9 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
     // Время внутри текущего тика: геймплей шагает по 0.2 с, а полёт рисуем плавно.
     const extra = Math.min(Math.max(nowMs - state.lastUpdatedAt, 0), CONFIG.simulationDtMs) / 1000
     const seen = new Set<number>()
-    const sync = (o: GridObject, drawStatic: (g: Graphics) => void, drawDynamic: (g: Graphics) => void, key: string) => {
+    const sync = (o: GridObject, drawStatic: (g: Graphics) => void, drawDynamic: (g: Graphics) => void, key: string, skin?: Skin) => {
       seen.add(o.id)
-      const view = syncObject(world, objectViews, o, drawStatic, drawDynamic, key, nowMs)
+      const view = syncObject(world, objectViews, o, drawStatic, drawDynamic, key, nowMs, skin)
       if (memory.ready && !memory.objects.has(o.id)) { // новая постройка: пыль и «вырастание»
         fx.burst('dust', (o.x + 1) * CELL, (o.y + 2) * CELL, nowMs)
         view.born = nowMs
@@ -98,11 +102,11 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
         level: hive.level, honey: hive.honey, honeyCap: honeyCapacity(CONFIG, hive),
         nectar: hive.nectar, nectarCap: nectarCapacity(CONFIG, hive), harvestable: !state.shop && hive.honey > 0,
       }
-      sync(hive, drawHive, (g) => drawHiveBody(g, look), Object.values(look).join(':'))
+      sync(hive, drawHive, (g) => drawHiveBody(g, look), Object.values(look).join(':'), hiveSkin(hive.level))
       squash(objectViews.get(hive.id)!, memory.delivered.get(hive.id), nowMs)
       const before = memory.honey.get(hive.id)
       if (memory.ready && before !== undefined && hive.honey > before) {
-        fx.burst('comb', (hive.x + 1) * CELL, (hive.y + 1.8) * CELL, nowMs)
+        fx.burst('comb', (hive.x + 1) * CELL, hive.y * CELL + 67, nowMs) // над рамками мёда
         onEvent('comb')
       }
       memory.honey.set(hive.id, hive.honey)
@@ -110,7 +114,7 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
       if (memory.ready && wasLevel !== undefined && hive.level > wasLevel) { // надставка: улей вырос на корпус
         const view = objectViews.get(hive.id)!
         view.born = nowMs
-        for (let i = 0; i < 3; i++) fx.burst('sparkle', (hive.x + 0.5 + 0.5 * i) * CELL, (hive.y + 0.6) * CELL, nowMs)
+        for (let i = 0; i < 3; i++) fx.burst('sparkle', (hive.x + 0.5 + 0.5 * i) * CELL, hive.y * CELL + hiveRoofY(hive.level) + 6, nowMs)
       }
       memory.level.set(hive.id, hive.level)
     }
@@ -122,7 +126,8 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
       sync(flower, drawFlowerBed, (g) => {
         drawBlooms(g, bloom, wet)
         drawWaterBadge(g, waterStep, thirsty)
-      }, `${bloom}:${waterStep}:${thirsty}`)
+      }, `${bloom}:${waterStep}:${thirsty}`, BUSH_SKIN())
+      objectViews.get(flower.id)!.skin.tint = wet ? 0xc9d6ff : 0xffffff // политая земля и листья темнее
     }
     const working = state.hives.some((h) => h.processingProgress !== null)
     if (state.extractor) sync(state.extractor, drawExtractor, (g) => drawExtractorHandle(g, working ? nowMs : 0), `${working ? nowMs : 0}`)
@@ -173,7 +178,7 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
         view = createBee()
         beeViews.set(bee.id, view)
         world.addChild(view.root)
-        if (memory.ready) fx.burst('sparkle', (hive.x + 1) * CELL, (hive.y + 1.5) * CELL, nowMs) // новая пчела
+        if (memory.ready) fx.burst('sparkle', hive.x * CELL + ENTRANCE.x, hive.y * CELL + ENTRANCE.y, nowMs) // новая пчела — у летка
       }
 
       const members = crew.get(bee.hiveId)!
@@ -184,8 +189,8 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
       const prev = memory.beeState.get(bee.id)
       if (memory.ready && prev?.state === 'Returning' && prev.carrying > 0 && bee.state !== 'Returning') {
         const board = boardSlot(hive, place)
-        fx.flow((board.x) * CELL, (board.y + 0.25) * CELL, (hive.x + 1) * CELL, (hive.y + 1.45) * CELL, nowMs)
-        fx.burst('entrance', (hive.x + 1) * CELL, (hive.y + 1.45) * CELL, nowMs)
+        fx.flow((board.x) * CELL, (board.y + 0.25) * CELL, hive.x * CELL + ENTRANCE.x, hive.y * CELL + ENTRANCE.y, nowMs)
+        fx.burst('entrance', hive.x * CELL + ENTRANCE.x, hive.y * CELL + ENTRANCE.y, nowMs) // леток
         memory.delivered.set(hive.id, nowMs)
       }
       memory.beeState.set(bee.id, { state: bee.state, carrying: bee.carryingNectar })
@@ -310,7 +315,8 @@ const SPOT_ORDER = [0, 7, 8, 3, 6, 1, 2, 4, 5]
 /** Место пчелы на прилётной доске: пчёлы улья распределены вдоль всей передней стенки. */
 function boardSlot(hive: Hive, place: { index: number; count: number }): Point {
   const t = place.count > 1 ? place.index / (place.count - 1) : 0.5
-  return { x: hive.x + 0.45 + t * 1.1, y: hive.y + 1.62 }
+  // прилётная доска спрайта — от 9 до 45 px по x, верх на 48 px объекта
+  return { x: hive.x + (9 + t * 36) / CELL, y: hive.y + 48 / CELL }
 }
 
 /** Место ожидания: дуга над крышей и по бокам улья, с промежутками — не толпа под летком. */
@@ -359,7 +365,7 @@ function beeHeading(bee: Bee, hive: Hive, spot: Point | null): number {
 
 function syncObject(
   world: Container, views: Map<number, ObjectView>, o: GridObject,
-  drawStatic: (g: Graphics) => void, drawDynamic: (g: Graphics) => void, key: string, nowMs: number,
+  drawStatic: (g: Graphics) => void, drawDynamic: (g: Graphics) => void, key: string, nowMs: number, skin?: Skin,
 ): ObjectView {
   let view = views.get(o.id)
   if (!view) {
@@ -367,13 +373,19 @@ function syncObject(
     root.pivot.set(CELL, 2 * CELL) // масштаб «вырастания» — от середины основания
     const base = new Graphics()
     drawStatic(base)
+    const sprite = new Sprite()
     const dynamic = new Graphics()
-    root.addChild(base, dynamic)
+    root.addChild(base, sprite, dynamic)
     world.addChild(root)
-    view = { root, dynamic, key: '\0', born: nowMs - 1000 }
+    view = { root, skin: sprite, dynamic, key: '\0', born: nowMs - 1000 }
     views.set(o.id, view)
   }
   view.root.position.set((o.x + 1) * CELL, (o.y + 2) * CELL)
+  if (skin) {
+    view.skin.texture = skin.texture
+    view.skin.anchor.set(skin.ax, skin.ay)
+    view.skin.position.set(skin.x, skin.y)
+  }
   view.root.zIndex = (o.y + 2) * CELL // основание объекта 2×2
   if (view.key !== key) {
     view.key = key
@@ -395,6 +407,11 @@ function removeMissing<V>(world: Container, views: Map<number, V>, seen: Set<num
 
 // ── интерфейс поверх мира ────────────────────────────────────────────────────
 
+/** Леток на спрайте улья, px объекта. */
+const ENTRANCE = { x: 29, y: 47 }
+const hiveSkin = (level: number): Skin => ({ texture: ART.hive[level - 1]!, x: 32, y: HIVE_BASE, ax: 0.5, ay: 1 })
+const BUSH_SKIN = (): Skin => ({ texture: ART.bed, x: BUSH_AT.x, y: BUSH_AT.y, ax: 0, ay: 0 })
+
 const STATIC_DRAW: Record<BuildingType, (g: Graphics) => void> = {
   hive: (g) => {
     drawHive(g)
@@ -411,8 +428,17 @@ function drawGhost(type: BuildingType, valid: boolean): Container {
   const frame = new Graphics()
   const color = valid ? 0x3ad06a : C.red
   frame.rect(0, 0, 2 * CELL, 2 * CELL).fill({ color, alpha: 0.3 }).stroke({ width: 3, color })
-  const body = new Graphics()
-  STATIC_DRAW[type](body)
+  const body = new Container()
+  const g = new Graphics()
+  STATIC_DRAW[type](g)
+  const skin = type === 'hive' ? hiveSkin(1) : type === 'flower' ? BUSH_SKIN() : null
+  if (skin) {
+    const sprite = new Sprite(skin.texture)
+    sprite.anchor.set(skin.ax, skin.ay)
+    sprite.position.set(skin.x, skin.y)
+    body.addChild(sprite)
+  }
+  body.addChild(g)
   body.alpha = 0.6
   node.addChild(frame, body)
   return node
@@ -439,134 +465,3 @@ function drawSelection(g: Graphics, state: GameState, ui: Overlay, nowMs: number
     if (plot) g.rect(plot.x * size + 4, plot.y * size + 4, size - 8, size - 8).stroke({ width: 4, color: C.gold, alpha: pulse })
   }
 }
-
-// ── земля и камера ───────────────────────────────────────────────────────────
-
-/** Характер участка: пейзаж под замком и декор на его свободных клетках после покупки. */
-const PLOT_THEME: Record<string, { name: string; kind: 'meadow' | 'forest' | 'flowers' | 'pond' | 'hills' }> = {
-  center: { name: 'Поляна', kind: 'meadow' },
-  north: { name: 'Лес', kind: 'forest' },
-  east: { name: 'Цветущий луг', kind: 'flowers' },
-  south: { name: 'Пруд', kind: 'pond' },
-  west: { name: 'Холмы', kind: 'hills' },
-}
-const themeOf = (id: string) => PLOT_THEME[id] ?? PLOT_THEME.center!
-
-/** Детерминированный «случай» по координатам: декор не прыгает между кадрами и перезагрузками. */
-function hash(x: number, y: number, salt = 0): number {
-  let h = (x * 374761393 + y * 668265263 + salt * 2147483647) | 0
-  h = Math.imul(h ^ (h >>> 13), 1274126177)
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
-}
-
-function drawPlots(ground: Container, state: GameState) {
-  for (const child of ground.removeChildren()) child.destroy({ children: true })
-  const size = CONFIG.plotSize * CELL
-
-  for (const plot of state.plots) {
-    const node = new Container()
-    node.position.set(plot.x * size, plot.y * size)
-    const g = new Graphics()
-    node.addChild(g)
-    for (let cy = 0; cy < CONFIG.plotSize; cy++) {
-      for (let cx = 0; cx < CONFIG.plotSize; cx++) {
-        g.rect(cx * CELL, cy * CELL, CELL, CELL).fill((cx + cy) % 2 ? C.grassA : C.grassB)
-      }
-    }
-    if (!plot.unlocked) {
-      const theme = themeOf(plot.id)
-      // камера видит только край закрытого участка, обращённый к открытой земле — туда и тянем главное
-      const focus = { x: size / 2 - Math.sign(plot.x) * 2.2 * CELL, y: size / 2 - Math.sign(plot.y) * 2.2 * CELL }
-      drawLandscape(g, theme.kind, plot.x, plot.y, size, focus)
-      const mask = new Graphics().rect(0, 0, size, size).fill(0xffffff)
-      node.addChild(mask)
-      g.mask = mask
-      g.rect(0, 0, size, size).fill({ color: 0x1f2a1c, alpha: 0.3 }) // пейзаж виден, но читается как «ещё не твоё»
-      g.rect(2, 2, size - 4, size - 4).stroke({ width: 3, color: C.lockedEdge, alpha: 0.8 })
-      const name = new Text({
-        text: theme.name,
-        style: { fontFamily: 'monospace', fontSize: 13, fontWeight: 'bold', fill: C.cream, stroke: { color: C.ink, width: 3 } },
-      })
-      const price = new Text({
-        text: `${CONFIG.plotPrices[plot.id] ?? 0} мон.`,
-        style: { fontFamily: 'monospace', fontSize: 10, fill: C.gold, stroke: { color: C.ink, width: 3 } },
-      })
-      name.anchor.set(0.5, 1)
-      price.anchor.set(0.5, 0)
-      name.position.set(focus.x, focus.y)
-      price.position.set(focus.x, focus.y + 1)
-      node.addChild(name, price)
-    }
-    ground.addChild(node)
-  }
-}
-
-/** Пейзаж закрытого участка — чтобы хотелось открыть не только ради клеток. */
-function drawLandscape(g: Graphics, kind: string, px: number, py: number, size: number, focus: Point) {
-  const r = (i: number, salt: number) => hash(px * 31 + i, py * 17 + i * 7, salt)
-  if (kind === 'forest') {
-    g.rect(0, 0, size, size).fill({ color: 0x3f7a34, alpha: 0.7 })
-    for (let i = 0; i < 26; i++) {
-      const x = r(i, 1) * size, y = r(i, 2) * size, s = 10 + r(i, 3) * 8
-      g.rect(x - 2, y, 4, s * 0.8).fill(C.woodDark)
-      g.circle(x, y - s * 0.2, s).fill(i % 3 ? 0x2f6b2f : 0x3a8a3a).stroke({ width: 2, color: C.ink })
-    }
-  } else if (kind === 'flowers') {
-    for (let i = 0; i < 90; i++) {
-      const x = r(i, 1) * size, y = r(i, 2) * size
-      g.circle(x, y, 3 + r(i, 3) * 2).fill(C.petals[i % C.petals.length]!)
-    }
-  } else if (kind === 'pond') {
-    const { x: fx, y: fy } = focus
-    g.ellipse(fx, fy, size * 0.34, size * 0.22).fill(0x3a7ad0).stroke({ width: 4, color: 0x8fd8ff })
-    g.ellipse(fx - size * 0.1, fy - size * 0.05, size * 0.1, size * 0.03).fill({ color: 0x8fd8ff, alpha: 0.6 })
-    for (let i = 0; i < 14; i++) {
-      const a = r(i, 1) * Math.PI * 2, x = fx + Math.cos(a) * size * 0.38, y = fy + Math.sin(a) * size * 0.26
-      g.rect(x, y - 10, 2, 12).fill(C.stem)
-      g.rect(x - 1, y - 14, 4, 6).fill(C.woodDark)
-    }
-  } else if (kind === 'hills') {
-    for (let i = 0; i < 4; i++) {
-      g.ellipse(r(i, 1) * size, size * (0.3 + r(i, 2) * 0.5), size * 0.28, size * 0.16).fill(i % 2 ? 0x6fae4a : 0x7cbc52).stroke({ width: 2, color: 0x4a7a34 })
-    }
-    for (let i = 0; i < 12; i++) g.ellipse(r(i, 4) * size, r(i, 5) * size, 7, 5).fill(C.metalLight).stroke({ width: 2, color: C.metal })
-  }
-}
-
-/** Мелкий декор на свободных открытых клетках: трава, цветочки, камешки — по характеру участка. */
-function drawDecor(g: Graphics, state: GameState) {
-  g.clear()
-  const busy = new Set<string>()
-  for (const o of allObjects(state)) for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) busy.add(`${o.x + dx},${o.y + dy}`)
-
-  for (const plot of state.plots) {
-    if (!plot.unlocked) continue
-    const kind = themeOf(plot.id).kind
-    for (let cy = 0; cy < CONFIG.plotSize; cy++) {
-      for (let cx = 0; cx < CONFIG.plotSize; cx++) {
-        const gx = plot.x * CONFIG.plotSize + cx, gy = plot.y * CONFIG.plotSize + cy
-        if (busy.has(`${gx},${gy}`)) continue
-        const roll = hash(gx, gy)
-        if (roll > 0.42) continue
-        const x = gx * CELL + 6 + hash(gx, gy, 1) * 20, y = gy * CELL + 8 + hash(gx, gy, 2) * 18
-        const pick = hash(gx, gy, 3)
-        if (pick < 0.45) { // пучок травы
-          g.moveTo(x - 3, y + 4).lineTo(x - 4, y - 2).moveTo(x, y + 4).lineTo(x, y - 4).moveTo(x + 3, y + 4).lineTo(x + 4, y - 2)
-          g.stroke({ width: 2, color: C.stem })
-        } else if (pick < 0.7 || kind === 'flowers') { // цветочек
-          g.rect(x - 1, y, 2, 5).fill(C.stem)
-          g.circle(x, y, 2.5).fill(C.petals[Math.floor(hash(gx, gy, 4) * C.petals.length)]!)
-        } else if (kind === 'forest') { // гриб
-          g.rect(x - 1, y, 3, 4).fill(C.cream)
-          g.ellipse(x + 0.5, y, 4, 2.5).fill(C.red)
-        } else if (kind === 'pond') { // камыш
-          g.rect(x, y - 6, 2, 10).fill(C.stem)
-          g.rect(x - 1, y - 9, 4, 5).fill(C.woodDark)
-        } else { // камешек
-          g.ellipse(x, y + 2, 4, 3).fill(C.metalLight).stroke({ width: 1, color: C.metal })
-        }
-      }
-    }
-  }
-}
-

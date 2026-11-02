@@ -8,6 +8,7 @@ import { initializeGame } from './game/init'
 import * as save from './game/save'
 import { CONFIG, honeyCapacity } from './game/config'
 import type { BuildingType, Point } from './game/model'
+import { loadArt } from './rendering/art'
 import { createScene, type Overlay } from './rendering/scene'
 import { beeTargetHive, describeHover, describeSelection, ERROR_TEXT, shopItems, type Selection, type SelectionInfo, type ShopItem } from './ui/describe'
 import { currentHint, formatDuration, snapshot, summarize, type Hint, type OfflineSummary } from './ui/hints'
@@ -256,10 +257,11 @@ let autosave: ReturnType<typeof setInterval> | undefined
 
 onMounted(async () => {
   const pixi = new Application()
-  await pixi.init({ resizeTo: host.value!, background: 0x2f6b2f, antialias: false, roundPixels: true })
+  await pixi.init({ resizeTo: host.value!, background: 0x3d5a26, antialias: false, roundPixels: true, resolution: window.devicePixelRatio || 1, autoDensity: true })
   if (destroyed) return pixi.destroy(true)
   app = pixi
   host.value!.appendChild(pixi.canvas)
+  await loadArt()
   scene = createScene(pixi, (e) => e === 'comb' && sfx.comb())
   window.addEventListener('pointerdown', unlockAudio, { once: true }) // звук разрешён только после жеста
   const view = scene
