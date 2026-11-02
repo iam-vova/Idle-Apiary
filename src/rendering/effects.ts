@@ -13,7 +13,7 @@ interface Particle {
   shrink: boolean
 }
 
-export type Burst = 'coins' | 'water' | 'sparkle' | 'nectar' | 'comb' | 'dust'
+export type Burst = 'coins' | 'water' | 'sparkle' | 'entrance' | 'comb' | 'dust'
 
 export function createEffects(layer: Container) {
   const particles: Particle[] = []
@@ -49,8 +49,8 @@ export function createEffects(layer: Container) {
           add(g, x, y, now, { life: 600, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4, shrink: true })
         }
         break
-      case 'nectar': // пчела сдала нектар в леток
-        add(new Graphics().circle(0, 0, 2.6).fill(C.honey), x, y, now, { life: 380, vy: 0.5, shrink: true })
+      case 'entrance': // леток вспыхивает тёплым светом — внутрь что-то принесли
+        add(new Graphics().ellipse(0, 0, 8, 3.5).fill({ color: C.gold, alpha: 0.85 }), x, y, now, { life: 320 })
         break
       case 'comb': // в улье готов мёд
         add(hexagon(new Graphics(), 0, 0, 4).fill(C.gold).stroke({ width: 1, color: C.honeyDark }), x, y, now, { life: 700, vy: -0.6, shrink: true })
@@ -62,6 +62,13 @@ export function createEffects(layer: Container) {
         }
         break
     }
+  }
+
+  /** Капля нектара перетекает из (x, y) в (tx, ty) за ~0.25 с — от пчелы в леток. */
+  function flow(x: number, y: number, tx: number, ty: number, now: number) {
+    const frames = 15
+    const g = new Graphics().circle(0, 0, 2.6).fill(C.honey).stroke({ width: 1, color: C.honeyDark })
+    add(g, x, y, now, { life: 260, vx: (tx - x) / frames, vy: (ty - y) / frames, shrink: true })
   }
 
   /** Тёмный прямоугольник, который тает за life мс: «затемнение уходит». */
@@ -99,5 +106,5 @@ export function createEffects(layer: Container) {
     }
   }
 
-  return { burst, fadeOut, update }
+  return { burst, flow, fadeOut, update }
 }

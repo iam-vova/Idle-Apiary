@@ -37,6 +37,8 @@ interface Memory {
   unlocked: Set<string>
   /** Цветок, к которому летит пчела: свой у каждой, держится весь рейс, чтобы сборщицы не слипались. */
   landing: Map<number, { flowerId: number; spot: number; from: Point; at: Point }>
+  /** Последняя сдача нектара в улей — для короткого «вздрагивания». */
+  delivered: Map<number, number>
 }
 
 export function createScene(app: Application) {
@@ -59,7 +61,7 @@ export function createScene(app: Application) {
   const fx = createEffects(effectsLayer)
   const objectViews = new Map<number, ObjectView>()
   const beeViews = new Map<number, BeeView>()
-  const memory: Memory = { ready: false, beeState: new Map(), honey: new Map(), objects: new Set(), unlocked: new Set(), landing: new Map() }
+  const memory: Memory = { ready: false, beeState: new Map(), honey: new Map(), objects: new Set(), unlocked: new Set(), landing: new Map(), delivered: new Map() }
   let plotsKey = ''
   let decorKey = ''
   let ghostKey = ''
@@ -90,6 +92,7 @@ export function createScene(app: Application) {
     for (const hive of state.hives) {
       const harvestable = !state.shop && hive.honey > 0
       sync(hive, drawHive, (g) => drawFrames(g, hive.honey, harvestable), `${hive.honey}:${harvestable}`)
+      squash(objectViews.get(hive.id)!, memory.delivered.get(hive.id), nowMs)
       const before = memory.honey.get(hive.id)
       if (memory.ready && before !== undefined && hive.honey > before) fx.burst('comb', (hive.x + 1) * CELL, (hive.y + 1.8) * CELL, nowMs)
       memory.honey.set(hive.id, hive.honey)
@@ -135,8 +138,9 @@ export function createScene(app: Application) {
     const hives = new Map(state.hives.map((h) => [h.id, h]))
     const flowers = new Map(state.flowers.map((f) => [f.id, f]))
     const seen = new Set<number>()
-    const idleSlots = new Map<number, number[]>() // улей → id ждущих пчёл, чтобы разнести их по кругу
-    for (const bee of state.bees) if (bee.state === 'Idle') idleSlots.set(bee.hiveId, [...(idleSlots.get(bee.hiveId) ?? []), bee.id])
+    // У каждой пчелы улья свой «номер»: своё место на прилётной доске и своё место ожидания над крышей
+    const crew = new Map<number, number[]>()
+    for (const bee of state.bees) crew.set(bee.hiveId, [...(crew.get(bee.hiveId) ?? []), bee.id])
     for (const bee of state.bees) {
       seen.add(bee.id)
       const hive = hives.get(bee.hiveId)!
@@ -150,15 +154,21 @@ export function createScene(app: Application) {
         if (memory.ready) fx.burst('sparkle', (hive.x + 1) * CELL, (hive.y + 1.5) * CELL, nowMs) // новая пчела
       }
 
-      // сдала нектар: была на возврате с ношей, теперь нет — капля исчезает в летке
+      const members = crew.get(bee.hiveId)!
+      const place = { index: members.indexOf(bee.id), count: members.length }
+
+      // сдала нектар: была на возврате с ношей, теперь нет — капля перетекает с пчелы в леток,
+      // леток вспыхивает, улей чуть «вздрагивает»
       const prev = memory.beeState.get(bee.id)
       if (memory.ready && prev?.state === 'Returning' && prev.carrying > 0 && bee.state !== 'Returning') {
-        fx.burst('nectar', (hive.x + 1) * CELL, (hive.y + 1.45) * CELL, nowMs)
+        const board = boardSlot(hive, place)
+        fx.flow((board.x) * CELL, (board.y + 0.25) * CELL, (hive.x + 1) * CELL, (hive.y + 1.45) * CELL, nowMs)
+        fx.burst('entrance', (hive.x + 1) * CELL, (hive.y + 1.45) * CELL, nowMs)
+        memory.delivered.set(hive.id, nowMs)
       }
       memory.beeState.set(bee.id, { state: bee.state, carrying: bee.carryingNectar })
 
-      const idle = idleSlots.get(bee.hiveId) ?? []
-      const p = beePosition(bee, hive, flower, extra, nowMs, spot, { index: idle.indexOf(bee.id), count: idle.length })
+      const p = beePosition(bee, hive, flower, extra, nowMs, spot, place)
       const bob = Math.sin(nowMs / 90 + bee.id) * 1.5
       view.root.position.set(p.x * CELL, p.y * CELL + bob)
       view.root.zIndex = p.y * CELL + CELL // чуть «выше» земли в точке, где летит
@@ -250,6 +260,15 @@ export function createScene(app: Application) {
   }
 }
 
+/** Улей коротко пружинит, когда в него сдают нектар: 220 мс, от основания. */
+function squash(view: ObjectView, at: number | undefined, nowMs: number) {
+  if (at === undefined) return
+  const k = (nowMs - at) / 220
+  if (k < 0 || k >= 1) return
+  const w = Math.sin(k * Math.PI)
+  view.root.scale.set(1 + 0.025 * w, 1 - 0.035 * w)
+}
+
 /** Постройка «вырастает»: 0.6 → 1.08 → 1 за 350 мс, от основания. */
 function popIn(view: ObjectView, nowMs: number) {
   const k = (nowMs - view.born) / 350
@@ -266,31 +285,44 @@ function popIn(view: ObjectView, nowMs: number) {
 /** Порядок цветков для посадки: сначала далеко разнесённые, чтобы 3 сборщицы не толкались. */
 const SPOT_ORDER = [0, 7, 8, 3, 6, 1, 2, 4, 5]
 
+/** Место пчелы на прилётной доске: пчёлы улья распределены вдоль всей передней стенки. */
+function boardSlot(hive: Hive, place: { index: number; count: number }): Point {
+  const t = place.count > 1 ? place.index / (place.count - 1) : 0.5
+  return { x: hive.x + 0.45 + t * 1.1, y: hive.y + 1.62 }
+}
+
+/** Место ожидания: дуга над крышей и по бокам улья, с промежутками — не толпа под летком. */
+function waitSlot(hive: Hive, place: { index: number; count: number }, bee: Bee, nowMs: number): Point {
+  const c = centerOf(hive)
+  const t = (place.index + 0.5) / Math.max(1, place.count)
+  const a = Math.PI * (1.08 + t * 0.84) // от левого бока через верх к правому
+  const drift = Math.sin(nowMs / 900 + bee.id * 1.7)
+  return { x: c.x + Math.cos(a) * 1.35 + drift * 0.08, y: c.y - 0.15 + Math.sin(a) * 1.05 + Math.cos(nowMs / 700 + bee.id) * 0.06 }
+}
+
 function beePosition(
   bee: Bee, hive: Hive, flower: FlowerBed | undefined, extra: number, nowMs: number,
-  spot: Point | null, idle: { index: number; count: number },
+  spot: Point | null, place: { index: number; count: number },
 ): Point {
   const lerp = (a: Point, b: Point, k: number) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k })
   const duration = beeStateDuration(bee, hive, flower)
   const k = duration > 0 ? Math.min(1, (bee.progress + extra) / duration) : 1
-  // лёгкая дуга вместо прямой: пчела «подлетает», а не едет по линейке
-  const arc = (p: Point) => ({ x: p.x, y: p.y - Math.sin(k * Math.PI) * 0.35 })
-  // у летка каждая садится чуть в своё место
-  const entrance = { x: hive.x + 1 + ((bee.id % 5) - 2) * 0.12, y: hive.y + 1.45 }
+  // траектории тоже свои: дуга разной высоты, чтобы встречные пчёлы не шли по одной линии
+  const lift = 0.25 + ((bee.id * 37) % 5) * 0.06
+  const arc = (p: Point) => ({ x: p.x, y: p.y - Math.sin(k * Math.PI) * lift })
+  const board = boardSlot(hive, place)
+  // вылет из улья симуляция считает из центра улья — рисуем со своего места на доске
+  const fromHive = bee.legFrom && bee.legFrom.x === hive.x + 1 && bee.legFrom.y === hive.y + 1
 
   switch (bee.state) {
-    case 'FlyingToFlower': return arc(lerp(bee.legFrom!, spot ?? centerOf(flower!), k))
-    case 'Returning': return arc(lerp(spot ?? bee.legFrom!, entrance, k))
+    case 'FlyingToFlower': return arc(lerp(fromHive ? board : bee.legFrom!, spot ?? centerOf(flower!), k))
+    case 'Returning': return arc(lerp(spot ?? bee.legFrom!, board, k))
     case 'Collecting': { // зависла над своим цветком и чуть покачивается
       const at = spot ?? centerOf(flower!)
       const a = nowMs / 160 + bee.id
       return { x: at.x + Math.sin(a) * 0.05, y: at.y + Math.cos(a * 1.7) * 0.04 }
     }
-    case 'Idle': { // ждущие разнесены по кругу у летка и медленно его обходят
-      const c = centerOf(hive)
-      const a = nowMs / 1800 + (idle.index / Math.max(1, idle.count)) * Math.PI * 2
-      return { x: c.x + Math.cos(a) * 0.85, y: c.y + 0.75 + Math.sin(a) * 0.22 }
-    }
+    case 'Idle': return waitSlot(hive, place, bee, nowMs)
   }
 }
 
