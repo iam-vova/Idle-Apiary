@@ -3,7 +3,8 @@ import { Application } from 'pixi.js'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
 import { catchUp } from './game/clock'
 import * as commands from './game/commands'
-import { checkPlacement, isCellUnlocked, kindOf, objectAt, plotAt } from './game/grid'
+import { kindOf, objectAt } from './game/grid'
+import { findSlot, freeSlots, isPlotOpen, occupant, plotIndexAt, slotAt } from './game/slots'
 import { initializeGame } from './game/init'
 import * as save from './game/save'
 import { CONFIG, honeyCapacity } from './game/config'
@@ -28,12 +29,13 @@ const hud = reactive({ coins: 0, nectar: 0, honey: 0, honeyPerMin: 0, autoSell: 
 const items = shallowRef<ShopItem[]>([])
 const info = shallowRef<SelectionInfo | null>(null)
 
-type Mode = { kind: 'idle' } | { kind: 'build'; type: BuildingType } | { kind: 'move'; id: number }
+type Mode = { kind: 'idle' } | { kind: 'build'; type: BuildingType }
 const mode = ref<Mode>({ kind: 'idle' })
 const selection = shallowRef<Selection>(null)
 const tip = shallowRef<Hint | null>(null)
 const offline = shallowRef<OfflineSummary | null>(null)
 const confirmReset = ref(false)
+const glade = reactive({ index: 0, reachable: 1 }) // поляна в кадре — для стрелок листания
 let pointer: Point | null = null // клетки мира, дробные; не реактивно — читается в кадре
 
 // ── сообщения ────────────────────────────────────────────────────────────────
@@ -142,7 +144,7 @@ function sync(now = Date.now()) {
 
 // ── действия игрока ──────────────────────────────────────────────────────────
 const activeType = computed(() => (mode.value.kind === 'build' ? mode.value.type : null))
-const hint = computed(() => (mode.value.kind === 'idle' ? null : 'ЛКМ — поставить · ПКМ или Esc — отмена'))
+const hint = computed(() => (mode.value.kind === 'idle' ? null : 'Выбери подсвеченное место · ПКМ или Esc — отмена'))
 
 function select(next: Selection) {
   selection.value = next
@@ -159,53 +161,59 @@ function buy(type: ShopItem['type']) {
     if (hive) check(commands.purchaseBee(state, hive.id), 'bee')
     return
   }
-  mode.value = activeType.value === type ? { kind: 'idle' } : { kind: 'build', type }
+  if (activeType.value === type) return cancel()
+  const free = freeSlots(state, type)
+  if (free.length === 0) {
+    if (!(type === 'extractor' && state.extractor) && !(type === 'shop' && state.shop)) {
+      say(state.plots.every((p) => p.unlocked) ? 'Все места заняты' : 'Свободных мест нет — открой новую поляну')
+      return sfx.error()
+    }
+    say(ERROR_TEXT.alreadyBuilt)
+    return sfx.error()
+  }
+  if (free.length === 1) return build(free[0]!.id) // единственное место — строим сразу
+  mode.value = { kind: 'build', type }
+}
+
+/** Постройка на месте: из режима покупки, из панели пустого места или сразу, если место одно. */
+function build(slotId: string) {
+  const slot = findSlot(slotId)
+  if (!slot) return
+  if (check(commands.placeBuilding(state, slot.kind, slotId), slot.kind)) {
+    cancel()
+    select({ kind: 'object', id: state.nextId - 1 })
+  }
 }
 
 function unlock(plotId: string) {
   if (check(commands.unlockPlot(state, plotId), `plot ${plotId}`)) {
-    say('Новый участок открыт!', false)
+    say('Новая поляна открыта!', false)
     select(null)
+    const index = state.plots.findIndex((p) => p.id === plotId)
+    scene?.focus(index)
   }
 }
 
 
 
-/** Левый верхний угол объекта 2×2 так, чтобы курсор был в его центре. */
-const ghostOrigin = (p: Point) => ({ x: Math.round(p.x - 1), y: Math.round(p.y - 1) })
+/** Свободное место открытой поляны под курсором. */
+function freeSlotAt(p: Point | null) {
+  const slot = p ? slotAt(Math.floor(p.x), Math.floor(p.y)) : undefined
+  return slot && isPlotOpen(state, slot.plot) && !occupant(state, slot) ? slot : undefined
+}
 
 function overlay(): Overlay {
   const m = mode.value
-  let ghost: Overlay['ghost'] = null
-  if (pointer && m.kind !== 'idle') {
-    const { x, y } = ghostOrigin(pointer)
-    const type = m.kind === 'build' ? m.type : kindOf(state, m.id)
-    if (type) ghost = { type, x, y, valid: checkPlacement(state, x, y, m.kind === 'move' ? m.id : undefined) === null }
-  }
-  // ТЗ 3.4: подсвечивается только пустая открытая клетка
-  let hover: Point | null = null
-  if (pointer) {
-    const cx = Math.floor(pointer.x)
-    const cy = Math.floor(pointer.y)
-    if (isCellUnlocked(state, cx, cy) && !objectAt(state, cx, cy)) hover = pointer
-  }
-  return { hover, ghost, selection: selection.value }
+  return { hoverSlot: freeSlotAt(pointer)?.id ?? null, placing: m.kind === 'build' ? m.type : null, selection: selection.value }
 }
 
 function onMapClick() {
   if (!pointer) return
   const m = mode.value
+  const slot = freeSlotAt(pointer)
   if (m.kind === 'build') {
-    const { x, y } = ghostOrigin(pointer)
-    if (check(commands.placeBuilding(state, m.type, x, y), m.type)) {
-      cancel()
-      select({ kind: 'object', id: state.nextId - 1 })
-    }
-    return
-  }
-  if (m.kind === 'move') {
-    const { x, y } = ghostOrigin(pointer)
-    if (check(commands.moveBuilding(state, m.id, x, y))) cancel()
+    if (slot?.kind === m.type) build(slot.id)
+    else cancel()
     return
   }
   const cx = Math.floor(pointer.x)
@@ -215,7 +223,8 @@ function onMapClick() {
     handwork(object.id)
     return select({ kind: 'object', id: object.id })
   }
-  const plot = plotAt(state, cx, cy)
+  if (slot) return select({ kind: 'slot', id: slot.id })
+  const plot = state.plots[plotIndexAt(cx, cy)]
   select(plot && !plot.unlocked ? { kind: 'plot', id: plot.id } : null)
 }
 
@@ -314,6 +323,8 @@ onMounted(async () => {
   // Загрузка сохранения и возврат во вкладку — тот же catchUp; большой скачок показываем итогом.
   let flying = -1
   pixi.ticker.add(() => {
+    glade.index = view.currentGlade()
+    glade.reachable = view.reachable()
     const busy = state.bees.reduce((n, b) => n + (b.state === 'Idle' ? 0 : 1), 0)
     if (busy !== flying) setBuzz((flying = busy))
     const now = Date.now()
@@ -334,7 +345,7 @@ onMounted(async () => {
   if (loaded.source === 'backup') say('Основное сохранение повреждено — восстановлена резервная копия')
   if (loaded.source === 'none' && loaded.corrupted) say('Сохранение повреждено — начата новая игра')
 
-  if (import.meta.env.DEV) Object.assign(window, { game: { state, commands, log: printLog, clearLog } })
+  if (import.meta.env.DEV) Object.assign(window, { game: { state, commands, log: printLog, clearLog, scene } })
 })
 
 onBeforeUnmount(() => {
@@ -366,6 +377,11 @@ onBeforeUnmount(() => {
     <main class="main">
       <div class="stage-wrap">
         <div ref="host" class="stage" :class="{ building: mode.kind !== 'idle' }" />
+        <div class="glades">
+          <button class="btn-wood plain arrow" :disabled="glade.index === 0" title="Предыдущая поляна" @click="scene?.focus(glade.index - 1)">‹</button>
+          <span class="glade-name">{{ CONFIG.glades[glade.index]!.name }} · {{ glade.index + 1 }} из {{ CONFIG.glades.length }}</span>
+          <button class="btn-wood plain arrow" :disabled="glade.index >= glade.reachable - 1" title="Следующая поляна" @click="scene?.focus(glade.index + 1)">›</button>
+        </div>
         <div v-if="hint" class="hint">{{ hint }}</div>
         <div v-if="toast" class="toast" :class="{ ok: !toast.error }">{{ toast.text }}</div>
         <div v-if="hover" class="hover-tip" :style="{ left: hover.x + 'px', top: hover.y + 'px', transform: hover.flip ? 'translateX(-100%)' : undefined }">
@@ -391,7 +407,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
-      <SidePanel :items="items" :info="info" :active-type="activeType" :highlight="tip?.target === 'bee' ? 'bee' : null" @buy="buy" @buy-bee="(id) => check(commands.purchaseBee(state, id), 'bee')" @harvest="(id) => harvest(id)" @upgrade="(id) => check(commands.upgradeHive(state, id), 'upgrade')" :coins="hud.coins" @water="(id) => water(id)" @move="(id) => (mode = { kind: 'move', id })" @unlock="unlock" />
+      <SidePanel :items="items" :info="info" :active-type="activeType" :highlight="tip?.target === 'bee' ? 'bee' : null" @buy="buy" @buy-bee="(id) => check(commands.purchaseBee(state, id), 'bee')" @harvest="(id) => harvest(id)" @upgrade="(id) => check(commands.upgradeHive(state, id), 'upgrade')" :coins="hud.coins" @water="(id) => water(id)" @build="build" @unlock="unlock" />
     </main>
   </div>
 </template>
@@ -422,8 +438,11 @@ onBeforeUnmount(() => {
 .stage-wrap { flex: 1; min-width: 0; position: relative; overflow: hidden; }
 .stage { position: absolute; inset: 0; overflow: hidden; }
 .stage.building { cursor: crosshair; }
+.glades { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; }
+.glade-name { padding: 5px 14px; font-size: 15px; background: rgba(59, 36, 20, 0.88); border: 2px solid #c99a5b; border-radius: 8px; white-space: nowrap; }
+.arrow { width: 34px; height: 32px; font-size: 22px; line-height: 1; padding: 0; }
 .hint, .toast { position: absolute; left: 50%; transform: translateX(-50%); padding: 6px 16px; border-radius: 8px; pointer-events: none; font-size: 16px; }
-.hint { bottom: 14px; background: rgba(59, 36, 20, 0.88); border: 2px solid #c99a5b; }
+.hint { bottom: 56px; background: rgba(59, 36, 20, 0.88); border: 2px solid #c99a5b; }
 .toast { top: 14px; background: var(--red); border: 2px solid var(--ink); font-weight: 700; color: var(--cream); }
 .toast.ok { background: var(--honey); color: var(--ink); }
 .glow { animation: glow 1.2s ease-in-out infinite; }

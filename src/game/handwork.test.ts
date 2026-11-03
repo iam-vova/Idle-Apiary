@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { harvestHive, moveBuilding, upgradeHive, upgradePrice, waterFlower } from './commands'
+import { harvestHive, upgradeHive, upgradePrice, waterFlower } from './commands'
 import { CONFIG } from './config'
 import { addBee, addFlower, addHive, createEmptyState, initializeGame } from './init'
 import { checkInvariants } from './invariants'
 import { parse } from './save'
+import { slotOf } from './slots'
 import { tick } from './simulation'
 
 const run = (state: ReturnType<typeof initializeGame>, ticks: number) => {
@@ -93,30 +94,25 @@ describe('полив цветника', () => {
   })
 })
 
-describe('перенос улья ближе к возвращающейся пчеле', () => {
-  it('не дарит время: пчела прилетает сразу, но не раньше конца тика', () => {
-    const state = createEmptyState(0)
-    const hive = addHive(state, 0, 3)
-    addFlower(state, 6, 3) // центры (1,4) и (7,4): 6 клеток = 3 с полёта
-    const bee = addBee(state, hive.id)
-    run(state, 1 + 15 + 10 + 10) // вылет 0.2, прилёт 3.2, сбор до 5.2, возврат 2 с из 3
-    expect(bee.state).toBe('Returning')
-    const before = state.stats.nectarDelivered
-    moveBuilding(state, hive.id, 4, 6) // центр (5,7): от (7,4) √13 ≈ 1.8 с — уже пролетела больше
-    run(state, 1)
-    expect(state.stats.nectarDelivered).toBe(before + 1)
-    // прибыла в этом тике и сразу вылетела, но остаток — максимум один тик, а не «сэкономленные» секунды
-    expect(bee.state).toBe('FlyingToFlower')
-    expect(bee.progress).toBeLessThanOrEqual(0.2 + 1e-9)
-  })
-})
+/** Сохранение версии 3: крест участков, постройки на свободных клетках, пчёлы посреди рейсов. */
+function legacySave(version: number, extraHives: number, openPlots: string[]) {
+  const state = initializeGame(0)
+  run(state, 30)
+  const raw = JSON.parse(JSON.stringify({ version, state, hintsDone: ['intro'] }))
+  raw.state.saveVersion = version
+  raw.state.plots = ['center', 'north', 'east', 'south', 'west'].map((id, i) => ({ id, x: i, y: 0, unlocked: openPlots.includes(id) }))
+  Object.assign(raw.state.hives[0], { x: 2, y: 3 })
+  Object.assign(raw.state.flowers[0], { x: 4, y: 3 })
+  for (let i = 0; i < extraHives; i++) {
+    raw.state.hives.push({ id: raw.state.nextId++, x: -7, y: i * 2, level: 1, nectar: 3, reservedNectar: 0, honey: 4, processingProgress: null })
+  }
+  raw.state.extractor = { id: raw.state.nextId++, x: 6, y: 6 }
+  return raw
+}
 
-describe('миграция сохранения v1 → v3', () => {
-  it('старое сохранение без полива загружается и играет дальше', () => {
-    const state = initializeGame(0)
-    run(state, 30)
-    const v1 = JSON.parse(JSON.stringify({ version: 1, state, hintsDone: ['intro'] }))
-    v1.state.saveVersion = 1
+describe('миграция сохранений', () => {
+  it('v1 → v4: полив, надставки и места появляются, игра идёт дальше', () => {
+    const v1 = legacySave(1, 0, ['center'])
     for (const f of v1.state.flowers) delete f.water
     for (const h of v1.state.hives) delete h.level
     delete v1.state.stats.flowersWatered
@@ -124,12 +120,39 @@ describe('миграция сохранения v1 → v3', () => {
     const result = parse(JSON.stringify(v1))
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.data.state.saveVersion).toBe(3)
+    expect(result.data.state.saveVersion).toBe(4)
     expect(result.data.state.hives[0]!.level).toBe(1)
     expect(result.data.state.flowers[0]!.water).toBe(0)
     expect(result.data.state.stats.flowersWatered).toBe(0)
     expect(result.data.hintsDone).toEqual(['intro'])
     run(result.data.state, 10)
+  })
+
+  it('v3 → v4: постройки встают на места своего типа, пчёлы дома, ресурсы целы', () => {
+    const raw = legacySave(3, 2, ['center', 'east'])
+    const honey = raw.state.hives.reduce((s: number, h: { honey: number }) => s + h.honey, 0)
+    const result = parse(JSON.stringify(raw))
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const state = result.data.state
+    expect(state.plots.map((p) => p.unlocked)).toEqual([true, true, false, false, false]) // было открыто 2 участка
+    expect(state.hives.map((h) => slotOf(h)?.id)).toEqual(['g0:h1', 'g0:h2', 'g0:h3'])
+    expect(slotOf(state.flowers[0]!)?.id).toBe('g0:f1')
+    expect(slotOf(state.extractor!)?.id).toBe('g0:x1')
+    expect(state.bees.every((b) => b.state === 'Idle' && b.carryingNectar === 0)).toBe(true)
+    expect(state.hives.reduce((s, h) => s + h.honey, 0)).toBe(honey)
+    run(state, 50)
+    expect(state.stats.nectarDelivered).toBeGreaterThan(0)
+  })
+
+  it('v3 → v4: не хватило мест — открывается следующая поляна бесплатно', () => {
+    const raw = legacySave(3, 4, ['center']) // 5 ульев, на первой поляне мест 3
+    const result = parse(JSON.stringify(raw))
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const state = result.data.state
+    expect(state.plots.map((p) => p.unlocked)).toEqual([true, true, false, false, false])
+    expect(state.hives.map((h) => slotOf(h)?.id)).toEqual(['g0:h1', 'g0:h2', 'g0:h3', 'g1:h1', 'g1:h2'])
   })
 })
 

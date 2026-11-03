@@ -33,7 +33,9 @@ export const CONFIG = {
   waterCollectFactor: 0.5, // политый цветник: сбор вдвое быстрее
   waterRegenFactor: 1.5, // и нектар восстанавливается быстрее
   initialBees: 2,
-  plotSize: 8,
+  // Лента полян: каждая gladeWidth × gladeHeight клеток, места построек — в slots.ts.
+  gladeWidth: 14,
+  gladeHeight: 9,
 
   prices: {
     beeBase: 15, // первая пчела ~0:50 (см. balance.test)
@@ -45,10 +47,19 @@ export const CONFIG = {
     shop: 300,
     hiveUpgrade: [60, 150], // надставки: на 2-й и 3-й уровень
   },
-  plotPrices: { center: 0, north: 250, east: 400, south: 600, west: 850 } as Record<string, number>,
+  /** Поляны по порядку: открываются только следующая за последней открытой. */
+  glades: [
+    { id: 'g0', name: 'Медовая поляна', price: 0 },
+    { id: 'g1', name: 'Ромашковая опушка', price: 250 },
+    { id: 'g2', name: 'Берёзовая роща', price: 400 },
+    { id: 'g3', name: 'Лавандовые холмы', price: 600 },
+    { id: 'g4', name: 'Солнечный склон', price: 850 },
+  ],
 }
 
 export type Config = typeof CONFIG
+
+export const gladePrice = (cfg: Config, id: string) => cfg.glades.find((g) => g.id === id)?.price ?? 0
 
 export const levelOf = (cfg: Config, hive: { level: number }) => cfg.hiveLevels[hive.level - 1]!
 export const nectarCapacity = (cfg: Config, hive: { level: number }) => levelOf(cfg, hive).nectar

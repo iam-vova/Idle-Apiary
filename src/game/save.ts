@@ -1,12 +1,14 @@
 import { checkInvariants } from './invariants'
+import { CONFIG } from './config'
 import type { GameState } from './model'
+import { allSlots } from './slots'
 
 // Сохранение по ТЗ 9.1: JSON в localStorage, основная запись + резервная копия предыдущей.
 // Время не трогаем: lastUpdatedAt лежит в сохранении, догоняет обычный catchUp — без двойного учёта.
 
 export const SAVE_KEY = 'idle-apiary.save'
 export const BACKUP_KEY = 'idle-apiary.save.backup'
-export const CURRENT_VERSION = 3
+export const CURRENT_VERSION = 4
 
 /** Всё, что сохраняется: игра и прогресс подсказок первого входа. */
 export interface SaveData {
@@ -36,6 +38,48 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
     state.saveVersion = 3
     return raw
   },
+  // v4: лента полян с готовыми местами вместо свободной сетки
+  3: (raw) => {
+    if (!isObject(raw.state)) return raw
+    migratePlacesToSlots(raw.state)
+    raw.state.saveVersion = 4
+    return raw
+  },
+}
+
+/**
+ * Постройки встают на свободные места своего типа по порядку мест; открыто столько полян, сколько было участков
+ * (больше — если постройкам не хватило мест: за землю игрок уже заплатил). Пчёлы возвращаются в улей
+ * без нектара — их рейсы считались от старых координат, все резервы снимаются.
+ */
+function migratePlacesToSlots(state: Record<string, any>) {
+  const oldPlots: unknown[] = Array.isArray(state.plots) ? state.plots : []
+  let open = Math.max(1, oldPlots.filter((p) => isObject(p) && p.unlocked === true).length)
+  const slots = allSlots(CONFIG)
+  const gladeIndex = new Map(CONFIG.glades.map((g, i) => [g.id, i]))
+  const taken = new Set<string>()
+  const place = (o: Record<string, any>, kind: string) => {
+    for (;;) {
+      const slot = slots.find((s) => s.kind === kind && gladeIndex.get(s.plot)! < open && !taken.has(s.id))
+      if (slot) {
+        taken.add(slot.id)
+        o.x = slot.x
+        o.y = slot.y
+        return
+      }
+      if (open >= CONFIG.glades.length) return // мест нет совсем — сохранение не пройдёт проверку
+      open++
+    }
+  }
+  const objects = (key: string): Record<string, any>[] => (Array.isArray(state[key]) ? state[key].filter(isObject) : [])
+  for (const h of objects('hives')) place(h, 'hive')
+  for (const f of objects('flowers')) place(f, 'flower')
+  for (const key of ['extractor', 'shop']) if (isObject(state[key])) place(state[key], key)
+  state.plots = CONFIG.glades.map((g, i) => ({ id: g.id, unlocked: i < open }))
+
+  for (const b of objects('bees')) Object.assign(b, { state: 'Idle', targetFlowerId: null, progress: 0, carryingNectar: 0, legFrom: null, idleCarry: 0 })
+  for (const h of objects('hives')) h.reservedNectar = 0
+  for (const f of objects('flowers')) Object.assign(f, { reservedNectar: 0, reservedSlots: 0 })
 }
 
 export function serialize(data: SaveData): string {
@@ -129,7 +173,7 @@ export function validateState(s: unknown): string | null {
   if (!isObject(s.stats) || !hasNums(s.stats, ['nectarDelivered', 'honeyProduced', 'coinsEarned', 'flowersWatered'])) return 'bad stats'
 
   const { plots, hives, flowers, bees } = s
-  if (!Array.isArray(plots) || !plots.every((p) => isObject(p) && typeof p.id === 'string' && hasNums(p, ['x', 'y']) && typeof p.unlocked === 'boolean')) return 'bad plots'
+  if (!Array.isArray(plots) || plots.length !== CONFIG.glades.length || !plots.every((p, i) => isObject(p) && p.id === CONFIG.glades[i]!.id && typeof p.unlocked === 'boolean')) return 'bad plots'
   if (!Array.isArray(hives) || !hives.every((h) => isGridObject(h) && hasNums(h, ['level', 'nectar', 'reservedNectar', 'honey']) && (h.processingProgress === null || isNum(h.processingProgress)))) return 'bad hives'
   if (!Array.isArray(flowers) || !flowers.every((f) => isGridObject(f) && hasNums(f, ['nectar', 'reservedNectar', 'reservedSlots', 'water']))) return 'bad flowers'
   if (!Array.isArray(bees) || !bees.every((b) => isObject(b) && hasNums(b, ['id', 'hiveId', 'progress', 'carryingNectar', 'idleCarry']) && BEE_STATES.has(b.state as string))) return 'bad bees'

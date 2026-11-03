@@ -1,30 +1,28 @@
 import { Container, Graphics, Sprite, Text, TilingSprite, type Texture } from 'pixi.js'
 import { CONFIG } from '../game/config'
-import { allObjects } from '../game/grid'
-import type { GameState, Plot } from '../game/model'
+import type { BuildingType, GameState } from '../game/model'
+import { allSlots, isPlotOpen, occupant } from '../game/slots'
 import { ART, FONT, type DecorName } from './art'
 import { grassTexture } from './ground'
 import { C } from './sprites'
 
-// Земля: трава, лес вокруг, забор по краю своей земли, закрытые участки и декор на свободных клетках.
+// Земля ленты полян: трава, тропинка по нижнему ряду, лес сверху, снизу и по краям ленты,
+// закрытые поляны «дикими» по своей теме, разметка свободных мест и декор между ними.
 // Всё детерминировано по координатам — не прыгает между кадрами и перезагрузками.
 
 export const CELL = 32 // базовый тайл, px
-const PLOT = CONFIG.plotSize * CELL
-const TREE_TINT = 0xbfe6b4 // деревья PixelLab желтоваты — чуть зеленее, в тон траве
-const WILD_TINT = 0xc4d0a4 // трава за забором темнее и суше своей
+const GW = CONFIG.gladeWidth * CELL
+const GH = CONFIG.gladeHeight * CELL
+const EDGE = 4 * CELL // лес вокруг ленты
+const PATH_Y = (CONFIG.gladeHeight - 1) * CELL // тропинка — нижний ряд поляны
+const TREE_TINT = 0xffffff // деревья уже в общей палитре — без подкраски
+const WILD_TINT = 0xc4d0a4 // трава закрытых полян и леса — темнее и суше своей
 
-type Kind = 'meadow' | 'forest' | 'flowers' | 'pond' | 'hills'
+type Kind = 'meadow' | 'forest' | 'flowers' | 'hills'
 
-/** Характер участка: что растёт на нём под замком и какой декор остаётся после покупки. */
-const PLOT_THEME: Record<string, { name: string; kind: Kind }> = {
-  center: { name: 'Поляна', kind: 'meadow' },
-  north: { name: 'Лес', kind: 'forest' },
-  east: { name: 'Цветущий луг', kind: 'flowers' },
-  south: { name: 'Пруд', kind: 'pond' },
-  west: { name: 'Холмы', kind: 'hills' },
-}
-const themeOf = (id: string) => PLOT_THEME[id] ?? PLOT_THEME.center!
+/** Что растёт на закрытой поляне и какой декор остаётся после покупки — по порядку полян. */
+const THEME: readonly Kind[] = ['meadow', 'flowers', 'forest', 'hills', 'meadow']
+const themeOf = (index: number) => THEME[index] ?? 'meadow'
 
 export function hash(x: number, y: number, salt = 0): number {
   let h = (x * 374761393 + y * 668265263 + salt * 2147483647) | 0
@@ -45,176 +43,207 @@ function stand(layer: Container, texture: Texture, x: number, y: number, tint = 
 
 const pick = <T,>(items: readonly T[], r: number) => items[Math.floor(r * items.length) % items.length]!
 
-// ── участки ─────────────────────────────────────────────────────────────────
+/** Прямоугольники мест (с полями) — там ничего не растёт, чтобы постройки стояли на чистом. */
+const SLOT_RECTS = allSlots().map((s) => ({ x0: s.x * CELL - 6, y0: s.y * CELL - 10, x1: (s.x + 2) * CELL + 6, y1: (s.y + 2) * CELL + 4 }))
+const inSlot = (x: number, y: number) => SLOT_RECTS.some((r) => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1)
+
+// ── поляны ───────────────────────────────────────────────────────────────────
 
 export function drawPlots(ground: Container, state: GameState) {
   for (const child of ground.removeChildren()) child.destroy({ children: true })
-  const xs = state.plots.map((p) => p.x), ys = state.plots.map((p) => p.y)
-  const minX = Math.min(...xs) - 1, maxX = Math.max(...xs) + 1, minY = Math.min(...ys) - 1, maxY = Math.max(...ys) + 1
+  const count = state.plots.length
+  const worldW = count * GW
 
-  // дикая трава под всем миром, своя земля поверх
-  const wild = new TilingSprite({ texture: grassTexture(), width: (maxX - minX + 1) * PLOT, height: (maxY - minY + 1) * PLOT })
-  wild.position.set(minX * PLOT, minY * PLOT)
-  wild.tilePosition.set(-minX * PLOT, -minY * PLOT)
+  const wild = new TilingSprite({ texture: grassTexture(), width: worldW + 2 * EDGE, height: GH + 2 * EDGE })
+  wild.position.set(-EDGE, -EDGE)
+  wild.tilePosition.set(EDGE, EDGE)
   wild.tint = WILD_TINT
   ground.addChild(wild)
-  const plotAt = (x: number, y: number) => state.plots.find((p) => p.x === x && p.y === y)
-  for (const plot of state.plots) {
-    if (!plot.unlocked) continue
-    const grass = new TilingSprite({ texture: grassTexture(), width: PLOT, height: PLOT })
-    grass.position.set(plot.x * PLOT, plot.y * PLOT)
-    grass.tilePosition.set(-plot.x * PLOT, -plot.y * PLOT) // фактура непрерывна через границы
+  state.plots.forEach((plot, i) => {
+    if (!plot.unlocked) return
+    const grass = new TilingSprite({ texture: grassTexture(), width: GW, height: GH })
+    grass.position.set(i * GW, 0)
+    grass.tilePosition.set(-i * GW, 0) // фактура непрерывна через границы
     ground.addChild(grass)
-  }
+  })
+
+  const path = new Graphics()
+  drawPath(path, -EDGE, worldW + EDGE)
+  ground.addChild(path)
 
   const things = new Container()
   things.sortableChildren = true
-  const water = new Graphics() // пруд — под всеми спрайтами
-  ground.addChild(water, things)
-  for (let py = minY; py <= maxY; py++) {
-    for (let px = minX; px <= maxX; px++) {
-      const plot = plotAt(px, py)
-      if (plot?.unlocked) continue
-      wildPlot(things, water, px, py, plot ? themeOf(plot.id).kind : 'forest', focusOf(px, py))
-    }
-  }
-  for (const plot of state.plots) if (plot.unlocked) fence(things, plot, (x, y) => plotAt(x, y)?.unlocked ?? false)
-  for (const plot of state.plots) if (!plot.unlocked) ground.addChild(lockBadge(plot))
+  ground.addChild(things)
+  forest(things, worldW)
+  homestead(things)
+  state.plots.forEach((plot, i) => {
+    if (!plot.unlocked) wildGlade(things, i)
+  })
+  state.plots.forEach((plot, i) => {
+    if (!plot.unlocked) ground.addChild(lockBadge(plot.id, i, i === state.plots.findIndex((p) => !p.unlocked)))
+  })
 }
 
-/** Камера видит только край закрытого участка у своей земли — туда и тянем главное. */
-const focusOf = (px: number, py: number) => ({
-  x: px * PLOT + PLOT / 2 - Math.sign(px) * 2.2 * CELL,
-  y: py * PLOT + PLOT / 2 - Math.sign(py) * 2.2 * CELL,
-})
+/** Тропинка вдоль всей ленты: утоптанная земля с неровным краем и камешками. */
+function drawPath(g: Graphics, from: number, to: number) {
+  for (let x = from; x < to; x += 4) {
+    const top = PATH_Y + 8 + Math.round(hash(x, 1) * 3), bottom = PATH_Y + CELL - 6 + Math.round(hash(x, 2) * 3)
+    g.rect(x, top - 1, 4, bottom - top + 2).fill(0xa98352) // тёмная кромка
+    g.rect(x, top, 4, bottom - top).fill(0xd8b77c)
+    if (hash(x, 3) < 0.35) g.rect(x + 1, top + 2 + Math.round(hash(x, 4) * (bottom - top - 5)), 2, 1).fill(0xb8955f)
+    if (hash(x, 5) < 0.12) g.rect(x + 1, top + 3 + Math.round(hash(x, 6) * (bottom - top - 7)), 2, 2).fill(0xece0c0)
+  }
+}
 
-/** Закрытый участок или лес за краем мира: густо растёт то, что обещает тема. */
-function wildPlot(layer: Container, water: Graphics, px: number, py: number, kind: Kind, focus: { x: number; y: number }) {
-  const ox = px * PLOT, oy = py * PLOT
-  const r = (i: number, salt: number) => hash(px * 97 + i, py * 61 + i * 13, salt)
-  const decor = (name: DecorName, x: number, y: number) => stand(layer, ART.decor[name], x, y)
-  // сетка с разбросом: шаг — по размеру того, что растёт
-  const scatter = (step: number, put: (x: number, y: number, roll: number, i: number) => void) => {
-    let i = 0
-    for (let y = step / 2; y < PLOT; y += step) {
-      for (let x = step / 2; x < PLOT; x += step, i++) put(ox + x + (r(i, 1) - 0.5) * step * 0.7, oy + y + (r(i, 2) - 0.5) * step * 0.6, r(i, 3), i)
+/** Лес вокруг ленты: опушка сверху, кусты и деревья под тропинкой, густой лес слева и справа. */
+function forest(layer: Container, worldW: number) {
+  const tree = (x: number, y: number, salt: number) => stand(layer, pick(ART.trees, hash(x, y, salt)), x, y, TREE_TINT)
+  // опушка сверху: основания деревьев на краю поляны, кроны уходят за кадр
+  for (let x = -EDGE + 14; x < worldW + EDGE; x += 34) {
+    tree(x + (hash(x, 1) - 0.5) * 14, 6 + hash(x, 2) * 10, 3)
+    tree(x + 17 + (hash(x, 4) - 0.5) * 14, -28 + hash(x, 5) * 12, 6)
+  }
+  // под тропинкой: кусты и редкие деревья
+  for (let x = -EDGE + 10; x < worldW + EDGE; x += 26) {
+    const y = GH + 14 + hash(x, 7) * 12
+    if (hash(x, 8) < 0.3) tree(x, y + 30, 9)
+    else stand(layer, ART.decor[pick(['bush-s', 'bush-white', 'grass-2', 'bush-s', 'flowers-white'] as const, hash(x, 10))], x, y)
+  }
+  // слева и справа от ленты — сплошной лес
+  for (const [x0, x1] of [[-EDGE, -6], [worldW + 6, worldW + EDGE]] as const) {
+    for (let y = 30; y < GH + 40; y += 30) {
+      for (let x = x0 + 14; x < x1; x += 32) tree(x + (hash(x, y) - 0.5) * 12, y, 11)
     }
   }
+}
 
+/** Домик пасечника слева на Медовой поляне — якорь сцены — и мелочи у крыльца. */
+function homestead(layer: Container) {
+  stand(layer, ART.house, 46, 3.6 * CELL)
+  stand(layer, ART.decor.bucket, 20, 4.4 * CELL)
+  stand(layer, ART.decor['bush-pink'], 76, 4.3 * CELL)
+  stand(layer, ART.decor.pot, 40, 6.2 * CELL)
+  stand(layer, ART.decor['flowers-yellow'], 14, 7.3 * CELL)
+  stand(layer, ART.decor.log, 44, 7.6 * CELL)
+}
+
+/** Закрытая поляна: густо растёт то, что обещает тема, но не на местах и не на тропинке. */
+function wildGlade(layer: Container, index: number) {
+  const ox = index * GW
+  const decor = (name: DecorName, x: number, y: number) => stand(layer, ART.decor[name], x, y)
+  const scatter = (step: number, put: (x: number, y: number, roll: number) => void) => {
+    for (let y = step * 0.8; y < PATH_Y; y += step) {
+      for (let x = step / 2; x < GW; x += step) {
+        const wx = ox + x + (hash(ox + x, y, 1) - 0.5) * step * 0.7, wy = y + (hash(ox + x, y, 2) - 0.5) * step * 0.5
+        put(wx, wy, hash(ox + x, y, 3))
+      }
+    }
+  }
+  const kind = themeOf(index)
   if (kind === 'forest') {
-    scatter(38, (x, y, roll) => {
-      if (roll < 0.82) stand(layer, pick(ART.trees.slice(0, 4), r(x, 7)), x, y + 12, TREE_TINT)
-      else decor(pick(['bush-s', 'stump', 'mushroom', 'grass-2'] as const, r(x, 8)), x, y)
+    scatter(40, (x, y, roll) => {
+      if (roll < 0.55) stand(layer, pick(ART.trees.slice(0, 2), hash(x, y, 7)), x, y + 14, TREE_TINT)
+      else if (roll < 0.8) decor(pick(['bush-s', 'stump', 'mushroom', 'grass-2'] as const, hash(x, y, 8)), x, y)
     })
   } else if (kind === 'flowers') {
-    scatter(26, (x, y, roll) => {
-      if (roll < 0.75) decor(pick(['flowers-purple', 'flowers-white', 'flowers-yellow', 'bush-pink', 'bush-white'] as const, r(x, 8)), x, y)
-      else if (roll < 0.8) stand(layer, ART.trees[4]!, x, y + 10, TREE_TINT)
-      else decor('grass-1', x, y)
+    scatter(28, (x, y, roll) => {
+      if (roll < 0.7) decor(pick(['flowers-white', 'flowers-white', 'flowers-yellow', 'bush-white'] as const, hash(x, y, 8)), x, y)
+      else if (roll < 0.85) decor('grass-1', x, y)
     })
   } else if (kind === 'hills') {
-    scatter(34, (x, y, roll) => {
-      if (roll < 0.3) decor(pick(['rock-big', 'rock'] as const, r(x, 8)), x, y)
-      else if (roll < 0.55) decor(pick(['bush-s', 'grass-1', 'grass-2'] as const, r(x, 8)), x, y)
-      else if (roll < 0.7) stand(layer, pick(ART.trees, r(x, 7)), x, y + 10, TREE_TINT)
+    scatter(32, (x, y, roll) => {
+      if (roll < 0.25) decor(pick(['rock-big', 'rock'] as const, hash(x, y, 8)), x, y)
+      else if (roll < 0.6) decor(pick(['flowers-purple', 'flowers-purple', 'bush-s', 'grass-1'] as const, hash(x, y, 8)), x, y)
     })
-  } else if (kind === 'pond') {
-    const rx = PLOT * 0.34, ry = PLOT * 0.22
-    water.ellipse(focus.x, focus.y + 4, rx + 3, ry + 3).fill(0x6b5a34) // берег
-    water.ellipse(focus.x, focus.y, rx, ry).fill(0x4a8fd0)
-    water.ellipse(focus.x, focus.y - 2, rx - 6, ry - 6).fill(0x5aa2dc)
-    for (let i = 0; i < 6; i++) water.rect(Math.round(focus.x - rx * 0.6 + r(i, 4) * rx * 1.2), Math.round(focus.y - ry * 0.5 + r(i, 5) * ry), 6 + Math.round(r(i, 6) * 8), 1).fill(0xbfe6ff) // блики
+  } else {
     scatter(30, (x, y, roll) => {
-      if (((x - focus.x) / (rx + 14)) ** 2 + ((y - focus.y) / (ry + 14)) ** 2 < 1) return // в воде ничего не растёт
-      if (roll < 0.45) decor(pick(['grass-1', 'grass-2', 'rock'] as const, r(x, 8)), x, y)
-      else if (roll < 0.6) stand(layer, pick(ART.trees, r(x, 7)), x, y + 10, TREE_TINT)
+      if (roll < 0.5) decor(pick(['grass-1', 'grass-2', 'flowers-yellow', 'bush-s'] as const, hash(x, y, 8)), x, y)
+      else if (roll < 0.6) stand(layer, pick(ART.trees, hash(x, y, 7)), x, y + 12, TREE_TINT)
     })
   }
 }
 
-/** Забор по краю своей земли: жерди вдоль горизонтали, столбики вдоль вертикали. */
-function fence(layer: Container, plot: Plot, open: (x: number, y: number) => boolean) {
-  const ox = plot.x * PLOT, oy = plot.y * PLOT
-  const STEP = 21
-  const row = (y: number) => {
-    for (let x = 0; x < PLOT; x += STEP) {
-      const s = stand(layer, ART.fence, ox + x + 15, y + 2)
-      s.zIndex = y + 1000 // забор поверх деревьев у самого края
-    }
-  }
-  const column = (x: number) => {
-    const rail = new Graphics()
-    rail.rect(x - 1, oy, 3, PLOT).fill(0x8b5a2b).rect(x - 1, oy, 1, PLOT).fill(0x5c3a1e)
-    rail.zIndex = oy - 1
-    layer.addChild(rail)
-    for (let y = 16; y <= PLOT; y += 16) stand(layer, ART.fencePost, x, oy + y).zIndex = oy + y + 1000
-  }
-  if (!open(plot.x, plot.y - 1)) row(oy)
-  if (!open(plot.x, plot.y + 1)) row(oy + PLOT)
-  if (!open(plot.x - 1, plot.y)) column(ox)
-  if (!open(plot.x + 1, plot.y)) column(ox + PLOT)
-}
-
-/** Плашка закрытого участка: название и замок с ценой. */
-function lockBadge(plot: Plot): Container {
+/** Плашка закрытой поляны в её центре: название, замок и цена. Следующая к покупке — ярче. */
+function lockBadge(id: string, index: number, next: boolean): Container {
+  const glade = CONFIG.glades.find((g) => g.id === id)!
   const node = new Container()
-  const { x, y } = focusOf(plot.x, plot.y)
-  node.position.set(Math.round(x), Math.round(y))
-  const name = new Text({ resolution: 3,
-    text: themeOf(plot.id).name,
-    style: { fontFamily: FONT, fontSize: 12, fill: C.cream, stroke: { color: C.ink, width: 3 } },
-  })
+  node.position.set(Math.round(index * GW + GW / 2), Math.round(GH / 2 - CELL / 2))
+  node.alpha = next ? 1 : 0.75
+  const name = new Text({ resolution: 3, text: glade.name, style: { fontFamily: FONT, fontSize: 14, fill: C.cream, stroke: { color: C.ink, width: 3 } } })
   name.anchor.set(0.5, 1)
-  name.position.set(0, -14)
-  const price = new Text({ resolution: 3, text: `${CONFIG.plotPrices[plot.id] ?? 0}`, style: { fontFamily: FONT, fontSize: 13, fill: C.cream } })
+  name.position.set(0, -16)
+  const price = new Text({ resolution: 3, text: next ? `${glade.price}` : 'позже', style: { fontFamily: FONT, fontSize: 15, fill: C.cream } })
   price.anchor.set(0, 0.5)
-  const w = 30 + price.width
+  const w = 34 + price.width
   const g = new Graphics()
-  g.roundRect(-w / 2, -11, w, 22, 6).fill({ color: 0x3b2a1c, alpha: 0.88 }).stroke({ width: 2, color: 0xf3d9a4 })
-  // замок: дужка и корпус
-  const lx = -w / 2 + 8
-  g.rect(lx + 2, -7, 6, 2).rect(lx + 1, -6, 2, 4).rect(lx + 7, -6, 2, 4).fill(0xd8d8d8)
-  g.rect(lx, -3, 10, 8).fill(C.gold).rect(lx + 4, -1, 2, 3).fill(C.ink)
-  price.position.set(lx + 15, 0)
+  g.roundRect(-w / 2, -13, w, 26, 7).fill({ color: 0x3b2a1c, alpha: 0.9 }).stroke({ width: 2, color: next ? 0xf3d9a4 : 0x9a8466 })
+  const lx = -w / 2 + 9 // замок: дужка и корпус
+  g.rect(lx + 2, -8, 6, 2).rect(lx + 1, -7, 2, 4).rect(lx + 7, -7, 2, 4).fill(0xd8d8d8)
+  g.rect(lx, -4, 10, 9).fill(C.gold).rect(lx + 4, -2, 2, 3).fill(C.ink)
+  price.position.set(lx + 16, 0)
   node.addChild(g, price, name)
   return node
 }
 
-// ── декор на своей земле ────────────────────────────────────────────────────
+// ── свободные места и декор на открытых полянах ─────────────────────────────
 
 const PIX = { blade: 0x557f2a, bladeTip: 0xc4d96a, petals: [0xff8fb8, 0xc79cf0, 0xffe066, 0xfff7ee] }
 
 const DECOR_BY_KIND: Record<Kind, readonly DecorName[]> = {
   meadow: ['flowers-white', 'flowers-yellow', 'grass-1', 'flowers-white', 'bush-s'],
   forest: ['grass-2', 'stump', 'mushroom', 'bush-s', 'grass-1'],
-  flowers: ['flowers-purple', 'flowers-white', 'flowers-yellow', 'bush-pink', 'grass-1'],
-  pond: ['grass-1', 'grass-2', 'rock', 'flowers-white'],
-  hills: ['rock', 'rock-big', 'grass-1', 'bush-s'],
+  flowers: ['flowers-white', 'flowers-yellow', 'flowers-white', 'bush-white', 'grass-1'],
+  hills: ['rock', 'flowers-purple', 'grass-1', 'bush-s'],
 }
 
-/** Свободные клетки своей земли: изредка спрайт декора, чаще — мелкие пиксельные травинки и цветочки. */
+/** Разметка пустого места: по ней видно, что здесь можно построить. Координаты — объект 64×64. */
+export function drawSlotMark(g: Graphics, kind: BuildingType) {
+  if (kind === 'flower') { // вскопанная пустая грядка
+    g.rect(4, 26, 56, 32).fill(0x6e4f33)
+    g.rect(6, 28, 52, 28).fill(0x8a6844)
+    for (let x = 10; x < 56; x += 8) g.rect(x, 33 + (x % 16 === 2 ? 8 : 0), 4, 2).fill(0x6e4f33).rect(x, 46, 4, 2).fill(0x6e4f33)
+  } else if (kind === 'hive') { // деревянная подставка под улей
+    g.rect(12, 50, 40, 6).fill(0x704b2f)
+    g.rect(12, 48, 40, 4).fill(0xb0824e)
+    g.rect(14, 56, 4, 5).rect(46, 56, 4, 5).fill(0x704b2f)
+  } else { // каменная площадка
+    for (const [x, y, w] of [[8, 46, 22], [32, 44, 24], [14, 54, 20], [36, 54, 18]] as const) {
+      g.rect(x, y, w, 8).fill(0x8e8b80)
+      g.rect(x, y, w, 2).fill(0xbdb9ab)
+    }
+  }
+}
+
+/** Свободные клетки открытых полян: изредка спрайт декора, чаще — мелкие травинки и цветочки; места — с разметкой. */
 export function drawDecor(layer: Container, state: GameState) {
   for (const child of layer.removeChildren()) child.destroy({ children: true })
+  const marks = new Graphics()
   const tufts = new Graphics()
   const sprites = new Container()
   sprites.sortableChildren = true
-  layer.addChild(tufts, sprites)
-  const busy = new Set<string>()
-  for (const o of allObjects(state)) for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) busy.add(`${o.x + dx},${o.y + dy}`)
+  layer.addChild(marks, tufts, sprites)
 
-  for (const plot of state.plots) {
-    if (!plot.unlocked) continue
-    const kind = themeOf(plot.id).kind
-    for (let cy = 0; cy < CONFIG.plotSize; cy++) {
-      for (let cx = 0; cx < CONFIG.plotSize; cx++) {
-        const gx = plot.x * CONFIG.plotSize + cx, gy = plot.y * CONFIG.plotSize + cy
-        if (busy.has(`${gx},${gy}`)) continue
-        const roll = hash(gx, gy)
+  for (const slot of allSlots()) {
+    if (!isPlotOpen(state, slot.plot) || occupant(state, slot)) continue
+    const mark = new Graphics()
+    drawSlotMark(mark, slot.kind)
+    mark.position.set(slot.x * CELL, slot.y * CELL)
+    mark.alpha = 0.85
+    marks.addChild(mark)
+  }
+
+  state.plots.forEach((plot, index) => {
+    if (!plot.unlocked) return
+    const kind = themeOf(index)
+    for (let cy = 0; cy < CONFIG.gladeHeight - 1; cy++) {
+      for (let cx = 0; cx < CONFIG.gladeWidth; cx++) {
+        const gx = index * CONFIG.gladeWidth + cx, gy = cy
         const x = Math.round(gx * CELL + 8 + hash(gx, gy, 1) * 16), y = Math.round(gy * CELL + 10 + hash(gx, gy, 2) * 16)
-        const edge = cy === 0 || cy === CONFIG.plotSize - 1 // у забора — только мелочь, чтобы не перекрывать жерди
-        if (roll < 0.06 && !edge) {
+        if (inSlot(x, y) || (index === 0 && cx < 3)) continue // слева на первой поляне — двор домика
+        const roll = hash(gx, gy)
+        if (roll < 0.1 && cy > 0) {
           stand(sprites, ART.decor[pick(DECOR_BY_KIND[kind], hash(gx, gy, 3))], x, y + 6)
-        } else if (roll < 0.36) {
+        } else if (roll < 0.4) {
           const px = (dx: number, dy: number, w: number, h: number, color: number) => tufts.rect(x + dx, y + dy, w, h).fill(color)
           if (hash(gx, gy, 3) < 0.6) { // пучок травы
             for (const [dx, h] of [[-3, 4], [0, 6], [3, 4]] as const) {
@@ -230,5 +259,6 @@ export function drawDecor(layer: Container, state: GameState) {
         }
       }
     }
-  }
+  })
 }
+

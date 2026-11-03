@@ -63,10 +63,9 @@ export interface Bee {
   idleCarry: number
 }
 
+/** Поляна ленты; порядок в state.plots — порядок открытия, разметка мест — в slots.ts. */
 export interface Plot {
   id: string
-  x: number // в участках, центр = 0,0
-  y: number
   unlocked: boolean
 }
 
@@ -78,7 +77,7 @@ export interface Stats {
 }
 
 export interface GameState {
-  saveVersion: 3
+  saveVersion: 4
   /** Wall-clock момент (мс), до которого симуляция уже досчитана. */
   lastUpdatedAt: number
   /** Сколько секунд игрового времени просчитано. */

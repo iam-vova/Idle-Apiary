@@ -1,14 +1,15 @@
-import { CONFIG, type Config } from './config'
-import { allObjects, centerOf, checkPlacement, isPlotAdjacent, type PlacementError } from './grid'
+import { CONFIG, gladePrice, type Config } from './config'
+import { findSlot, isPlotOpen, nextPlot, occupant } from './slots'
 import { addBee, addFlower, addHive } from './init'
-import type { Bee, BuildingType, GameState, GridObject, Id, Point } from './model'
-import { beeStateDuration } from './simulation'
+import type { BuildingType, GameState, Id } from './model'
 
 // Команды — единственный способ, которым UI меняет состояние. Выполняются между тиками.
 // Всё проверяется до первого изменения: неуспешная команда не трогает state.
 
 export type CommandError =
-  | PlacementError
+  | 'slotTaken'
+  | 'slotLocked'
+  | 'wrongSlot'
   | 'notEnoughCoins'
   | 'hiveFull'
   | 'alreadyBuilt'
@@ -48,28 +49,31 @@ export function purchaseBee(state: GameState, hiveId: Id, cfg: Config = CONFIG):
   return ok()
 }
 
-export function placeBuilding(
-  state: GameState, type: BuildingType, x: number, y: number, cfg: Config = CONFIG,
-): CommandResult {
+/** Постройка на заранее подготовленном месте: тип места должен совпадать, поляна — быть открытой. */
+export function placeBuilding(state: GameState, type: BuildingType, slotId: string, cfg: Config = CONFIG): CommandResult {
+  const slot = findSlot(slotId, cfg)
+  if (!slot) return fail('notFound')
+  if (slot.kind !== type) return fail('wrongSlot')
   if ((type === 'extractor' && state.extractor) || (type === 'shop' && state.shop)) return fail('alreadyBuilt')
+  if (!isPlotOpen(state, slot.plot)) return fail('slotLocked')
+  if (occupant(state, slot)) return fail('slotTaken')
   const price = buildingPrice(state, type, cfg)
   if (state.coins < price) return fail('notEnoughCoins')
-  const placementError = checkPlacement(state, x, y, undefined, cfg)
-  if (placementError) return fail(placementError)
 
   state.coins -= price
-  if (type === 'hive') addHive(state, x, y) // «Улей без пчёл»
-  else if (type === 'flower') addFlower(state, x, y, cfg)
-  else state[type] = { id: state.nextId++, x, y }
+  if (type === 'hive') addHive(state, slot.x, slot.y) // «Улей без пчёл»
+  else if (type === 'flower') addFlower(state, slot.x, slot.y, cfg)
+  else state[type] = { id: state.nextId++, x: slot.x, y: slot.y }
   return ok()
 }
 
+/** Поляны открываются по порядку — только первая закрытая. */
 export function unlockPlot(state: GameState, plotId: string, cfg: Config = CONFIG): CommandResult {
   const plot = state.plots.find((p) => p.id === plotId)
   if (!plot) return fail('notFound')
   if (plot.unlocked) return fail('plotUnlocked')
-  if (!isPlotAdjacent(state, plot)) return fail('plotNotAdjacent')
-  const price = cfg.plotPrices[plot.id] ?? 0
+  if (nextPlot(state) !== plot) return fail('plotNotAdjacent')
+  const price = gladePrice(cfg, plot.id)
   if (state.coins < price) return fail('notEnoughCoins')
 
   state.coins -= price
@@ -115,52 +119,4 @@ export function waterFlower(state: GameState, flowerId: Id, cfg: Config = CONFIG
 /** Собрать мёд из всех ульев (бот и тесты; у игрока — клик по каждому улью). Возвращает выручку. */
 export function sellHoney(state: GameState, cfg: Config = CONFIG): number {
   return state.hives.reduce((sum, hive) => sum + harvestHive(state, hive.id, cfg), 0)
-}
-
-/**
- * Бесплатный перенос. Последствия для пчёл (ТЗ 5.3):
- * - цветник: рейсы до конца сбора отменяются, все их резервы снимаются здесь, ровно один раз;
- *   пчела летит домой пустой из точки, где её застал перенос. Возвращающиеся с нектаром не затронуты —
- *   старт их перелёта зафиксирован в legFrom;
- * - улей: резервы сохраняются, возвращающиеся летят к новой позиции, улетевшие к цветку — без изменений.
- */
-export function moveBuilding(state: GameState, id: Id, x: number, y: number, cfg: Config = CONFIG): CommandResult {
-  const object = findObject(state, id)
-  if (!object) return fail('notFound')
-  const placementError = checkPlacement(state, x, y, id, cfg)
-  if (placementError) return fail(placementError)
-
-  const flower = state.flowers.find((f) => f.id === id)
-  if (flower) {
-    const hives = new Map(state.hives.map((h) => [h.id, h]))
-    for (const bee of state.bees) {
-      if (bee.targetFlowerId !== id) continue
-      const hive = hives.get(bee.hiveId)!
-      const from = currentPosition(bee, object, beeStateDuration(bee, hive, flower, cfg))
-      flower.reservedNectar -= cfg.beeCapacity
-      flower.reservedSlots -= 1
-      hive.reservedNectar -= cfg.beeCapacity
-      bee.targetFlowerId = null
-      bee.carryingNectar = 0
-      bee.state = 'Returning'
-      bee.legFrom = from
-      bee.progress = 0
-    }
-  }
-
-  object.x = x
-  object.y = y
-  return ok()
-}
-
-function findObject(state: GameState, id: Id): GridObject | undefined {
-  return allObjects(state).find((o) => o.id === id)
-}
-
-/** Где сейчас пчела, летящая к цветнику или собирающая на нём (до переноса цветника). */
-function currentPosition(bee: Bee, flower: GridObject, duration: number): Point {
-  const to = centerOf(flower)
-  if (bee.state === 'Collecting' || !bee.legFrom) return to
-  const k = duration > 0 ? Math.min(1, bee.progress / duration) : 1
-  return { x: bee.legFrom.x + (to.x - bee.legFrom.x) * k, y: bee.legFrom.y + (to.y - bee.legFrom.y) * k }
 }

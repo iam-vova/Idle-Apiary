@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { catchUp } from './clock'
 import { beePrice, buildingPrice, placeBuilding, purchaseBee, sellHoney, unlockPlot, upgradeHive, upgradePrice, waterFlower } from './commands'
-import { CONFIG, nectarCapacity, type Config } from './config'
-import { checkPlacement, isPlotAdjacent, objectDistance } from './grid'
+import { CONFIG, gladePrice, nectarCapacity, type Config } from './config'
+import { freeSlots, nextPlot } from './slots'
 import { initializeGame } from './init'
 import type { BuildingType, GameState } from './model'
 
@@ -18,41 +18,30 @@ const MINUTES = 30
  */
 type Strategy = 'growth' | 'comfort'
 
-function spotNear(state: GameState, cfg: Config): { x: number; y: number } | null {
-  const hive = state.hives[0]!
-  let best: { x: number; y: number; d: number } | null = null
-  for (let y = -8; y < 16; y++) {
-    for (let x = -8; x < 16; x++) {
-      if (checkPlacement(state, x, y, undefined, cfg)) continue
-      const d = objectDistance(hive, { id: -1, x, y })
-      if (!best || d < best.d) best = { x, y, d }
-    }
-  }
-  return best
-}
-
 function buyOne(state: GameState, cfg: Config, strategy: Strategy): string | null {
   const can = (type: BuildingType) => state.coins >= buildingPrice(state, type, cfg)
+  // следующее свободное место нужного типа; нет мест — бот откроет следующую поляну
   const place = (type: BuildingType) => {
-    const spot = spotNear(state, cfg)
-    return spot && placeBuilding(state, type, spot.x, spot.y, cfg).ok ? type : null
+    const slot = freeSlots(state, type, cfg)[0]
+    return slot && placeBuilding(state, type, slot.id, cfg).ok ? type : null
   }
+  const noRoom = (type: BuildingType) => freeSlots(state, type, cfg).length === 0
   const roomyHive = state.hives.find((h) => state.bees.filter((b) => b.hiveId === h.id).length < cfg.hiveMaxBees)
-  const freeSlots = state.flowers.length * cfg.flowerSlots - state.bees.length
+  const beeRoom = state.flowers.length * cfg.flowerSlots - state.bees.length
 
-  if (roomyHive && freeSlots > 0 && state.coins >= beePrice(state, cfg)) {
+  if (roomyHive && beeRoom > 0 && state.coins >= beePrice(state, cfg)) {
     return purchaseBee(state, roomyHive.id, cfg).ok ? 'bee' : null
   }
-  if (freeSlots <= 0 && can('flower')) return place('flower')
+  if (beeRoom <= 0 && !noRoom('flower') && can('flower')) return place('flower')
   // улей упёрся в переработку (склад нектара полон) — надставка, если хватает
   const choked = state.hives.find((h) => h.nectar + h.reservedNectar >= nectarCapacity(cfg, h) && upgradePrice(h, cfg) !== null)
   if (choked && state.coins >= upgradePrice(choked, cfg)!) return upgradeHive(state, choked.id, cfg).ok ? 'upgrade' : null
-  if (strategy === 'growth' && !roomyHive) return can('hive') ? place('hive') : null
+  if (strategy === 'growth' && !roomyHive && !noRoom('hive')) return can('hive') ? place('hive') : null
   if (!state.extractor) return can('extractor') ? place('extractor') : null
   if (!state.shop) return can('shop') ? place('shop') : null
-  if (!roomyHive && can('hive')) return place('hive')
-  const plot = state.plots.find((pl) => !pl.unlocked && isPlotAdjacent(state, pl))
-  if (plot && state.coins >= (cfg.plotPrices[plot.id] ?? 0) && spotNear(state, cfg) === null) {
+  if (!roomyHive && !noRoom('hive') && can('hive')) return place('hive')
+  const plot = nextPlot(state)
+  if (plot && state.coins >= gladePrice(cfg, plot.id) && (noRoom('hive') || noRoom('flower'))) {
     return unlockPlot(state, plot.id, cfg).ok ? `plot ${plot.id}` : null
   }
   return null

@@ -7,7 +7,7 @@ defineProps<{ items: ShopItem[]; info: SelectionInfo | null; activeType: string 
 const emit = defineEmits<{
   buy: [type: ShopItem['type']]
   buyBee: [hiveId: number]
-  move: [id: number]
+  build: [slotId: string]
   unlock: [plotId: string]
   harvest: [hiveId: number]
   water: [flowerId: number]
@@ -15,7 +15,7 @@ const emit = defineEmits<{
 }>()
 
 const TITLES: Record<SelectionInfo['kind'], string> = {
-  hive: 'Улей', flower: 'Цветник', extractor: 'Медогонка', shop: 'Торговая лавка', plot: 'Закрытый участок',
+  hive: 'Улей', flower: 'Цветник', extractor: 'Медогонка', shop: 'Торговая лавка', plot: 'Новая поляна', slot: 'Пустое место',
 }
 </script>
 
@@ -37,7 +37,7 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
     </button>
 
     <section v-if="info" class="info">
-      <h3 class="ribbon">{{ TITLES[info.kind] }}</h3>
+      <h3 class="ribbon">{{ info.kind === 'slot' ? info.label : info.kind === 'plot' ? info.name : TITLES[info.kind] }}</h3>
 
       <template v-if="info.kind === 'hive'">
         <p class="row"><img class="px ic" :src="ICON.bee" alt="" />Пчёлы <b>{{ info.bees }}/{{ CONFIG.hiveMaxBees }}</b><span v-if="info.bees" class="dim"> · в работе {{ info.working }}</span></p>
@@ -49,7 +49,6 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
         <button v-if="info.harvest" class="btn-wood action" @click="emit('harvest', info.id)">Собрать мёд · +{{ info.harvest }}</button>
         <button v-if="info.upgradePrice !== null" class="btn-wood action" :disabled="coins < info.upgradePrice" title="Новый корпус: больше нектара и мёда, переработка быстрее" @click="emit('upgrade', info.id)">Надставка · {{ info.upgradePrice }}</button>
         <button class="btn-wood action" :disabled="info.bees >= CONFIG.hiveMaxBees" @click="emit('buyBee', info.id)">Купить пчелу · {{ info.beePrice }}</button>
-        <button class="btn-wood plain action" @click="emit('move', info.id)">Переместить</button>
       </template>
 
       <template v-else-if="info.kind === 'flower'">
@@ -58,19 +57,23 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
         <p class="dim">Восстановление: {{ info.regen }}</p>
         <p v-if="info.water" class="row"><img class="px ic" :src="ICON.water" alt="" />Полит: ещё {{ info.water }} с — сбор ×2</p>
         <button class="btn-wood action" @click="emit('water', info.id)">{{ info.water ? 'Полить ещё' : 'Полить' }}</button>
-        <button class="btn-wood plain action" @click="emit('move', info.id)">Переместить</button>
       </template>
 
       <template v-else-if="info.kind === 'plot'">
         <p class="row"><img class="px ic" :src="ICON.coin" alt="" />Стоимость <b>{{ info.price }}</b></p>
-        <p v-if="!info.available" class="status">Можно купить только соседний участок</p>
-        <button class="btn-wood action" :disabled="!info.available" @click="emit('unlock', info.id)">Купить участок</button>
+        <p v-if="!info.available" class="status">Сначала открой предыдущую поляну</p>
+        <button class="btn-wood action" :disabled="!info.available || coins < info.price" @click="emit('unlock', info.id)">Открыть поляну · {{ info.price }}</button>
+      </template>
+
+      <template v-else-if="info.kind === 'slot'">
+        <div class="slot-preview"><img class="px" :src="ICON[info.type]" alt="" /></div>
+        <p v-if="info.reason" class="status">{{ info.reason }}</p>
+        <button class="btn-wood action" :disabled="info.reason !== null" @click="emit('build', info.id)">Построить · {{ info.price }}</button>
       </template>
 
       <template v-else>
         <p>{{ info.effect }}</p>
         <p class="dim">Статус: {{ info.status }}</p>
-        <button class="btn-wood plain action" @click="emit('move', info.id)">Переместить</button>
       </template>
     </section>
   </aside>
@@ -111,5 +114,7 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
 .ic { width: 18px; height: 18px; }
 .dim { opacity: 0.7; font-size: 13px !important; }
 .status { color: var(--red); font-weight: 700; }
+.slot-preview { display: flex; justify-content: center; padding: 6px; background: #ead7a8; border-radius: 8px; }
+.slot-preview img { height: 64px; }
 .action { display: block; width: 100%; margin-top: 8px; padding: 7px; font-size: 15px; }
 </style>

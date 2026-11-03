@@ -18,7 +18,7 @@ interface Rule extends Hint {
 const totalHoney = (s: GameState) => s.hives.reduce((n, h) => n + h.honey, 0)
 const anyStatus = (s: GameState, text: string) => s.hives.some((h) => hiveStatus(s, h) === text)
 const onlyCenter = (s: GameState) => s.plots.filter((p) => p.unlocked).length === 1
-const firstPlotPrice = Math.min(...Object.values(CONFIG.plotPrices).filter((p) => p > 0))
+const firstPlotPrice = CONFIG.glades[1]!.price
 
 const NO_FLOWERS = 'Пчёлам не хватает нектара. Построй цветник'
 const HONEY_FULL = 'Склад полон. Нажми на улей, чтобы собрать мёд'

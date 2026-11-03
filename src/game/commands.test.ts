@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { beePrice, moveBuilding, placeBuilding, purchaseBee, sellHoney, unlockPlot } from './commands'
+import { beePrice, placeBuilding, purchaseBee, sellHoney, unlockPlot } from './commands'
 import { CONFIG } from './config'
 import { initializeGame } from './init'
+import { allSlots, findSlot, freeSlots } from './slots'
 import { checkInvariants } from './invariants'
 import type { GameState } from './model'
 import { tick } from './simulation'
 
-// Стартовая раскладка: улей (2,3) — клетки x2–3 y3–4, центр (3,4);
-// цветник (4,3) — клетки x4–5 y3–4, центр (5,4). Рейс: 0.2 вылет → 1.2 сбор → 3.2 возврат → 4.2 доставка.
+// Стартовая раскладка: улей на месте g0:h1 (3,2), центр (4,3); грядка g0:f1 (3,4) прямо под ним, центр (4,5).
+// Рейс: 0.2 вылет → 1.2 сбор → 3.2 возврат → 4.2 доставка.
 
 function run(state: GameState, ticks: number) {
   for (let i = 0; i < ticks; i++) {
@@ -60,32 +61,50 @@ describe('purchaseBee', () => {
   })
 })
 
+describe('места построек', () => {
+  it('разметка: id уникальны, места одной поляны не пересекаются и лежат внутри неё', () => {
+    const slots = allSlots()
+    expect(new Set(slots.map((s) => s.id)).size).toBe(slots.length)
+    for (const a of slots) {
+      const index = CONFIG.glades.findIndex((g) => g.id === a.plot)
+      expect(a.x).toBeGreaterThanOrEqual(index * CONFIG.gladeWidth)
+      expect(a.x + 2).toBeLessThanOrEqual((index + 1) * CONFIG.gladeWidth)
+      expect(a.y + 2).toBeLessThanOrEqual(CONFIG.gladeHeight)
+      for (const b of slots) if (a !== b) expect(Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2).toBe(false)
+    }
+  })
+
+  it('старт: первый улей и грядка стоят на своих местах', () => {
+    const { state, hive, flower } = rich()
+    expect(hive).toMatchObject({ x: findSlot('g0:h1')!.x, y: findSlot('g0:h1')!.y })
+    expect(flower).toMatchObject({ x: findSlot('g0:f1')!.x, y: findSlot('g0:f1')!.y })
+    expect(freeSlots(state, 'hive').map((s) => s.id)).toEqual(['g0:h2', 'g0:h3'])
+  })
+})
+
 describe('placeBuilding', () => {
   it('новый улей пустой, деньги списаны; второй улей дешевле, дальше — базовая цена', () => {
     const { state } = rich(300)
-    expect(placeBuilding(state, 'hive', 0, 0)).toEqual({ ok: true })
+    expect(placeBuilding(state, 'hive', 'g0:h2')).toEqual({ ok: true })
     expect(state.coins).toBe(300 - CONFIG.prices.firstExtraHive)
     const hive = state.hives[1]!
+    expect(hive).toMatchObject({ x: findSlot('g0:h2')!.x, y: findSlot('g0:h2')!.y })
     expect([hive.nectar, hive.honey, state.bees.filter((b) => b.hiveId === hive.id).length]).toEqual([0, 0, 0])
-    expect(placeBuilding(state, 'hive', 0, 5)).toEqual({ ok: true })
+    expect(placeBuilding(state, 'hive', 'g0:h3')).toEqual({ ok: true })
     expect(state.coins).toBe(300 - CONFIG.prices.firstExtraHive - CONFIG.prices.hive)
   })
 
-  it('объекты могут стоять вплотную, но не пересекаться', () => {
+  it('отказы: место занято, не того типа, на закрытой поляне, нет такого места', () => {
     const { state } = rich()
-    expect(placeBuilding(state, 'flower', 0, 3)).toEqual({ ok: true }) // касается улья слева
-    expectRejected(state, () => placeBuilding(state, 'flower', 3, 4), 'cellsOccupied')
-  })
-
-  it('нельзя ставить на закрытую землю, даже частично', () => {
-    const { state } = rich()
-    expectRejected(state, () => placeBuilding(state, 'hive', 7, 0), 'cellsLocked') // x=8 — восток
-    expectRejected(state, () => placeBuilding(state, 'hive', 0, -1), 'cellsLocked') // y=−1 — север
+    expectRejected(state, () => placeBuilding(state, 'hive', 'g0:h1'), 'slotTaken')
+    expectRejected(state, () => placeBuilding(state, 'flower', 'g0:h2'), 'wrongSlot')
+    expectRejected(state, () => placeBuilding(state, 'hive', 'g1:h1'), 'slotLocked')
+    expectRejected(state, () => placeBuilding(state, 'hive', 'nowhere'), 'notFound')
   })
 
   it('новый цветник полный, и пчёлы его используют', () => {
     const { state } = rich()
-    placeBuilding(state, 'flower', 2, 5) // прямо под ульем, ближе существующего нет — равенство 2 клетки
+    placeBuilding(state, 'flower', 'g0:f4') // под стартовой грядкой: от улья 4 клетки
     const flower = state.flowers[1]!
     expect(flower.nectar).toBe(CONFIG.flowerCapacity)
     for (let i = 0; i < 3; i++) purchaseBee(state, state.hives[0]!.id)
@@ -93,13 +112,14 @@ describe('placeBuilding', () => {
     expect(flower.reservedSlots).toBe(2) // 3 слота у старого цветника, остальные 2 пчелы — сюда
   })
 
-  it('медогонка и лавка уникальны и сразу работают', () => {
+  it('медогонка и лавка уникальны, только на своих местах, и сразу работают', () => {
     const { state, hive } = rich()
     hive.nectar = 5
-    expect(placeBuilding(state, 'extractor', 0, 0)).toEqual({ ok: true })
-    expect(placeBuilding(state, 'shop', 6, 0)).toEqual({ ok: true })
-    expectRejected(state, () => placeBuilding(state, 'extractor', 0, 6), 'alreadyBuilt')
-    expectRejected(state, () => placeBuilding(state, 'shop', 0, 6), 'alreadyBuilt')
+    expectRejected(state, () => placeBuilding(state, 'extractor', 'g0:h2'), 'wrongSlot')
+    expect(placeBuilding(state, 'extractor', 'g0:x1')).toEqual({ ok: true })
+    expect(placeBuilding(state, 'shop', 'g0:s1')).toEqual({ ok: true })
+    expectRejected(state, () => placeBuilding(state, 'extractor', 'g0:x1'), 'alreadyBuilt')
+    expectRejected(state, () => placeBuilding(state, 'shop', 'g0:s1'), 'alreadyBuilt')
 
     const coins = state.coins
     state.bees.length = 0 // только переработка
@@ -111,30 +131,29 @@ describe('placeBuilding', () => {
 
   it('нехватка денег', () => {
     const { state } = rich(CONFIG.prices.flower - 1)
-    expectRejected(state, () => placeBuilding(state, 'flower', 0, 0), 'notEnoughCoins')
+    expectRejected(state, () => placeBuilding(state, 'flower', 'g0:f2'), 'notEnoughCoins')
   })
 })
 
 describe('unlockPlot', () => {
-  it('покупка открывает клетки, участки сливаются без перегородок', () => {
-    const { state } = rich(249)
-    expectRejected(state, () => unlockPlot(state, 'north'), 'notEnoughCoins')
-    state.coins = 250
-    expect(unlockPlot(state, 'north')).toEqual({ ok: true })
+  it('покупка открывает места поляны', () => {
+    const price = CONFIG.glades[1]!.price
+    const { state } = rich(price - 1)
+    expectRejected(state, () => unlockPlot(state, 'g1'), 'notEnoughCoins')
+    state.coins = price
+    expect(unlockPlot(state, 'g1')).toEqual({ ok: true })
     expect(state.coins).toBe(0)
-    expectRejected(state, () => unlockPlot(state, 'north'), 'plotUnlocked')
+    expectRejected(state, () => unlockPlot(state, 'g1'), 'plotUnlocked')
 
     state.coins = 1000
-    expect(placeBuilding(state, 'flower', 2, -1)).toEqual({ ok: true }) // через границу центр/север
-    expect(placeBuilding(state, 'flower', 2, -8)).toEqual({ ok: true }) // верхний край севера
+    expect(placeBuilding(state, 'hive', 'g1:h1')).toEqual({ ok: true })
   })
 
-  it('только соседние участки', () => {
+  it('только по порядку', () => {
     const { state } = rich()
-    state.plots.push({ id: 'far-north', x: 0, y: -2, unlocked: false })
-    expectRejected(state, () => unlockPlot(state, 'far-north'), 'plotNotAdjacent')
-    unlockPlot(state, 'north')
-    expect(unlockPlot(state, 'far-north')).toEqual({ ok: true })
+    expectRejected(state, () => unlockPlot(state, 'g2'), 'plotNotAdjacent')
+    unlockPlot(state, 'g1')
+    expect(unlockPlot(state, 'g2')).toEqual({ ok: true })
     expectRejected(state, () => unlockPlot(state, 'nowhere'), 'notFound')
   })
 })
@@ -161,116 +180,5 @@ describe('sellHoney', () => {
     expect(hive.honey).toBe(0)
     expect(state.stats.coinsEarned).toBe(state.stats.honeyProduced * CONFIG.honeyPrice)
     expect(state.coins).toBe(state.stats.coinsEarned)
-  })
-})
-
-describe('moveBuilding', () => {
-  it('цветник во время полёта к нему: рейсы отменены, резервы сняты один раз, пчёлы летят домой пустыми', () => {
-    const { state, hive, flower } = rich()
-    run(state, 3) // 0.4 с из 1 с полёта
-    expect(moveBuilding(state, flower.id, 6, 6)).toEqual({ ok: true })
-
-    expect(checkInvariants(state)).toEqual([])
-    expect([flower.reservedNectar, flower.reservedSlots, hive.reservedNectar]).toEqual([0, 0, 0])
-    expect(flower.nectar).toBe(CONFIG.flowerCapacity) // нектар не трогали
-    for (const bee of state.bees) {
-      expect(bee.state).toBe('Returning')
-      expect(bee.carryingNectar).toBe(0)
-      expect(bee.legFrom!.x).toBeCloseTo(3.8, 9) // 40% пути от (3,4) к старому центру (5,4)
-      expect(bee.legFrom!.y).toBeCloseTo(4, 9)
-    }
-
-    run(state, 1)
-    expect(state.bees.every((b) => b.state === 'Returning')).toBe(true)
-    run(state, 1) // 0.8 клетки / 2 = 0.4 с → дома и сразу к новой позиции
-    expect(state.bees.every((b) => b.state === 'FlyingToFlower' && b.targetFlowerId === flower.id)).toBe(true)
-    expect(state.stats.nectarDelivered).toBe(0)
-
-    run(state, 100)
-    expect(state.stats.nectarDelivered).toBeGreaterThan(0)
-  })
-
-  it('цветник во время сбора: сбор отменён, нектар цветника не списан', () => {
-    const { state, hive, flower } = rich()
-    run(state, 8) // прилёт в 1.2, сейчас 1.6 — идёт сбор
-    expect(state.bees.every((b) => b.state === 'Collecting')).toBe(true)
-    const nectar = flower.nectar
-    moveBuilding(state, flower.id, 6, 6)
-
-    expect(flower.nectar).toBe(nectar)
-    expect([flower.reservedNectar, flower.reservedSlots, hive.reservedNectar]).toEqual([0, 0, 0])
-    expect(state.bees.every((b) => b.state === 'Returning' && b.legFrom!.x === 5 && b.legFrom!.y === 4)).toBe(true)
-    run(state, 4) // 2 клетки / 2 = 1 с: ещё в пути
-    expect(state.bees.every((b) => b.state === 'Returning')).toBe(true)
-    run(state, 1)
-    expect(state.stats.nectarDelivered).toBe(0)
-    expect(hive.nectar).toBe(0)
-  })
-
-  it('цветник после сбора: пчёлы с нектаром долетают как ни в чём не бывало', () => {
-    const moved = rich()
-    const control = rich()
-    run(moved.state, 17)
-    run(control.state, 17)
-    expect(moved.state.bees.every((b) => b.state === 'Returning' && b.carryingNectar === 1)).toBe(true)
-
-    moveBuilding(moved.state, moved.flower.id, 6, 6)
-    expect(moved.hive.reservedNectar).toBe(2)
-    run(moved.state, 4)
-    run(control.state, 4)
-    expect(moved.state.stats.nectarDelivered).toBe(2) // доставка в 4.2, как без переноса
-    expect(control.state.stats.nectarDelivered).toBe(2)
-  })
-
-  it('улей во время возврата: резервы сохранены, пчёлы летят к новой позиции', () => {
-    const { state, hive } = rich()
-    run(state, 17) // возврат, пройдено 0.2 с из 1 с
-    expect(moveBuilding(state, hive.id, 4, 6)).toEqual({ ok: true }) // центр (5,7): от (5,4) — 3 клетки = 1.5 с
-    expect(hive.reservedNectar).toBe(2)
-    run(state, 6) // пройдено 1.4 с
-    expect(state.stats.nectarDelivered).toBe(0)
-    run(state, 1)
-    expect(state.stats.nectarDelivered).toBe(2)
-    expect(hive.nectar).toBe(2)
-  })
-
-  it('улей во время полёта к цветнику: старт перелёта не меняется', () => {
-    const { state, hive } = rich()
-    run(state, 3)
-    moveBuilding(state, hive.id, 0, 0)
-    expect(state.bees.every((b) => b.legFrom!.x === 3 && b.legFrom!.y === 4)).toBe(true)
-    run(state, 3) // полёт закончился в 1.2, как без переноса
-    expect(state.bees.every((b) => b.state === 'Collecting')).toBe(true)
-  })
-
-  it('отказы: занято, закрыто, нет объекта; сдвиг на себя самого разрешён', () => {
-    const { state, hive, flower } = rich()
-    run(state, 3)
-    expectRejected(state, () => moveBuilding(state, flower.id, 3, 4), 'cellsOccupied')
-    expectRejected(state, () => moveBuilding(state, flower.id, 7, 0), 'cellsLocked')
-    expectRejected(state, () => moveBuilding(state, 999, 0, 0), 'notFound')
-    expect(moveBuilding(state, hive.id, 2, 2)).toEqual({ ok: true })
-  })
-
-  it('медогонку и лавку можно переносить', () => {
-    const { state } = rich()
-    placeBuilding(state, 'extractor', 0, 0)
-    expect(moveBuilding(state, state.extractor!.id, 6, 6)).toEqual({ ok: true })
-    expect(state.extractor).toMatchObject({ x: 6, y: 6 })
-  })
-
-  it('частые переносы улья и цветника не ломают инварианты', () => {
-    const { state, hive, flower } = rich()
-    for (let i = 0; i < 4; i++) purchaseBee(state, hive.id)
-    const flowerSpots: [number, number][] = [[4, 3], [6, 6]]
-    const hiveSpots: [number, number][] = [[2, 3], [0, 0]]
-
-    for (let i = 1; i <= 3000; i++) {
-      run(state, 1)
-      if (i % 23 === 0) moveBuilding(state, flower.id, ...flowerSpots[(i / 23) % 2]!) // 4.6 с: рейс (3 с) успевает
-      if (i % 11 === 0) moveBuilding(state, hive.id, ...hiveSpots[(i / 11) % 2]!)
-      expect(checkInvariants(state)).toEqual([])
-    }
-    expect(state.stats.nectarDelivered).toBeGreaterThan(0)
   })
 })

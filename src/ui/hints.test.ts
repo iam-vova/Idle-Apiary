@@ -24,7 +24,7 @@ describe('подсказки первого входа (ТЗ 7.2)', () => {
     waterFlower(state, state.flowers[0]!.id)
     step()
     state.coins = 300
-    unlockPlot(state, 'north')
+    unlockPlot(state, 'g1')
     step()
 
     expect(ids).toEqual(['intro', 'firstHarvest', undefined, 'firstBee', 'firstWater', 'plotGoal', undefined])

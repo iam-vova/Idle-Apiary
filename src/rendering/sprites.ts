@@ -23,9 +23,9 @@ export function drawHive(g: Graphics) {
   shadow(g, 30)
 }
 
-/** Верх крыши улья для уровня: спрайт стоит на y = HIVE_BASE, улей 1-го уровня — 57 px, каждый корпус +14 px. */
+/** Верх крыши улья для уровня: спрайт стоит на y = HIVE_BASE, высота по уровням 41 / 51 / 62 px. */
 export const HIVE_BASE = 62
-export const hiveRoofY = (level: number) => HIVE_BASE - 43 - 14 * level
+export const hiveRoofY = (level: number) => HIVE_BASE - [41, 51, 62][level - 1]!
 
 export interface HiveLook {
   level: number
@@ -37,7 +37,7 @@ export interface HiveLook {
 }
 
 /**
- * Поверх спрайта улья: слева шкала нектара, под ульем рамки мёда (honeyPerFrame мёда в каждой),
+ * Поверх спрайта улья: слева шкала нектара, справа столбик рамок мёда (honeyPerFrame мёда в каждой),
  * над крышей — значок «можно собрать».
  */
 export function drawHiveBody(g: Graphics, h: HiveLook) {
@@ -46,21 +46,20 @@ export function drawHiveBody(g: Graphics, h: HiveLook) {
   const gaugeTop = roof + 8
   const gaugeH = HIVE_BASE - 6 - gaugeTop
   const k = Math.min(1, h.nectar / h.nectarCap)
-  g.roundRect(-7, gaugeTop, 6, gaugeH, 2).fill(C.cream).stroke({ width: 1.5, color: C.ink })
-  if (k > 0) g.rect(-5.5, gaugeTop + 1.5 + (gaugeH - 3) * (1 - k), 3, (gaugeH - 3) * k).fill(k >= 1 ? C.red : C.honeyDark)
+  g.roundRect(5, gaugeTop, 6, gaugeH, 2).fill(C.cream).stroke({ width: 1.5, color: C.ink })
+  if (k > 0) g.rect(6.5, gaugeTop + 1.5 + (gaugeH - 3) * (1 - k), 3, (gaugeH - 3) * k).fill(k >= 1 ? C.red : C.honeyDark)
 
-  // рамки мёда
+  // рамки мёда — столбиком справа от улья, снизу вверх (под ульем — грядка)
   const frames = Math.round(h.honeyCap / CONFIG.honeyPerFrame)
-  const w = (52 - (frames - 1)) / frames
   for (let i = 0; i < frames; i++) {
-    const x = 6 + i * (w + 1)
+    const y = HIVE_BASE - 6 - i * 5
     const fill = Math.min(1, Math.max(0, (h.honey - i * CONFIG.honeyPerFrame) / CONFIG.honeyPerFrame))
-    g.rect(x, 64, w, 6).fill(C.woodDark)
-    if (fill > 0) g.rect(x + 0.8, 65 + 4 * (1 - fill), w - 1.6, 4 * fill).fill(fill >= 1 ? C.gold : C.honey)
+    g.rect(53, y, 7, 4).fill(C.woodDark)
+    if (fill > 0) g.rect(54, y + 1, 5 * fill, 2).fill(fill >= 1 ? C.gold : C.honey)
   }
   if (h.harvestable) {
-    g.circle(58, roof - 2, 8).fill(C.cream).stroke({ width: 2, color: C.ink })
-    hexagon(g, 58, roof - 2, 4.5).fill(C.gold).stroke({ width: 1, color: C.honeyDark })
+    g.circle(50, roof - 2, 8).fill(C.cream).stroke({ width: 2, color: C.ink })
+    hexagon(g, 50, roof - 2, 4.5).fill(C.gold).stroke({ width: 1, color: C.honeyDark })
   }
 }
 
@@ -75,13 +74,13 @@ export function hexagon(g: Graphics, cx: number, cy: number, r: number) {
 
 // ── цветник: грядка-спрайт (ART.bed), цветки поверх — по запасу нектара ─────
 
-/** Места цветков на четырёх кустах грядки. Порядок важен: при убыли нектара гаснут с конца. */
+/** Места цветков на четырёх кустах грядки (центры (18,17), (45,17), (18,35), (45,35)). При убыли нектара гаснут с конца. */
 export const BLOOM_SPOTS = [
-  [14, 15], [26, 12], [40, 12], [52, 15], [18, 25], [45, 24], [14, 35], [27, 33], [50, 34],
+  [14, 14], [49, 14], [14, 32], [49, 32], [22, 19], [41, 19], [22, 37], [41, 37],
 ] as const
 
-/** Левый верхний угол спрайта грядки в координатах объекта 64×64. */
-export const BUSH_AT = { x: 1, y: 5 }
+/** Левый верхний угол спрайта грядки в координатах объекта 64×64: низ ящика — на 62. */
+export const BUSH_AT = { x: 3, y: 8 }
 
 export function drawFlowerBed(g: Graphics) {
   shadow(g, 28)
@@ -92,7 +91,7 @@ export function drawFlowerBed(g: Graphics) {
  * Полит — кольцо-таймер: сколько ещё действует полив.
  */
 export function drawWaterBadge(g: Graphics, waterLeft: number, thirsty: boolean) {
-  const x = 54, y = 6
+  const x = 66, y = 30 // правый бок грядки: сверху — улей
   if (waterLeft > 0) {
     const k = waterLeft / CONFIG.waterDuration
     g.circle(x, y, 7).fill({ color: C.cream, alpha: 0.85 }).stroke({ width: 1.5, color: C.ink, alpha: 0.4 })
@@ -108,7 +107,7 @@ const PETALS = [0xff8fb8, 0xc79cf0, 0xffe066, 0xfff7ee, 0xff6f61]
 
 /** Цветки по запасу нектара — пиксельные «плюсики»; полив — капли на земле (затемнение — тинтом спрайта). */
 export function drawBlooms(g: Graphics, bloom: number, wet: boolean) {
-  if (wet) for (const [x, y] of [[9, 21], [55, 26], [33, 14], [36, 38]]) g.rect(x!, y!, 2, 3).fill(C.water).rect(x!, y! + 3, 2, 1).fill(C.waterDark)
+  if (wet) for (const [x, y] of [[31, 12], [31, 30], [8, 24], [55, 26]]) g.rect(x!, y!, 2, 3).fill(C.water).rect(x!, y! + 3, 2, 1).fill(C.waterDark)
   BLOOM_SPOTS.forEach(([x, y], i) => {
     if (i < bloom) {
       const petal = PETALS[i % PETALS.length]!

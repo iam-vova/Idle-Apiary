@@ -1,6 +1,7 @@
 import { Application, Container, Graphics, Sprite, Text, type Texture } from 'pixi.js'
 import { CONFIG, honeyCapacity, nectarCapacity } from '../game/config'
 import { allObjects, centerOf } from '../game/grid'
+import { findSlot, freeSlots } from '../game/slots'
 import type { Bee, BuildingType, FlowerBed, GameState, GridObject, Hive, Point } from '../game/model'
 import { beeStateDuration } from '../game/simulation'
 import { createCamera } from './camera'
@@ -27,9 +28,11 @@ type Skin = { texture: Texture; x: number; y: number; ax: number; ay: number }
 
 /** Состояние интерфейса, которое нужно нарисовать поверх мира. Всё в клетках. */
 export interface Overlay {
-  hover: Point | null
-  ghost: { type: BuildingType; x: number; y: number; valid: boolean } | null
-  selection: { kind: 'object'; id: number } | { kind: 'plot'; id: string } | null
+  /** Свободное место открытой поляны под курсором. */
+  hoverSlot: string | null
+  /** Выбрана покупка в магазине — свободные места этого типа подсвечены, над местом под курсором — превью. */
+  placing: BuildingType | null
+  selection: { kind: 'object'; id: number } | { kind: 'plot'; id: string } | { kind: 'slot'; id: string } | null
 }
 
 /** Что было в прошлом кадре — чтобы заметить события без изменений в ядре. */
@@ -138,15 +141,18 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
 
     renderBees(state, nowMs, extra)
 
-    drawHover(hoverMark, ui)
+    drawHover(hoverMark, state, ui, nowMs)
     drawSelection(selectionMark, state, ui, nowMs)
-    const key = ui.ghost ? `${ui.ghost.type}:${ui.ghost.valid}` : ''
+    // превью постройки над подходящим свободным местом
+    const target = ui.placing && ui.hoverSlot ? findSlot(ui.hoverSlot) : undefined
+    const preview = target?.kind === ui.placing ? target : undefined
+    const key = preview ? preview.kind : ''
     if (key !== ghostKey) {
       ghostKey = key
       for (const child of ghost.removeChildren()) child.destroy({ children: true })
-      if (ui.ghost) ghost.addChild(drawGhost(ui.ghost.type, ui.ghost.valid))
+      if (preview) ghost.addChild(drawGhost(preview.kind))
     }
-    if (ui.ghost) ghost.position.set(ui.ghost.x * CELL, ui.ghost.y * CELL)
+    if (preview) ghost.position.set(preview.x * CELL, preview.y * CELL)
 
     for (const [label, born] of popupBorn) {
       const age = (nowMs - born) / 1000
@@ -236,15 +242,18 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
 
   /** Открытый участок: затемнение тает, по краям искры. */
   function noticePlots(state: GameState, nowMs: number) {
-    const size = CONFIG.plotSize * CELL
-    for (const plot of state.plots) {
-      if (!plot.unlocked || memory.unlocked.has(plot.id)) continue
+    const w = CONFIG.gladeWidth * CELL, h = CONFIG.gladeHeight * CELL
+    state.plots.forEach((plot, i) => {
+      if (!plot.unlocked || memory.unlocked.has(plot.id)) return
       memory.unlocked.add(plot.id)
-      if (!memory.ready) continue
-      fx.fadeOut(plot.x * size, plot.y * size, size, size, nowMs)
-      for (let i = 0; i < 4; i++) fx.burst('sparkle', plot.x * size + size * (0.2 + 0.2 * i), plot.y * size + size / 2, nowMs)
-    }
+      if (!memory.ready) return
+      fx.fadeOut(i * w, 0, w, h, nowMs)
+      for (let k = 0; k < 4; k++) fx.burst('sparkle', i * w + w * (0.2 + 0.2 * k), h / 2, nowMs)
+    })
   }
+
+  /** Клетки мира → экранные координаты (px канваса). */
+  const cellToScreen = (p: Point) => ({ x: p.x * CELL * camera.scale.x + camera.position.x, y: p.y * CELL * camera.scale.y + camera.position.y })
 
   /** Экранные координаты (px канваса) → клетки мира, дробные. */
   function screenToCell(px: number, py: number): Point {
@@ -282,8 +291,8 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
   const burst = (kind: Burst, at: Point, nowMs: number) => fx.burst(kind, at.x * CELL, at.y * CELL, nowMs)
 
   return {
-    render, screenToCell, popup, burst,
-    zoomAt: cam.zoomAt, panBy: cam.panBy,
+    render, screenToCell, cellToScreen, popup, burst,
+    zoomAt: cam.zoomAt, panBy: cam.panBy, focus: cam.focus, currentGlade: cam.current, reachable: cam.reachable,
     destroy: () => camera.destroy({ children: true }),
   }
 }
@@ -311,13 +320,13 @@ function popIn(view: ObjectView, nowMs: number) {
 // ── позиции пчёл ─────────────────────────────────────────────────────────────
 
 /** Порядок цветков для посадки: сначала далеко разнесённые, чтобы 3 сборщицы не толкались. */
-const SPOT_ORDER = [0, 7, 8, 3, 6, 1, 2, 4, 5]
+const SPOT_ORDER = [0, 3, 1, 2, 5, 6, 4, 7] // углы грядки накрест, потом внутренние
 
 /** Место пчелы на прилётной доске: пчёлы улья распределены вдоль всей передней стенки. */
 function boardSlot(hive: Hive, place: { index: number; count: number }): Point {
   const t = place.count > 1 ? place.index / (place.count - 1) : 0.5
-  // прилётная доска спрайта — от 9 до 45 px по x, верх на 48 px объекта
-  return { x: hive.x + (9 + t * 36) / CELL, y: hive.y + 48 / CELL }
+  // прилётная доска спрайта — от 17 до 47 px по x, верх на 53 px объекта
+  return { x: hive.x + (17 + t * 30) / CELL, y: hive.y + 53 / CELL }
 }
 
 /** Место ожидания: дуга над крышей и по бокам улья, с промежутками — не толпа под летком. */
@@ -326,7 +335,7 @@ function waitSlot(hive: Hive, place: { index: number; count: number }, bee: Bee,
   const t = (place.index + 0.5) / Math.max(1, place.count)
   const a = Math.PI * (1.08 + t * 0.84) // от левого бока через верх к правому
   const drift = Math.sin(nowMs / 900 + bee.id * 1.7)
-  const tall = (hive.level - 1) * 0.5 // надставки поднимают крышу — дуга ожидания поднимается вместе с ней
+  const tall = (hive.level - 1) * 0.33 // надставки поднимают крышу — дуга ожидания поднимается вместе с ней
   return { x: c.x + Math.cos(a) * 1.35 + drift * 0.08, y: c.y - 0.15 - tall + Math.sin(a) * (1.05 + tall * 0.5) + Math.cos(nowMs / 700 + bee.id) * 0.06 }
 }
 
@@ -409,7 +418,7 @@ function removeMissing<V>(world: Container, views: Map<number, V>, seen: Set<num
 // ── интерфейс поверх мира ────────────────────────────────────────────────────
 
 /** Леток на спрайте улья, px объекта. */
-const ENTRANCE = { x: 29, y: 47 }
+const ENTRANCE = { x: 32, y: 51 }
 const hiveSkin = (level: number): Skin => ({ texture: ART.hive[level - 1]!, x: 32, y: HIVE_BASE, ax: 0.5, ay: 1 })
 const EXTRACTOR_SKIN = (): Skin => ({ texture: ART.extractor, x: 32, y: 61, ax: 0.5, ay: 1 })
 const SHOP_SKIN = (): Skin => ({ texture: ART.shop, x: 32, y: 61, ax: 0.5, ay: 1 })
@@ -426,32 +435,30 @@ const STATIC_DRAW: Record<BuildingType, (g: Graphics) => void> = {
   shop: drawShop,
 }
 
-function drawGhost(type: BuildingType, valid: boolean): Container {
-  const node = new Container()
-  const frame = new Graphics()
-  const color = valid ? 0x3ad06a : C.red
-  frame.rect(0, 0, 2 * CELL, 2 * CELL).fill({ color, alpha: 0.3 }).stroke({ width: 3, color })
-  const body = new Container()
+function drawGhost(type: BuildingType): Container {
   const g = new Graphics()
   STATIC_DRAW[type](g)
   const skin = { hive: hiveSkin(1), flower: BUSH_SKIN(), extractor: EXTRACTOR_SKIN(), shop: SHOP_SKIN() }[type]
-  {
-    const sprite = new Sprite(skin.texture)
-    sprite.anchor.set(skin.ax, skin.ay)
-    sprite.position.set(skin.x, skin.y)
-    body.addChild(sprite)
-  }
-  body.addChild(g)
-  body.alpha = 0.6
-  node.addChild(frame, body)
+  const sprite = new Sprite(skin.texture)
+  sprite.anchor.set(skin.ax, skin.ay)
+  sprite.position.set(skin.x, skin.y)
+  const node = new Container()
+  node.addChild(sprite, g)
+  node.alpha = 0.65
   return node
 }
 
-function drawHover(g: Graphics, ui: Overlay) {
+const slotFrame = (g: Graphics, slot: { x: number; y: number }) => g.roundRect(slot.x * CELL - 3, slot.y * CELL - 3, 2 * CELL + 6, 2 * CELL + 6, 6)
+
+/** Покупка выбрана — подходящие свободные места пульсируют; место под курсором — светлая рамка. */
+function drawHover(g: Graphics, state: GameState, ui: Overlay, nowMs: number) {
   g.clear()
-  if (!ui.hover || ui.ghost) return
-  g.rect(Math.floor(ui.hover.x) * CELL, Math.floor(ui.hover.y) * CELL, CELL, CELL)
-    .fill({ color: C.cream, alpha: 0.18 }).stroke({ width: 2, color: C.cream, alpha: 0.6 })
+  if (ui.placing) {
+    const pulse = 0.55 + Math.sin(nowMs / 180) * 0.35
+    for (const slot of freeSlots(state, ui.placing)) slotFrame(g, slot).fill({ color: 0x9fe08a, alpha: 0.18 }).stroke({ width: 3, color: 0x9fe08a, alpha: pulse })
+  }
+  const slot = ui.hoverSlot ? findSlot(ui.hoverSlot) : undefined
+  if (slot) slotFrame(g, slot).fill({ color: C.cream, alpha: 0.12 }).stroke({ width: 2, color: C.cream, alpha: 0.8 })
 }
 
 function drawSelection(g: Graphics, state: GameState, ui: Overlay, nowMs: number) {
@@ -462,9 +469,12 @@ function drawSelection(g: Graphics, state: GameState, ui: Overlay, nowMs: number
   if (sel.kind === 'object') {
     const o = allObjects(state).find((x) => x.id === sel.id)
     if (o) g.roundRect(o.x * CELL - 3, o.y * CELL - 3, 2 * CELL + 6, 2 * CELL + 6, 6).stroke({ width: 3, color: C.gold, alpha: pulse })
+  } else if (sel.kind === 'slot') {
+    const slot = findSlot(sel.id)
+    if (slot) slotFrame(g, slot).stroke({ width: 3, color: C.gold, alpha: pulse })
   } else {
-    const plot = state.plots.find((p) => p.id === sel.id)
-    const size = CONFIG.plotSize * CELL
-    if (plot) g.rect(plot.x * size + 4, plot.y * size + 4, size - 8, size - 8).stroke({ width: 4, color: C.gold, alpha: pulse })
+    const i = state.plots.findIndex((p) => p.id === sel.id)
+    const w = CONFIG.gladeWidth * CELL
+    if (i >= 0) g.rect(i * w + 4, 4, w - 8, CONFIG.gladeHeight * CELL - 8).stroke({ width: 4, color: C.gold, alpha: pulse })
   }
 }

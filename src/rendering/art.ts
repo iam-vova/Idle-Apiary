@@ -1,14 +1,15 @@
-import { Assets, Rectangle, Texture } from 'pixi.js'
+import { Assets, Texture } from 'pixi.js'
 
 // Пиксель-арт PixelLab, 1 px арта = 1 px мира. Грузится до создания сцены.
-// Уровни улья 1–2 вырезаны из улья 3-го уровня (корпуса повторяются через 14 px) — стиль совпадает идеально.
+// Стиль один на всё (README «Стиль графики»): фронтальный вид чуть сверху, тёмно-коричневый контур,
+// общая палитра tools/palette.py. Уровни улья 1–2 вырезаны из улья 3-го уровня — корпуса снимаются целиком.
 
 const urls = import.meta.glob<string>('../assets/art/*.png', { eager: true, import: 'default' })
 const url = (name: string) => urls[`../assets/art/${name}.png`]!
 
 export const DECOR_NAMES = [
   'bush-s', 'bush-white', 'bush-pink', 'rock-big', 'rock', 'stump', 'grass-1', 'grass-2',
-  'flowers-purple', 'flowers-white', 'flowers-yellow', 'mushroom',
+  'flowers-purple', 'flowers-white', 'flowers-yellow', 'mushroom', 'pot', 'log', 'bucket',
 ] as const
 export type DecorName = (typeof DECOR_NAMES)[number]
 
@@ -17,10 +18,9 @@ export const ART = {
   bed: Texture.EMPTY,
   extractor: Texture.EMPTY,
   shop: Texture.EMPTY,
+  house: Texture.EMPTY,
   trees: [] as Texture[],
   decor: {} as Record<DecorName, Texture>,
-  fence: Texture.EMPTY, // секция: столб — жерди — столб, 30 px; укладывается с шагом 21
-  fencePost: Texture.EMPTY, // левый столб секции — для заборов вдоль вертикали
 }
 
 /** Пиксельный шрифт интерфейса — и для надписей на поляне (подключён в main.ts). */
@@ -38,8 +38,7 @@ export async function loadArt() {
   ART.bed = await load('bed')
   ART.extractor = await load('extractor')
   ART.shop = await load('shop')
-  ART.trees = await Promise.all(['tree-1', 'tree-2', 'tree-3', 'tree-4', 'tree-5'].map(load))
+  ART.house = await load('house')
+  ART.trees = await Promise.all(['tree-1', 'tree-2', 'tree-3'].map(load))
   for (const name of DECOR_NAMES) ART.decor[name] = await load(name)
-  ART.fence = await load('fence')
-  ART.fencePost = new Texture({ source: ART.fence.source, frame: new Rectangle(0, 0, 9, 26) })
 }

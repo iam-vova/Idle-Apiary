@@ -2,30 +2,34 @@ import type { Application, Container } from 'pixi.js'
 import { CONFIG } from '../game/config'
 import type { GameState } from '../game/model'
 
-// Камера: зум колёсиком и перетаскивание. Базовый кадр — открытая земля с узкой полосой закрытой
-// вокруг; zoom — множитель к нему, pan — сдвиг в пикселях мира. Сохраняется между сессиями (per-viewer).
+// Камера ленты полян. Базовый кадр — одна поляна с полями; zoom — множитель к нему.
+// Центр кадра (cx, cy) — в пикселях мира, листается по открытым полянам и следующей закрытой.
+// Вид сохраняется между сессиями (per-viewer).
 
-const KEY = 'idle-apiary.camera'
-const MARGIN_CELLS = 1.5
-const ZOOM_MIN = 0.75 // дальше — пасека крошечная
-const ZOOM_MAX = 1.8 // ближе — объекты занимают весь экран
+const KEY = 'idle-apiary.camera.v2'
+const MARGIN_CELLS = 1
+const ZOOM_MIN = 0.7
+const ZOOM_MAX = 1.8
 
-export interface CameraView { zoom: number; panX: number; panY: number }
+export interface CameraView { zoom: number; cx: number; cy: number }
 
-function load(): CameraView {
+function load(cell: number): CameraView {
+  const home = { zoom: 1, cx: (CONFIG.gladeWidth / 2) * cell, cy: (CONFIG.gladeHeight / 2) * cell }
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    if (v && [v.zoom, v.panX, v.panY].every(Number.isFinite)) return { ...v, zoom: Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, v.zoom)) }
+    if (v && [v.zoom, v.cx, v.cy].every(Number.isFinite)) return { ...v, zoom: Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, v.zoom)) }
   } catch {
     // хранилище недоступно — камера по умолчанию
   }
-  return { zoom: 1, panX: 0, panY: 0 }
+  return home
 }
 
 export function createCamera(app: Application, camera: Container, cell: number) {
-  const view = load()
+  const view = load(cell)
+  const glade = { w: CONFIG.gladeWidth * cell, h: CONFIG.gladeHeight * cell }
+  let target: number | null = null // плавный перелёт к поляне по стрелкам
   let saveTimer: ReturnType<typeof setTimeout> | undefined
-  let bounds = { minX: 0, minY: 0, w: 1, h: 1 } // открытая земля + поля, px мира
+  let reachable = 1 // сколько полян можно листать: открытые и следующая
 
   const persist = () => {
     clearTimeout(saveTimer)
@@ -38,34 +42,40 @@ export function createCamera(app: Application, camera: Container, cell: number) 
     }, 300)
   }
 
-  const baseScale = () => Math.min(app.screen.width / bounds.w, app.screen.height / bounds.h)
+  const margin = MARGIN_CELLS * cell
+  const baseScale = () => Math.min(app.screen.width / (glade.w + 2 * margin), app.screen.height / (glade.h + 2 * margin))
   /** Пиксель-арт без «рваных» пикселей: 1 px мира = целое число пикселей экрана (с учётом retina). */
   const snap = (s: number) => {
     const dpr = app.renderer.resolution
     return Math.max(1, Math.round(s * dpr)) / dpr
   }
+  const scale = () => snap(baseScale() * view.zoom)
 
-  /** Центр кадра не уходит дальше открытой земли с полями — пасеку нельзя «потерять». */
-  function clampPan() {
-    view.panX = Math.max(-bounds.w / 2, Math.min(bounds.w / 2, view.panX))
-    view.panY = Math.max(-bounds.h / 2, Math.min(bounds.h / 2, view.panY))
+  /** Центр кадра не уходит за доступные поляны: по x — от первой до последней доступной, по y — в пределах поляны. */
+  function clamp() {
+    const s = scale()
+    const halfW = app.screen.width / s / 2, halfH = app.screen.height / s / 2
+    const minX = Math.min(glade.w / 2, halfW - margin)
+    const maxX = Math.max(minX, reachable * glade.w + margin - halfW, (reachable - 0.5) * glade.w)
+    view.cx = Math.max(minX, Math.min(maxX, view.cx))
+    const minY = Math.min(glade.h / 2, halfH - margin), maxY = Math.max(glade.h / 2, glade.h + margin - halfH)
+    view.cy = Math.max(minY, Math.min(maxY, view.cy))
   }
 
   function apply(state: GameState) {
-    const size = CONFIG.plotSize * cell
-    const margin = MARGIN_CELLS * cell
-    const open = state.plots.filter((p) => p.unlocked)
-    const xs = open.map((p) => p.x)
-    const ys = open.map((p) => p.y)
-    const minX = Math.min(...xs) * size - margin
-    const minY = Math.min(...ys) * size - margin
-    bounds = { minX, minY, w: (Math.max(...xs) + 1) * size + margin - minX, h: (Math.max(...ys) + 1) * size + margin - minY }
-
-    const scale = snap(baseScale() * view.zoom)
-    const cx = bounds.minX + bounds.w / 2 + view.panX
-    const cy = bounds.minY + bounds.h / 2 + view.panY
-    camera.scale.set(scale)
-    camera.position.set(Math.round(app.screen.width / 2 - cx * scale), Math.round(app.screen.height / 2 - cy * scale))
+    reachable = Math.min(state.plots.length, state.plots.filter((p) => p.unlocked).length + 1)
+    if (target !== null) {
+      view.cx += (target - view.cx) * 0.18
+      if (Math.abs(target - view.cx) < 0.5) {
+        view.cx = target
+        target = null
+        persist()
+      }
+    }
+    clamp()
+    const s = scale()
+    camera.scale.set(s)
+    camera.position.set(Math.round(app.screen.width / 2 - view.cx * s), Math.round(app.screen.height / 2 - view.cy * s))
   }
 
   /** Зум к точке под курсором: она остаётся на месте. */
@@ -76,23 +86,30 @@ export function createCamera(app: Application, camera: Container, cell: number) 
     const worldX = (sx - camera.position.x) / before
     const worldY = (sy - camera.position.y) / before
     view.zoom = next
-    const after = snap(baseScale() * next)
-    // центр кадра сдвигается так, чтобы world-точка осталась под курсором
-    const centerX = worldX - (sx - app.screen.width / 2) / after
-    const centerY = worldY - (sy - app.screen.height / 2) / after
-    view.panX = centerX - (bounds.minX + bounds.w / 2)
-    view.panY = centerY - (bounds.minY + bounds.h / 2)
-    clampPan()
+    const after = scale()
+    view.cx = worldX - (sx - app.screen.width / 2) / after
+    view.cy = worldY - (sy - app.screen.height / 2) / after
+    target = null
+    clamp()
     persist()
   }
 
   /** Перетаскивание: dx, dy — экранные пиксели. */
   function panBy(dx: number, dy: number) {
-    view.panX -= dx / camera.scale.x
-    view.panY -= dy / camera.scale.y
-    clampPan()
+    view.cx -= dx / camera.scale.x
+    view.cy -= dy / camera.scale.y
+    target = null
+    clamp()
     persist()
   }
 
-  return { apply, zoomAt, panBy }
+  /** Номер поляны в центре кадра. */
+  const current = () => Math.max(0, Math.min(reachable - 1, Math.floor(view.cx / glade.w)))
+
+  /** Плавно перелететь к поляне: стрелки ‹ ›, покупка новой поляны. */
+  function focus(index: number) {
+    target = (Math.max(0, Math.min(reachable - 1, index)) + 0.5) * glade.w
+  }
+
+  return { apply, zoomAt, panBy, focus, current, reachable: () => reachable }
 }

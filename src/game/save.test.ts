@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { catchUp } from './clock'
-import { moveBuilding, placeBuilding, purchaseBee } from './commands'
+import { placeBuilding, purchaseBee } from './commands'
 import { initializeGame } from './init'
 import { BACKUP_KEY, clear, load, parse, SAVE_KEY, serialize, write, type KeyValueStore } from './save'
 
@@ -16,7 +16,7 @@ function midGame() {
   const state = initializeGame(START)
   state.coins = 1000
   purchaseBee(state, state.hives[0]!.id)
-  placeBuilding(state, 'flower', 4, 5)
+  placeBuilding(state, 'flower', 'g0:f2')
   catchUp(state, START + 12_345)
   return state
 }
@@ -131,11 +131,10 @@ describe('перезагрузка и офлайн', () => {
     expect(catchUp(again.data.state, START + 7200 * 1000)).toBe(0)
   })
 
-  it('перенос объекта и сохранение не теряют ресурсы', () => {
+  it('постройка на месте и сохранение не теряют ресурсы', () => {
     const store = memoryStore()
     const state = midGame()
-    const flower = state.flowers[0]!
-    moveBuilding(state, flower.id, 0, 0)
+    placeBuilding(state, 'hive', 'g0:h2')
     write(store, { state, hintsDone: [] })
     const loaded = load(store)
     expect(loaded.source).toBe('main')

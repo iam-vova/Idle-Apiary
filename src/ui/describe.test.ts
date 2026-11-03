@@ -35,7 +35,7 @@ describe('hiveStatus — объяснение узкого места', () => {
 
   it('пустой улей и полный склад нектара', () => {
     const state = rich()
-    placeBuilding(state, 'hive', 0, 0)
+    placeBuilding(state, 'hive', 'g0:h2')
     expect(hiveStatus(state, state.hives[1]!)).toBe('Улей без пчёл. Купи пчелу')
     state.hives[0]!.nectar = CONFIG.hiveLevels[0]!.nectar
     expect(hiveStatus(state, state.hives[0]!)).toMatch(/Склад нектара полон/)
@@ -52,14 +52,14 @@ describe('shopItems', () => {
     expect(byType.hive!.note).toBe('Улей без пчёл')
 
     state.coins = 10_000
-    placeBuilding(state, 'extractor', 0, 0)
+    placeBuilding(state, 'extractor', 'g0:x1')
     const after = Object.fromEntries(shopItems(state, null).map((i) => [i.type, i]))
     expect(after.extractor!.reason).toBe('Такая постройка уже есть')
   })
 
   it('пчела идёт в выбранный улей; полный выбранный улей блокирует покупку', () => {
     const state = rich()
-    placeBuilding(state, 'hive', 0, 0)
+    placeBuilding(state, 'hive', 'g0:h2')
     const [first, second] = state.hives
     expect(beeTargetHive(state, null)).toBe(first)
     expect(beeTargetHive(state, { kind: 'object', id: second!.id })).toBe(second)
@@ -75,14 +75,15 @@ describe('describeSelection', () => {
     const hive = describeSelection(state, { kind: 'object', id: state.hives[0]!.id })
     expect(hive).toMatchObject({ kind: 'hive', bees: 2, speed: '1 мёд / 6 с', beePrice: CONFIG.prices.beeBase })
     expect(describeSelection(state, { kind: 'object', id: state.flowers[0]!.id })).toMatchObject({ kind: 'flower', nectar: 18 })
-    expect(describeSelection(state, { kind: 'plot', id: 'north' })).toEqual({ kind: 'plot', id: 'north', price: 250, available: true })
-    unlockPlot(state, 'north')
-    expect(describeSelection(state, { kind: 'plot', id: 'north' })).toBeNull() // открытый участок не выделяется
+    expect(describeSelection(state, { kind: 'plot', id: 'g1' })).toEqual({ kind: 'plot', id: 'g1', name: 'Ромашковая опушка', price: 250, available: true })
+    expect(describeSelection(state, { kind: 'plot', id: 'g2' })).toMatchObject({ available: false })
+    unlockPlot(state, 'g1')
+    expect(describeSelection(state, { kind: 'plot', id: 'g1' })).toBeNull() // открытая поляна не выделяется
   })
 
   it('медогонка ускоряет переработку в описании улья', () => {
     const state = rich()
-    placeBuilding(state, 'extractor', 0, 0)
+    placeBuilding(state, 'extractor', 'g0:x1')
     expect(describeSelection(state, { kind: 'object', id: state.hives[0]!.id })).toMatchObject({ speed: '1 мёд / 4 с' })
   })
 })
