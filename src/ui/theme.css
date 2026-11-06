@@ -1,6 +1,7 @@
 /* Общий стиль интерфейса: пиксельный шрифт, дерево и пергамент — в тон пиксель-арту поляны. */
 :root {
-  --font: 'Tiny5', ui-monospace, monospace;
+  --font: 'Nunito', system-ui, sans-serif; /* связный текст: читается легко */
+  --font-pixel: 'Tiny5', ui-monospace, monospace; /* логотип, цифры, заголовки — коротко и в стиле поляны */
   --ink: #2b1d14;
   --wood: #8b5a2b;
   --wood-dark: #5c3a1e;
@@ -16,7 +17,8 @@
 }
 
 html, body, #app { margin: 0; height: 100%; background: #2a3a1c; }
-body { font-family: var(--font); -webkit-font-smoothing: none; font-synthesis: none; } /* у пиксельного шрифта нет жирного — без размазанного псевдо-жирного */
+body { font-family: var(--font); font-weight: 600; }
+.pixel { font-family: var(--font-pixel); font-weight: 400; font-synthesis: none; -webkit-font-smoothing: none; } /* у пиксельного шрифта нет жирного */
 button { font-family: inherit; }
 
 /* пиксельные картинки без размытия */
@@ -30,7 +32,7 @@ img.px { image-rendering: pixelated; display: block; object-fit: contain; }
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 3px 0 var(--wood-deep);
   color: var(--ink);
   font: inherit;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
   transition: transform 0.05s;
 }

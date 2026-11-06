@@ -32,7 +32,7 @@ export function startMusic() {
   const dry = ctx.createGain()
   dry.connect(musicBus)
   // эхо на полдоли: мягкое, затухающее, с приглушёнными верхами
-  const echo = ctx.createDelay(1)
+  const echo = ctx.createDelay(2)
   echo.delayTime.value = EIGHTH * 3
   const feedback = ctx.createGain()
   feedback.gain.value = 0.28

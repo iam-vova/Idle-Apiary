@@ -120,4 +120,8 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
 .slot-preview { display: flex; justify-content: center; padding: 6px; background: #ead7a8; border-radius: 8px; }
 .slot-preview img { height: 64px; }
 .action { display: block; width: 100%; margin-top: 8px; padding: 8px; font-size: 17px; }
+/* пиксельный шрифт — заголовки разделов и цены; названия и пояснения — читаемым Nunito */
+.ribbon, .price { font-family: var(--font-pixel); font-weight: 400; font-synthesis: none; }
+.name { font-weight: 800; }
+.row b { font-weight: 800; }
 </style>

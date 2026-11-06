@@ -58,7 +58,7 @@ function check(result: commands.CommandResult, what?: string): boolean {
     if (what === 'bee') sfx.bee()
     else if (what === 'upgrade') sfx.build()
     else if (what?.startsWith('plot')) sfx.expand()
-    else if (what) sfx.build()
+    else if (what && !['hive', 'flower', 'extractor', 'shop'].includes(what)) sfx.build() // постройки звучат при приземлении
     persist()
     if (import.meta.env.DEV && what) logEvent(state, what)
   }
@@ -301,6 +301,7 @@ function harvest(hiveId: number, at?: Point) {
   const top = at ?? { x: hive.x + 1, y: hive.y }
   scene?.popup(`+${coins}`, top, Date.now(), 'coin')
   scene?.burst('coins', { x: hive.x + 1, y: hive.y + 0.6 }, Date.now())
+  scene?.honeyJar({ x: hive.x + 1.5, y: hive.y + 0.9 }, Date.now())
   if (scene && host.value) {
     const p = scene.cellToScreen({ x: hive.x + 1, y: hive.y + 0.8 })
     const rect = host.value.getBoundingClientRect()
@@ -316,6 +317,7 @@ function water(flowerId: number, at?: Point) {
   const flower = state.flowers.find((f) => f.id === flowerId)!
   scene?.popup('сбор ×2 · 60 с', at ?? { x: flower.x + 1, y: flower.y }, Date.now(), 'drop')
   scene?.burst('water', { x: flower.x + 1, y: flower.y + 1.2 }, Date.now())
+  scene?.waterCan({ x: flower.x + 0.5, y: flower.y + 0.4 }, Date.now())
 }
 
 const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (mode.value.kind !== 'idle' ? cancel() : select(null))
@@ -333,7 +335,7 @@ onMounted(async () => {
   app = pixi
   host.value!.appendChild(pixi.canvas)
   await loadArt()
-  scene = createScene(pixi, (e) => e === 'comb' && sfx.comb())
+  scene = createScene(pixi, (e) => (e === 'comb' ? sfx.comb() : sfx.build()))
   window.addEventListener('pointerdown', startAudio, { once: true }) // звук разрешён только после жеста
   const view = scene
 
@@ -542,4 +544,8 @@ onBeforeUnmount(() => {
 .modal p { margin: 6px 0; font-size: 16px; }
 .modal .warn { color: var(--red); font-weight: 700; }
 .modal button { margin: 14px 4px 0; padding: 8px 20px; font-size: 16px; }
+/* пиксельный шрифт — только короткие надписи: логотип и цифры */
+.logo, .chip b, .m-reward { font-family: var(--font-pixel); font-weight: 400; font-synthesis: none; }
+.m-title { font-weight: 800; }
+.modal h2 { font-weight: 800; }
 </style>

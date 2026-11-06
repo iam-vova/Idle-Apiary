@@ -19,6 +19,8 @@ export const ART = {
   extractor: Texture.EMPTY,
   shop: Texture.EMPTY,
   house: Texture.EMPTY,
+  can: Texture.EMPTY, // лейка — анимация полива
+  jar: Texture.EMPTY, // баночка мёда — анимация сбора
   trees: [] as Texture[],
   decor: {} as Record<DecorName, Texture>,
 }
@@ -39,6 +41,8 @@ export async function loadArt() {
   ART.extractor = await load('extractor')
   ART.shop = await load('shop')
   ART.house = await load('house')
+  ART.can = await load('can')
+  ART.jar = await load('jar')
   ART.trees = await Promise.all(['tree-1', 'tree-2', 'tree-3'].map(load))
   for (const name of DECOR_NAMES) ART.decor[name] = await load(name)
 }

@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Text, TilingSprite, type Texture } from 'pixi.js'
 import { CONFIG } from '../game/config'
-import type { BuildingType, GameState } from '../game/model'
-import { allSlots, isPlotOpen, occupant } from '../game/slots'
+import type { GameState } from '../game/model'
+import { allSlots } from '../game/slots'
 import { ART, FONT, type DecorName } from './art'
 import { grassTexture } from './ground'
 import { C } from './sprites'
@@ -196,41 +196,13 @@ const DECOR_BY_KIND: Record<Kind, readonly DecorName[]> = {
   hills: ['rock', 'flowers-purple', 'grass-1', 'bush-s'],
 }
 
-/** Разметка пустого места: по ней видно, что здесь можно построить. Координаты — объект 64×64. */
-export function drawSlotMark(g: Graphics, kind: BuildingType) {
-  if (kind === 'flower') { // вскопанная пустая грядка
-    g.rect(4, 26, 56, 32).fill(0x6e4f33)
-    g.rect(6, 28, 52, 28).fill(0x8a6844)
-    for (let x = 10; x < 56; x += 8) g.rect(x, 33 + (x % 16 === 2 ? 8 : 0), 4, 2).fill(0x6e4f33).rect(x, 46, 4, 2).fill(0x6e4f33)
-  } else if (kind === 'hive') { // деревянная подставка под улей
-    g.rect(12, 50, 40, 6).fill(0x704b2f)
-    g.rect(12, 48, 40, 4).fill(0xb0824e)
-    g.rect(14, 56, 4, 5).rect(46, 56, 4, 5).fill(0x704b2f)
-  } else { // каменная площадка
-    for (const [x, y, w] of [[8, 46, 22], [32, 44, 24], [14, 54, 20], [36, 54, 18]] as const) {
-      g.rect(x, y, w, 8).fill(0x8e8b80)
-      g.rect(x, y, w, 2).fill(0xbdb9ab)
-    }
-  }
-}
-
-/** Свободные клетки открытых полян: изредка спрайт декора, чаще — мелкие травинки и цветочки; места — с разметкой. */
+/** Свободные клетки открытых полян: изредка спрайт декора, чаще — мелкие травинки и цветочки. Места построек — чистая трава. */
 export function drawDecor(layer: Container, state: GameState) {
   for (const child of layer.removeChildren()) child.destroy({ children: true })
-  const marks = new Graphics()
   const tufts = new Graphics()
   const sprites = new Container()
   sprites.sortableChildren = true
-  layer.addChild(marks, tufts, sprites)
-
-  for (const slot of allSlots()) {
-    if (!isPlotOpen(state, slot.plot) || occupant(state, slot)) continue
-    const mark = new Graphics()
-    drawSlotMark(mark, slot.kind)
-    mark.position.set(slot.x * CELL, slot.y * CELL)
-    mark.alpha = 0.85
-    marks.addChild(mark)
-  }
+  layer.addChild(tufts, sprites)
 
   state.plots.forEach((plot, index) => {
     if (!plot.unlocked) return

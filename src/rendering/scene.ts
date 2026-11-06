@@ -1,6 +1,6 @@
 import { Application, Container, Graphics, Sprite, Text, type Texture } from 'pixi.js'
 import { CONFIG, honeyCapacity, nectarCapacity } from '../game/config'
-import { allObjects, centerOf } from '../game/grid'
+import { allObjects, centerOf, kindOf } from '../game/grid'
 import { findSlot, freeSlots } from '../game/slots'
 import type { Bee, BuildingType, FlowerBed, GameState, GridObject, Hive, Point } from '../game/model'
 import { beeStateDuration } from '../game/simulation'
@@ -22,7 +22,8 @@ export { CELL }
 
 export type PopupIcon = 'coin' | 'drop' | 'comb'
 
-type ObjectView = { root: Container; skin: Sprite; dynamic: Graphics; key: string; born: number }
+/** born — «вырастание» (надставка); dropAt — новая постройка падает на место. */
+type ObjectView = { root: Container; skin: Sprite; dynamic: Graphics; key: string; born: number; dropAt: number | null; landed: boolean }
 /** Спрайт объекта: текстура и точка привязки (anchor) в координатах объекта 64×64. */
 type Skin = { texture: Texture; x: number; y: number; ax: number; ay: number }
 
@@ -53,7 +54,7 @@ interface Memory {
 }
 
 /** События сцены для звука: сцена сама их замечает, а что с ними делать — решает UI. */
-export type SceneEvent = 'comb'
+export type SceneEvent = 'comb' | 'land'
 
 export function createScene(app: Application, onEvent: (e: SceneEvent) => void = () => {}) {
   const camera = new Container()
@@ -97,11 +98,24 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
     const sync = (o: GridObject, drawStatic: (g: Graphics) => void, drawDynamic: (g: Graphics) => void, key: string, skin?: Skin) => {
       seen.add(o.id)
       const view = syncObject(world, objectViews, o, drawStatic, drawDynamic, key, nowMs, skin)
-      if (memory.ready && !memory.objects.has(o.id)) { // новая постройка: пыль и «вырастание»
-        fx.burst('dust', (o.x + 1) * CELL, (o.y + 2) * CELL, nowMs)
-        view.born = nowMs
+      if (memory.ready && !memory.objects.has(o.id)) { // новая постройка падает на место
+        view.dropAt = nowMs
+        view.landed = false
       }
-      popIn(view, nowMs)
+      if (view.dropAt === null) return popIn(view, nowMs)
+      const t = nowMs - view.dropAt
+      if (!view.landed && t >= FALL_MS) { // приземлилась: пыль, искры, надпись
+        view.landed = true
+        fx.burst('dust', (o.x + 1) * CELL, (o.y + 2) * CELL, nowMs)
+        for (let i = 0; i < 3; i++) fx.burst('sparkle', (o.x + 0.4 + 0.6 * i) * CELL, (o.y + 0.6) * CELL, nowMs)
+        const kind = kindOf(state, o.id)
+        if (kind) popup(BUILT_LABEL[kind], { x: o.x + 1, y: o.y - 0.2 }, nowMs)
+        onEvent('land')
+      }
+      if (t >= FALL_MS + SETTLE_MS) {
+        view.dropAt = null
+        view.root.scale.set(1)
+      } else dropIn(view, t)
     }
 
     for (const hive of state.hives) {
@@ -149,18 +163,24 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
 
     renderBees(state, nowMs, extra)
 
-    drawHover(hoverMark, state, ui, nowMs)
+    drawHover(hoverMark, ui)
     drawSelection(selectionMark, state, ui, nowMs)
-    // превью постройки над подходящим свободным местом
-    const target = ui.placing && ui.hoverSlot ? findSlot(ui.hoverSlot) : undefined
-    const preview = target?.kind === ui.placing ? target : undefined
-    const key = preview ? preview.kind : ''
+    // выбрана покупка — на свободных местах этого типа полупрозрачные силуэты будущей постройки;
+    // в остальное время места — просто трава
+    const free = ui.placing ? freeSlots(state, ui.placing) : []
+    const key = ui.placing ? ui.placing + free.map((f) => f.id).join() : ''
     if (key !== ghostKey) {
       ghostKey = key
       for (const child of ghost.removeChildren()) child.destroy({ children: true })
-      if (preview) ghost.addChild(drawGhost(preview.kind))
+      for (const slot of free) {
+        const node = drawGhost(slot.kind)
+        node.position.set(slot.x * CELL, slot.y * CELL)
+        node.label = slot.id
+        ghost.addChild(node)
+      }
     }
-    if (preview) ghost.position.set(preview.x * CELL, preview.y * CELL)
+    const breathe = 0.32 + Math.sin(nowMs / 260) * 0.08
+    for (const node of ghost.children) node.alpha = node.label === ui.hoverSlot ? 0.85 : breathe
 
     for (const [label, born] of popupBorn) {
       const age = (nowMs - born) / 1000
@@ -173,6 +193,7 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
       label.alpha = 1 - age * age
     }
     fx.update(nowMs)
+    updateProps(nowMs)
     memory.ready = true
   }
 
@@ -295,11 +316,55 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
     popupBorn.set(node, nowMs)
   }
 
+  // ── короткие сценки отклика: лейка над грядкой, баночка из улья ────────────
+  const props: { node: Sprite; born: number; kind: 'can' | 'jar'; at: Point }[] = []
+
+  /** Полив: лейка появляется над грядкой, наклоняется и льёт, потом исчезает. */
+  function waterCan(at: Point, nowMs: number) {
+    const node = new Sprite(ART.can)
+    node.anchor.set(0.3, 0.8)
+    popups.addChild(node)
+    props.push({ node, born: nowMs, kind: 'can', at })
+  }
+
+  /** Сбор мёда: баночка выпрыгивает из улья, крутится и тает — следом монетки летят в счётчик. */
+  function honeyJar(at: Point, nowMs: number) {
+    const node = new Sprite(ART.jar)
+    node.anchor.set(0.5, 1)
+    popups.addChild(node)
+    props.push({ node, born: nowMs, kind: 'jar', at })
+  }
+
+  function updateProps(nowMs: number) {
+    for (let i = props.length - 1; i >= 0; i--) {
+      const p = props[i]!
+      const k = (nowMs - p.born) / (p.kind === 'can' ? 1100 : 900)
+      if (k >= 1) {
+        p.node.destroy()
+        props.splice(i, 1)
+        continue
+      }
+      const x = p.at.x * CELL, y = p.at.y * CELL
+      if (p.kind === 'can') {
+        const tilt = k < 0.25 ? k / 0.25 : k > 0.8 ? (1 - k) / 0.2 : 1
+        p.node.position.set(Math.round(x - 14), Math.round(y - 6 - (1 - Math.min(1, k * 4)) * 8))
+        p.node.rotation = tilt * 0.55
+        p.node.alpha = k > 0.85 ? (1 - k) / 0.15 : Math.min(1, k * 6)
+      } else {
+        const up = Math.sin(Math.min(1, k * 1.6) * Math.PI * 0.5) * 26
+        p.node.position.set(Math.round(x), Math.round(y - up))
+        p.node.rotation = Math.sin(k * Math.PI * 3) * 0.15
+        p.node.scale.set(k < 0.15 ? 0.5 + k * 3.3 : 1)
+        p.node.alpha = k > 0.6 ? (1 - k) / 0.4 : 1
+      }
+    }
+  }
+
   /** Эффект в точке мира (клетки) — для отклика на действия игрока. */
   const burst = (kind: Burst, at: Point, nowMs: number) => fx.burst(kind, at.x * CELL, at.y * CELL, nowMs)
 
   return {
-    render, screenToCell, cellToScreen, popup, burst,
+    render, screenToCell, cellToScreen, popup, burst, waterCan, honeyJar,
     zoomAt: cam.zoomAt, panBy: cam.panBy, focus: cam.focus, currentGlade: cam.current, reachable: cam.reachable,
     destroy: () => camera.destroy({ children: true }),
   }
@@ -315,6 +380,23 @@ function squash(view: ObjectView, at: number | undefined, nowMs: number) {
 }
 
 /** Постройка «вырастает»: 0.6 → 1.08 → 1 за 350 мс, от основания. */
+const FALL_MS = 300
+const SETTLE_MS = 280
+const BUILT_LABEL: Record<BuildingType, string> = { hive: 'Новый улей!', flower: 'Новая грядка!', extractor: 'Медогонка готова!', shop: 'Лавка открыта!' }
+
+/** Падение сверху с ускорением, затем «пружинка»: сплющилась, подпрыгнула, встала. */
+function dropIn(view: ObjectView, t: number) {
+  if (t < FALL_MS) {
+    const k = t / FALL_MS
+    view.root.position.y -= Math.round(60 * (1 - k * k))
+    view.root.scale.set(0.92, 1.08)
+    return
+  }
+  const q = (t - FALL_MS) / SETTLE_MS
+  const sy = 1 - 0.2 * Math.sin(q * Math.PI * 2) * (1 - q)
+  view.root.scale.set(2 - sy, sy)
+}
+
 function popIn(view: ObjectView, nowMs: number) {
   const k = (nowMs - view.born) / 350
   if (k >= 1) {
@@ -396,7 +478,7 @@ function syncObject(
     const dynamic = new Graphics()
     root.addChild(base, sprite, dynamic)
     world.addChild(root)
-    view = { root, skin: sprite, dynamic, key: '\0', born: nowMs - 1000 }
+    view = { root, skin: sprite, dynamic, key: '\0', born: nowMs - 1000, dropAt: null, landed: true }
     views.set(o.id, view)
   }
   view.root.position.set((o.x + 1) * CELL, (o.y + 2) * CELL)
@@ -453,21 +535,16 @@ function drawGhost(type: BuildingType): Container {
   sprite.position.set(skin.x, skin.y)
   const node = new Container()
   node.addChild(sprite, g)
-  node.alpha = 0.65
   return node
 }
 
 const slotFrame = (g: Graphics, slot: { x: number; y: number }) => g.roundRect(slot.x * CELL - 3, slot.y * CELL - 3, 2 * CELL + 6, 2 * CELL + 6, 6)
 
-/** Покупка выбрана — подходящие свободные места пульсируют; место под курсором — светлая рамка. */
-function drawHover(g: Graphics, state: GameState, ui: Overlay, nowMs: number) {
+/** Свободное место под курсором — светлая рамка (в режиме покупки вместо неё ярче силуэт). */
+function drawHover(g: Graphics, ui: Overlay) {
   g.clear()
-  if (ui.placing) {
-    const pulse = 0.55 + Math.sin(nowMs / 180) * 0.35
-    for (const slot of freeSlots(state, ui.placing)) slotFrame(g, slot).fill({ color: 0x9fe08a, alpha: 0.18 }).stroke({ width: 3, color: 0x9fe08a, alpha: pulse })
-  }
-  const slot = ui.hoverSlot ? findSlot(ui.hoverSlot) : undefined
-  if (slot) slotFrame(g, slot).fill({ color: C.cream, alpha: 0.12 }).stroke({ width: 2, color: C.cream, alpha: 0.8 })
+  const slot = ui.hoverSlot && !ui.placing ? findSlot(ui.hoverSlot) : undefined
+  if (slot) slotFrame(g, slot).fill({ color: C.cream, alpha: 0.12 }).stroke({ width: 2, color: C.cream, alpha: 0.7 })
 }
 
 function drawSelection(g: Graphics, state: GameState, ui: Overlay, nowMs: number) {
