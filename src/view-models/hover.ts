@@ -2,7 +2,7 @@ import { CONFIG, flowerCapacityOf, honeyCapacity, honeyPriceOf, maxHiveLevel, ne
 import type { GameState, Id } from '../game/model/state'
 import { orderNeed } from '../game/systems/orders'
 import { kindOf } from '../game/world/grid'
-import { hiveStatus } from './hive-status'
+import { hiveStatus, hiveThroughput } from './hive-status'
 import { describeSelection } from './selection'
 
 // Подсказка при наведении на поляне.
@@ -16,8 +16,9 @@ export function describeHover(state: GameState, id: Id): string[] {
         `Улей · уровень ${hive.level}/${maxHiveLevel(CONFIG)}`,
         `Нектар ${hive.nectar}/${nectarCapacity(CONFIG, hive)} · мёд ${hive.honey}/${honeyCapacity(CONFIG, hive)}`,
       ]
-      const kindName = CONFIG.varieties[hive.variety].honey
-      lines.splice(1, 0, kindName)
+      const flow = hiveThroughput(state, hive)
+      const limit = { bees: 'пчёл', beds: 'грядки', processing: 'переработку' }[flow.limit]
+      lines.splice(1, 0, CONFIG.varieties[hive.variety].honey, `≈ ${+flow.honeyPerMin.toFixed(1)} мёда/мин · упирается в ${limit}`)
       if (!state.shop && hive.honey > 0) {
         const toOrder = state.orders.active ? Math.min(hive.honey, orderNeed(state.orders.active, hive.variety)) : 0
         lines.push(toOrder > 0 ? `Клик — собрать мёд: ${toOrder} в заказ${hive.honey > toOrder ? `, +${(hive.honey - toOrder) * honeyPriceOf(CONFIG, hive.variety)} монет` : ''}` : `Клик — собрать мёд: +${hive.honey * honeyPriceOf(CONFIG, hive.variety)} монет`)
@@ -31,7 +32,7 @@ export function describeHover(state: GameState, id: Id): string[] {
       return [
         `Грядка: ${CONFIG.varieties[flower.variety].name.toLowerCase()}`,
         `Нектар ${Math.floor(flower.nectar)}/${flowerCapacityOf(CONFIG, flower.variety)} · собирают ${flower.reservedSlots}/${CONFIG.flowerSlots}`,
-        flower.water > 0 ? `Полит: ещё ${Math.ceil(flower.water)} с — сбор вдвое быстрее` : 'Клик — полить: 60 с пчёлы собирают вдвое быстрее',
+        flower.water > 0 ? `Полита: ещё ${Math.ceil(flower.water)} с сбор вдвое быстрее. Снова полить — когда высохнет` : 'Клик — полить: 60 с пчёлы собирают вдвое быстрее',
       ]
     }
     case 'extractor':

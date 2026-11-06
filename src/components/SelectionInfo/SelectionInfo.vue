@@ -14,6 +14,7 @@ const emit = defineEmits<{
   water: [flowerId: number]
   upgrade: [hiveId: number]
   variety: [hiveId: number, variety: Variety]
+  close: []
 }>()
 
 /** Подпись цены на кнопке: если монет не хватает — сколько ещё накопить (кнопка при этом неактивна). */
@@ -27,7 +28,10 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
 
 <template>
   <section class="selection-info">
-    <h3 class="selection-info__title ribbon">{{ info.kind === 'slot' ? info.label : info.kind === 'plot' ? info.name : TITLES[info.kind] }}</h3>
+    <h3 class="selection-info__title ribbon">
+      {{ info.kind === 'slot' ? info.label : info.kind === 'plot' ? info.name : TITLES[info.kind] }}
+      <button class="selection-info__close" title="Снять выбор (Esc)" @click="emit('close')">×</button>
+    </h3>
 
     <template v-if="info.kind === 'hive'">
       <div v-if="info.varieties.length > 1" class="variety-switch">
@@ -43,7 +47,16 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
       <p class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.hive" alt="" />Уровень <b class="selection-info__value">{{ info.level }}/{{ info.maxLevel }}</b></p>
       <p class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.nectar" alt="" />Нектар <b class="selection-info__value">{{ info.nectar }}/{{ info.nectarCap }}</b><span v-if="info.inFlight" class="selection-info__note"> +{{ info.inFlight }} в пути</span></p>
       <p class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.honey" alt="" />Мёд <b class="selection-info__value">{{ info.honey }}/{{ info.honeyCap }}</b></p>
-      <p class="selection-info__note">Переработка: {{ info.speed }}</p>
+      <div class="hive-flow">
+        <div class="hive-flow__head">Темп: <b class="hive-flow__rate">≈ {{ info.honeyPerMin }} мёда/мин</b></div>
+        <div v-for="row in info.flow" :key="row.limit" class="hive-flow__row" :class="{ 'hive-flow__row--limit': row.limit === info.limit }">
+          <span class="hive-flow__label">{{ row.label }}</span>
+          <span class="hive-flow__bar"><i class="hive-flow__fill" :style="{ width: (100 * row.value) / Math.max(1, ...info.flow.map((f) => f.value)) + '%' }" /></span>
+          <span class="hive-flow__value">{{ row.value }}</span>
+        </div>
+        <div class="hive-flow__note">нектара в минуту · {{ info.speed }}</div>
+        <div class="hive-flow__advice">{{ info.advice }}</div>
+      </div>
       <p v-if="info.status" class="selection-info__warning">{{ info.status }}</p>
       <button v-if="info.harvest" class="wood-button wood-button--wide" @click="emit('harvest', info.id)">Собрать мёд · {{ info.harvest }} баночек</button>
       <button v-if="info.upgradePrice !== null" class="wood-button wood-button--wide" :disabled="coins < info.upgradePrice" title="Новый корпус: больше нектара и мёда, переработка быстрее" @click="emit('upgrade', info.id)">Надставка · {{ cost(info.upgradePrice, coins) }}</button>
@@ -56,7 +69,7 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
       <p class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.bee" alt="" />Собирают <b class="selection-info__value">{{ info.busy }}/{{ CONFIG.flowerSlots }}</b></p>
       <p class="selection-info__note">Восстановление: {{ info.regen }}</p>
       <p v-if="info.water" class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.water" alt="" />Полит: ещё {{ info.water }} с — сбор ×2</p>
-      <button class="wood-button wood-button--wide" @click="emit('water', info.id)">{{ info.water ? 'Полить ещё' : 'Полить' }}</button>
+      <button class="wood-button wood-button--wide" :disabled="info.water > 0" @click="emit('water', info.id)">{{ info.water ? `Полить через ${info.water} с` : 'Полить' }}</button>
     </template>
 
     <template v-else-if="info.kind === 'plot'">

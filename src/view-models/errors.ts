@@ -20,4 +20,5 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   orderActive: 'Сначала отправь или отмени текущий заказ',
   noOrder: 'Заказ не выбран',
   orderNotReady: 'Заказ ещё не собран',
+  stillWet: 'Грядка ещё влажная — полить можно, когда высохнет',
 }

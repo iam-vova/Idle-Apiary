@@ -61,15 +61,18 @@ describe('полив цветника', () => {
     expect(dry.state.stats.nectarDelivered).toBe(14) // 4.2 … 56.2
   })
 
-  it('полив заканчивается через 60 с; повторный полив продлевает до полного срока', () => {
+  it('полив заканчивается через 60 с; пока грядка влажная, повторно не полить', () => {
     const { state, flower } = single()
     waterFlower(state, flower.id)
     run(state, 150)
     expect(flower.water).toBeCloseTo(30, 6)
-    waterFlower(state, flower.id)
-    expect(flower.water).toBe(CONFIG.waterDuration)
-    run(state, 300)
+    const before = structuredClone(state)
+    expect(waterFlower(state, flower.id)).toEqual({ ok: false, error: 'stillWet' })
+    expect(state).toEqual(before)
+    run(state, 150)
     expect(flower.water).toBe(0)
+    expect(waterFlower(state, flower.id)).toEqual({ ok: true })
+    expect(state.stats.flowersWatered).toBe(2)
   })
 
   it('полив посреди сбора завершает сбор сейчас, без лишнего времени', () => {

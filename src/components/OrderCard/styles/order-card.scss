@@ -22,9 +22,26 @@
 
   &--active { border-color: var(--wood); }
 
+  // щедрый — золотая рамка и плашка: редкий повод перестроить пасеку
+  &--generous {
+    background: #fff1c4;
+    border-color: var(--honey);
+  }
+
   &--ready {
     @include glow;
     border-color: var(--leaf);
+  }
+
+  &__badge {
+    display: inline-block;
+    margin-bottom: 4px;
+    padding: 1px 8px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink);
+    background: var(--gold);
+    border-radius: 999px;
   }
 
   &__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

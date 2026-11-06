@@ -9,7 +9,8 @@ const emit = defineEmits<{ accept: [orderId: number]; ship: []; cancel: [] }>()
 </script>
 
 <template>
-  <div v-if="active" class="order-card order-card--active" :class="{ 'order-card--ready': order.ready }">
+  <div v-if="active" class="order-card order-card--active" :class="{ 'order-card--ready': order.ready, 'order-card--generous': order.generous }">
+    <span v-if="order.generous" class="order-card__badge">Щедрый заказ · почти ×2 к рынку</span>
     <div class="order-card__head">
       <span class="order-card__customer">{{ order.customer }}</span>
       <span class="order-card__reward"><img class="order-card__coin pixel-img" :src="ICON.coin" alt="" />{{ order.reward }}</span>
@@ -29,7 +30,8 @@ const emit = defineEmits<{ accept: [orderId: number]; ship: []; cancel: [] }>()
     </template>
   </div>
 
-  <button v-else class="order-card order-card--offer" @click="emit('accept', order.id)">
+  <button v-else class="order-card order-card--offer" :class="{ 'order-card--generous': order.generous }" @click="emit('accept', order.id)">
+    <span v-if="order.generous" class="order-card__badge">Щедрый заказ · почти ×2 к рынку</span>
     <div class="order-card__head">
       <span class="order-card__customer">{{ order.customer }}</span>
       <span class="order-card__reward"><img class="order-card__coin pixel-img" :src="ICON.coin" alt="" />{{ order.reward }}</span>

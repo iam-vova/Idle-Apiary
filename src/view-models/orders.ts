@@ -1,8 +1,11 @@
 import { CONFIG, honeyPriceOf, VARIETIES, type Variety } from '../game/model/config'
 import type { GameState, Order } from '../game/model/state'
-import { orderNeed, orderReady } from '../game/systems/orders'
+import { orderBaseValue, orderNeed, orderReady } from '../game/systems/orders'
 
 // Заказы для панели: принятый и предложения, выгода против рынка, чего не хватает.
+
+/** С какой премии заказ считается щедрым. */
+const GENEROUS = 1.7
 
 export interface OrderView {
   id: number
@@ -12,6 +15,8 @@ export interface OrderView {
   /** Сколько это стоило бы на рынке — чтобы была видна выгода. */
   market: number
   ready: boolean
+  /** Редкий щедрый заказ: платит почти вдвое больше рынка. */
+  generous: boolean
   /** Чего не хватает, чтобы собирать мёд заказа: нет улья нужного сорта. */
   hint: string | null
 }
@@ -19,6 +24,7 @@ export interface OrderView {
 const viewOrder = (state: GameState, o: Order): OrderView => ({
   hint: orderHint(state, o),
   id: o.id, customer: o.customer, reward: o.reward, ready: orderReady(o),
+  generous: o.reward >= GENEROUS * orderBaseValue(o.wants),
   market: VARIETIES.reduce((s, v) => s + (o.wants[v] ?? 0) * honeyPriceOf(CONFIG, v), 0),
   rows: VARIETIES.filter((v) => o.wants[v]).map((v) => ({ variety: v, honey: CONFIG.varieties[v].honey, got: o.wants[v]! - orderNeed(o, v), want: o.wants[v]! })),
 })

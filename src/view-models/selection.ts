@@ -1,11 +1,11 @@
 import { beePrice, buildingPrice, upgradePrice } from '../game/commands/commands'
 import { bedPriceOf, CONFIG, flowerCapacityOf, flowerRegenOf, gladePrice, honeyCapacity, honeyPriceOf, maxHiveLevel, nectarCapacity, processDuration, VARIETIES, type Variety } from '../game/model/config'
-import type { BuildingType, GameState, Id } from '../game/model/state'
+import type { BuildingType, GameState, Hive, Id } from '../game/model/state'
 import { openVarieties } from '../game/systems/orders'
 import { kindOf } from '../game/world/grid'
 import { findSlot, isPlotOpen, nextPlot, occupant } from '../game/world/slots'
 import { ERROR_TEXT } from './errors'
-import { hiveStatus } from './hive-status'
+import { hiveStatus, hiveThroughput, LIMIT_ADVICE, type HiveLimit } from './hive-status'
 
 // Панель выбранного: улей, грядка, медогонка, лавка, закрытая поляна или пустое место.
 
@@ -16,6 +16,8 @@ export type SelectionInfo =
     kind: 'hive'; id: Id; variety: Variety; varieties: Variety[]; level: number; maxLevel: number; nectarCap: number; honeyCap: number; upgradePrice: number | null
     bees: number; working: number; harvest: number; nectar: number; inFlight: number; honey: number
     speed: string; beePrice: number; status: string | null
+    /** Темп по звеньям «пчёлы → грядки → переработка», нектара в минуту; узкое — limit. */
+    flow: { limit: HiveLimit; label: string; value: number }[]; limit: HiveLimit; honeyPerMin: number; advice: string
   }
   | { kind: 'flower'; id: Id; variety: Variety; nectar: number; capacity: number; busy: number; regen: string; water: number }
   | { kind: 'extractor' | 'shop'; id: Id; effect: string; status: string }
@@ -62,6 +64,7 @@ export function describeSelection(state: GameState, selection: Selection): Selec
         upgradePrice: upgradePrice(hive),
         beePrice: beePrice(state),
         status: hiveStatus(state, hive),
+        ...flowOf(state, hive),
       }
     }
     case 'flower': {
@@ -81,4 +84,12 @@ export function describeSelection(state: GameState, selection: Selection): Selec
     default:
       return null
   }
+}
+
+const FLOW_LABEL: Record<HiveLimit, string> = { bees: 'Пчёлы', beds: 'Грядки', processing: 'Переработка' }
+
+function flowOf(state: GameState, hive: Hive) {
+  const t = hiveThroughput(state, hive)
+  const flow = (['bees', 'beds', 'processing'] as const).map((limit) => ({ limit, label: FLOW_LABEL[limit], value: Math.round(t[limit]) }))
+  return { flow, limit: t.limit, honeyPerMin: +t.honeyPerMin.toFixed(1), advice: LIMIT_ADVICE[t.limit] }
 }

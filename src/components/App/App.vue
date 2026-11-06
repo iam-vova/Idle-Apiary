@@ -159,7 +159,7 @@ function harvest(hiveId: number) {
 function handwork(id: number) {
   const kind = kindOf(state, id)
   if (kind === 'hive') harvest(id)
-  else if (kind === 'flower') act(commands.waterFlower(state, id))
+  else if (kind === 'flower' && !state.flowers.find((f) => f.id === id)?.water) act(commands.waterFlower(state, id)) // влажную — просто выбрать
 }
 
 // ── карта ────────────────────────────────────────────────────────────────────
@@ -331,6 +331,7 @@ onBeforeUnmount(() => {
         @accept="(id) => act(commands.acceptOrder(state, id))"
         @ship="act(commands.shipOrder(state))"
         @cancel="act(commands.cancelOrder(state))"
+        @deselect="select(null)"
       />
     </main>
   </div>

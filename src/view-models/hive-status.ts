@@ -1,4 +1,5 @@
-import { CONFIG, honeyCapacity, nectarCapacity } from '../game/model/config'
+import { collectTimeOf, CONFIG, flowerRegenOf, honeyCapacity, nectarCapacity, processDuration } from '../game/model/config'
+import { centerOf, distance } from '../game/world/grid'
 import type { GameState, Hive } from '../game/model/state'
 
 // Узкое место улья — первое, что мешает производству (ТЗ 6.3: интерфейс объясняет каждое).
@@ -30,4 +31,55 @@ export function hiveStatus(state: GameState, hive: Hive): string | null {
     case 'noBeds': return `Нет грядок: ${name}. Посади или смени сорт улья`
     case 'fewBeds': return `Пчёлам не хватает нектара: ${name}. Посади ещё грядку`
   }
+}
+
+// ── пропускная способность: во что упирается улей ───────────────────────────
+
+export type HiveLimit = 'bees' | 'beds' | 'processing'
+
+export interface HiveThroughput {
+  /** Нектара в минуту, которое могут дать пчёлы, грядки и сколько переработает улей. */
+  bees: number
+  beds: number
+  processing: number
+  /** Самое узкое звено — его и надо расширять. */
+  limit: HiveLimit
+  honeyPerMin: number
+}
+
+/**
+ * Оценка установившегося темпа улья по трём звеньям цепочки «грядки → пчёлы → переработка».
+ * Пчела: груз за рейс (сбор + полёт туда и обратно до ближайшей грядки своего сорта).
+ * Грядки: восстановление нектара, но не больше, чем успевают собрать 3 места; грядку делят ульи её сорта.
+ * Переработка: 5 нектара за партию. Это оценка, а не симуляция: склады и очереди не учитываются.
+ */
+export function hiveThroughput(state: GameState, hive: Hive): HiveThroughput {
+  const perMin = 60
+  const own = state.flowers.filter((f) => f.variety === hive.variety)
+  const center = centerOf(hive)
+  const nearest = Math.min(...own.map((f) => distance(center, centerOf(f))))
+  const collect = (f: { water: number }) => collectTimeOf(CONFIG, hive.variety) * (f.water > 0 ? CONFIG.waterCollectFactor : 1)
+  const crew = state.bees.filter((b) => b.hiveId === hive.id).length
+  const trip = own.length ? collect(own[0]!) + (2 * nearest) / CONFIG.beeSpeed : Infinity
+  const bees = (crew * CONFIG.beeCapacity * perMin) / trip
+
+  const sharing = state.hives.filter((h) => h.variety === hive.variety).length
+  const beds = own.reduce((sum, f) => {
+    const regen = flowerRegenOf(CONFIG, f.variety) * (f.water > 0 ? CONFIG.waterRegenFactor : 1)
+    const picking = (CONFIG.flowerSlots * CONFIG.beeCapacity) / collect(f)
+    return sum + Math.min(regen, picking) * perMin
+  }, 0) / sharing
+
+  const processing = (CONFIG.nectarPerHoney * perMin) / processDuration(CONFIG, state.extractor !== null, hive)
+  const nectar = Math.min(bees, beds, processing)
+  // нет грядок своего сорта — пчёлам и лететь некуда: упирается в грядки
+  const limit: HiveLimit = own.length === 0 ? 'beds' : nectar === bees ? 'bees' : nectar === beds ? 'beds' : 'processing'
+  return { bees, beds, processing, limit, honeyPerMin: nectar / CONFIG.nectarPerHoney }
+}
+
+/** Что сделать, чтобы расширить узкое звено. */
+export const LIMIT_ADVICE: Record<HiveLimit, string> = {
+  bees: 'Упирается в пчёл — купи ещё пчелу',
+  beds: 'Упирается в грядки — посади ещё грядку этого сорта',
+  processing: 'Упирается в переработку — поставь надставку или медогонку',
 }

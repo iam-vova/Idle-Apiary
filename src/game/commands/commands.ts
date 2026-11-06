@@ -25,6 +25,7 @@ export type CommandError =
   | 'orderActive'
   | 'noOrder'
   | 'orderNotReady'
+  | 'stillWet'
 
 export type CommandResult = { ok: true } | { ok: false; error: CommandError }
 
@@ -128,10 +129,14 @@ export function harvestHive(state: GameState, hiveId: Id, cfg: Config = CONFIG):
   return collectHoney(state, hive, 'hand', cfg)
 }
 
-/** Полив: цветник на waterDuration секунд отдаёт нектар быстрее. Повторный полив продлевает до полного срока. */
+/**
+ * Полив: цветник на waterDuration секунд отдаёт нектар быстрее. Полить можно только сухую грядку —
+ * это и есть перезарядка: бесплатный полив не превращается в кликер.
+ */
 export function waterFlower(state: GameState, flowerId: Id, cfg: Config = CONFIG): CommandResult {
   const flower = state.flowers.find((f) => f.id === flowerId)
   if (!flower) return fail('notFound')
+  if (flower.water > 0) return fail('stillWet')
   flower.water = cfg.waterDuration
   state.stats.flowersWatered += 1
   emit(state, { type: 'watered', flowerId })
