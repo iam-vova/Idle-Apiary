@@ -2,7 +2,8 @@ import { CONFIG, honeyCapacity, nectarCapacity } from '../game/config'
 import type { GameState } from '../game/model'
 import { hiveStatus } from './describe'
 
-// Подсказки первого входа по ТЗ 7.2. Каждая показывается, пока её условие верно, и больше не
+// Ситуативные подсказки: объясняют, что происходит, когда производство упёрлось. Обучение «что делать дальше»
+// ведут задания (game/missions.ts). Каждая показывается, пока её условие верно, и больше не
 // повторяется после выполнения (id попадает в сохранение). Показывается одна — первая подходящая.
 
 export type HintTarget = 'honey' | 'bee' | 'plot' | 'map'
@@ -17,8 +18,6 @@ interface Rule extends Hint {
 
 const totalHoney = (s: GameState) => s.hives.reduce((n, h) => n + h.honey, 0)
 const anyStatus = (s: GameState, text: string) => s.hives.some((h) => hiveStatus(s, h) === text)
-const onlyCenter = (s: GameState) => s.plots.filter((p) => p.unlocked).length === 1
-const firstPlotPrice = CONFIG.glades[1]!.price
 
 const NO_FLOWERS = 'Пчёлам не хватает нектара. Построй цветник'
 const HONEY_FULL = 'Склад полон. Нажми на улей, чтобы собрать мёд'
@@ -27,18 +26,6 @@ const RULES: Rule[] = [
   {
     id: 'intro', target: 'honey', text: 'Пчёлы приносят нектар. Улей делает из него мёд',
     when: () => true, done: (s) => s.stats.honeyProduced > 0,
-  },
-  {
-    id: 'firstHarvest', target: 'map', text: 'В улье есть мёд! Нажми на улей, чтобы собрать и продать',
-    when: (s) => totalHoney(s) > 0 && !s.shop, done: (s) => s.stats.coinsEarned > 0,
-  },
-  {
-    id: 'firstBee', target: 'bee', text: 'Хватает на пчелу — больше пчёл, больше мёда',
-    when: (s) => s.coins >= CONFIG.prices.beeBase, done: (s) => s.purchasedBeeCount > 0,
-  },
-  {
-    id: 'firstWater', target: 'map', text: 'Нажми на цветник, чтобы полить: пчёлы соберут нектар быстрее',
-    when: (s) => s.purchasedBeeCount > 0, done: (s) => s.stats.flowersWatered > 0,
   },
   {
     id: 'noFlowers', target: 'map', text: 'Пчёлам не хватает цветников. Поставь ещё один',
@@ -51,10 +38,6 @@ const RULES: Rule[] = [
   {
     id: 'honeyFull', target: 'map', text: 'Склад переполнен: нажми на улей и собери мёд, чтобы пчёлы работали дальше',
     when: (s) => anyStatus(s, HONEY_FULL), done: (s) => s.stats.coinsEarned > 0 && !anyStatus(s, HONEY_FULL),
-  },
-  {
-    id: 'plotGoal', target: 'plot', text: `Накопи ${firstPlotPrice} монет, чтобы расширить пасеку`,
-    when: (s) => s.purchasedBeeCount > 0 && s.coins < firstPlotPrice, done: (s) => !onlyCenter(s),
   },
 ]
 

@@ -18,6 +18,7 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   plotNotAdjacent: 'Сначала открой предыдущую поляну',
   notFound: 'Объект не найден',
   maxLevel: 'Улей уже максимального уровня',
+  missionNotDone: 'Задание ещё не выполнено',
 }
 
 export type Selection = { kind: 'object'; id: Id } | { kind: 'plot'; id: string } | { kind: 'slot'; id: string } | null

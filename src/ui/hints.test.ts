@@ -6,35 +6,21 @@ import { initializeGame } from '../game/init'
 import { currentHint, formatDuration, snapshot, summarize } from './hints'
 
 describe('подсказки первого входа (ТЗ 7.2)', () => {
-  it('сценарий: мёд → сбор → пчела → полив → цель участка', () => {
+  it('первая — объяснение цикла, пока не сделан первый мёд', () => {
     const state = initializeGame(0)
     const done = new Set<string>()
-    const ids: (string | undefined)[] = []
-    const step = () => ids.push(currentHint(state, done)?.id)
-
-    step() // старт
+    expect(currentHint(state, done)?.id).toBe('intro')
     catchUp(state, 25_000) // первый мёд (~18 с)
-    step()
-    harvestHive(state, state.hives[0]!.id)
-    step()
-    state.coins = 30
-    step()
-    purchaseBee(state, state.hives[0]!.id)
-    step()
-    waterFlower(state, state.flowers[0]!.id)
-    step()
-    state.coins = 300
-    unlockPlot(state, 'g1')
-    step()
-
-    expect(ids).toEqual(['intro', 'firstHarvest', undefined, 'firstBee', 'firstWater', 'plotGoal', undefined])
+    expect(currentHint(state, done)).toBeNull() // дальше ведут задания
   })
 
   it('выполненная подсказка не возвращается', () => {
     const state = initializeGame(0)
-    const done = new Set(['intro', 'firstHarvest'])
-    state.hives[0]!.honey = 3 // мёд снова есть, но продажа уже освоена
-    expect(currentHint(state, done)?.id).not.toBe('firstHarvest')
+    const done = new Set<string>()
+    catchUp(state, 25_000)
+    currentHint(state, done)
+    state.stats.honeyProduced = 0 // условие снова верно, но подсказка уже выполнена
+    expect(currentHint(state, done)?.id).not.toBe('intro')
   })
 
   it('упор в склад мёда объясняется', () => {

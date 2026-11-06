@@ -8,7 +8,7 @@ import { allSlots } from './slots'
 
 export const SAVE_KEY = 'idle-apiary.save'
 export const BACKUP_KEY = 'idle-apiary.save.backup'
-export const CURRENT_VERSION = 4
+export const CURRENT_VERSION = 5
 
 /** Всё, что сохраняется: игра и прогресс подсказок первого входа. */
 export interface SaveData {
@@ -43,6 +43,14 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
     if (!isObject(raw.state)) return raw
     migratePlacesToSlots(raw.state)
     raw.state.saveVersion = 4
+    return raw
+  },
+  // v5: цепочка заданий — начинается с первого, уже сделанное засчитывается сразу
+  4: (raw) => {
+    if (!isObject(raw.state)) return raw
+    raw.state.missionIndex ??= 0
+    if (isObject(raw.state.stats)) raw.state.stats.hivesHarvested ??= Number(raw.state.stats.coinsEarned) > 0 ? 1 : 0
+    raw.state.saveVersion = 5
     return raw
   },
 }
@@ -169,8 +177,8 @@ const BEE_STATES = new Set(['Idle', 'FlyingToFlower', 'Collecting', 'Returning']
 export function validateState(s: unknown): string | null {
   if (!isObject(s)) return 'state is not an object'
   if (s.saveVersion !== CURRENT_VERSION) return 'bad saveVersion'
-  if (!hasNums(s, ['lastUpdatedAt', 'time', 'nextId', 'coins', 'purchasedBeeCount'])) return 'bad counters'
-  if (!isObject(s.stats) || !hasNums(s.stats, ['nectarDelivered', 'honeyProduced', 'coinsEarned', 'flowersWatered'])) return 'bad stats'
+  if (!hasNums(s, ['lastUpdatedAt', 'time', 'nextId', 'coins', 'purchasedBeeCount', 'missionIndex'])) return 'bad counters'
+  if (!isObject(s.stats) || !hasNums(s.stats, ['nectarDelivered', 'honeyProduced', 'coinsEarned', 'flowersWatered', 'hivesHarvested'])) return 'bad stats'
 
   const { plots, hives, flowers, bees } = s
   if (!Array.isArray(plots) || plots.length !== CONFIG.glades.length || !plots.every((p, i) => isObject(p) && p.id === CONFIG.glades[i]!.id && typeof p.unlocked === 'boolean')) return 'bad plots'

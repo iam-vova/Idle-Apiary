@@ -30,19 +30,20 @@ export function addBee(state: GameState, hiveId: Id): Bee {
 
 export function createEmptyState(nowMs: number): GameState {
   return {
-    saveVersion: 4,
+    saveVersion: 5,
     lastUpdatedAt: nowMs,
     time: 0,
     nextId: 1,
     coins: 0,
     purchasedBeeCount: 0,
+    missionIndex: 0,
     plots: CONFIG.glades.map((g, i) => ({ id: g.id, unlocked: i === 0 })),
     hives: [],
     flowers: [],
     bees: [],
     extractor: null,
     shop: null,
-    stats: { nectarDelivered: 0, honeyProduced: 0, coinsEarned: 0, flowersWatered: 0 },
+    stats: { nectarDelivered: 0, honeyProduced: 0, coinsEarned: 0, flowersWatered: 0, hivesHarvested: 0 },
   }
 }
 

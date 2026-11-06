@@ -1,4 +1,5 @@
 import { CONFIG, gladePrice, type Config } from './config'
+import { currentMission } from './missions'
 import { findSlot, isPlotOpen, nextPlot, occupant } from './slots'
 import { addBee, addFlower, addHive } from './init'
 import type { BuildingType, GameState, Id } from './model'
@@ -17,6 +18,7 @@ export type CommandError =
   | 'plotNotAdjacent'
   | 'notFound'
   | 'maxLevel'
+  | 'missionNotDone'
 
 export type CommandResult = { ok: true } | { ok: false; error: CommandError }
 
@@ -104,6 +106,7 @@ export function harvestHive(state: GameState, hiveId: Id, cfg: Config = CONFIG):
   hive.honey = 0
   state.coins += coins
   state.stats.coinsEarned += coins
+  state.stats.hivesHarvested += 1
   return coins
 }
 
@@ -119,4 +122,14 @@ export function waterFlower(state: GameState, flowerId: Id, cfg: Config = CONFIG
 /** Собрать мёд из всех ульев (бот и тесты; у игрока — клик по каждому улью). Возвращает выручку. */
 export function sellHoney(state: GameState, cfg: Config = CONFIG): number {
   return state.hives.reduce((sum, hive) => sum + harvestHive(state, hive.id, cfg), 0)
+}
+
+/** Забрать награду за выполненное задание и открыть следующее. Награда — не выручка: в coinsEarned не идёт. */
+export function claimMission(state: GameState): CommandResult {
+  const current = currentMission(state)
+  if (!current) return fail('notFound')
+  if (!current.done) return fail('missionNotDone')
+  state.coins += current.mission.reward
+  state.missionIndex += 1
+  return ok()
 }

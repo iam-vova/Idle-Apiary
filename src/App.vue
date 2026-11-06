@@ -13,10 +13,12 @@ import { loadArt } from './rendering/art'
 import { ICON } from './ui/icons'
 import { createScene, type Overlay } from './rendering/scene'
 import { beeTargetHive, describeHover, describeSelection, ERROR_TEXT, shopItems, type Selection, type SelectionInfo, type ShopItem } from './ui/describe'
+import { currentMission, type MissionView } from './game/missions'
 import { currentHint, formatDuration, snapshot, summarize, type Hint, type OfflineSummary } from './ui/hints'
 import { clearLog, logEvent, printLog } from './ui/playtest'
 import SidePanel from './ui/SidePanel.vue'
-import { isSoundOn, setBuzz, setSound, sfx, suspendAudio, unlockAudio } from './audio/sfx'
+import { startMusic } from './audio/music'
+import { isMusicOn, isSoundOn, setBuzz, setMusic, setSound, sfx, suspendAudio, unlockAudio } from './audio/sfx'
 
 // Состояние игры — обычный объект вне реактивности Vue: его меняют только симуляция и команды.
 // Во Vue уходят копии для панелей — после каждого тика и после каждого действия игрока.
@@ -33,6 +35,7 @@ type Mode = { kind: 'idle' } | { kind: 'build'; type: BuildingType }
 const mode = ref<Mode>({ kind: 'idle' })
 const selection = shallowRef<Selection>(null)
 const tip = shallowRef<Hint | null>(null)
+const mission = shallowRef<MissionView | null>(null)
 const offline = shallowRef<OfflineSummary | null>(null)
 const confirmReset = ref(false)
 const glade = reactive({ index: 0, reachable: 1 }) // поляна в кадре — для стрелок листания
@@ -99,10 +102,21 @@ const onHidden = () => {
   if (hidden) persist()
 }
 const soundOn = ref(isSoundOn())
+const musicOn = ref(isMusicOn())
+/** Первый жест игрока: браузер разрешает звук, музыка начинается. */
+function startAudio() {
+  unlockAudio()
+  startMusic()
+}
+function toggleMusic() {
+  musicOn.value = !musicOn.value
+  setMusic(musicOn.value)
+  startAudio()
+}
 function toggleSound() {
   soundOn.value = !soundOn.value
   setSound(soundOn.value)
-  unlockAudio()
+  startAudio()
 }
 
 // ── синхронизация панелей ────────────────────────────────────────────────────
@@ -139,6 +153,7 @@ function sync(now = Date.now()) {
   items.value = shopItems(state, selection.value)
   info.value = describeSelection(state, selection.value)
   tip.value = currentHint(state, hintsDone)
+  mission.value = currentMission(state)
   updateHover()
 }
 
@@ -173,6 +188,14 @@ function buy(type: ShopItem['type']) {
   }
   if (free.length === 1) return build(free[0]!.id) // единственное место — строим сразу
   mode.value = { kind: 'build', type }
+}
+
+/** Забрать награду за задание: монеты вылетают из карточки, звук монет. */
+function claim() {
+  const reward = mission.value?.mission.reward ?? 0
+  if (!check(commands.claimMission(state))) return
+  sfx.coins(reward)
+  say(`Задание выполнено! +${reward} монет`, false)
 }
 
 /** Постройка на месте: из режима покупки, из панели пустого места или сразу, если место одно. */
@@ -274,7 +297,7 @@ onMounted(async () => {
   host.value!.appendChild(pixi.canvas)
   await loadArt()
   scene = createScene(pixi, (e) => e === 'comb' && sfx.comb())
-  window.addEventListener('pointerdown', unlockAudio, { once: true }) // звук разрешён только после жеста
+  window.addEventListener('pointerdown', startAudio, { once: true }) // звук разрешён только после жеста
   const view = scene
 
   pixi.stage.eventMode = 'static'
@@ -371,7 +394,8 @@ onBeforeUnmount(() => {
       <span v-if="hud.storageFull" class="chip full">Склад мёда полон</span>
       <span class="spacer" />
       <span v-if="hud.autoSell" class="chip note">Лавка продаёт мёд сама</span>
-      <button class="btn-wood plain icon-btn" :class="{ muted: !soundOn }" :title="soundOn ? 'Выключить звук' : 'Включить звук'" @click="toggleSound"><img class="px" :src="ICON.sound" alt="" /></button>
+      <button class="btn-wood plain icon-btn" :class="{ muted: !musicOn }" :title="musicOn ? 'Выключить музыку' : 'Включить музыку'" @click="toggleMusic"><img class="px" :src="ICON.sound" alt="" /></button>
+      <button class="btn-wood plain icon-btn" :class="{ muted: !soundOn }" :title="soundOn ? 'Выключить звуки' : 'Включить звуки'" @click="toggleSound"><img class="px" :src="ICON.speaker" alt="" /></button>
       <button class="btn-wood plain icon-btn" title="Сбросить прогресс" @click="confirmReset = true"><img class="px" :src="ICON.reset" alt="" /></button>
     </header>
     <main class="main">
@@ -387,7 +411,14 @@ onBeforeUnmount(() => {
         <div v-if="hover" class="hover-tip" :style="{ left: hover.x + 'px', top: hover.y + 'px', transform: hover.flip ? 'translateX(-100%)' : undefined }">
           <div v-for="(line, i) in hover.lines" :key="i" :class="{ head: i === 0, act: line.startsWith('Клик') }">{{ line }}</div>
         </div>
-        <div v-if="tip" class="hint-bubble parchment" :class="'to-' + tip.target">{{ tip.text }}</div>
+        <div v-if="mission" class="mission parchment" :class="{ ready: mission.done }">
+          <div class="m-head"><span class="m-title">{{ mission.mission.title }}</span><span class="m-reward"><img class="px" :src="ICON.coin" alt="" />{{ mission.mission.reward }}</span></div>
+          <div class="m-goal">{{ mission.mission.goal }}</div>
+          <div v-if="!mission.done" class="m-bar"><i :style="{ width: (100 * mission.progress) / mission.mission.target + '%' }" /><span>{{ mission.progress }} / {{ mission.mission.target }}</span></div>
+          <div v-if="!mission.done" class="m-how">{{ mission.mission.how }}</div>
+          <button v-else class="btn-wood m-claim" @click="claim">Забрать награду · +{{ mission.mission.reward }}</button>
+        </div>
+        <div v-if="tip" class="hint-bubble parchment">{{ tip.text }}</div>
         <div v-if="offline" class="modal-bg">
           <div class="modal parchment">
             <h2>С возвращением!</h2>
@@ -407,7 +438,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
-      <SidePanel :items="items" :info="info" :active-type="activeType" :highlight="tip?.target === 'bee' ? 'bee' : null" @buy="buy" @buy-bee="(id) => check(commands.purchaseBee(state, id), 'bee')" @harvest="(id) => harvest(id)" @upgrade="(id) => check(commands.upgradeHive(state, id), 'upgrade')" :coins="hud.coins" @water="(id) => water(id)" @build="build" @unlock="unlock" />
+      <SidePanel :items="items" :info="info" :active-type="activeType" :highlight="mission && !mission.done ? mission.mission.highlight ?? null : null" @buy="buy" @buy-bee="(id) => check(commands.purchaseBee(state, id), 'bee')" @harvest="(id) => harvest(id)" @upgrade="(id) => check(commands.upgradeHive(state, id), 'upgrade')" :coins="hud.coins" @water="(id) => water(id)" @build="build" @unlock="unlock" />
     </main>
   </div>
 </template>
@@ -453,11 +484,19 @@ onBeforeUnmount(() => {
 }
 .hover-tip .head { font-weight: 700; color: var(--gold); }
 .hover-tip .act { color: #9fe0ff; }
-.hint-bubble { position: absolute; left: 12px; top: 12px; max-width: 340px; padding: 8px 14px; font-size: 16px; line-height: 1.25; pointer-events: none; }
-.hint-bubble.to-honey { left: auto; right: 12px; }
-.hint-bubble.to-bee { left: auto; right: 12px; top: 60px; }
-.hint-bubble.to-honey::before { content: '▲ '; }
-.hint-bubble.to-bee::after { content: ' ▶'; }
+.hint-bubble { position: absolute; right: 12px; top: 12px; max-width: 340px; padding: 8px 14px; font-size: 16px; line-height: 1.25; pointer-events: none; }
+.mission { position: absolute; left: 12px; top: 12px; width: 270px; padding: 9px 12px 10px; font-size: 15px; line-height: 1.2; }
+.mission.ready { animation: glow 1.2s ease-in-out infinite; }
+.m-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.m-title { font-size: 17px; color: var(--leaf); }
+.m-reward { display: flex; align-items: center; gap: 3px; color: var(--wood-dark); }
+.m-reward img { width: 16px; height: 16px; }
+.m-goal { margin-top: 3px; }
+.m-bar { position: relative; height: 14px; margin-top: 6px; background: var(--parchment-dark); border: 2px solid var(--wood-dark); border-radius: 4px; overflow: hidden; }
+.m-bar i { position: absolute; inset: 0 auto 0 0; background: var(--honey); }
+.m-bar span { position: relative; display: block; text-align: center; font-size: 11px; line-height: 10px; }
+.m-how { margin-top: 6px; font-size: 13px; opacity: 0.75; }
+.m-claim { width: 100%; margin-top: 8px; padding: 6px; font-size: 15px; }
 .modal-bg { position: absolute; inset: 0; background: rgba(31, 42, 28, 0.6); display: flex; align-items: center; justify-content: center; }
 .modal { padding: 18px 24px; max-width: 380px; text-align: center; }
 .modal h2 { margin: 0 0 10px; font-size: 24px; color: var(--leaf); }

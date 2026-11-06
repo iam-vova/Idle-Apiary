@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { catchUp } from './clock'
-import { beePrice, buildingPrice, placeBuilding, purchaseBee, sellHoney, unlockPlot, upgradeHive, upgradePrice, waterFlower } from './commands'
+import { beePrice, buildingPrice, claimMission, placeBuilding, purchaseBee, sellHoney, unlockPlot, upgradeHive, upgradePrice, waterFlower } from './commands'
 import { CONFIG, gladePrice, nectarCapacity, type Config } from './config'
 import { freeSlots, nextPlot } from './slots'
 import { initializeGame } from './init'
@@ -55,6 +55,7 @@ export function play(cfg: Config, strategy: Strategy, water = true) {
     catchUp(state, t, cfg)
     sellHoney(state, cfg)
     if (water) for (const f of state.flowers) waterFlower(state, f.id, cfg)
+    while (claimMission(state).ok) events.push({ t: t / 1000, what: 'mission' }) // игрок забирает награду сразу
     for (let what = buyOne(state, cfg, strategy); what; what = buyOne(state, cfg, strategy)) events.push({ t: t / 1000, what })
   }
   // «Заметный рост» — новая пчела, улей или надставка: то, что игрок видит на поляне.
@@ -97,6 +98,7 @@ describe('баланс: 30 минут активной игры', () => {
   // Рамки текущего конфига: ловят случайную поломку темпа при правках цен.
   // Ориентиры: пчела к 1:00, цветник к 3:00, второй улей к 11:00, пауза роста ≤ 3:30, лавка 15–25 мин — и без полива тоже.
   // Второй улей сдвинулся с 10:00: окно 7–10 мин теперь закрывает надставка (тоже видимый рост), пауза сократилась с 4:30 до 3:10.
+  // Бот сразу забирает награды заданий: с ними пчела ~0:40, второй улей ~8:20, лавка ~15:40 — награды держать скромными.
   it('текущий конфиг: ранние покупки, второй улей, пауза роста, лавка', () => {
     for (const water of [true, false]) {
       const growth = play(CONFIG, 'growth', water)

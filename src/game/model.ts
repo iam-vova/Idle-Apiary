@@ -74,10 +74,12 @@ export interface Stats {
   honeyProduced: number
   coinsEarned: number
   flowersWatered: number
+  /** Сколько раз игрок собрал мёд из улья вручную (задания). */
+  hivesHarvested: number
 }
 
 export interface GameState {
-  saveVersion: 4
+  saveVersion: 5
   /** Wall-clock момент (мс), до которого симуляция уже досчитана. */
   lastUpdatedAt: number
   /** Сколько секунд игрового времени просчитано. */
@@ -85,6 +87,8 @@ export interface GameState {
   nextId: Id
   coins: number
   purchasedBeeCount: number
+  /** Номер активного задания в MISSIONS; равен длине списка — цепочка пройдена. */
+  missionIndex: number
   plots: Plot[]
   // Массивы хранятся в порядке возрастания id — системы обходят их как есть.
   hives: Hive[]

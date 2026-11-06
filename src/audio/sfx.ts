@@ -1,32 +1,53 @@
 // Звук синтезом WebAudio: без файлов, сборка остаётся лёгкой. Тембры мягкие (sine/triangle) — уютно, не «аркадно».
-// Браузер разрешает звук только после жеста игрока — unlockAudio() вызывается на первом клике.
+// Две шины: эффекты (с пролётами пчёл) и музыка — у каждой своя кнопка. Звук разрешён только после жеста игрока.
 
 const KEY = 'idle-apiary.sound'
+const MUSIC_KEY = 'idle-apiary.music'
 
 let ctx: AudioContext | null = null
-let master: GainNode | null = null
-let buzz: { gain: GainNode } | null = null
-let enabled = readEnabled()
+let sfxBus: GainNode | null = null // эффекты и пчёлы
+let musicBus: GainNode | null = null // фоновая музыка (music.ts)
+let enabled = readFlag(KEY)
+let musicEnabled = readFlag(MUSIC_KEY)
+let flying = 0
+let nextPass = 0
 
-function readEnabled(): boolean {
+const SFX_VOLUME = 0.35
+const MUSIC_VOLUME = 0.22
+
+function readFlag(key: string): boolean {
   try {
-    return localStorage.getItem(KEY) !== 'off'
+    return localStorage.getItem(key) !== 'off'
   } catch {
     return true
   }
 }
 
-export const isSoundOn = () => enabled
-
-export function setSound(on: boolean) {
-  enabled = on
+function writeFlag(key: string, on: boolean) {
   try {
-    localStorage.setItem(KEY, on ? 'on' : 'off')
+    localStorage.setItem(key, on ? 'on' : 'off')
   } catch {
     // настройка необязательна
   }
-  if (master && ctx) master.gain.setTargetAtTime(on ? 0.35 : 0, ctx.currentTime, 0.05)
 }
+
+export const isSoundOn = () => enabled
+export const isMusicOn = () => musicEnabled
+
+export function setSound(on: boolean) {
+  enabled = on
+  writeFlag(KEY, on)
+  if (sfxBus && ctx) sfxBus.gain.setTargetAtTime(on ? SFX_VOLUME : 0, ctx.currentTime, 0.05)
+}
+
+export function setMusic(on: boolean) {
+  musicEnabled = on
+  writeFlag(MUSIC_KEY, on)
+  if (musicBus && ctx) musicBus.gain.setTargetAtTime(on ? MUSIC_VOLUME : 0, ctx.currentTime, 0.3)
+}
+
+/** Общий контекст для музыки: null — звук ещё не разрешён браузером. */
+export const audioGraph = () => (ctx && musicBus ? { ctx, musicBus } : null)
 
 export function unlockAudio() {
   if (!ctx) {
@@ -35,58 +56,75 @@ export function unlockAudio() {
     } catch {
       return // нет WebAudio — играем без звука
     }
-    master = ctx.createGain()
-    master.gain.value = enabled ? 0.35 : 0
-    master.connect(ctx.destination)
-    buzz = createBuzz(ctx, master)
+    sfxBus = ctx.createGain()
+    sfxBus.gain.value = enabled ? SFX_VOLUME : 0
+    sfxBus.connect(ctx.destination)
+    musicBus = ctx.createGain()
+    musicBus.gain.value = musicEnabled ? MUSIC_VOLUME : 0
+    musicBus.connect(ctx.destination)
+    setInterval(beePasses, 250)
   }
   if (ctx.state === 'suspended') void ctx.resume()
 }
 
-/** Скрытая вкладка — тишина, чтобы не жужжать в фоне. */
+/** Скрытая вкладка — тишина, чтобы не звучать в фоне. */
 export function suspendAudio(hidden: boolean) {
   if (!ctx) return
   if (hidden && ctx.state === 'running') void ctx.suspend()
   if (!hidden && ctx.state === 'suspended') void ctx.resume()
 }
 
-/**
- * Фоновое жужжание пасеки: две чуть расстроенные пилы через фильтр и дрожание громкости.
- * Громкость растёт с числом летающих пчёл, но быстро упирается в потолок — это фон, а не шум.
- */
-function createBuzz(ac: AudioContext, out: AudioNode) {
-  const filter = ac.createBiquadFilter()
-  filter.type = 'lowpass'
-  filter.frequency.value = 520
-  const gain = ac.createGain()
-  gain.gain.value = 0
-  const tremolo = ac.createGain()
-  tremolo.gain.value = 0.6
-  const lfo = ac.createOscillator()
-  lfo.frequency.value = 7
-  const lfoDepth = ac.createGain()
-  lfoDepth.gain.value = 0.35
-  lfo.connect(lfoDepth).connect(tremolo.gain)
-  for (const f of [196, 199.5]) {
-    const o = ac.createOscillator()
-    o.type = 'sawtooth'
-    o.frequency.value = f
-    o.connect(filter)
-    o.start()
-  }
-  lfo.start()
-  filter.connect(tremolo).connect(gain).connect(out)
-  return { gain }
+/** Сколько пчёл в полёте — от этого зависит, как часто слышны пролёты. */
+export function setBuzz(flyingBees: number) {
+  flying = flyingBees
 }
 
-export function setBuzz(flyingBees: number) {
-  if (!ctx || !buzz) return
-  const level = flyingBees === 0 ? 0 : 0.012 + Math.min(flyingBees, 12) * 0.0022
-  buzz.gain.gain.setTargetAtTime(level, ctx.currentTime, 0.4)
+/**
+ * Пролёт пчелы вместо непрерывного гула: короткое мягкое «ж-ж-ж», которое нарастает и затихает,
+ * чуть меняет высоту (эффект Доплера) и проходит слева направо или наоборот.
+ * Чем больше пчёл в полёте, тем чаще, но не чаще раза в 2,5 с — это фон, а не шум.
+ */
+function beePasses() {
+  if (!ctx || !sfxBus || !enabled || ctx.state !== 'running' || flying === 0) return
+  const now = ctx.currentTime
+  if (now < nextPass) return
+  const gap = Math.max(2.5, 9 - flying * 0.5)
+  nextPass = now + gap * (0.7 + Math.random() * 0.6)
+
+  const dur = 0.9 + Math.random() * 0.6
+  const base = 210 + Math.random() * 50
+  const dir = Math.random() < 0.5 ? -1 : 1
+  const pan = ctx.createStereoPanner()
+  pan.pan.setValueAtTime(-0.7 * dir, now)
+  pan.pan.linearRampToValueAtTime(0.7 * dir, now + dur)
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'lowpass'
+  filter.frequency.value = 650
+  const amp = ctx.createGain()
+  amp.gain.setValueAtTime(0.0001, now)
+  amp.gain.exponentialRampToValueAtTime(0.05, now + dur * 0.45)
+  amp.gain.exponentialRampToValueAtTime(0.0001, now + dur)
+  const flutter = ctx.createOscillator() // взмахи крыльев
+  flutter.frequency.value = 28
+  const flutterDepth = ctx.createGain()
+  flutterDepth.gain.value = 0.015
+  flutter.connect(flutterDepth).connect(amp.gain)
+  for (const detune of [0, 7]) {
+    const o = ctx.createOscillator()
+    o.type = 'triangle'
+    o.frequency.setValueAtTime(base * 1.04 + detune, now)
+    o.frequency.linearRampToValueAtTime(base * 0.96 + detune, now + dur)
+    o.connect(filter)
+    o.start(now)
+    o.stop(now + dur + 0.05)
+  }
+  flutter.start(now)
+  flutter.stop(now + dur + 0.05)
+  filter.connect(amp).connect(pan).connect(sfxBus)
 }
 
 function tone(freq: number, dur: number, type: OscillatorType = 'triangle', vol = 0.25, slide = 0, delay = 0) {
-  if (!ctx || !master || !enabled) return
+  if (!ctx || !sfxBus || !enabled) return
   const t = ctx.currentTime + delay
   const o = ctx.createOscillator()
   const g = ctx.createGain()
@@ -96,13 +134,13 @@ function tone(freq: number, dur: number, type: OscillatorType = 'triangle', vol 
   g.gain.setValueAtTime(0.0001, t)
   g.gain.exponentialRampToValueAtTime(vol, t + 0.01) // мягкая атака без щелчка
   g.gain.exponentialRampToValueAtTime(0.001, t + dur)
-  o.connect(g).connect(master)
+  o.connect(g).connect(sfxBus)
   o.start(t)
   o.stop(t + dur + 0.02)
 }
 
 function noise(dur: number, vol = 0.15, band = 1800) {
-  if (!ctx || !master || !enabled) return
+  if (!ctx || !sfxBus || !enabled) return
   const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate)
   const d = buf.getChannelData(0)
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
@@ -115,7 +153,7 @@ function noise(dur: number, vol = 0.15, band = 1800) {
   const g = ctx.createGain()
   g.gain.setValueAtTime(vol, ctx.currentTime)
   g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur)
-  s.connect(f).connect(g).connect(master)
+  s.connect(f).connect(g).connect(sfxBus)
   s.start()
 }
 

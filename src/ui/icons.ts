@@ -5,6 +5,6 @@ const art = (name: string) => urls[`../assets/art/${name}.png`]!
 
 export const ICON = {
   coin: ui('coin'), nectar: ui('nectar'), honey: ui('honey'), bee: ui('bee'), water: ui('water'), comb: ui('comb'),
-  lock: ui('lock'), sound: ui('sound'), reset: ui('reset'),
+  lock: ui('lock'), sound: ui('sound'), speaker: ui('speaker'), reset: ui('reset'),
   flower: art('bed'), hive: art('hive-1'), extractor: art('extractor'), shop: art('shop'),
 }
