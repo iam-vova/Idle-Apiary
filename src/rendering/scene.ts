@@ -9,7 +9,7 @@ import { createEffects, type Burst } from './effects'
 import { ART, FONT } from './art'
 import { CELL, drawDecor, drawPlots } from './landscape'
 import {
-  BLOOM_SPOTS, BUSH_AT, C, HIVE_BASE, hiveRoofY, createBee, hexagon, drawBlooms, drawExtractor, drawFlowerBed, drawHive, drawHiveBody, drawShop, drawWaterBadge,
+  BLOOM_SPOTS, BUSH_AT, C, HIVE_BASE, hiveRoofY, createBee, hexagon, drawBlooms, drawExtractor, drawFlowerBed, drawHive, drawHiveBody, drawShop,
   type BeeView,
 } from './sprites'
 
@@ -23,7 +23,7 @@ export { CELL }
 export type PopupIcon = 'coin' | 'drop' | 'comb'
 
 /** born — «вырастание» (надставка); dropAt — новая постройка падает на место. */
-type ObjectView = { root: Container; skin: Sprite; dynamic: Graphics; key: string; born: number; dropAt: number | null; landed: boolean }
+type ObjectView = { root: Container; skin: Sprite; dynamic: Graphics; key: string; born: number; dropAt: number | null; landed: boolean; dew?: Graphics }
 /** Спрайт объекта: текстура и точка привязки (anchor) в координатах объекта 64×64. */
 type Skin = { texture: Texture; x: number; y: number; ax: number; ay: number }
 
@@ -43,7 +43,6 @@ interface Memory {
   ready: boolean // первый кадр после загрузки не анимируем: всё «новое» — просто загруженное
   beeState: Map<number, { state: Bee['state']; carrying: number }>
   level: Map<number, number>
-  watered: Set<number>
   honey: Map<number, number>
   objects: Set<number>
   unlocked: Set<string>
@@ -69,14 +68,16 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
   const popups = new Container()
   const popupBorn = new Map<Container, number>()
   overlay.addChild(hoverMark, selectionMark, ghost, popups)
-  camera.addChild(ground, decor, world, effectsLayer, overlay)
+  // пчёлы всегда в воздухе — над постройками и грядками, а не за ними
+  const beeLayer = new Container()
+  camera.addChild(ground, decor, world, beeLayer, effectsLayer, overlay)
   app.stage.addChild(camera)
 
   const cam = createCamera(app, camera, CELL)
   const fx = createEffects(effectsLayer)
   const objectViews = new Map<number, ObjectView>()
   const beeViews = new Map<number, BeeView>()
-  const memory: Memory = { ready: false, beeState: new Map(), level: new Map(), watered: new Set(), honey: new Map(), objects: new Set(), unlocked: new Set(), landing: new Map(), delivered: new Map() }
+  const memory: Memory = { ready: false, beeState: new Map(), level: new Map(), honey: new Map(), objects: new Set(), unlocked: new Set(), landing: new Map(), delivered: new Map() }
   let plotsKey = ''
   let decorKey = ''
   let ghostKey = ''
@@ -143,16 +144,12 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
     for (const flower of state.flowers) {
       const bloom = Math.ceil((BLOOM_SPOTS.length * flower.nectar) / CONFIG.flowerCapacity)
       const wet = flower.water > 0
-      // полив закончился, а пчёлы собирают — капля «полей ещё»; до первого полива сцену не загромождаем
-      if (wet) memory.watered.add(flower.id)
-      const expired = !wet && memory.watered.has(flower.id) && flower.reservedSlots > 0
-      const show = focused(flower.id) || expired
-      const waterStep = Math.ceil(flower.water / 2) * 2 // кольцо-таймер обновляется раз в 2 с
-      sync(flower, drawFlowerBed, (g) => {
-        drawBlooms(g, bloom, wet, flower.id)
-        drawWaterBadge(g, waterStep, show)
-      }, `${bloom}:${waterStep}:${show}`, BUSH_SKIN())
-      objectViews.get(flower.id)!.skin.tint = wet ? 0xc9d6ff : 0xffffff // политая земля и листья темнее
+      sync(flower, drawFlowerBed, (g) => drawBlooms(g, bloom, flower.id), `${bloom}`, BUSH_SKIN())
+      // влажная грядка видна целиком: темнее и прохладнее, на листьях блестит роса; последние 15 с — подсыхает
+      const view = objectViews.get(flower.id)!
+      const wetness = Math.min(1, flower.water / 15)
+      view.skin.tint = mix(0xffffff, 0x8aa2d8, wetness)
+      drawDew(view, wetness, nowMs, flower.id)
     }
     const working = state.hives.some((h) => h.processingProgress !== null)
     // медогонка работает — барабан мелко трясётся (крутят ручку)
@@ -213,7 +210,7 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
       if (!view) {
         view = createBee()
         beeViews.set(bee.id, view)
-        world.addChild(view.root)
+        beeLayer.addChild(view.root)
         if (memory.ready) fx.burst('sparkle', hive.x * CELL + ENTRANCE.x, hive.y * CELL + ENTRANCE.y, nowMs) // новая пчела — у летка
       }
 
@@ -241,7 +238,7 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
       view.wings.scale.y = 0.55 + Math.abs(Math.sin(nowMs / 28 + bee.id)) * 0.6 // взмахи
       view.drop.visible = bee.state === 'Returning' && bee.carryingNectar > 0
     }
-    removeMissing(world, beeViews, seen, (v) => v.root)
+    removeMissing(beeLayer, beeViews, seen, (v) => v.root)
     for (const id of memory.beeState.keys()) if (!seen.has(id)) memory.beeState.delete(id)
     for (const id of memory.landing.keys()) if (!seen.has(id)) memory.landing.delete(id)
   }
@@ -380,6 +377,34 @@ function squash(view: ObjectView, at: number | undefined, nowMs: number) {
 }
 
 /** Постройка «вырастает»: 0.6 → 1.08 → 1 за 350 мс, от основания. */
+/** Смесь двух цветов 0xRRGGBB: k = 0 — a, k = 1 — b. */
+function mix(a: number, b: number, k: number) {
+  const ch = (shift: number) => Math.round(((a >> shift) & 255) * (1 - k) + ((b >> shift) & 255) * k) << shift
+  return ch(16) | ch(8) | ch(0)
+}
+
+/** Роса на политой грядке: капли на кустах мерцают по очереди, на земле между кустами — отблески воды. */
+const DEW_SPOTS = [[16, 13], [24, 22], [44, 12], [50, 21], [15, 33], [23, 40], [43, 31], [51, 39], [34, 26]] as const
+function drawDew(view: ObjectView, wetness: number, nowMs: number, seed: number) {
+  if (wetness <= 0) {
+    if (view.dew) view.dew.visible = false
+    return
+  }
+  if (!view.dew) {
+    view.dew = new Graphics()
+    view.root.addChild(view.dew)
+  }
+  const g = view.dew
+  g.visible = true
+  g.clear()
+  g.rect(30, 19, 4, 1).rect(29, 33, 5, 1).rect(14, 47, 6, 1).rect(42, 48, 7, 1).fill({ color: 0x8fd8ff, alpha: 0.55 * wetness }) // вода на земле
+  DEW_SPOTS.forEach(([x, y], i) => {
+    const twinkle = Math.max(0, Math.sin(nowMs / 320 + i * 1.9 + seed))
+    g.rect(x, y, 2, 2).fill({ color: 0xbfe9ff, alpha: (0.35 + 0.65 * twinkle) * wetness })
+    if (twinkle > 0.8) g.rect(x + 0.5, y - 1, 1, 1).rect(x + 0.5, y + 2, 1, 1).fill({ color: 0xffffff, alpha: wetness })
+  })
+}
+
 const FALL_MS = 300
 const SETTLE_MS = 280
 const BUILT_LABEL: Record<BuildingType, string> = { hive: 'Новый улей!', flower: 'Новая грядка!', extractor: 'Медогонка готова!', shop: 'Лавка открыта!' }
@@ -521,7 +546,7 @@ const STATIC_DRAW: Record<BuildingType, (g: Graphics) => void> = {
     const lvl = CONFIG.hiveLevels[0]!
     drawHiveBody(g, { level: 1, honey: 0, honeyCap: lvl.honey, nectar: 0, nectarCap: lvl.nectar, harvestable: false, focus: false })
   },
-  flower: (g) => { drawFlowerBed(g); drawBlooms(g, BLOOM_SPOTS.length, false) },
+  flower: (g) => { drawFlowerBed(g); drawBlooms(g, BLOOM_SPOTS.length) },
   extractor: drawExtractor,
   shop: drawShop,
 }

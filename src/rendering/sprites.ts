@@ -87,27 +87,11 @@ export function drawFlowerBed(g: Graphics) {
   shadow(g, 28)
 }
 
-/**
- * Значок полива на боку грядки — только когда он нужен: при наведении или выборе (кольцо-таймер или капля)
- * и когда полив только что закончился, а пчёлы собирают (капля «полей ещё»).
- */
-export function drawWaterBadge(g: Graphics, waterLeft: number, show: boolean) {
-  if (!show) return
-  const x = 64, y = 30
-  g.circle(x, y, 6.5).fill({ color: C.cream, alpha: 0.9 }).stroke({ width: 1.5, color: C.ink, alpha: 0.6 })
-  if (waterLeft > 0) {
-    const k = waterLeft / CONFIG.waterDuration
-    g.moveTo(x, y).arc(x, y, 6.5, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2).lineTo(x, y).fill({ color: C.water, alpha: 0.9 })
-  }
-  g.poly([x, y - 4, x + 2.8, y + 0.5, x, y + 3.5, x - 2.8, y + 0.5]).fill(waterLeft > 0 ? C.waterDark : C.water).stroke({ width: 1, color: C.waterDark })
-}
-
 const PETALS = [0xff8fb8, 0xc79cf0, 0xffe066, 0xfff7ee, 0xff6f61]
 
-/** Цветки по запасу нектара — пиксельные «плюсики»; полив — капли на земле (затемнение — тинтом спрайта). */
+/** Цветки по запасу нектара — пиксельные «плюсики». Влажность рисует сцена (тинт и роса). */
 /** seed — у каждой грядки своё сочетание цветов: сцена не выглядит конвейером. */
-export function drawBlooms(g: Graphics, bloom: number, wet: boolean, seed = 0) {
-  if (wet) for (const [x, y] of [[31, 12], [31, 30], [8, 24], [55, 26]]) g.rect(x!, y!, 2, 3).fill(C.water).rect(x!, y! + 3, 2, 1).fill(C.waterDark)
+export function drawBlooms(g: Graphics, bloom: number, seed = 0) {
   BLOOM_SPOTS.forEach(([x, y], i) => {
     if (i < bloom) {
       const petal = PETALS[(i + seed * 2) % PETALS.length]!

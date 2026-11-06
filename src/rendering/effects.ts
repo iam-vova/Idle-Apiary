@@ -49,8 +49,11 @@ export function createEffects(layer: Container) {
           add(g, x, y, now, { life: 600, vx: Math.cos(a) * 1.4, vy: Math.sin(a) * 1.4, shrink: true })
         }
         break
-      case 'entrance': // леток вспыхивает тёплым светом — внутрь что-то принесли
-        add(new Graphics().ellipse(0, 0, 8, 3.5).fill({ color: C.gold, alpha: 0.85 }), x, y, now, { life: 320 })
+      case 'entrance': // нектар принесли: из летка вспархивают 2–3 золотые искорки (пиксельные, без пятна света)
+        for (let i = 0; i < 3; i++) {
+          const g = new Graphics().rect(-1, -1, 2, 2).fill(i === 1 ? C.cream : C.gold)
+          add(g, x + rnd(-6, 6), y - 2, now, { life: 380, vx: rnd(-0.25, 0.25), vy: rnd(-0.9, -0.5) })
+        }
         break
       case 'comb': // в улье готов мёд
         add(hexagon(new Graphics(), 0, 0, 4).fill(C.gold).stroke({ width: 1, color: C.honeyDark }), x, y, now, { life: 700, vy: -0.6, shrink: true })
@@ -67,7 +70,7 @@ export function createEffects(layer: Container) {
   /** Капля нектара перетекает из (x, y) в (tx, ty) за ~0.25 с — от пчелы в леток. */
   function flow(x: number, y: number, tx: number, ty: number, now: number) {
     const frames = 15
-    const g = new Graphics().circle(0, 0, 2.6).fill(C.honey).stroke({ width: 1, color: C.honeyDark })
+    const g = new Graphics().rect(-1.5, -1.5, 3, 3).fill(C.gold).rect(-1.5, 0.5, 3, 1).fill(C.honeyDark) // пиксельная капля нектара
     add(g, x, y, now, { life: 260, vx: (tx - x) / frames, vy: (ty - y) / frames, shrink: true })
   }
 
