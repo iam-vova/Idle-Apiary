@@ -18,17 +18,20 @@ export interface Slot {
 
 type Local = readonly [kind: BuildingType, x: number, y: number]
 
+// Координаты — доли клеток: места чуть сдвинуты, чтобы ряды не выглядели конвейером. Ограничения разметки:
+// ульи y ≤ 2, первый ряд грядок y 4–4.1, второй y 6–6.1 (тропинка с ряда 8), между соседями ≥ 2 клеток.
+// Первый улей и грядка под ним — ровно на 2 клетки: на этом рейсе стоит стартовый темп.
 const HOME: readonly Local[] = [
-  ['hive', 3, 2], ['hive', 6, 2], ['hive', 9, 2],
-  ['flower', 3, 4], ['flower', 6, 4], ['flower', 9, 4],
-  ['flower', 3, 6], ['flower', 6, 6], ['flower', 9, 6],
-  ['extractor', 12, 2], ['shop', 12, 5],
+  ['hive', 3, 2], ['hive', 6.4, 1.8], ['hive', 9.6, 1.9],
+  ['flower', 3, 4], ['flower', 6.7, 4.1], ['flower', 9.9, 4],
+  ['flower', 2.5, 6.1], ['flower', 5.8, 6.1], ['flower', 9.1, 6.1],
+  ['extractor', 12, 1.7], ['shop', 11.9, 5.4],
 ]
 
 const WILD: readonly Local[] = [
-  ['hive', 1, 2], ['hive', 4, 2], ['hive', 7, 2], ['hive', 10, 2],
-  ['flower', 1, 4], ['flower', 4, 4], ['flower', 7, 4], ['flower', 10, 4],
-  ['flower', 1, 6], ['flower', 4, 6], ['flower', 7, 6], ['flower', 10, 6],
+  ['hive', 1.2, 2], ['hive', 4.5, 1.7], ['hive', 7.6, 2], ['hive', 10.9, 1.8],
+  ['flower', 0.8, 4], ['flower', 4.1, 4.1], ['flower', 7.8, 4], ['flower', 11.1, 4.1],
+  ['flower', 1.9, 6.1], ['flower', 5.3, 6.1], ['flower', 8.6, 6.1], ['flower', 11.9, 6.1],
 ]
 
 const PREFIX: Record<BuildingType, string> = { hive: 'h', flower: 'f', extractor: 'x', shop: 's' }

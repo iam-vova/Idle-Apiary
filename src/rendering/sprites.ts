@@ -34,32 +34,33 @@ export interface HiveLook {
   nectar: number
   nectarCap: number
   harvestable: boolean
+  /** Наведение или выбор — показать шкалы; в остальное время улей без лишних деталей. */
+  focus: boolean
 }
 
 /**
- * Поверх спрайта улья: слева шкала нектара, справа столбик рамок мёда (honeyPerFrame мёда в каждой),
- * над крышей — значок «можно собрать».
+ * Поверх спрайта улья. Всегда — только маленькая сота, когда есть мёд: заливка показывает, насколько полон склад,
+ * полный — красная обводка. При наведении или выборе — тонкие шкалы: нектар слева, мёд справа.
  */
 export function drawHiveBody(g: Graphics, h: HiveLook) {
   const roof = hiveRoofY(h.level)
-  // шкала нектара сбоку: сколько сырья ждёт переработки и сколько ещё влезет
-  const gaugeTop = roof + 8
-  const gaugeH = HIVE_BASE - 6 - gaugeTop
-  const k = Math.min(1, h.nectar / h.nectarCap)
-  g.roundRect(5, gaugeTop, 6, gaugeH, 2).fill(C.cream).stroke({ width: 1.5, color: C.ink })
-  if (k > 0) g.rect(6.5, gaugeTop + 1.5 + (gaugeH - 3) * (1 - k), 3, (gaugeH - 3) * k).fill(k >= 1 ? C.red : C.honeyDark)
-
-  // рамки мёда — столбиком справа от улья, снизу вверх (под ульем — грядка)
-  const frames = Math.round(h.honeyCap / CONFIG.honeyPerFrame)
-  for (let i = 0; i < frames; i++) {
-    const y = HIVE_BASE - 6 - i * 5
-    const fill = Math.min(1, Math.max(0, (h.honey - i * CONFIG.honeyPerFrame) / CONFIG.honeyPerFrame))
-    g.rect(53, y, 7, 4).fill(C.woodDark)
-    if (fill > 0) g.rect(54, y + 1, 5 * fill, 2).fill(fill >= 1 ? C.gold : C.honey)
+  if (h.focus) {
+    const top = roof + 12, bottom = HIVE_BASE - 4, hgt = bottom - top
+    const bar = (x: number, k: number, color: number) => {
+      g.rect(x - 1, top - 1, 5, hgt + 2).fill({ color: C.ink, alpha: 0.75 })
+      if (k > 0) g.rect(x, top + hgt * (1 - k), 3, hgt * k).fill(color)
+    }
+    const n = Math.min(1, h.nectar / h.nectarCap), m = Math.min(1, h.honey / h.honeyCap)
+    bar(9, n, n >= 1 ? C.red : C.water)
+    bar(53, m, m >= 1 ? C.red : C.gold)
   }
   if (h.harvestable) {
-    g.circle(50, roof - 2, 8).fill(C.cream).stroke({ width: 2, color: C.ink })
-    hexagon(g, 50, roof - 2, 4.5).fill(C.gold).stroke({ width: 1, color: C.honeyDark })
+    const k = Math.min(1, h.honey / h.honeyCap)
+    const cx = 48, cy = roof - 1
+    g.circle(cx, cy, 6.5).fill(C.cream).stroke({ width: 1.5, color: k >= 1 ? C.red : C.ink })
+    hexagon(g, cx, cy, 4).fill(0xe8d3a0)
+    g.rect(cx - 4, cy + 3.5 - 7 * k, 8, 7 * k).fill(C.gold) // мёд поднимается в соте
+    hexagon(g, cx, cy, 4).stroke({ width: 1, color: C.honeyDark })
   }
 }
 
@@ -87,30 +88,29 @@ export function drawFlowerBed(g: Graphics) {
 }
 
 /**
- * Значок полива над кустом. Пчёлы собирают, а цветник сухой — капля «полей меня».
- * Полит — кольцо-таймер: сколько ещё действует полив.
+ * Значок полива на боку грядки — только когда он нужен: при наведении или выборе (кольцо-таймер или капля)
+ * и когда полив только что закончился, а пчёлы собирают (капля «полей ещё»).
  */
-export function drawWaterBadge(g: Graphics, waterLeft: number, thirsty: boolean) {
-  const x = 66, y = 30 // правый бок грядки: сверху — улей
+export function drawWaterBadge(g: Graphics, waterLeft: number, show: boolean) {
+  if (!show) return
+  const x = 64, y = 30
+  g.circle(x, y, 6.5).fill({ color: C.cream, alpha: 0.9 }).stroke({ width: 1.5, color: C.ink, alpha: 0.6 })
   if (waterLeft > 0) {
     const k = waterLeft / CONFIG.waterDuration
-    g.circle(x, y, 7).fill({ color: C.cream, alpha: 0.85 }).stroke({ width: 1.5, color: C.ink, alpha: 0.4 })
-    g.moveTo(x, y).arc(x, y, 7, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2).lineTo(x, y).fill({ color: C.water, alpha: 0.9 })
-    g.poly([x, y - 4, x + 2.6, y, x, y + 3, x - 2.6, y]).fill(C.waterDark)
-  } else if (thirsty) {
-    g.circle(x, y, 8).fill(C.cream).stroke({ width: 2, color: C.ink })
-    g.poly([x, y - 5, x + 3.6, y + 0.5, x, y + 4.5, x - 3.6, y + 0.5]).fill(C.water).stroke({ width: 1.2, color: C.waterDark })
+    g.moveTo(x, y).arc(x, y, 6.5, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2).lineTo(x, y).fill({ color: C.water, alpha: 0.9 })
   }
+  g.poly([x, y - 4, x + 2.8, y + 0.5, x, y + 3.5, x - 2.8, y + 0.5]).fill(waterLeft > 0 ? C.waterDark : C.water).stroke({ width: 1, color: C.waterDark })
 }
 
 const PETALS = [0xff8fb8, 0xc79cf0, 0xffe066, 0xfff7ee, 0xff6f61]
 
 /** Цветки по запасу нектара — пиксельные «плюсики»; полив — капли на земле (затемнение — тинтом спрайта). */
-export function drawBlooms(g: Graphics, bloom: number, wet: boolean) {
+/** seed — у каждой грядки своё сочетание цветов: сцена не выглядит конвейером. */
+export function drawBlooms(g: Graphics, bloom: number, wet: boolean, seed = 0) {
   if (wet) for (const [x, y] of [[31, 12], [31, 30], [8, 24], [55, 26]]) g.rect(x!, y!, 2, 3).fill(C.water).rect(x!, y! + 3, 2, 1).fill(C.waterDark)
   BLOOM_SPOTS.forEach(([x, y], i) => {
     if (i < bloom) {
-      const petal = PETALS[i % PETALS.length]!
+      const petal = PETALS[(i + seed * 2) % PETALS.length]!
       g.rect(x - 1, y - 3, 3, 2).rect(x - 1, y + 2, 3, 2).rect(x - 3, y - 1, 2, 3).rect(x + 2, y - 1, 2, 3).fill(petal)
       g.rect(x - 1, y - 1, 3, 3).fill(C.honey)
       g.rect(x - 1, y - 1, 1, 1).fill(0xffffff)

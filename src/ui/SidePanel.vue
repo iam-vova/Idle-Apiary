@@ -14,6 +14,9 @@ const emit = defineEmits<{
   upgrade: [hiveId: number]
 }>()
 
+/** Подпись цены на кнопке: если монет не хватает — сколько ещё накопить (кнопка при этом неактивна). */
+const cost = (price: number, coins: number) => (coins < price ? `${price} (ещё ${price - coins})` : `${price}`)
+
 const TITLES: Record<SelectionInfo['kind'], string> = {
   hive: 'Улей', flower: 'Цветник', extractor: 'Медогонка', shop: 'Торговая лавка', plot: 'Новая поляна', slot: 'Пустое место',
 }
@@ -47,8 +50,8 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
         <p class="dim">Переработка: {{ info.speed }}</p>
         <p v-if="info.status" class="status">{{ info.status }}</p>
         <button v-if="info.harvest" class="btn-wood action" @click="emit('harvest', info.id)">Собрать мёд · +{{ info.harvest }}</button>
-        <button v-if="info.upgradePrice !== null" class="btn-wood action" :disabled="coins < info.upgradePrice" title="Новый корпус: больше нектара и мёда, переработка быстрее" @click="emit('upgrade', info.id)">Надставка · {{ info.upgradePrice }}</button>
-        <button class="btn-wood action" :disabled="info.bees >= CONFIG.hiveMaxBees" @click="emit('buyBee', info.id)">Купить пчелу · {{ info.beePrice }}</button>
+        <button v-if="info.upgradePrice !== null" class="btn-wood action" :disabled="coins < info.upgradePrice" title="Новый корпус: больше нектара и мёда, переработка быстрее" @click="emit('upgrade', info.id)">Надставка · {{ cost(info.upgradePrice, coins) }}</button>
+        <button class="btn-wood action" :disabled="info.bees >= CONFIG.hiveMaxBees || coins < info.beePrice" @click="emit('buyBee', info.id)">{{ info.bees >= CONFIG.hiveMaxBees ? 'Улей полон' : `Купить пчелу · ${cost(info.beePrice, coins)}` }}</button>
       </template>
 
       <template v-else-if="info.kind === 'flower'">
@@ -62,13 +65,13 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
       <template v-else-if="info.kind === 'plot'">
         <p class="row"><img class="px ic" :src="ICON.coin" alt="" />Стоимость <b>{{ info.price }}</b></p>
         <p v-if="!info.available" class="status">Сначала открой предыдущую поляну</p>
-        <button class="btn-wood action" :disabled="!info.available || coins < info.price" @click="emit('unlock', info.id)">Открыть поляну · {{ info.price }}</button>
+        <button class="btn-wood action" :disabled="!info.available || coins < info.price" @click="emit('unlock', info.id)">Открыть поляну · {{ cost(info.price, coins) }}</button>
       </template>
 
       <template v-else-if="info.kind === 'slot'">
         <div class="slot-preview"><img class="px" :src="ICON[info.type]" alt="" /></div>
-        <p v-if="info.reason" class="status">{{ info.reason }}</p>
-        <button class="btn-wood action" :disabled="info.reason !== null" @click="emit('build', info.id)">Построить · {{ info.price }}</button>
+        <p v-if="info.reason && coins >= info.price" class="status">{{ info.reason }}</p>
+        <button class="btn-wood action" :disabled="info.reason !== null" @click="emit('build', info.id)">Построить · {{ cost(info.price, coins) }}</button>
       </template>
 
       <template v-else>
@@ -81,12 +84,12 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
 
 <style scoped>
 .panel {
-  width: 264px; padding: 12px 12px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px;
+  width: 320px; padding: 14px 14px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px;
   background: var(--parchment); color: var(--ink);
   border-left: 6px solid var(--wood-dark); box-shadow: inset 2px 0 0 var(--wood), inset 4px 0 0 var(--parchment-dark);
 }
 .ribbon {
-  margin: 2px -4px 4px; padding: 5px 10px; font-size: 16px; font-weight: 700; letter-spacing: 1px;
+  margin: 2px -4px 4px; padding: 6px 12px; font-size: 19px; font-weight: 700; letter-spacing: 1px;
   color: var(--cream); background: var(--wood); border: 2px solid var(--wood-deep); border-radius: 6px;
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2); text-shadow: 0 2px 0 var(--wood-deep);
 }
@@ -101,20 +104,20 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
 .item:disabled .thumb img { filter: grayscale(0.8); }
 .glow { animation: glow 1.2s ease-in-out infinite; }
 @keyframes glow { 50% { box-shadow: 0 0 0 4px var(--gold); } }
-.thumb { width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center; background: #ead7a8; border-radius: 6px; }
-.thumb img { max-width: 36px; max-height: 36px; }
-.name { flex: 1; display: flex; flex-direction: column; font-weight: 700; font-size: 16px; line-height: 1.1; }
-.name small { font-weight: 400; font-size: 12px; opacity: 0.75; margin-top: 2px; }
-.price { display: flex; align-items: center; gap: 3px; font-weight: 700; font-size: 16px; color: var(--wood-dark); }
-.coin { width: 16px; height: 16px; }
+.thumb { width: 48px; height: 48px; flex: none; display: flex; align-items: center; justify-content: center; background: #ead7a8; border-radius: 6px; }
+.thumb img { max-width: 44px; max-height: 44px; }
+.name { flex: 1; display: flex; flex-direction: column; font-weight: 700; font-size: 19px; line-height: 1.1; }
+.name small { font-weight: 400; font-size: 14px; opacity: 0.75; margin-top: 2px; }
+.price { display: flex; align-items: center; gap: 4px; font-weight: 700; font-size: 19px; color: var(--wood-dark); }
+.coin { width: 18px; height: 18px; }
 .info { margin-top: 8px; display: flex; flex-direction: column; gap: 2px; }
-.info p { margin: 2px 0; font-size: 15px; }
+.info p { margin: 3px 0; font-size: 17px; }
 .row { display: flex; align-items: center; gap: 6px; }
 .row b { margin-left: auto; }
-.ic { width: 18px; height: 18px; }
-.dim { opacity: 0.7; font-size: 13px !important; }
+.ic { width: 20px; height: 20px; }
+.dim { opacity: 0.7; font-size: 15px !important; }
 .status { color: var(--red); font-weight: 700; }
 .slot-preview { display: flex; justify-content: center; padding: 6px; background: #ead7a8; border-radius: 8px; }
 .slot-preview img { height: 64px; }
-.action { display: block; width: 100%; margin-top: 8px; padding: 7px; font-size: 15px; }
+.action { display: block; width: 100%; margin-top: 8px; padding: 8px; font-size: 17px; }
 </style>

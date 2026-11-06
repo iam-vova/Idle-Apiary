@@ -118,7 +118,7 @@ export function beeTargetHive(state: GameState, selection: Selection): Hive | un
 
 export function shopItems(state: GameState, selection: Selection): ShopItem[] {
   const item = (type: ShopItem['type'], label: string, note: string, price: number, blocked: string | null): ShopItem => {
-    const reason = blocked ?? (state.coins < price ? ERROR_TEXT.notEnoughCoins : null)
+    const reason = blocked ?? (state.coins < price ? `Нужно ещё ${price - state.coins}` : null)
     return { type, label, note, price, disabled: reason !== null, reason }
   }
   const p = CONFIG.prices

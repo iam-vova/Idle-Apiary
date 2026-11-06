@@ -196,6 +196,8 @@ function claim() {
   if (!check(commands.claimMission(state))) return
   sfx.coins(reward)
   say(`Задание выполнено! +${reward} монет`, false)
+  const card = host.value?.getBoundingClientRect()
+  if (card) flyCoins(card.left + 150, card.top + 70, Math.min(8, 3 + Math.floor(reward / 15))) // из карточки задания
 }
 
 /** Постройка на месте: из режима покупки, из панели пустого места или сразу, если место одно. */
@@ -227,7 +229,8 @@ function freeSlotAt(p: Point | null) {
 
 function overlay(): Overlay {
   const m = mode.value
-  return { hoverSlot: freeSlotAt(pointer)?.id ?? null, placing: m.kind === 'build' ? m.type : null, selection: selection.value }
+  const object = pointer && m.kind === 'idle' ? objectAt(state, Math.floor(pointer.x), Math.floor(pointer.y)) : undefined
+  return { hoverSlot: freeSlotAt(pointer)?.id ?? null, placing: m.kind === 'build' ? m.type : null, selection: selection.value, hoverId: object?.id ?? null }
 }
 
 function onMapClick() {
@@ -261,6 +264,35 @@ function handwork(id: number) {
   else if (kind === 'flower') water(id, top)
 }
 
+// ── монетки летят в счётчик: доход виден, а не просто меняется число ─────────
+const coinChip = ref<HTMLElement>()
+const coinBump = ref(false)
+let bumpTimer: ReturnType<typeof setTimeout> | undefined
+function flyCoins(fromX: number, fromY: number, count: number) {
+  const to = coinChip.value?.getBoundingClientRect()
+  if (!to) return
+  const tx = to.left + 18, ty = to.top + to.height / 2
+  for (let i = 0; i < count; i++) {
+    const coin = document.createElement('img')
+    coin.src = ICON.coin
+    coin.className = 'px fly-coin'
+    const sx = fromX + (Math.random() - 0.5) * 30, sy = fromY + (Math.random() - 0.5) * 16
+    coin.style.transform = `translate(${sx}px, ${sy}px)`
+    document.body.appendChild(coin)
+    const delay = i * 55
+    setTimeout(() => {
+      coin.style.transition = 'transform 0.55s cubic-bezier(.55,-0.25,.75,.7), opacity 0.55s ease-in'
+      coin.style.transform = `translate(${tx}px, ${ty}px) scale(0.7)`
+    }, 30 + delay)
+    setTimeout(() => {
+      coin.remove()
+      coinBump.value = true
+      clearTimeout(bumpTimer)
+      bumpTimer = setTimeout(() => (coinBump.value = false), 160)
+    }, 600 + delay)
+  }
+}
+
 function harvest(hiveId: number, at?: Point) {
   const coins = commands.harvestHive(state, hiveId)
   if (!coins) return
@@ -269,6 +301,11 @@ function harvest(hiveId: number, at?: Point) {
   const top = at ?? { x: hive.x + 1, y: hive.y }
   scene?.popup(`+${coins}`, top, Date.now(), 'coin')
   scene?.burst('coins', { x: hive.x + 1, y: hive.y + 0.6 }, Date.now())
+  if (scene && host.value) {
+    const p = scene.cellToScreen({ x: hive.x + 1, y: hive.y + 0.8 })
+    const rect = host.value.getBoundingClientRect()
+    flyCoins(rect.left + p.x, rect.top + p.y, Math.min(8, 2 + Math.floor(coins / 6)))
+  }
   persist()
   sync()
 }
@@ -387,7 +424,7 @@ onBeforeUnmount(() => {
   <div class="layout">
     <header class="hud">
       <span class="logo"><img class="px" :src="ICON.bee" alt="" />Пасека</span>
-      <span class="chip" title="Монеты"><img class="px" :src="ICON.coin" alt="" /><b>{{ hud.coins }}</b></span>
+      <span ref="coinChip" class="chip" :class="{ bump: coinBump }" title="Монеты"><img class="px" :src="ICON.coin" alt="" /><b>{{ hud.coins }}</b></span>
       <span class="chip" title="Нектар в ульях"><img class="px" :src="ICON.nectar" alt="" /><b>{{ hud.nectar }}</b></span>
       <span class="chip" :class="{ glow: tip?.target === 'honey' }" title="Мёд в ульях"><img class="px" :src="ICON.honey" alt="" /><b>{{ hud.honey }}</b></span>
       <span class="chip rate" title="Мёда в минуту"><img class="px" :src="ICON.comb" alt="" /><b>+{{ hud.honeyPerMin.toFixed(1) }}</b>/мин</span>
@@ -456,6 +493,8 @@ onBeforeUnmount(() => {
   background: var(--wood-deep); border: 2px solid #c99a5b; border-radius: 999px; box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.3);
 }
 .chip img { width: 24px; height: 24px; }
+.chip { transition: transform 0.12s; }
+.chip.bump { transform: scale(1.12); }
 .chip b { color: var(--cream); min-width: 2ch; }
 .chip.rate { font-size: 15px; color: #e6cfa3; }
 .chip.rate b { color: var(--gold); }

@@ -33,6 +33,8 @@ export interface Overlay {
   /** Выбрана покупка в магазине — свободные места этого типа подсвечены, над местом под курсором — превью. */
   placing: BuildingType | null
   selection: { kind: 'object'; id: number } | { kind: 'plot'; id: string } | { kind: 'slot'; id: string } | null
+  /** Постройка под курсором — у неё видны подробности (шкалы улья, таймер полива). */
+  hoverId: number | null
 }
 
 /** Что было в прошлом кадре — чтобы заметить события без изменений в ядре. */
@@ -40,6 +42,7 @@ interface Memory {
   ready: boolean // первый кадр после загрузки не анимируем: всё «новое» — просто загруженное
   beeState: Map<number, { state: Bee['state']; carrying: number }>
   level: Map<number, number>
+  watered: Set<number>
   honey: Map<number, number>
   objects: Set<number>
   unlocked: Set<string>
@@ -72,12 +75,13 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
   const fx = createEffects(effectsLayer)
   const objectViews = new Map<number, ObjectView>()
   const beeViews = new Map<number, BeeView>()
-  const memory: Memory = { ready: false, beeState: new Map(), level: new Map(), honey: new Map(), objects: new Set(), unlocked: new Set(), landing: new Map(), delivered: new Map() }
+  const memory: Memory = { ready: false, beeState: new Map(), level: new Map(), watered: new Set(), honey: new Map(), objects: new Set(), unlocked: new Set(), landing: new Map(), delivered: new Map() }
   let plotsKey = ''
   let decorKey = ''
   let ghostKey = ''
 
   function render(state: GameState, nowMs: number, ui: Overlay) {
+    const focused = (id: number) => ui.hoverId === id || (ui.selection?.kind === 'object' && ui.selection.id === id)
     if (plotsKey !== (plotsKey = state.plots.map((p) => +p.unlocked).join(''))) drawPlots(ground, state)
     const layout = plotsKey + allObjects(state).map((o) => `${o.x},${o.y}`).join(';')
     if (decorKey !== layout) {
@@ -104,6 +108,7 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
       const look = {
         level: hive.level, honey: hive.honey, honeyCap: honeyCapacity(CONFIG, hive),
         nectar: hive.nectar, nectarCap: nectarCapacity(CONFIG, hive), harvestable: !state.shop && hive.honey > 0,
+        focus: focused(hive.id),
       }
       sync(hive, drawHive, (g) => drawHiveBody(g, look), Object.values(look).join(':'), hiveSkin(hive.level))
       squash(objectViews.get(hive.id)!, memory.delivered.get(hive.id), nowMs)
@@ -124,12 +129,15 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
     for (const flower of state.flowers) {
       const bloom = Math.ceil((BLOOM_SPOTS.length * flower.nectar) / CONFIG.flowerCapacity)
       const wet = flower.water > 0
-      const thirsty = !wet && flower.reservedSlots > 0 // пчёлы здесь, а цветник сухой — полив поможет прямо сейчас
+      // полив закончился, а пчёлы собирают — капля «полей ещё»; до первого полива сцену не загромождаем
+      if (wet) memory.watered.add(flower.id)
+      const expired = !wet && memory.watered.has(flower.id) && flower.reservedSlots > 0
+      const show = focused(flower.id) || expired
       const waterStep = Math.ceil(flower.water / 2) * 2 // кольцо-таймер обновляется раз в 2 с
       sync(flower, drawFlowerBed, (g) => {
-        drawBlooms(g, bloom, wet)
-        drawWaterBadge(g, waterStep, thirsty)
-      }, `${bloom}:${waterStep}:${thirsty}`, BUSH_SKIN())
+        drawBlooms(g, bloom, wet, flower.id)
+        drawWaterBadge(g, waterStep, show)
+      }, `${bloom}:${waterStep}:${show}`, BUSH_SKIN())
       objectViews.get(flower.id)!.skin.tint = wet ? 0xc9d6ff : 0xffffff // политая земля и листья темнее
     }
     const working = state.hives.some((h) => h.processingProgress !== null)
@@ -348,7 +356,8 @@ function beePosition(
   const k = duration > 0 ? Math.min(1, (bee.progress + extra) / duration) : 1
   // траектории тоже свои: дуга разной высоты, чтобы встречные пчёлы не шли по одной линии
   const lift = 0.25 + ((bee.id * 37) % 5) * 0.06
-  const arc = (p: Point) => ({ x: p.x, y: p.y - Math.sin(k * Math.PI) * lift })
+  // дуга + лёгкое «петляние» в полёте: пчёлы не летят по линейке
+  const arc = (p: Point) => ({ x: p.x + Math.sin(k * Math.PI * 4 + bee.id) * 0.07 * Math.sin(k * Math.PI), y: p.y - Math.sin(k * Math.PI) * lift })
   const board = boardSlot(hive, place)
   // вылет из улья симуляция считает из центра улья — рисуем со своего места на доске
   const fromHive = bee.legFrom && bee.legFrom.x === hive.x + 1 && bee.legFrom.y === hive.y + 1
@@ -428,7 +437,7 @@ const STATIC_DRAW: Record<BuildingType, (g: Graphics) => void> = {
   hive: (g) => {
     drawHive(g)
     const lvl = CONFIG.hiveLevels[0]!
-    drawHiveBody(g, { level: 1, honey: 0, honeyCap: lvl.honey, nectar: 0, nectarCap: lvl.nectar, harvestable: false })
+    drawHiveBody(g, { level: 1, honey: 0, honeyCap: lvl.honey, nectar: 0, nectarCap: lvl.nectar, harvestable: false, focus: false })
   },
   flower: (g) => { drawFlowerBed(g); drawBlooms(g, BLOOM_SPOTS.length, false) },
   extractor: drawExtractor,

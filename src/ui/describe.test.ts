@@ -48,7 +48,7 @@ describe('shopItems', () => {
     state.coins = CONFIG.prices.firstExtraHive - 1
     const byType = Object.fromEntries(shopItems(state, null).map((i) => [i.type, i]))
     expect(byType.bee!.disabled).toBe(false)
-    expect(byType.hive!.reason).toBe('Недостаточно монет')
+    expect(byType.hive!.reason).toBe('Нужно ещё 1')
     expect(byType.hive!.note).toBe('Улей без пчёл')
 
     state.coins = 10_000
