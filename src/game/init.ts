@@ -1,19 +1,20 @@
-import { CONFIG, type Config } from './config'
+import { CONFIG, flowerCapacityOf, type Config, type Variety } from './config'
+import { fillOffers } from './orders'
 import type { Bee, FlowerBed, GameState, Hive, Id } from './model'
 import { findSlot } from './slots'
 
 // Низкоуровневые фабрики: без проверок денег и клеток — это задача будущих команд.
 
 export function addHive(state: GameState, x: number, y: number): Hive {
-  const hive: Hive = { id: state.nextId++, x, y, level: 1, nectar: 0, reservedNectar: 0, honey: 0, processingProgress: null }
+  const hive: Hive = { id: state.nextId++, x, y, variety: 'clover', level: 1, nectar: 0, reservedNectar: 0, honey: 0, processingProgress: null }
   state.hives.push(hive)
   return hive
 }
 
-export function addFlower(state: GameState, x: number, y: number, cfg: Config = CONFIG): FlowerBed {
+export function addFlower(state: GameState, x: number, y: number, cfg: Config = CONFIG, variety: Variety = 'clover'): FlowerBed {
   const flower: FlowerBed = {
-    id: state.nextId++, x, y,
-    nectar: cfg.flowerCapacity, reservedNectar: 0, reservedSlots: 0, water: 0,
+    id: state.nextId++, x, y, variety,
+    nectar: flowerCapacityOf(cfg, variety), reservedNectar: 0, reservedSlots: 0, water: 0,
   }
   state.flowers.push(flower)
   return flower
@@ -30,20 +31,21 @@ export function addBee(state: GameState, hiveId: Id): Bee {
 
 export function createEmptyState(nowMs: number): GameState {
   return {
-    saveVersion: 5,
+    saveVersion: 6,
     lastUpdatedAt: nowMs,
     time: 0,
     nextId: 1,
     coins: 0,
     purchasedBeeCount: 0,
     missionIndex: 0,
+    orders: { offers: [], active: null, seq: 0 },
     plots: CONFIG.glades.map((g, i) => ({ id: g.id, unlocked: i === 0 })),
     hives: [],
     flowers: [],
     bees: [],
     extractor: null,
     shop: null,
-    stats: { nectarDelivered: 0, honeyProduced: 0, coinsEarned: 0, flowersWatered: 0, hivesHarvested: 0 },
+    stats: { nectarDelivered: 0, honeyProduced: 0, coinsEarned: 0, flowersWatered: 0, hivesHarvested: 0, ordersShipped: 0 },
   }
 }
 
@@ -57,5 +59,6 @@ export function initializeGame(nowMs: number, cfg: Config = CONFIG): GameState {
   const bed = findSlot('g0:f1', cfg)!
   addFlower(state, bed.x, bed.y, cfg)
   for (let i = 0; i < cfg.initialBees; i++) addBee(state, hive.id)
+  fillOffers(state, cfg)
   return state
 }

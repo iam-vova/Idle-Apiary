@@ -297,9 +297,9 @@ N — глобальное число купленных за монеты пч�
 - `src/audio/sfx.ts` — звук.
 - `src/App.vue` — цикл кадра, режимы карты, ввод.
 
-### 8.2. Состояние (`GameState`, saveVersion 4)
+### 8.2. Состояние (`GameState`, saveVersion 6)
 
-`saveVersion`, `lastUpdatedAt`, `time`, `nextId`, `coins`, `purchasedBeeCount`, `plots` (id, unlocked — по порядку ленты), `hives` (**level**, nectar, reservedNectar, honey, processingProgress), `flowers` (nectar, reservedNectar, reservedSlots, **water**), `bees` (hiveId, state, targetFlowerId, progress, carryingNectar, legFrom, idleCarry), `extractor` и `shop` (объект или null — наличие и есть флаг эффекта), `stats` (nectarDelivered, honeyProduced, coinsEarned, **flowersWatered**). Связь пчела → улей только через `bee.hiveId`. Место постройки отдельно не хранится: объект стоит на координатах своего места (`slots.ts`).
+`saveVersion`, `lastUpdatedAt`, `time`, `nextId`, `coins`, `purchasedBeeCount`, `plots` (id, unlocked — по порядку ленты), `hives` (**level**, nectar, reservedNectar, honey, processingProgress), `flowers` (nectar, reservedNectar, reservedSlots, **water**), `bees` (hiveId, state, targetFlowerId, progress, carryingNectar, legFrom, idleCarry), `extractor` и `shop` (объект или null — наличие и есть флаг эффекта), `stats` (nectarDelivered, honeyProduced, coinsEarned, **flowersWatered**, hivesHarvested, ordersShipped), `missionIndex`, `orders` (offers, active, seq); у улья и грядки — `variety`. Связь пчела → улей только через `bee.hiveId`. Место постройки отдельно не хранится: объект стоит на координатах своего места (`slots.ts`).
 
 ### 8.3. Команды
 
@@ -308,6 +308,7 @@ N — глобальное число купленных за монеты пч�
 - `purchaseBee(hiveId)`, `placeBuilding(type, slotId)` (ошибки `slotTaken`, `slotLocked`, `wrongSlot`, `alreadyBuilt`), `unlockPlot(plotId)` (только следующая поляна).
 - `harvestHive(hiveId)` → выручка; `waterFlower(flowerId)`; `upgradeHive(hiveId)` (ошибки `maxLevel`, `notEnoughCoins`).
 - `sellHoney()` — сбор со всех ульев (бот и тесты).
+- `setHiveVariety(hiveId, variety)`, `acceptOrder(orderId)`, `shipOrder()`, `cancelOrder()` (ошибки `varietyLocked`, `orderActive`, `noOrder`, `orderNotReady`).
 
 ### 8.4. Производительность
 
@@ -367,6 +368,7 @@ N — глобальное число купленных за монеты пч�
 
 Относительно ТЗ 0.3:
 
+- **Сорта и заказы** (после разбора «автоматизация убирает геймплей, прогрессия только количественная»). Три сорта мёда с разной экономикой, ульи настраиваются на сорт, заказчики платят премию за мёд нужных сортов — лавка автоматизирует сбор, но выбор заказов и сортов остаётся за игроком. Задание «20 пчёл» заменено цепочкой «заказ → лаванда → свой сорт → гречиха». Тексты: «мёда/мин» в счётчике, магазин пишет, что даст покупка, построенные медогонка и лавка уходят из списка. Сохранение v6.
 - **Звук после плейтеста** («бесконечный шум давит на голову, нет музыки»): непрерывное жужжание заменено редкими пролётами пчёл, добавлена фоновая музыка, звуки и музыка выключаются отдельно.
 - **Цепочка заданий** вместо подсказок первого входа: 12 заданий от «Собери мёд» до «Собери 20 пчёл», награда 5–100 монет кнопкой «Забрать». Ситуативные подсказки (нет цветников, склад полон, нектару некуда деться) остались. Сохранение v5 (`missionIndex`, `stats.hivesHarvested`).
 - **Лента полян и готовые места** (после сравнения с «Тёплым ульем»). Вместо креста участков 8 × 8 со свободной расстановкой — 5 полян в ряд, постройки только на размеченных местах, переноса нет. Сохранение v4.

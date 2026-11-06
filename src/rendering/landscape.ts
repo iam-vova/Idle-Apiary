@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite, Text, TilingSprite, type Texture } from 'pixi.js'
-import { CONFIG } from '../game/config'
+import { CONFIG, VARIETIES } from '../game/config'
 import type { GameState } from '../game/model'
 import { allSlots } from '../game/slots'
 import { ART, FONT, type DecorName } from './art'
@@ -21,7 +21,8 @@ const WILD_TINT = 0xc4d0a4 // трава закрытых полян и леса
 type Kind = 'meadow' | 'forest' | 'flowers' | 'hills'
 
 /** Что растёт на закрытой поляне и какой декор остаётся после покупки — по порядку полян. */
-const THEME: readonly Kind[] = ['meadow', 'flowers', 'forest', 'hills', 'meadow']
+// поляна 1 — лаванда (сиреневые цветы), поляна 2 — гречиха (белые), дальше лес и холмы
+const THEME: readonly Kind[] = ['meadow', 'hills', 'flowers', 'forest', 'meadow']
 const themeOf = (index: number) => THEME[index] ?? 'meadow'
 
 export function hash(x: number, y: number, salt = 0): number {
@@ -182,6 +183,13 @@ function lockBadge(id: string, index: number, next: boolean): Container {
   g.rect(lx, -4, 10, 9).fill(C.gold).rect(lx + 4, -2, 2, 3).fill(C.ink)
   price.position.set(lx + 16, 0)
   node.addChild(g, price, name)
+  const seed = VARIETIES.find((v) => CONFIG.varieties[v].glade === index)
+  if (seed) { // что откроет поляна — под плашкой
+    const sub = new Text({ resolution: 3, text: `семена: ${CONFIG.varieties[seed].name.toLowerCase()}`, style: { fontFamily: FONT, fontSize: 11, fill: C.cream, stroke: { color: C.ink, width: 3 } } })
+    sub.anchor.set(0.5, 0)
+    sub.position.set(0, 16)
+    node.addChild(sub)
+  }
   return node
 }
 

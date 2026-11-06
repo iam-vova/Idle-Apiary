@@ -1,4 +1,5 @@
-import { CONFIG, honeyCapacity, nectarCapacity, processDuration, type Config } from './config'
+import { collectTimeOf, CONFIG, flowerCapacityOf, flowerRegenOf, honeyCapacity, nectarCapacity, processDuration, type Config } from './config'
+import { deliverHoney } from './orders'
 import type { Bee, FlowerBed, GameState, Hive, Id } from './model'
 import { centerOf, distance, objectDistance } from './grid'
 
@@ -17,8 +18,8 @@ export function tick(state: GameState, dt = CONFIG.simulationDtMs / 1000, cfg: C
   for (const bee of state.bees) advanceBee(state, bee, dt, hives, flowers, cfg)
   for (const hive of state.hives) processHive(state, hive, dt, cfg)
   for (const flower of state.flowers) {
-    const regen = cfg.flowerRegen * (flower.water > 0 ? cfg.waterRegenFactor : 1)
-    flower.nectar = Math.min(cfg.flowerCapacity, flower.nectar + regen * dt)
+    const regen = flowerRegenOf(cfg, flower.variety) * (flower.water > 0 ? cfg.waterRegenFactor : 1)
+    flower.nectar = Math.min(flowerCapacityOf(cfg, flower.variety), flower.nectar + regen * dt)
     flower.water = Math.max(0, flower.water - dt)
   }
   for (const bee of state.bees) assignBee(bee, hives, state.flowers, cfg)
@@ -29,7 +30,7 @@ export function tick(state: GameState, dt = CONFIG.simulationDtMs / 1000, cfg: C
 /** Длительность текущего состояния пчелы. Перелёты — от legFrom до текущего центра цели. */
 export function beeStateDuration(bee: Bee, hive: Hive, flower: FlowerBed | undefined, cfg: Config = CONFIG): number {
   switch (bee.state) {
-    case 'Collecting': return cfg.collectTime * (flower!.water > 0 ? cfg.waterCollectFactor : 1)
+    case 'Collecting': return collectTimeOf(cfg, flower!.variety) * (flower!.water > 0 ? cfg.waterCollectFactor : 1)
     case 'FlyingToFlower': return distance(bee.legFrom!, centerOf(flower!)) / cfg.beeSpeed
     case 'Returning': return distance(bee.legFrom!, centerOf(hive)) / cfg.beeSpeed
     case 'Idle': return 0
@@ -115,15 +116,14 @@ function processHive(state: GameState, hive: Hive, dt: number, cfg: Config): voi
     state.stats.honeyProduced += 1
   }
 
+  // лавка сама забирает мёд: сначала в активный заказ, остальное — в продажу
   if (state.shop && hive.honey > 0) {
-    const coins = hive.honey * cfg.honeyPrice
-    state.coins += coins
-    state.stats.coinsEarned += coins
+    deliverHoney(state, hive.variety, hive.honey, cfg)
     hive.honey = 0
   }
 }
 
-/** Выбор ближайшего цветника и атомарное резервирование места в улье, слота и нектара цветника. */
+/** Выбор ближайшей грядки сорта улья и атомарное резервирование места в улье, слота и нектара грядки. */
 function assignBee(bee: Bee, hives: Map<Id, Hive>, flowers: FlowerBed[], cfg: Config): void {
   if (bee.state !== 'Idle') return
   const carry = bee.idleCarry
@@ -135,6 +135,7 @@ function assignBee(bee: Bee, hives: Map<Id, Hive>, flowers: FlowerBed[], cfg: Co
   let best: FlowerBed | null = null
   let bestDistance = Infinity
   for (const flower of flowers) {
+    if (flower.variety !== hive.variety) continue
     if (flower.nectar - flower.reservedNectar < cfg.beeCapacity - EPS) continue
     if (flower.reservedSlots >= cfg.flowerSlots) continue
     const d = objectDistance(hive, flower)

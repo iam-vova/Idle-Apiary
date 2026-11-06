@@ -1,4 +1,4 @@
-import { CONFIG, honeyCapacity, maxHiveLevel, nectarCapacity, type Config } from './config'
+import { CONFIG, flowerCapacityOf, honeyCapacity, maxHiveLevel, nectarCapacity, type Config } from './config'
 import type { Bee, GameState } from './model'
 
 const EPS = 1e-6
@@ -38,7 +38,7 @@ export function checkInvariants(state: GameState, cfg: Config = CONFIG): string[
     if (flower.reservedNectar !== reserving * cfg.beeCapacity) fail(`flower ${flower.id}: reserved nectar mismatch`)
     if (flower.reservedSlots > cfg.flowerSlots) fail(`flower ${flower.id}: slot overflow`)
     if (flower.reservedNectar > flower.nectar + EPS) fail(`flower ${flower.id}: reserved > nectar`)
-    if (flower.nectar < -EPS || flower.nectar > cfg.flowerCapacity + EPS) fail(`flower ${flower.id}: nectar ${flower.nectar}`)
+    if (flower.nectar < -EPS || flower.nectar > flowerCapacityOf(cfg, flower.variety) + EPS) fail(`flower ${flower.id}: nectar ${flower.nectar}`)
   }
 
   for (const bee of state.bees) {

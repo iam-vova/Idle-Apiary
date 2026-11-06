@@ -17,7 +17,6 @@ export interface Mission {
   highlight?: BuildingType | 'bee'
 }
 
-const beesTotal = (s: GameState) => s.bees.length
 const fullestHive = (s: GameState) => Math.max(0, ...s.hives.map((h) => s.bees.filter((b) => b.hiveId === h.id).length))
 const openPlots = (s: GameState) => s.plots.filter((p) => p.unlocked).length
 
@@ -35,8 +34,13 @@ export const MISSIONS: readonly Mission[] = [
     how: 'Нажми на грядку: минуту пчёлы собирают вдвое быстрее', progress: (s) => s.stats.flowersWatered,
   },
   {
+    id: 'order', title: 'Первый заказ', goal: 'Выполни заказ', target: 1, reward: 15,
+    how: 'Выбери заказ справа: собранный мёд пойдёт в него, а заказчик заплатит больше рынка',
+    progress: (s) => s.stats.ordersShipped,
+  },
+  {
     id: 'flower', title: 'Больше цветов', goal: 'Посади вторую грядку', target: 2, reward: 10, highlight: 'flower',
-    how: 'Цветник в магазине — на одной грядке собирают только 3 пчелы', progress: (s) => s.flowers.length,
+    how: 'Грядка в магазине — на одной грядке собирают только 3 пчелы', progress: (s) => s.flowers.length,
   },
   {
     id: 'family', title: 'Дружная семья', goal: 'Засели улей полностью', target: 6, reward: 15, highlight: 'bee',
@@ -56,20 +60,30 @@ export const MISSIONS: readonly Mission[] = [
     how: 'Медогонка ускоряет переработку во всех ульях', progress: (s) => (s.extractor ? 1 : 0),
   },
   {
-    id: 'honey', title: 'Сто баночек', goal: 'Сделай 100 мёда', target: 100, reward: 40,
-    how: 'Больше пчёл и грядок — больше мёда', progress: (s) => s.stats.honeyProduced,
+    id: 'regulars', title: 'Постоянные клиенты', goal: 'Выполни 3 заказа', target: 3, reward: 40,
+    how: 'Заказы приносят больше, чем продажа на рынке', progress: (s) => s.stats.ordersShipped,
   },
   {
     id: 'shop', title: 'Дело идёт само', goal: 'Открой медовую лавку', target: 1, reward: 50, highlight: 'shop',
-    how: 'Лавка сама собирает и продаёт мёд', progress: (s) => (s.shop ? 1 : 0),
+    how: 'Лавка сама собирает мёд: в заказ, а излишки — на продажу', progress: (s) => (s.shop ? 1 : 0),
   },
   {
-    id: 'glade', title: 'Новые земли', goal: 'Открой Ромашковую опушку', target: 2, reward: 60,
-    how: 'Листай поляны стрелкой › и нажми на закрытую', progress: openPlots,
+    id: 'glade', title: 'Лавандовая опушка', goal: 'Открой новую поляну', target: 2, reward: 60,
+    how: 'Листай поляны стрелкой › — там растёт лаванда: её мёд вдвое дороже', progress: openPlots,
   },
   {
-    id: 'apiary', title: 'Большая пасека', goal: 'Собери 20 пчёл', target: 20, reward: 100, highlight: 'bee',
-    how: 'Новые ульи на новых полянах — больше мест для пчёл', progress: beesTotal,
+    id: 'lavender', title: 'Аромат лаванды', goal: 'Посади лавандовую грядку', target: 1, reward: 30, highlight: 'flower',
+    how: 'Грядка → лаванда. Нектара у неё меньше, зато мёд дорогой',
+    progress: (s) => s.flowers.filter((f) => f.variety === 'lavender').length,
+  },
+  {
+    id: 'tune', title: 'Свой сорт', goal: 'Настрой улей на лаванду', target: 1, reward: 30,
+    how: 'Выбери улей — «Сорт: лаванда». Его пчёлы полетят только к лаванде',
+    progress: (s) => (s.hives.some((h) => h.variety === 'lavender') ? 1 : 0),
+  },
+  {
+    id: 'buckwheat', title: 'Гречишное поле', goal: 'Открой третью поляну', target: 3, reward: 100,
+    how: 'Гречиха даёт много нектара — для больших заказов', progress: openPlots,
   },
 ]
 

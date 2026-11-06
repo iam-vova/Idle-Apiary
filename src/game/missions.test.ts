@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { catchUp } from './clock'
-import { claimMission, harvestHive, placeBuilding, purchaseBee, unlockPlot, upgradeHive, waterFlower } from './commands'
+import { acceptOrder, claimMission, harvestHive, placeBuilding, purchaseBee, setHiveVariety, shipOrder, unlockPlot, upgradeHive, waterFlower } from './commands'
 import { initializeGame } from './init'
 import { checkInvariants } from './invariants'
 import { currentMission, MISSIONS } from './missions'
-import { freeSlots } from './slots'
 
 describe('цепочка заданий', () => {
   it('невыполненное задание не отдаёт награду и не меняет state', () => {
@@ -30,6 +29,16 @@ describe('цепочка заданий', () => {
     }
     const hive = state.hives[0]!
 
+    const shipOne = () => {
+      acceptOrder(state, state.orders.offers[0]!.id)
+      const order = state.orders.active!
+      hive.variety = 'clover'
+      hive.honey = Math.min(order.wants.clover ?? 0, 25)
+      harvestHive(state, hive.id)
+      for (const [v, n] of Object.entries(order.wants)) order.got[v as 'clover'] = n // остальное «собрано»
+      expect(shipOrder(state)).toEqual({ ok: true })
+    }
+
     wait(30)
     harvestHive(state, hive.id)
     claim('harvest')
@@ -38,6 +47,8 @@ describe('цепочка заданий', () => {
     claim('bee')
     waterFlower(state, state.flowers[0]!.id)
     claim('water')
+    shipOne()
+    claim('order')
     placeBuilding(state, 'flower', 'g0:f2')
     claim('flower')
     for (let i = 0; i < 3; i++) purchaseBee(state, hive.id)
@@ -48,19 +59,20 @@ describe('цепочка заданий', () => {
     claim('hive')
     placeBuilding(state, 'extractor', 'g0:x1')
     claim('extractor')
-    for (let i = 0; i < 60 && state.stats.honeyProduced < 100; i++) {
-      wait(30)
-      for (const h of state.hives) harvestHive(state, h.id) // склад не переполняется
-    }
-    claim('honey')
+    shipOne()
+    shipOne()
+    claim('regulars')
     placeBuilding(state, 'shop', 'g0:s1')
     claim('shop')
     unlockPlot(state, 'g1')
     claim('glade')
-    for (const slot of freeSlots(state, 'hive')) placeBuilding(state, 'hive', slot.id)
-    state.coins += 1_000_000
-    for (const h of state.hives) for (let i = state.bees.filter((b) => b.hiveId === h.id).length; i < 6; i++) purchaseBee(state, h.id)
-    claim('apiary')
+    placeBuilding(state, 'flower', 'g0:f3', undefined, 'lavender')
+    claim('lavender')
+    setHiveVariety(state, hive.id, 'lavender')
+    claim('tune')
+    state.coins += 10_000
+    unlockPlot(state, 'g2')
+    claim('buckwheat')
 
     expect(state.missionIndex).toBe(MISSIONS.length)
     expect(currentMission(state)).toBeNull()

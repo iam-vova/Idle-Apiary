@@ -1,6 +1,8 @@
 // Форма состояния игры. Только данные — никакой логики, никаких ссылок на PixiJS/Vue.
 // Всё сериализуется в JSON как есть.
 
+import type { Variety } from './config'
+
 export type Id = number
 
 export interface Point {
@@ -16,6 +18,8 @@ export interface GridObject {
 }
 
 export interface Hive extends GridObject {
+  /** Сорт, на который настроен улей: пчёлы летают только к грядкам этого сорта, мёд — этого сорта. */
+  variety: Variety
   nectar: number
   /** 1 — базовый улей; надставки поднимают уровень (вместимость и скорость, CONFIG.hiveLevels). */
   level: number
@@ -27,6 +31,7 @@ export interface Hive extends GridObject {
 }
 
 export interface FlowerBed extends GridObject {
+  variety: Variety
   nectar: number // дробный из-за регенерации
   /** Обещано пчёлам; доступно = nectar − reservedNectar. */
   reservedNectar: number
@@ -69,6 +74,24 @@ export interface Plot {
   unlocked: boolean
 }
 
+/** Заказ: сколько мёда каких сортов нужно и сколько уже собрано; награда — при отправке. */
+export interface Order {
+  id: number
+  customer: string
+  wants: Partial<Record<Variety, number>>
+  got: Partial<Record<Variety, number>>
+  reward: number
+}
+
+export interface Orders {
+  /** Предложения на выбор; принятое заменяется новым. */
+  offers: Order[]
+  /** Принятый заказ: собранный мёд сначала идёт в него, остальное продаётся. */
+  active: Order | null
+  /** Счётчик выпущенных заказов — от него зависят заказчик, сорта и объём. */
+  seq: number
+}
+
 export interface Stats {
   nectarDelivered: number
   honeyProduced: number
@@ -76,10 +99,11 @@ export interface Stats {
   flowersWatered: number
   /** Сколько раз игрок собрал мёд из улья вручную (задания). */
   hivesHarvested: number
+  ordersShipped: number
 }
 
 export interface GameState {
-  saveVersion: 5
+  saveVersion: 6
   /** Wall-clock момент (мс), до которого симуляция уже досчитана. */
   lastUpdatedAt: number
   /** Сколько секунд игрового времени просчитано. */
@@ -89,6 +113,7 @@ export interface GameState {
   purchasedBeeCount: number
   /** Номер активного задания в MISSIONS; равен длине списка — цепочка пройдена. */
   missionIndex: number
+  orders: Orders
   plots: Plot[]
   // Массивы хранятся в порядке возрастания id — системы обходят их как есть.
   hives: Hive[]

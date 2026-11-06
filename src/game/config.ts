@@ -50,14 +50,39 @@ export const CONFIG = {
   /** Поляны по порядку: открываются только следующая за последней открытой. */
   glades: [
     { id: 'g0', name: 'Медовая поляна', price: 0 },
-    { id: 'g1', name: 'Ромашковая опушка', price: 250 },
-    { id: 'g2', name: 'Берёзовая роща', price: 400 },
-    { id: 'g3', name: 'Лавандовые холмы', price: 600 },
+    { id: 'g1', name: 'Лавандовая опушка', price: 250 },
+    { id: 'g2', name: 'Гречишное поле', price: 400 },
+    { id: 'g3', name: 'Берёзовая роща', price: 600 },
     { id: 'g4', name: 'Солнечный склон', price: 850 },
   ],
+
+  /**
+   * Сорта: грядка сажается с сортом, улей настроен на сорт — его пчёлы летают только к таким грядкам,
+   * мёд получается этого сорта. Числа — множители к базе (клевер = 1): запас и восстановление грядки,
+   * время сбора, цена мёда, цена грядки. glade — поляна, покупка которой открывает семена.
+   */
+  varieties: {
+    clover: { name: 'Клевер', honey: 'Луговой мёд', glade: 0, capacity: 1, regen: 1, collect: 1, price: 1, bed: 1 },
+    lavender: { name: 'Лаванда', honey: 'Лавандовый мёд', glade: 1, capacity: 0.67, regen: 0.62, collect: 1.3, price: 2.34, bed: 2 },
+    buckwheat: { name: 'Гречиха', honey: 'Гречишный мёд', glade: 2, capacity: 1.55, regen: 1.6, collect: 1.1, price: 1.67, bed: 2.6 },
+  },
+
+  orders: {
+    offers: 3, // сколько предложений видно сразу
+    premium: [1.3, 1.5, 1.4, 1.6, 1.35], // во сколько раз заказ дороже обычной продажи — по кругу
+  },
 }
 
 export type Config = typeof CONFIG
+
+export type Variety = 'clover' | 'lavender' | 'buckwheat'
+export const VARIETIES = ['clover', 'lavender', 'buckwheat'] as const satisfies readonly Variety[]
+const kind = (cfg: Config, v: Variety) => cfg.varieties[v]
+export const flowerCapacityOf = (cfg: Config, v: Variety) => Math.round(cfg.flowerCapacity * kind(cfg, v).capacity)
+export const flowerRegenOf = (cfg: Config, v: Variety) => cfg.flowerRegen * kind(cfg, v).regen
+export const collectTimeOf = (cfg: Config, v: Variety) => cfg.collectTime * kind(cfg, v).collect
+export const honeyPriceOf = (cfg: Config, v: Variety) => Math.round(cfg.honeyPrice * kind(cfg, v).price)
+export const bedPriceOf = (cfg: Config, v: Variety) => Math.round(cfg.prices.flower * kind(cfg, v).bed)
 
 export const gladePrice = (cfg: Config, id: string) => cfg.glades.find((g) => g.id === id)?.price ?? 0
 

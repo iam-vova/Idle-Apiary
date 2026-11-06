@@ -1,5 +1,5 @@
 import { Application, Container, Graphics, Sprite, Text, type Texture } from 'pixi.js'
-import { CONFIG, honeyCapacity, nectarCapacity } from '../game/config'
+import { CONFIG, flowerCapacityOf, honeyCapacity, nectarCapacity } from '../game/config'
 import { allObjects, centerOf, kindOf } from '../game/grid'
 import { findSlot, freeSlots } from '../game/slots'
 import type { Bee, BuildingType, FlowerBed, GameState, GridObject, Hive, Point } from '../game/model'
@@ -140,9 +140,9 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
       memory.level.set(hive.id, hive.level)
     }
     for (const flower of state.flowers) {
-      const bloom = Math.ceil((BLOOM_SPOTS.length * flower.nectar) / CONFIG.flowerCapacity)
+      const bloom = Math.ceil((BLOOM_SPOTS.length * flower.nectar) / flowerCapacityOf(CONFIG, flower.variety))
       const wet = flower.water > 0
-      sync(flower, drawFlowerBed, (g) => drawBlooms(g, bloom, flower.id), `${bloom}`, BUSH_SKIN())
+      sync(flower, drawFlowerBed, (g) => drawBlooms(g, bloom, flower.id, flower.variety), `${bloom}${flower.variety}`, BUSH_SKIN())
       // влажная грядка видна целиком — мокрая земля и тёмное дерево; последние 15 с полива подсыхает
       drawWet(objectViews.get(flower.id)!, Math.min(1, flower.water / 15))
     }

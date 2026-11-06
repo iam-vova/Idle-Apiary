@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js'
-import { CONFIG } from '../game/config'
+import { CONFIG, type Variety } from '../game/config'
 
 // Векторные «спрайты» объектов 64×64 (объект 2×2 клетки по 32 px). Цель — узнаваемый силуэт
 // без подписей: деревянный улей, кусты с цветами, бочка медогонки с ручкой, лавка под навесом.
@@ -87,17 +87,33 @@ export function drawFlowerBed(g: Graphics) {
   shadow(g, 28)
 }
 
-const PETALS = [0xff8fb8, 0xc79cf0, 0xffe066, 0xfff7ee, 0xff6f61]
+/** Цвета цветков по сорту: клевер — розово-белый, лаванда — сиреневая, гречиха — бело-розовая. */
+const PETALS: Record<Variety, readonly number[]> = {
+  clover: [0xff8fb8, 0xfff7ee, 0xff8fb8, 0xffc2d6],
+  lavender: [0x9b6fd6, 0xb48ee0, 0x8a5cc8],
+  buckwheat: [0xfff7ee, 0xffd9e4, 0xfff7ee],
+}
 
-/** Цветки по запасу нектара — пиксельные «плюсики». Влажность рисует сцена (тинт и роса). */
+/** Цветки по запасу нектара. Сорт виден по форме: клевер — шарик, лаванда — колосок, гречиха — зонтик. */
 /** seed — у каждой грядки своё сочетание цветов: сцена не выглядит конвейером. */
-export function drawBlooms(g: Graphics, bloom: number, seed = 0) {
+export function drawBlooms(g: Graphics, bloom: number, seed = 0, variety: Variety = 'clover') {
+  const petals = PETALS[variety]
   BLOOM_SPOTS.forEach(([x, y], i) => {
     if (i < bloom) {
-      const petal = PETALS[(i + seed * 2) % PETALS.length]!
-      g.rect(x - 1, y - 3, 3, 2).rect(x - 1, y + 2, 3, 2).rect(x - 3, y - 1, 2, 3).rect(x + 2, y - 1, 2, 3).fill(petal)
-      g.rect(x - 1, y - 1, 3, 3).fill(C.honey)
-      g.rect(x - 1, y - 1, 1, 1).fill(0xffffff)
+      const petal = petals[(i + seed * 2) % petals.length]!
+      if (variety === 'lavender') {
+        g.rect(x, y - 6, 1, 8).fill(0x557f2a) // стебель и колосок
+        g.rect(x - 1, y - 5, 3, 2).rect(x - 1, y - 2, 3, 2).rect(x, y - 7, 1, 1).fill(petal)
+        g.rect(x - 1, y - 5, 1, 1).fill(0xd8c3f2)
+      } else if (variety === 'buckwheat') {
+        g.rect(x, y - 1, 1, 4).fill(0xb04a4a) // красноватый стебель
+        g.rect(x - 2, y - 3, 5, 2).rect(x - 1, y - 4, 3, 1).fill(petal)
+        g.rect(x - 2, y - 3, 1, 1).rect(x + 2, y - 3, 1, 1).fill(0xff9fb8)
+      } else {
+        g.rect(x - 1, y - 3, 3, 2).rect(x - 1, y + 2, 3, 2).rect(x - 3, y - 1, 2, 3).rect(x + 2, y - 1, 2, 3).fill(petal)
+        g.rect(x - 1, y - 1, 3, 3).fill(C.honey)
+        g.rect(x - 1, y - 1, 1, 1).fill(0xffffff)
+      }
     } else {
       g.rect(x - 1, y - 1, 2, 2).fill(0x9fd16a) // бутон: нектар восстанавливается
     }

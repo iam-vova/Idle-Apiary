@@ -111,16 +111,21 @@ function legacySave(version: number, extraHives: number, openPlots: string[]) {
 }
 
 describe('миграция сохранений', () => {
-  it('v1 → v5: полив, надставки, места и задания появляются, игра идёт дальше', () => {
+  it('v1 → v6: полив, надставки, места, задания, сорта и заказы появляются, игра идёт дальше', () => {
     const v1 = legacySave(1, 0, ['center'])
     for (const f of v1.state.flowers) delete f.water
     for (const h of v1.state.hives) delete h.level
+    for (const o of [...v1.state.hives, ...v1.state.flowers]) delete o.variety
+    delete v1.state.orders
+    delete v1.state.stats.ordersShipped
     delete v1.state.stats.flowersWatered
 
     const result = parse(JSON.stringify(v1))
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.data.state.saveVersion).toBe(5)
+    expect(result.data.state.saveVersion).toBe(6)
+    expect(result.data.state.hives[0]!.variety).toBe('clover')
+    expect(result.data.state.orders.offers).toHaveLength(3)
     expect(result.data.state.missionIndex).toBe(0)
     expect(result.data.state.hives[0]!.level).toBe(1)
     expect(result.data.state.flowers[0]!.water).toBe(0)

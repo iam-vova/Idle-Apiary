@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { catchUp } from './clock'
-import { beePrice, buildingPrice, claimMission, placeBuilding, purchaseBee, sellHoney, unlockPlot, upgradeHive, upgradePrice, waterFlower } from './commands'
+import { acceptOrder, beePrice, buildingPrice, claimMission, placeBuilding, shipOrder, purchaseBee, sellHoney, unlockPlot, upgradeHive, upgradePrice, waterFlower } from './commands'
 import { CONFIG, gladePrice, nectarCapacity, type Config } from './config'
 import { freeSlots, nextPlot } from './slots'
 import { initializeGame } from './init'
@@ -48,7 +48,7 @@ function buyOne(state: GameState, cfg: Config, strategy: Strategy): string | nul
 }
 
 /** water — бот поливает все цветники на каждом заходе (раз в 10 с при сроке 60 с — они всегда политы). */
-export function play(cfg: Config, strategy: Strategy, water = true) {
+export function play(cfg: Config, strategy: Strategy, water = true, orders = true) {
   const state = initializeGame(0, cfg)
   const events: { t: number; what: string }[] = []
   for (let t = STEP_MS; t <= MINUTES * 60_000; t += STEP_MS) {
@@ -56,6 +56,13 @@ export function play(cfg: Config, strategy: Strategy, water = true) {
     sellHoney(state, cfg)
     if (water) for (const f of state.flowers) waterFlower(state, f.id, cfg)
     while (claimMission(state).ok) events.push({ t: t / 1000, what: 'mission' }) // игрок забирает награду сразу
+    // заказы: берёт первый, который может собрать (сорта его ульев), и отправляет, как только готов
+    if (orders && state.missionIndex >= 3) { // как игрок: заказы — с задания «Первый заказ»
+      if (state.orders.active && shipOrder(state).ok) events.push({ t: t / 1000, what: 'order' })
+      const can = new Set(state.hives.map((h) => h.variety))
+      const offer = state.orders.offers.find((o) => Object.keys(o.wants).every((v) => can.has(v as never)))
+      if (!state.orders.active && offer) acceptOrder(state, offer.id, cfg)
+    }
     for (let what = buyOne(state, cfg, strategy); what; what = buyOne(state, cfg, strategy)) events.push({ t: t / 1000, what })
   }
   // «Заметный рост» — новая пчела, улей или надставка: то, что игрок видит на поляне.
@@ -98,7 +105,9 @@ describe('баланс: 30 минут активной игры', () => {
   // Рамки текущего конфига: ловят случайную поломку темпа при правках цен.
   // Ориентиры: пчела к 1:00, цветник к 3:00, второй улей к 11:00, пауза роста ≤ 3:30, лавка 15–25 мин — и без полива тоже.
   // Второй улей сдвинулся с 10:00: окно 7–10 мин теперь закрывает надставка (тоже видимый рост), пауза сократилась с 4:30 до 3:10.
-  // Бот сразу забирает награды заданий: с ними пчела ~0:40, второй улей ~8:20, лавка ~15:40 — награды держать скромными.
+  // Бот сразу забирает награды заданий: с ними пчела ~0:40.
+  // С заказами (премия ×1,3–1,6) рост быстрее: второй улей ~6:40, лавка ~11:50. Окно лавки — 10–20 мин:
+  // она больше не убирает игру (снимает рутину сбора, заказы остаются), поэтому может приходить раньше.
   it('текущий конфиг: ранние покупки, второй улей, пауза роста, лавка', () => {
     for (const water of [true, false]) {
       const growth = play(CONFIG, 'growth', water)
@@ -108,7 +117,17 @@ describe('баланс: 30 минут активной игры', () => {
       expect(growth.longestGap).toBeLessThanOrEqual(3.5 * 60)
     }
     const shop = play(CONFIG, 'comfort').shop
-    expect(shop!).toBeGreaterThanOrEqual(15 * 60)
-    expect(shop!).toBeLessThanOrEqual(25 * 60)
+    expect(shop!).toBeGreaterThanOrEqual(10 * 60)
+    expect(shop!).toBeLessThanOrEqual(20 * 60)
+  })
+
+  // Заказы — главный доход после первых минут: бот берёт их с задания «Первый заказ» (~1:40) и выполняет
+  // примерно раз в минуту. Благодаря им новая поляна (лаванда) окупается внутри 30 минут — земля нужна.
+  it('заказы: первый к 3 мин, новая поляна за 30 мин', () => {
+    const growth = play(CONFIG, 'growth')
+    const orders = growth.events.filter((e) => e.what === 'order')
+    expect(orders[0]!.t).toBeLessThanOrEqual(3 * 60)
+    expect(orders.length).toBeGreaterThanOrEqual(15)
+    expect(growth.events.some((e) => e.what.startsWith('plot'))).toBe(true)
   })
 })

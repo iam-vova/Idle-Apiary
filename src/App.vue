@@ -7,12 +7,12 @@ import { kindOf, objectAt } from './game/grid'
 import { findSlot, freeSlots, isPlotOpen, occupant, plotIndexAt, slotAt } from './game/slots'
 import { initializeGame } from './game/init'
 import * as save from './game/save'
-import { CONFIG, honeyCapacity } from './game/config'
+import { CONFIG, honeyCapacity, type Variety } from './game/config'
 import type { BuildingType, Point } from './game/model'
 import { loadArt } from './rendering/art'
 import { ICON } from './ui/icons'
 import { createScene, type Overlay } from './rendering/scene'
-import { beeTargetHive, describeHover, describeSlotHover, describeSelection, ERROR_TEXT, shopItems, type Selection, type SelectionInfo, type ShopItem } from './ui/describe'
+import { beeTargetHive, describeHover, describeSlotHover, describeOrders, describeSelection, ERROR_TEXT, shopItems, type Selection, type SelectionInfo, type ShopItem } from './ui/describe'
 import { currentMission, type MissionView } from './game/missions'
 import { currentHint, formatDuration, snapshot, summarize, type Hint, type OfflineSummary } from './ui/hints'
 import { clearLog, logEvent, printLog } from './ui/playtest'
@@ -30,8 +30,9 @@ const host = ref<HTMLDivElement>()
 const hud = reactive({ coins: 0, nectar: 0, honey: 0, honeyPerMin: 0, autoSell: false, storageFull: false })
 const items = shallowRef<ShopItem[]>([])
 const info = shallowRef<SelectionInfo | null>(null)
+const orders = shallowRef<ReturnType<typeof describeOrders>>({ active: null, offers: [] })
 
-type Mode = { kind: 'idle' } | { kind: 'build'; type: BuildingType }
+type Mode = { kind: 'idle' } | { kind: 'build'; type: BuildingType; variety?: Variety }
 const mode = ref<Mode>({ kind: 'idle' })
 const selection = shallowRef<Selection>(null)
 const tip = shallowRef<Hint | null>(null)
@@ -154,13 +155,16 @@ function sync(now = Date.now()) {
   sampleRate(now)
   items.value = shopItems(state, selection.value)
   info.value = describeSelection(state, selection.value)
+  orders.value = describeOrders(state)
   tip.value = currentHint(state, hintsDone)
   mission.value = currentMission(state)
   updateHover()
 }
 
 // ── действия игрока ──────────────────────────────────────────────────────────
-const activeType = computed(() => (mode.value.kind === 'build' ? mode.value.type : null))
+const activeKey = computed(() => (mode.value.kind === 'build' ? mode.value.type + (mode.value.variety ?? '') : null))
+/** Заказы показываем с задания «Первый заказ» — раньше новичку хватает улья и грядки. */
+const ordersOpen = computed(() => (mission.value?.index ?? 99) >= 3 || state.stats.ordersShipped > 0 || orders.value.active !== null)
 const hint = computed(() => (mode.value.kind === 'idle' ? null : 'Выбери подсвеченное место · ПКМ или Esc — отмена'))
 
 function select(next: Selection) {
@@ -172,13 +176,13 @@ function cancel() {
   mode.value = { kind: 'idle' }
 }
 
-function buy(type: ShopItem['type']) {
+function buy(type: ShopItem['type'], variety?: Variety) {
   if (type === 'bee') {
     const hive = beeTargetHive(state, selection.value)
     if (hive) check(commands.purchaseBee(state, hive.id), 'bee')
     return
   }
-  if (activeType.value === type) return cancel()
+  if (activeKey.value === type + (variety ?? '')) return cancel()
   const free = freeSlots(state, type)
   if (free.length === 0) {
     if (!(type === 'extractor' && state.extractor) && !(type === 'shop' && state.shop)) {
@@ -188,8 +192,8 @@ function buy(type: ShopItem['type']) {
     say(ERROR_TEXT.alreadyBuilt)
     return sfx.error()
   }
-  if (free.length === 1) return build(free[0]!.id) // единственное место — строим сразу
-  mode.value = { kind: 'build', type }
+  if (free.length === 1) return build(free[0]!.id, variety) // единственное место — строим сразу
+  mode.value = { kind: 'build', type, variety }
 }
 
 /** Забрать награду за задание: монеты вылетают из карточки, звук монет. */
@@ -203,10 +207,10 @@ function claim() {
 }
 
 /** Постройка на месте: из режима покупки, из панели пустого места или сразу, если место одно. */
-function build(slotId: string) {
+function build(slotId: string, variety?: Variety) {
   const slot = findSlot(slotId)
   if (!slot) return
-  if (check(commands.placeBuilding(state, slot.kind, slotId), slot.kind)) {
+  if (check(commands.placeBuilding(state, slot.kind, slotId, CONFIG, variety), slot.kind)) {
     cancel()
     select({ kind: 'object', id: state.nextId - 1 })
   }
@@ -240,7 +244,7 @@ function onMapClick() {
   const m = mode.value
   const slot = freeSlotAt(pointer)
   if (m.kind === 'build') {
-    if (slot?.kind === m.type) build(slot.id)
+    if (slot?.kind === m.type) build(slot.id, m.variety)
     else cancel()
     return
   }
@@ -296,15 +300,25 @@ function flyCoins(fromX: number, fromY: number, count: number) {
 }
 
 function harvest(hiveId: number, at?: Point) {
+  const hive = state.hives.find((h) => h.id === hiveId)
+  const jars = hive?.honey ?? 0
+  if (!hive || jars <= 0) return
+  const order = state.orders.active
+  const before = order ? (order.got[hive.variety] ?? 0) : 0
   const coins = commands.harvestHive(state, hiveId)
-  if (!coins) return
-  sfx.coins(coins)
-  const hive = state.hives.find((h) => h.id === hiveId)!
+  const toOrder = order ? (order.got[hive.variety] ?? 0) - before : 0
   const top = at ?? { x: hive.x + 1, y: hive.y }
-  scene?.popup(`+${coins}`, top, Date.now(), 'coin')
-  scene?.burst('coins', { x: hive.x + 1, y: hive.y + 0.6 }, Date.now())
   scene?.honeyJar({ x: hive.x + 1.5, y: hive.y + 0.9 }, Date.now())
-  if (scene && host.value) {
+  if (toOrder > 0) {
+    scene?.popup(`+${toOrder} в заказ`, coins ? { x: top.x, y: top.y - 0.7 } : top, Date.now(), 'comb')
+    if (!coins) sfx.build()
+  }
+  if (coins) {
+    sfx.coins(coins)
+    scene?.popup(`+${coins}`, top, Date.now(), 'coin')
+    scene?.burst('coins', { x: hive.x + 1, y: hive.y + 0.6 }, Date.now())
+  }
+  if (coins && scene && host.value) {
     const p = scene.cellToScreen({ x: hive.x + 1, y: hive.y + 0.8 })
     const rect = host.value.getBoundingClientRect()
     flyCoins(rect.left + p.x, rect.top + p.y, Math.min(8, 2 + Math.floor(coins / 6)))
@@ -320,6 +334,29 @@ function water(flowerId: number, at?: Point) {
   scene?.popup('сбор ×2 · 60 с', at ?? { x: flower.x + 1, y: flower.y }, Date.now(), 'drop')
   scene?.burst('water', { x: flower.x + 1, y: flower.y + 1.2 }, Date.now())
   scene?.waterCan({ x: flower.x + 0.5, y: flower.y + 0.4 }, Date.now())
+}
+
+function accept(orderId: number) {
+  if (check(commands.acceptOrder(state, orderId))) say('Заказ принят: собранный мёд пойдёт в него', false)
+  sync()
+}
+function ship() {
+  const reward = state.orders.active?.reward ?? 0
+  if (!check(commands.shipOrder(state))) return
+  sfx.coins(reward)
+  say(`Заказ отправлен! +${reward} монет`, false)
+  const panel = document.querySelector('.panel')?.getBoundingClientRect()
+  if (panel) flyCoins(panel.left + 160, panel.top + 80, Math.min(8, 3 + Math.floor(reward / 20)))
+  persist()
+  sync()
+}
+function cancelOrder() {
+  if (check(commands.cancelOrder(state))) say('Заказ отменён, собранное продано', false)
+  sync()
+}
+function setVariety(hiveId: number, variety: Variety) {
+  if (check(commands.setHiveVariety(state, hiveId, variety))) say(`Пчёлы улья летят на: ${CONFIG.varieties[variety].name.toLowerCase()}`, false)
+  sync()
 }
 
 const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (mode.value.kind !== 'idle' ? cancel() : select(null))
@@ -431,7 +468,7 @@ onBeforeUnmount(() => {
       <span ref="coinChip" class="chip" :class="{ bump: coinBump }" title="Монеты"><img class="px" :src="ICON.coin" alt="" /><b>{{ hud.coins }}</b></span>
       <span class="chip" title="Нектар в ульях"><img class="px" :src="ICON.nectar" alt="" /><b>{{ hud.nectar }}</b></span>
       <span class="chip" :class="{ glow: tip?.target === 'honey' }" title="Мёд в ульях"><img class="px" :src="ICON.honey" alt="" /><b>{{ hud.honey }}</b></span>
-      <span class="chip rate" title="Мёда в минуту"><img class="px" :src="ICON.comb" alt="" /><b>+{{ hud.honeyPerMin.toFixed(1) }}</b>/мин</span>
+      <span class="chip rate" title="Мёда в минуту"><img class="px" :src="ICON.comb" alt="" /><b>+{{ hud.honeyPerMin.toFixed(1) }}</b>мёда/мин</span>
       <span v-if="hud.storageFull" class="chip full">Склад мёда полон</span>
       <span class="spacer" />
       <span v-if="hud.autoSell" class="chip note">Лавка продаёт мёд сама</span>
@@ -479,7 +516,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
-      <SidePanel :items="items" :info="info" :active-type="activeType" :highlight="mission && !mission.done ? mission.mission.highlight ?? null : null" @buy="buy" @buy-bee="(id) => check(commands.purchaseBee(state, id), 'bee')" @harvest="(id) => harvest(id)" @upgrade="(id) => check(commands.upgradeHive(state, id), 'upgrade')" :coins="hud.coins" @water="(id) => water(id)" @build="build" @unlock="unlock" />
+      <SidePanel :items="items" :info="info" :active-key="activeKey" :orders="orders" :orders-open="ordersOpen" @accept="accept" @ship="ship" @cancel="cancelOrder" @variety="setVariety" :highlight="mission && !mission.done ? mission.mission.highlight ?? null : null" @buy="buy" @buy-bee="(id) => check(commands.purchaseBee(state, id), 'bee')" @harvest="(id) => harvest(id)" @upgrade="(id) => check(commands.upgradeHive(state, id), 'upgrade')" :coins="hud.coins" @water="(id) => water(id)" @build="build" @unlock="unlock" />
     </main>
   </div>
 </template>
