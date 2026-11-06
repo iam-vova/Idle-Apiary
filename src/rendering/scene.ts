@@ -23,7 +23,7 @@ export { CELL }
 export type PopupIcon = 'coin' | 'drop' | 'comb'
 
 /** born — «вырастание» (надставка); dropAt — новая постройка падает на место. */
-type ObjectView = { root: Container; skin: Sprite; dynamic: Graphics; key: string; born: number; dropAt: number | null; landed: boolean; dew?: Graphics }
+type ObjectView = { root: Container; skin: Sprite; dynamic: Graphics; key: string; born: number; dropAt: number | null; landed: boolean; wet?: Sprite }
 /** Спрайт объекта: текстура и точка привязки (anchor) в координатах объекта 64×64. */
 type Skin = { texture: Texture; x: number; y: number; ax: number; ay: number }
 
@@ -62,15 +62,13 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
   const world = new Container({ sortableChildren: true }) // объекты и пчёлы, zIndex по основанию
   const effectsLayer = new Container()
   const overlay = new Container()
-  const hoverMark = new Graphics()
-  const selectionMark = new Graphics()
   const ghost = new Container()
   const popups = new Container()
   const popupBorn = new Map<Container, number>()
-  overlay.addChild(hoverMark, selectionMark, ghost, popups)
+  overlay.addChild(ghost, popups)
   // пчёлы всегда в воздухе — над постройками и грядками, а не за ними
   const beeLayer = new Container()
-  camera.addChild(ground, decor, world, beeLayer, effectsLayer, overlay)
+  camera.addChild(ground, decor, world, beeLayer, effectsLayer, overlay) // выбранное показывает панель справа — без рамок и колец
   app.stage.addChild(camera)
 
   const cam = createCamera(app, camera, CELL)
@@ -145,11 +143,8 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
       const bloom = Math.ceil((BLOOM_SPOTS.length * flower.nectar) / CONFIG.flowerCapacity)
       const wet = flower.water > 0
       sync(flower, drawFlowerBed, (g) => drawBlooms(g, bloom, flower.id), `${bloom}`, BUSH_SKIN())
-      // влажная грядка видна целиком: темнее и прохладнее, на листьях блестит роса; последние 15 с — подсыхает
-      const view = objectViews.get(flower.id)!
-      const wetness = Math.min(1, flower.water / 15)
-      view.skin.tint = mix(0xffffff, 0x8aa2d8, wetness)
-      drawDew(view, wetness, nowMs, flower.id)
+      // влажная грядка видна целиком — мокрая земля и тёмное дерево; последние 15 с полива подсыхает
+      drawWet(objectViews.get(flower.id)!, Math.min(1, flower.water / 15))
     }
     const working = state.hives.some((h) => h.processingProgress !== null)
     // медогонка работает — барабан мелко трясётся (крутят ручку)
@@ -160,12 +155,12 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
 
     renderBees(state, nowMs, extra)
 
-    drawHover(hoverMark, ui)
-    drawSelection(selectionMark, state, ui, nowMs)
     // выбрана покупка — на свободных местах этого типа полупрозрачные силуэты будущей постройки;
     // в остальное время места — просто трава
-    const free = ui.placing ? freeSlots(state, ui.placing) : []
-    const key = ui.placing ? ui.placing + free.map((f) => f.id).join() : ''
+    // выбрано пустое место — на нём силуэт того, что здесь построится
+    const chosen = ui.selection?.kind === 'slot' ? findSlot(ui.selection.id) : undefined
+    const free = ui.placing ? freeSlots(state, ui.placing) : chosen ? [chosen] : []
+    const key = (ui.placing ?? chosen?.id ?? '') + free.map((f) => f.id).join()
     if (key !== ghostKey) {
       ghostKey = key
       for (const child of ghost.removeChildren()) child.destroy({ children: true })
@@ -177,7 +172,7 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
       }
     }
     const breathe = 0.32 + Math.sin(nowMs / 260) * 0.08
-    for (const node of ghost.children) node.alpha = node.label === ui.hoverSlot ? 0.85 : breathe
+    for (const node of ghost.children) node.alpha = node.label === ui.hoverSlot || chosen ? 0.6 : breathe
 
     for (const [label, born] of popupBorn) {
       const age = (nowMs - born) / 1000
@@ -228,11 +223,23 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
       }
       memory.beeState.set(bee.id, { state: bee.state, carrying: bee.carryingNectar })
 
-      const p = beePosition(bee, hive, flower, extra, nowMs, spot, place)
+      const target = beePosition(bee, hive, flower, extra, nowMs, spot, place)
+      // Расчётная точка может прыгнуть: вернулась на доску → место ожидания над крышей, ожидание → доска при вылете.
+      // Рисуем пчелу догоняющей эту точку со скоростью полёта — она перелетает, а не исчезает в одном месте
+      // и появляется в другом. В обычном полёте точка движется плавно, и пчела идёт по ней почти без отставания.
+      const dt = Math.min(0.1, Math.max(0, (nowMs - view.lastMs) / 1000))
+      view.lastMs = nowMs
+      const p = view.at ?? { ...target }
+      const mx = target.x - p.x, my = target.y - p.y, dist = Math.hypot(mx, my)
+      const step = Math.max(dist * Math.min(1, dt * 14), CONFIG.beeSpeed * 1.5 * dt)
+      const catching = dist > 0.15 // догоняет — смотрит туда, куда летит
+      if (dist <= step) Object.assign(p, target)
+      else Object.assign(p, { x: p.x + (mx / dist) * step, y: p.y + (my / dist) * step })
+      view.at = p
       const bob = Math.sin(nowMs / 90 + bee.id) * 1.5
       view.root.position.set(p.x * CELL, p.y * CELL + bob)
       view.root.zIndex = p.y * CELL + CELL // чуть «выше» земли в точке, где летит
-      const dx = beeHeading(bee, hive, spot)
+      const dx = catching ? mx : beeHeading(bee, hive, spot)
       const s = Math.abs(view.root.scale.y)
       if (dx !== 0) view.root.scale.x = dx > 0 ? s : -s
       view.wings.scale.y = 0.55 + Math.abs(Math.sin(nowMs / 28 + bee.id)) * 0.6 // взмахи
@@ -377,32 +384,17 @@ function squash(view: ObjectView, at: number | undefined, nowMs: number) {
 }
 
 /** Постройка «вырастает»: 0.6 → 1.08 → 1 за 350 мс, от основания. */
-/** Смесь двух цветов 0xRRGGBB: k = 0 — a, k = 1 — b. */
-function mix(a: number, b: number, k: number) {
-  const ch = (shift: number) => Math.round(((a >> shift) & 255) * (1 - k) + ((b >> shift) & 255) * k) << shift
-  return ch(16) | ch(8) | ch(0)
-}
 
-/** Роса на политой грядке: капли на кустах мерцают по очереди, на земле между кустами — отблески воды. */
-const DEW_SPOTS = [[16, 13], [24, 22], [44, 12], [50, 21], [15, 33], [23, 40], [43, 31], [51, 39], [34, 26]] as const
-function drawDew(view: ObjectView, wetness: number, nowMs: number, seed: number) {
-  if (wetness <= 0) {
-    if (view.dew) view.dew.visible = false
-    return
+/** Политая грядка: поверх сухой проявляется мокрая версия того же спрайта; подсыхая, она тает. */
+function drawWet(view: ObjectView, wetness: number) {
+  if (!view.wet) {
+    if (wetness <= 0) return
+    view.wet = new Sprite(ART.bedWet)
+    view.wet.position.set(BUSH_AT.x, BUSH_AT.y)
+    view.root.addChildAt(view.wet, view.root.getChildIndex(view.skin) + 1) // над сухой грядкой, под цветами
   }
-  if (!view.dew) {
-    view.dew = new Graphics()
-    view.root.addChild(view.dew)
-  }
-  const g = view.dew
-  g.visible = true
-  g.clear()
-  g.rect(30, 19, 4, 1).rect(29, 33, 5, 1).rect(14, 47, 6, 1).rect(42, 48, 7, 1).fill({ color: 0x8fd8ff, alpha: 0.55 * wetness }) // вода на земле
-  DEW_SPOTS.forEach(([x, y], i) => {
-    const twinkle = Math.max(0, Math.sin(nowMs / 320 + i * 1.9 + seed))
-    g.rect(x, y, 2, 2).fill({ color: 0xbfe9ff, alpha: (0.35 + 0.65 * twinkle) * wetness })
-    if (twinkle > 0.8) g.rect(x + 0.5, y - 1, 1, 1).rect(x + 0.5, y + 2, 1, 1).fill({ color: 0xffffff, alpha: wetness })
-  })
+  view.wet.alpha = wetness
+  view.wet.visible = wetness > 0
 }
 
 const FALL_MS = 300
@@ -563,29 +555,5 @@ function drawGhost(type: BuildingType): Container {
   return node
 }
 
-const slotFrame = (g: Graphics, slot: { x: number; y: number }) => g.roundRect(slot.x * CELL - 3, slot.y * CELL - 3, 2 * CELL + 6, 2 * CELL + 6, 6)
 
-/** Свободное место под курсором — светлая рамка (в режиме покупки вместо неё ярче силуэт). */
-function drawHover(g: Graphics, ui: Overlay) {
-  g.clear()
-  const slot = ui.hoverSlot && !ui.placing ? findSlot(ui.hoverSlot) : undefined
-  if (slot) slotFrame(g, slot).fill({ color: C.cream, alpha: 0.12 }).stroke({ width: 2, color: C.cream, alpha: 0.7 })
-}
 
-function drawSelection(g: Graphics, state: GameState, ui: Overlay, nowMs: number) {
-  g.clear()
-  const sel = ui.selection
-  if (!sel) return
-  const pulse = 0.65 + Math.sin(nowMs / 200) * 0.35
-  if (sel.kind === 'object') {
-    const o = allObjects(state).find((x) => x.id === sel.id)
-    if (o) g.roundRect(o.x * CELL - 3, o.y * CELL - 3, 2 * CELL + 6, 2 * CELL + 6, 6).stroke({ width: 3, color: C.gold, alpha: pulse })
-  } else if (sel.kind === 'slot') {
-    const slot = findSlot(sel.id)
-    if (slot) slotFrame(g, slot).stroke({ width: 3, color: C.gold, alpha: pulse })
-  } else {
-    const i = state.plots.findIndex((p) => p.id === sel.id)
-    const w = CONFIG.gladeWidth * CELL
-    if (i >= 0) g.rect(i * w + 4, 4, w - 8, CONFIG.gladeHeight * CELL - 8).stroke({ width: 4, color: C.gold, alpha: pulse })
-  }
-}

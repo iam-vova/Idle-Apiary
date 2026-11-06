@@ -16,6 +16,7 @@ export type DecorName = (typeof DECOR_NAMES)[number]
 export const ART = {
   hive: [] as Texture[], // по уровню: hive[level - 1]
   bed: Texture.EMPTY,
+  bedWet: Texture.EMPTY, // та же грядка после полива: мокрая земля, тёмное дерево, капли на листьях
   extractor: Texture.EMPTY,
   shop: Texture.EMPTY,
   house: Texture.EMPTY,
@@ -38,6 +39,7 @@ export async function loadArt() {
   }
   ART.hive = await Promise.all(['hive-1', 'hive-2', 'hive-3'].map(load))
   ART.bed = await load('bed')
+  ART.bedWet = await load('bed-wet')
   ART.extractor = await load('extractor')
   ART.shop = await load('shop')
   ART.house = await load('house')

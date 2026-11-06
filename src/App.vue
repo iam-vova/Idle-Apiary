@@ -12,7 +12,7 @@ import type { BuildingType, Point } from './game/model'
 import { loadArt } from './rendering/art'
 import { ICON } from './ui/icons'
 import { createScene, type Overlay } from './rendering/scene'
-import { beeTargetHive, describeHover, describeSelection, ERROR_TEXT, shopItems, type Selection, type SelectionInfo, type ShopItem } from './ui/describe'
+import { beeTargetHive, describeHover, describeSlotHover, describeSelection, ERROR_TEXT, shopItems, type Selection, type SelectionInfo, type ShopItem } from './ui/describe'
 import { currentMission, type MissionView } from './game/missions'
 import { currentHint, formatDuration, snapshot, summarize, type Hint, type OfflineSummary } from './ui/hints'
 import { clearLog, logEvent, printLog } from './ui/playtest'
@@ -138,9 +138,11 @@ let cursor: Point | null = null // px канваса
 function updateHover() {
   if (!pointer || !cursor || mode.value.kind !== 'idle') return (hover.value = null)
   const object = objectAt(state, Math.floor(pointer.x), Math.floor(pointer.y))
-  if (!object) return (hover.value = null)
+  const slot = object ? undefined : freeSlotAt(pointer)
+  const lines = object ? describeHover(state, object.id) : slot ? describeSlotHover(state, slot.id) : null
+  if (!lines) return (hover.value = null)
   const flip = cursor.x > (host.value?.clientWidth ?? 0) - 340 // у правого края — подсказка слева от курсора
-  hover.value = { lines: describeHover(state, object.id), x: flip ? cursor.x - 16 : cursor.x + 16, y: cursor.y + 12, flip }
+  hover.value = { lines, x: flip ? cursor.x - 16 : cursor.x + 16, y: cursor.y + 12, flip }
 }
 
 function sync(now = Date.now()) {
@@ -439,7 +441,7 @@ onBeforeUnmount(() => {
     </header>
     <main class="main">
       <div class="stage-wrap">
-        <div ref="host" class="stage" :class="{ building: mode.kind !== 'idle' }" />
+        <div ref="host" class="stage" :class="{ building: mode.kind !== 'idle', pointing: hover !== null }" />
         <div class="glades">
           <button class="btn-wood plain arrow" :disabled="glade.index === 0" title="Предыдущая поляна" @click="scene?.focus(glade.index - 1)">‹</button>
           <span class="glade-name">{{ CONFIG.glades[glade.index]!.name }} · {{ glade.index + 1 }} из {{ CONFIG.glades.length }}</span>
@@ -510,6 +512,7 @@ onBeforeUnmount(() => {
 .stage-wrap { flex: 1; min-width: 0; position: relative; overflow: hidden; }
 .stage { position: absolute; inset: 0; overflow: hidden; }
 .stage.building { cursor: crosshair; }
+.stage.pointing { cursor: pointer; }
 .glades { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; }
 .glade-name { padding: 5px 14px; font-size: 15px; background: rgba(59, 36, 20, 0.88); border: 2px solid #c99a5b; border-radius: 8px; white-space: nowrap; }
 .arrow { width: 34px; height: 32px; font-size: 22px; line-height: 1; padding: 0; }

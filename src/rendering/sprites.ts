@@ -187,6 +187,9 @@ export interface BeeView {
   root: Container
   wings: Sprite
   drop: Graphics
+  /** Где пчела нарисована сейчас (клетки) — догоняет расчётную точку, чтобы не телепортироваться. */
+  at: { x: number; y: number } | null
+  lastMs: number
 }
 
 /** Пчела ~18 px мира: заметна, но не перекрывает куст. Крылья машут (scale.y), с нектаром — капля. */
@@ -204,5 +207,5 @@ export function createBee(): BeeView {
   drop.rect(-0.5, 6.2, 1, 1).fill({ color: 0xffffff, alpha: 0.8 })
   drop.visible = false
   root.addChild(body, wings, drop)
-  return { root, wings, drop }
+  return { root, wings, drop, at: null, lastMs: 0 }
 }

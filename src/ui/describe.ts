@@ -161,3 +161,12 @@ export function describeHover(state: GameState, id: Id): string[] {
       return []
   }
 }
+
+/** Подсказка над пустым местом: что здесь можно построить и за сколько. null — место не для подсказки. */
+export function describeSlotHover(state: GameState, slotId: string): string[] | null {
+  const info = describeSelection(state, { kind: 'slot', id: slotId })
+  if (info?.kind !== 'slot') return null
+  const what = { hive: 'улей', flower: 'грядку', extractor: 'медогонку', shop: 'лавку' }[info.type]
+  return [info.label, info.reason && state.coins >= info.price ? info.reason : `Клик — построить ${what}: ${info.price} монет`]
+}
+
