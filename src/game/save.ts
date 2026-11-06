@@ -56,6 +56,46 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
 }
 
 /**
+ * Разметка мест может меняться между версиями (например, места сдвинули на доли клетки). Постройка, стоящая
+ * не точно на месте, переезжает на ближайшее свободное место своего типа на открытой поляне. Если что-то
+ * переехало, пчёлы возвращаются в улей без нектара: их перелёты считались от старых координат.
+ */
+function snapToLayout(state: Record<string, any>) {
+  const open = new Set((Array.isArray(state.plots) ? state.plots : []).filter((p: any) => isObject(p) && p.unlocked).map((p: any) => p.id))
+  const slots = allSlots(CONFIG).filter((s) => open.has(s.plot))
+  const groups: [string, Record<string, any>[]][] = [
+    ['hive', Array.isArray(state.hives) ? state.hives.filter(isObject) : []],
+    ['flower', Array.isArray(state.flowers) ? state.flowers.filter(isObject) : []],
+    ['extractor', isObject(state.extractor) ? [state.extractor] : []],
+    ['shop', isObject(state.shop) ? [state.shop] : []],
+  ]
+  let moved = false
+  for (const [kind, objects] of groups) {
+    const free = slots.filter((s) => s.kind === kind && !objects.some((o) => o.x === s.x && o.y === s.y))
+    for (const o of objects) {
+      if (slots.some((s) => s.kind === kind && s.x === o.x && s.y === o.y)) continue
+      let best = -1
+      free.forEach((s, i) => {
+        if (best < 0 || Math.hypot(s.x - o.x, s.y - o.y) < Math.hypot(free[best]!.x - o.x, free[best]!.y - o.y)) best = i
+      })
+      if (best < 0) continue
+      const [slot] = free.splice(best, 1)
+      o.x = slot!.x
+      o.y = slot!.y
+      moved = true
+    }
+  }
+  if (moved) resetFlights(state)
+}
+
+function resetFlights(state: Record<string, any>) {
+  const list = (key: string): Record<string, any>[] => (Array.isArray(state[key]) ? state[key].filter(isObject) : [])
+  for (const b of list('bees')) Object.assign(b, { state: 'Idle', targetFlowerId: null, progress: 0, carryingNectar: 0, legFrom: null, idleCarry: 0 })
+  for (const h of list('hives')) h.reservedNectar = 0
+  for (const f of list('flowers')) Object.assign(f, { reservedNectar: 0, reservedSlots: 0 })
+}
+
+/**
  * Постройки встают на свободные места своего типа по порядку мест; открыто столько полян, сколько было участков
  * (больше — если постройкам не хватило мест: за землю игрок уже заплатил). Пчёлы возвращаются в улей
  * без нектара — их рейсы считались от старых координат, все резервы снимаются.
@@ -85,9 +125,7 @@ function migratePlacesToSlots(state: Record<string, any>) {
   for (const key of ['extractor', 'shop']) if (isObject(state[key])) place(state[key], key)
   state.plots = CONFIG.glades.map((g, i) => ({ id: g.id, unlocked: i < open }))
 
-  for (const b of objects('bees')) Object.assign(b, { state: 'Idle', targetFlowerId: null, progress: 0, carryingNectar: 0, legFrom: null, idleCarry: 0 })
-  for (const h of objects('hives')) h.reservedNectar = 0
-  for (const f of objects('flowers')) Object.assign(f, { reservedNectar: 0, reservedSlots: 0 })
+  resetFlights(state)
 }
 
 export function serialize(data: SaveData): string {
@@ -113,6 +151,7 @@ export function parse(raw: string | null): ParseResult {
     json = { ...migrate(json), version: v + 1 }
   }
 
+  if (isObject(json.state)) snapToLayout(json.state)
   const problem = validateState(json.state)
   if (problem) return { ok: false, reason: problem }
   const hintsDone = Array.isArray(json.hintsDone) ? json.hintsDone.filter((h): h is string => typeof h === 'string') : []

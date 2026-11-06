@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { catchUp } from './clock'
 import { placeBuilding, purchaseBee } from './commands'
 import { initializeGame } from './init'
+import { findSlot } from './slots'
 import { BACKUP_KEY, clear, load, parse, SAVE_KEY, serialize, write, type KeyValueStore } from './save'
 
 const START = 1_790_000_000_000
@@ -141,3 +142,25 @@ describe('перезагрузка и офлайн', () => {
     if (loaded.source !== 'none') expect(loaded.data.state).toEqual(state)
   })
 })
+
+describe('привязка к разметке мест', () => {
+  it('постройка не на своём месте переезжает на ближайшее место своего типа, пчёлы — домой', () => {
+    const state = midGame()
+    const flower = state.flowers[1]! // стоит на g0:f2
+    flower.x = 6 // как в сохранении до сдвига мест на доли клетки
+    flower.y = 4
+    const result = parse(serialize({ state, hintsDone: [] }))
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const loaded = result.data.state
+    expect(loaded.flowers[1]).toMatchObject({ x: findSlot('g0:f2')!.x, y: findSlot('g0:f2')!.y })
+    expect(loaded.bees.every((b) => b.state === 'Idle')).toBe(true)
+  })
+
+  it('постройки на своих местах не трогаются — полёты продолжаются', () => {
+    const state = midGame()
+    const result = parse(serialize({ state, hintsDone: [] }))
+    expect(result.ok && result.data.state).toEqual(state)
+  })
+})
+
