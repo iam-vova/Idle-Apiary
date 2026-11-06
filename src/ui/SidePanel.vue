@@ -130,7 +130,7 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
 
 <style scoped>
 .panel {
-  width: 320px; padding: 14px 14px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px;
+  width: 320px; padding: 14px 14px 18px; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 7px;
   background: var(--parchment); color: var(--ink);
   border-left: 6px solid var(--wood-dark); box-shadow: inset 2px 0 0 var(--wood), inset 4px 0 0 var(--parchment-dark);
 }
@@ -148,8 +148,6 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
 .item.active { border-color: var(--leaf); background: #e3efc8; }
 .item:disabled { opacity: 0.55; cursor: default; }
 .item:disabled .thumb img { filter: grayscale(0.8); }
-.glow { animation: glow 1.2s ease-in-out infinite; }
-@keyframes glow { 50% { box-shadow: 0 0 0 4px var(--gold); } }
 .thumb { width: 48px; height: 48px; flex: none; display: flex; align-items: center; justify-content: center; background: #ead7a8; border-radius: 6px; }
 .thumb img { max-width: 44px; max-height: 44px; }
 .name { flex: 1; display: flex; flex-direction: column; font-weight: 700; font-size: 19px; line-height: 1.1; }
@@ -171,6 +169,9 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
 .name { font-weight: 800; }
 .row b { font-weight: 800; }
 /* заказы */
+/* карточка заказа — width 100% вместе с рамкой и отступами, иначе вылезает вправо и даёт горизонтальный скролл */
+.order, .small { box-sizing: border-box; }
+.o-head > *, .o-row > * { min-width: 0; }
 .order { display: block; width: 100%; text-align: left; padding: 8px 10px; background: var(--cream); border: 2px solid var(--parchment-dark); border-radius: 8px; box-shadow: 0 2px 0 var(--parchment-dark); font: inherit; color: inherit; }
 button.order { cursor: pointer; }
 button.order:hover { border-color: var(--honey); }

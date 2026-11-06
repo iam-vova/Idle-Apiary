@@ -1,6 +1,6 @@
 import { CONFIG, honeyCapacity, nectarCapacity } from '../game/config'
 import type { GameState } from '../game/model'
-import { hiveStatus } from './describe'
+import { hiveProblem, type HiveProblem } from './describe'
 
 // Ситуативные подсказки: объясняют, что происходит, когда производство упёрлось. Обучение «что делать дальше»
 // ведут задания (game/missions.ts). Каждая показывается, пока её условие верно, и больше не
@@ -16,11 +16,7 @@ interface Rule extends Hint {
   done: (s: GameState) => boolean
 }
 
-const totalHoney = (s: GameState) => s.hives.reduce((n, h) => n + h.honey, 0)
-const anyStatus = (s: GameState, text: string) => s.hives.some((h) => hiveStatus(s, h) === text)
-
-const NO_FLOWERS = 'Пчёлам не хватает нектара. Построй цветник'
-const HONEY_FULL = 'Склад полон. Нажми на улей, чтобы собрать мёд'
+const any = (s: GameState, problem: HiveProblem) => s.hives.some((h) => hiveProblem(s, h) === problem)
 
 const RULES: Rule[] = [
   {
@@ -28,8 +24,8 @@ const RULES: Rule[] = [
     when: () => true, done: (s) => s.stats.honeyProduced > 0,
   },
   {
-    id: 'noFlowers', target: 'map', text: 'Пчёлам не хватает цветников. Поставь ещё один',
-    when: (s) => anyStatus(s, NO_FLOWERS), done: (s) => s.flowers.length > 1,
+    id: 'noFlowers', target: 'map', text: 'Пчёлам не хватает грядок. Посади ещё одну',
+    when: (s) => any(s, 'fewBeds'), done: (s) => s.flowers.length > 1,
   },
   {
     id: 'nectarFull', target: 'map', text: 'Улей не успевает перерабатывать нектар. Выбери улей и поставь надставку: больше места, переработка быстрее',
@@ -37,7 +33,7 @@ const RULES: Rule[] = [
   },
   {
     id: 'honeyFull', target: 'map', text: 'Склад переполнен: нажми на улей и собери мёд, чтобы пчёлы работали дальше',
-    when: (s) => anyStatus(s, HONEY_FULL), done: (s) => s.stats.coinsEarned > 0 && !anyStatus(s, HONEY_FULL),
+    when: (s) => any(s, 'honeyFull'), done: (s) => s.stats.coinsEarned > 0 && !any(s, 'honeyFull'),
   },
 ]
 

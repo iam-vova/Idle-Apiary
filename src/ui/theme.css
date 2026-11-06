@@ -53,3 +53,15 @@ img.px { image-rendering: pixelated; display: block; object-fit: contain; }
 
 /* монетка, летящая из улья в счётчик (App.vue: flyCoins) */
 .fly-coin { position: fixed; left: -12px; top: -12px; width: 24px; height: 24px; z-index: 50; pointer-events: none; }
+
+/* общее для панелей и карточек */
+.glow { animation: glow 1.2s ease-in-out infinite; }
+@keyframes glow { 50% { box-shadow: 0 0 0 4px var(--gold); } }
+
+/* модальные окна поверх карты */
+.modal-bg { position: absolute; inset: 0; z-index: 5; background: rgba(31, 42, 28, 0.6); display: flex; align-items: center; justify-content: center; }
+.modal { padding: 18px 24px; max-width: 380px; text-align: center; color: var(--ink); }
+.modal h2 { margin: 0 0 10px; font-size: 24px; font-weight: 800; color: var(--leaf); }
+.modal p { margin: 6px 0; font-size: 16px; }
+.modal .warn { color: var(--red); font-weight: 700; }
+.modal button { margin: 14px 4px 0; padding: 8px 20px; font-size: 16px; }

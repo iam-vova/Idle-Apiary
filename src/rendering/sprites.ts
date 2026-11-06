@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js'
-import { CONFIG, type Variety } from '../game/config'
+import type { Variety } from '../game/config'
 
 // Векторные «спрайты» объектов 64×64 (объект 2×2 клетки по 32 px). Цель — узнаваемый силуэт
 // без подписей: деревянный улей, кусты с цветами, бочка медогонки с ручкой, лавка под навесом.

@@ -1,6 +1,7 @@
 import { bedPriceOf, CONFIG, gladePrice, type Config, type Variety } from './config'
 import { currentMission } from './missions'
-import { deliverHoney, fillOffers, openVarieties, orderReady, orderBaseValue } from './orders'
+import { emit } from './events'
+import { collectHoney, fillOffers, openVarieties, orderReady, orderBaseValue } from './orders'
 import { findSlot, isPlotOpen, nextPlot, occupant } from './slots'
 import { addBee, addFlower, addHive } from './init'
 import type { BuildingType, GameState, Id } from './model'
@@ -53,6 +54,7 @@ export function purchaseBee(state: GameState, hiveId: Id, cfg: Config = CONFIG):
   state.coins -= price
   state.purchasedBeeCount += 1
   addBee(state, hiveId)
+  emit(state, { type: 'bee', hiveId })
   return ok()
 }
 
@@ -75,6 +77,7 @@ export function placeBuilding(state: GameState, type: BuildingType, slotId: stri
   if (type === 'hive') addHive(state, slot.x, slot.y) // «Улей без пчёл»
   else if (type === 'flower') addFlower(state, slot.x, slot.y, cfg, variety)
   else state[type] = { id: state.nextId++, x: slot.x, y: slot.y }
+  emit(state, { type: 'built', id: state.nextId - 1, kind: type })
   return ok()
 }
 
@@ -94,6 +97,7 @@ export function unlockPlot(state: GameState, plotId: string, cfg: Config = CONFI
     state.orders.offers = []
     fillOffers(state, cfg)
   }
+  emit(state, { type: 'plot', plotId })
   return ok()
 }
 
@@ -109,6 +113,7 @@ export function upgradeHive(state: GameState, hiveId: Id, cfg: Config = CONFIG):
   if (state.coins < price) return fail('notEnoughCoins')
   state.coins -= price
   hive.level += 1
+  emit(state, { type: 'upgraded', hiveId })
   return ok()
 }
 
@@ -119,10 +124,8 @@ export function upgradeHive(state: GameState, hiveId: Id, cfg: Config = CONFIG):
 export function harvestHive(state: GameState, hiveId: Id, cfg: Config = CONFIG): number {
   const hive = state.hives.find((h) => h.id === hiveId)
   if (!hive || hive.honey === 0) return 0
-  const coins = deliverHoney(state, hive.variety, hive.honey, cfg)
-  hive.honey = 0
   state.stats.hivesHarvested += 1
-  return coins
+  return collectHoney(state, hive, 'hand', cfg)
 }
 
 /** Полив: цветник на waterDuration секунд отдаёт нектар быстрее. Повторный полив продлевает до полного срока. */
@@ -131,6 +134,7 @@ export function waterFlower(state: GameState, flowerId: Id, cfg: Config = CONFIG
   if (!flower) return fail('notFound')
   flower.water = cfg.waterDuration
   state.stats.flowersWatered += 1
+  emit(state, { type: 'watered', flowerId })
   return ok()
 }
 
@@ -146,6 +150,7 @@ export function claimMission(state: GameState): CommandResult {
   if (!current.done) return fail('missionNotDone')
   state.coins += current.mission.reward
   state.missionIndex += 1
+  emit(state, { type: 'mission', reward: current.mission.reward })
   return ok()
 }
 
@@ -156,6 +161,7 @@ export function setHiveVariety(state: GameState, hiveId: Id, variety: Variety, c
   if (!openVarieties(state, cfg).includes(variety)) return fail('varietyLocked')
   if (hive.honey > 0) harvestHive(state, hiveId, cfg)
   hive.variety = variety // сырой нектар в улье переработается уже как новый сорт
+  emit(state, { type: 'variety', hiveId, variety })
   return ok()
 }
 
@@ -166,6 +172,7 @@ export function acceptOrder(state: GameState, orderId: number, cfg: Config = CON
   if (state.orders.active) return fail('orderActive')
   state.orders.active = state.orders.offers.splice(index, 1)[0]!
   fillOffers(state, cfg)
+  emit(state, { type: 'orderAccepted' })
   return ok()
 }
 
@@ -177,6 +184,7 @@ export function cancelOrder(state: GameState, cfg: Config = CONFIG): CommandResu
   state.coins += coins
   state.stats.coinsEarned += coins
   state.orders.active = null
+  emit(state, { type: 'orderCancelled', coins })
   return ok()
 }
 
@@ -189,6 +197,7 @@ export function shipOrder(state: GameState): CommandResult {
   state.stats.coinsEarned += order.reward
   state.stats.ordersShipped += 1
   state.orders.active = null
+  emit(state, { type: 'orderShipped', reward: order.reward })
   return ok()
 }
 

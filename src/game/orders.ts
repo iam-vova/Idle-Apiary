@@ -1,5 +1,6 @@
 import { CONFIG, honeyPriceOf, VARIETIES, type Config, type Variety } from './config'
-import type { GameState, Order } from './model'
+import { emit } from './events'
+import type { GameState, Hive, Order } from './model'
 
 // Заказы: заказчик просит мёд определённых сортов и платит больше обычной продажи.
 // Активный заказ один. Собранный мёд (рукой или лавкой) сначала идёт в него, остальное продаётся сразу.
@@ -45,15 +46,20 @@ export const orderNeed = (order: Order, v: Variety) => Math.max(0, (order.wants[
 export const orderReady = (order: Order) => VARIETIES.every((v) => orderNeed(order, v) === 0)
 
 /**
- * Готовый мёд сорта v уходит из улья: сначала в активный заказ, остальное продаётся по обычной цене.
- * Возвращает выручку от продажи (0 — всё ушло в заказ).
+ * Весь готовый мёд улья уходит: сначала в активный заказ, остальное продаётся по цене сорта.
+ * by — кто собрал: игрок или лавка. Возвращает выручку от продажи (0 — всё ушло в заказ).
  */
-export function deliverHoney(state: GameState, v: Variety, amount: number, cfg: Config = CONFIG): number {
+export function collectHoney(state: GameState, hive: Hive, by: 'hand' | 'shop', cfg: Config = CONFIG): number {
+  const v = hive.variety
+  const amount = hive.honey
   const order = state.orders.active
   const toOrder = order ? Math.min(amount, orderNeed(order, v)) : 0
   if (order && toOrder > 0) order.got[v] = (order.got[v] ?? 0) + toOrder
   const coins = (amount - toOrder) * honeyPriceOf(cfg, v)
+  hive.honey = 0
   state.coins += coins
   state.stats.coinsEarned += coins
+  emit(state, { type: 'honey', hiveId: hive.id, variety: v, toOrder, coins, by })
+  if (order && toOrder > 0 && orderReady(order)) emit(state, { type: 'orderReady' })
   return coins
 }

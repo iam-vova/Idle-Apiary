@@ -111,3 +111,5 @@ export function createEffects(layer: Container) {
 
   return { burst, flow, fadeOut, update }
 }
+
+export type Effects = ReturnType<typeof createEffects>

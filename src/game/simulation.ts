@@ -1,5 +1,5 @@
 import { collectTimeOf, CONFIG, flowerCapacityOf, flowerRegenOf, honeyCapacity, nectarCapacity, processDuration, type Config } from './config'
-import { deliverHoney } from './orders'
+import { collectHoney } from './orders'
 import type { Bee, FlowerBed, GameState, Hive, Id } from './model'
 import { centerOf, distance, objectDistance } from './grid'
 
@@ -117,10 +117,7 @@ function processHive(state: GameState, hive: Hive, dt: number, cfg: Config): voi
   }
 
   // лавка сама забирает мёд: сначала в активный заказ, остальное — в продажу
-  if (state.shop && hive.honey > 0) {
-    deliverHoney(state, hive.variety, hive.honey, cfg)
-    hive.honey = 0
-  }
+  if (state.shop && hive.honey > 0) collectHoney(state, hive, 'shop', cfg)
 }
 
 /** Выбор ближайшей грядки сорта улья и атомарное резервирование места в улье, слота и нектара грядки. */

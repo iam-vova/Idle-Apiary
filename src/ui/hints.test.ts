@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { catchUp } from '../game/clock'
-import { harvestHive, purchaseBee, unlockPlot, waterFlower } from '../game/commands'
+import { purchaseBee } from '../game/commands'
 import { CONFIG } from '../game/config'
 import { initializeGame } from '../game/init'
 import { currentHint, formatDuration, snapshot, summarize } from './hints'
@@ -21,6 +21,15 @@ describe('подсказки первого входа (ТЗ 7.2)', () => {
     currentHint(state, done)
     state.stats.honeyProduced = 0 // условие снова верно, но подсказка уже выполнена
     expect(currentHint(state, done)?.id).not.toBe('intro')
+  })
+
+  it('пчёлам не хватает грядок — подсказка посадить ещё', () => {
+    const state = initializeGame(0)
+    const done = new Set(['intro'])
+    state.coins = 1000
+    for (let i = 0; i < 3; i++) purchaseBee(state, state.hives[0]!.id) // на одной грядке собирают только 3
+    catchUp(state, 2_000)
+    expect(currentHint(state, done)?.id).toBe('noFlowers')
   })
 
   it('упор в склад мёда объясняется', () => {
