@@ -1,0 +1,9 @@
+.offline-modal {
+  &__text {
+    margin: 6px 0;
+
+    &--warn { font-weight: 700; color: var(--red); }
+  }
+
+  &__button { padding: 8px 20px; font-size: 16px; }
+}

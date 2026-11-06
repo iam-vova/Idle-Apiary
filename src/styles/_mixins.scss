@@ -1,0 +1,20 @@
+// Общие примеси для блоков. Подключаются в файлах блоков: @use '<путь>/ui/styles/mixins' as *;
+
+/// Пиксельный шрифт: логотип, цифры, цены, заголовки разделов. У него нет жирного начертания.
+@mixin pixel-font {
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+/// Мягкое золотое мерцание: «сюда — сейчас важно» (задание выполнено, заказ готов, нужная покупка).
+@mixin glow {
+  animation: glow 1.2s ease-in-out infinite;
+}
+
+/// Цвета сортов: светлый фон (метки, кнопки) и насыщенный (полосы прогресса).
+$varieties: (
+  'clover': (light: #f3e3b0, strong: #f0a020),
+  'lavender': (light: #d8c3f2, strong: #b48ee0),
+  'buckwheat': (light: #e2b48a, strong: #c98a4f),
+);

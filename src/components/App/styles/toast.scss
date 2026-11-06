@@ -1,0 +1,18 @@
+// Короткое сообщение сверху карты: ошибка красным, успех медовым.
+.toast {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  z-index: 3;
+  padding: 6px 16px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--cream);
+  background: var(--red);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  transform: translateX(-50%);
+  pointer-events: none;
+
+  &--ok { color: var(--ink); background: var(--honey); }
+}

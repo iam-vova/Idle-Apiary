@@ -11,43 +11,43 @@ npm run typecheck
 
 ## Архитектура
 
-Слои и направление зависимостей — одно, его проверяет `src/architecture.test.ts`:
+Слои и направление зависимостей — одно, его и порядок папок проверяет `src/architecture.test.ts`:
 
 ```
-game  ←  rendering · ui · audio  ←  app · App.vue
+game  ←  rendering · view-models · audio  ←  services · composables  ←  components
 ```
 
-- **`game/` — ядро.** Чистая детерминированная симуляция: без браузера, Vue, Pixi, часов и случайности. Фиксированный шаг 0,2 с (`tick`), одна точка продвижения времени (`catchUp`), состояние — только данные, сохраняется JSON как есть.
-- **Команды** (`commands.ts`) — единственный способ изменить state извне. Всё проверяется до первого изменения; ответ `{ ok } | { ok: false, error }`, при отказе state не меняется.
-- **События** (`events.ts`) — «что произошло»: собран мёд (рукой или лавкой, сколько в заказ, сколько продано), построено, полито, заказ готов/отправлен… Их пишут команды и тик в очередь рядом со state (WeakMap — не в сохранение, на логику не влияют). Раз в кадр `app/feedback.ts` забирает их и показывает: звук, всплывашки, монетки, сообщения. Поэтому сбор лавкой и ручной сбор выглядят одинаково, а обработчики кнопок — одна строка.
-- **`rendering/`** — только читает state. Визуальные мелочи между кадрами (новый мёд в улье, надставка, приземление постройки, сдача нектара) замечает сам, сравнивая с прошлым кадром.
-- **`ui/`** — чистые функции «state → что показать» (`describe`, `hints`) и Vue-компоненты. Логика подсказок опирается на коды (`hiveProblem`), а не на тексты.
-- **`app/` и `App.vue`** — склейка: цикл кадра (`catchUp` → события → `render`), ввод на карте, режимы, сохранение.
+```
+src/
+  game/          ядро: чистая детерминированная симуляция (без браузера, Vue, Pixi, часов и случайности)
+    model/       state.ts — типы GameState и сущностей; config.ts — баланс (CONFIG) и формулы от него
+    world/       init.ts — новая игра и фабрики; grid.ts — центры и дистанции; slots.ts — поляны и места
+    systems/     simulation.ts — tick; clock.ts — catchUp; orders.ts — заказы и сбор мёда; missions.ts; invariants.ts
+    commands/    commands.ts — единственный способ изменить state; events.ts — события «что произошло»
+    save/        save.ts — localStorage: запись + резерв, проверка формы, миграции, snapToLayout
+    tests/       сквозные тесты: бот баланса, ручная работа, сорта и заказы
+  rendering/     PixiJS, только читает state
+    scene/       scene.ts — слои и постройки; objects, bees, popups, effects, camera
+    draw/        art.ts — загрузка пиксель-арта; sprites, landscape, ground — рисование кодом
+  view-models/   чистые функции «state → что показать»: selection, shop, orders, hover, hive-status, errors, hints, rate
+  services/      связка с браузером: feedback (события → звук и эффекты), map-input, storage, fly-coins, playtest
+  composables/   Vue-композаблы useXxx: useToast, useAudioControls
+  components/    Vue-компоненты, у каждого своя папка (ниже)
+  audio/         sfx.ts — звуки синтезом, две шины; music.ts — фоновая музыка
+  styles/        глобальные стили: переменные темы, общие блоки (wood-button, parchment, ribbon, pixel-img), примеси
+  assets/        пиксель-арт (art/), иконки интерфейса (ui/, icons.ts)
+```
 
-### Файлы
+- **Команды** — единственный способ изменить state извне: всё проверяется до первого изменения, ответ `{ ok } | { ok: false, error }`, при отказе state не меняется.
+- **События** — команды и тик пишут, что произошло (собран мёд рукой или лавкой, построено, заказ готов…), в очередь рядом со state (WeakMap: не в сохранение, на логику не влияют). Раз в кадр `services/feedback.ts` показывает их звуком, всплывашками, монетками, сообщениями.
+- **Рендер** замечает визуальные мелочи сам, сравнивая с прошлым кадром (новый мёд, надставка, приземление постройки, сдача нектара).
+- **Подсказки** опираются на коды (`hiveProblem`), а не на тексты.
 
-**game/**
-- `config.ts` — параметры баланса (`CONFIG`) и формулы от них; тесты подменяют через spread.
-- `model.ts` — `GameState` и сущности. `init.ts` — `initializeGame()` и фабрики `addHive/addFlower/addBee`.
-- `simulation.ts` — `tick`. `clock.ts` — `catchUp(state, nowMs)`.
-- `commands.ts` — команды. `events.ts` — события. `orders.ts` — заказы и сбор мёда (`collectHoney`). `missions.ts` — цепочка заданий.
-- `grid.ts` — центры, дистанции, объект под клеткой. `slots.ts` — лента полян и места построек.
-- `save.ts` — localStorage: основная запись + резерв, проверка формы, миграции по `version`, `snapToLayout`. `invariants.ts` — `checkInvariants` для тестов.
-- `balance.test.ts` — бот играет 30 минут и печатает таблицу темпа; рамки текущего конфига проверяются тестом.
+### Компоненты и стили
 
-**rendering/**
-- `scene.ts` — слои, камера, постройки; собирает остальное. `objects.ts` — вид построек: спрайты, падение на место, надставка, мокрая грядка, силуэты мест. `bees.ts` — где рисовать пчёл, плавные перелёты, места на доске и цветках. `popups.ts` — всплывашки, лейка, баночка. `effects.ts` — частицы.
-- `landscape.ts` — земля ленты, лес, закрытые поляны с плашкой, декор. `ground.ts` — трава кодом. `camera.ts` — листание полян и зум с целым масштабом пикселя. `sprites.ts` — то, что поверх арта (бейдж мёда, шкалы, цветки по сортам), пиксельная пчела. `art.ts` + `assets/art/` — пиксель-арт PixelLab.
+Каждый компонент — папка `components/<Имя>/`: `<Имя>.vue` и `styles/`. Классы — по БЭМ; корневой блок называется как компонент в kebab-case (`ShopItem.vue` → `.shop-item`). В `styles/` каждый блок — в своём файле (`shop-item.scss`), все они подключены в `styles/component.scss`, а он — в компоненте: `<style lang="scss" src="./styles/component.scss">`. Стилей внутри `.vue` нет. Общие блоки из `src/styles/` подмешиваются к элементам: `class="shop-item__coin pixel-img"`, `class="order-card__ship wood-button wood-button--wide"`. Глобальные стили подключаются в `main.ts` раньше компонентов, чтобы элемент компонента уточнял общий блок.
 
-**ui/**
-- `describe.ts` — магазин, панель выбранного, заказы, подсказка при наведении, тексты ошибок. `hints.ts` — ситуативные подсказки и офлайн-итог. `rate.ts` — «мёда/мин».
-- `HudBar.vue`, `SidePanel.vue` (заказы, магазин, выбранное), `MissionCard.vue`, `OfflineModal.vue`, `ConfirmModal.vue`. `flyCoins.ts` — монетки в счётчик. `theme.css`, `icons.ts` — оформление: текст Nunito, цифры и заголовки Tiny5.
-- `playtest.ts` — журнал ручного плейтеста (dev), `game.log()`.
-
-**app/**
-- `feedback.ts` — события → звук, эффекты, сообщения. `mapInput.ts` — курсор, клик, перетаскивание, колесо. `storage.ts` — безопасное хранилище и запись сохранения.
-
-**audio/** — `sfx.ts` (звуки синтезом, две шины), `music.ts` (фоновая музыка).
+Компоненты: `App` (каркас, карта, листание полян, сообщения, подсказки), `HudBar`, `SidePanel` → `OrderCard`, `ShopItem`, `SelectionInfo` (с блоком `variety-switch`), `MissionCard`, `ModalWindow` → `OfflineModal`, `ConfirmModal`.
 
 `tools/palette.py` — приводит картинки к общей палитре.
 

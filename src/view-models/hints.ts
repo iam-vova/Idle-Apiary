@@ -1,0 +1,73 @@
+import { CONFIG, honeyCapacity, nectarCapacity } from '../game/model/config'
+import type { GameState } from '../game/model/state'
+import { hiveProblem, type HiveProblem } from './hive-status'
+
+// Ситуативные подсказки: объясняют, что происходит, когда производство упёрлось. Обучение «что делать дальше»
+// ведут задания (game/missions.ts). Каждая показывается, пока её условие верно, и больше не
+// повторяется после выполнения (id попадает в сохранение). Показывается одна — первая подходящая.
+
+export type HintTarget = 'honey' | 'bee' | 'plot' | 'map'
+export interface Hint { id: string; text: string; target: HintTarget }
+
+interface Rule extends Hint {
+  /** Когда подсказка уместна. */
+  when: (s: GameState) => boolean
+  /** Когда цель достигнута — подсказка больше не нужна никогда. */
+  done: (s: GameState) => boolean
+}
+
+const any = (s: GameState, problem: HiveProblem) => s.hives.some((h) => hiveProblem(s, h) === problem)
+
+const RULES: Rule[] = [
+  {
+    id: 'intro', target: 'honey', text: 'Пчёлы приносят нектар. Улей делает из него мёд',
+    when: () => true, done: (s) => s.stats.honeyProduced > 0,
+  },
+  {
+    id: 'noFlowers', target: 'map', text: 'Пчёлам не хватает грядок. Посади ещё одну',
+    when: (s) => any(s, 'fewBeds'), done: (s) => s.flowers.length > 1,
+  },
+  {
+    id: 'nectarFull', target: 'map', text: 'Улей не успевает перерабатывать нектар. Выбери улей и поставь надставку: больше места, переработка быстрее',
+    when: (s) => s.hives.some((h) => h.nectar + h.reservedNectar >= nectarCapacity(CONFIG, h)), done: (s) => s.hives.some((h) => h.level > 1),
+  },
+  {
+    id: 'honeyFull', target: 'map', text: 'Склад переполнен: нажми на улей и собери мёд, чтобы пчёлы работали дальше',
+    when: (s) => any(s, 'honeyFull'), done: (s) => s.stats.coinsEarned > 0 && !any(s, 'honeyFull'),
+  },
+]
+
+/**
+ * Отмечает выполненные подсказки в done (мутирует) и возвращает ту, что показать сейчас.
+ * Порядок правил — порядок обучения: следующая не появится, пока не выполнена предыдущая из тех, что уместны.
+ */
+export function currentHint(state: GameState, done: Set<string>): Hint | null {
+  for (const rule of RULES) if (!done.has(rule.id) && rule.done(state)) done.add(rule.id)
+  const rule = RULES.find((r) => !done.has(r.id) && r.when(state))
+  return rule ? { id: rule.id, text: rule.text, target: rule.target } : null
+}
+
+// ── офлайн-итог ──────────────────────────────────────────────────────────────
+
+export interface Snapshot { honeyProduced: number; coinsEarned: number }
+export interface OfflineSummary { seconds: number; honey: number; coins: number; capped: boolean; storageFull: boolean }
+
+export const snapshot = (s: GameState): Snapshot => ({ honeyProduced: s.stats.honeyProduced, coinsEarned: s.stats.coinsEarned })
+
+/** Итог догоняющего расчёта (ТЗ 9.2: отдельно произведённый мёд и доход). */
+export function summarize(before: Snapshot, state: GameState, ticks: number, awayMs: number): OfflineSummary {
+  return {
+    seconds: (ticks * CONFIG.simulationDtMs) / 1000,
+    honey: state.stats.honeyProduced - before.honeyProduced,
+    coins: state.stats.coinsEarned - before.coinsEarned,
+    capped: awayMs > CONFIG.maxCatchUpMs,
+    storageFull: !state.shop && state.hives.some((h) => h.honey >= honeyCapacity(CONFIG, h)),
+  }
+}
+
+export function formatDuration(seconds: number): string {
+  const m = Math.floor(seconds / 60)
+  const h = Math.floor(m / 60)
+  if (h === 0) return `${Math.max(m, 1)} мин`
+  return m % 60 ? `${h} ч ${m % 60} мин` : `${h} ч`
+}

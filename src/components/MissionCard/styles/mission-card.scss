@@ -1,0 +1,42 @@
+@use '../../../styles/mixins' as *;
+
+.mission-card {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 270px;
+  padding: 9px 12px 10px;
+  font-size: 15px;
+  line-height: 1.2;
+
+  &--done { @include glow; }
+
+  &__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  &__title { font-size: 17px; font-weight: 800; color: var(--leaf); }
+
+  &__reward {
+    @include pixel-font;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--wood-dark);
+  }
+
+  &__coin { width: 16px; height: 16px; }
+  &__goal { margin-top: 3px; }
+
+  &__bar {
+    position: relative;
+    height: 14px;
+    margin-top: 6px;
+    overflow: hidden;
+    background: var(--parchment-dark);
+    border: 2px solid var(--wood-dark);
+    border-radius: 4px;
+  }
+
+  &__bar-fill { position: absolute; inset: 0 auto 0 0; background: var(--honey); }
+  &__bar-text { position: relative; display: block; text-align: center; font-size: 11px; line-height: 10px; }
+  &__how { margin-top: 6px; font-size: 13px; opacity: 0.75; }
+  &__claim { width: 100%; margin-top: 8px; padding: 6px; font-size: 15px; }
+}

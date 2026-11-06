@@ -1,0 +1,28 @@
+.selection-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+
+  &__row,
+  &__text,
+  &__note,
+  &__warning { margin: 3px 0; font-size: 17px; }
+
+  &__row { display: flex; align-items: center; gap: 6px; }
+  &__icon { width: 20px; height: 20px; }
+  &__value { margin-left: auto; font-weight: 800; }
+  &__note { font-size: 15px; opacity: 0.7; }
+  &__row &__note { margin: 0; }
+  &__warning { font-weight: 700; color: var(--red); }
+
+  &__preview {
+    display: flex;
+    justify-content: center;
+    padding: 6px;
+    background: #ead7a8;
+    border-radius: 8px;
+  }
+
+  &__preview-image { height: 64px; }
+}

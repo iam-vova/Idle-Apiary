@@ -1,0 +1,203 @@
+import { bedPriceOf, CONFIG, gladePrice, type Config, type Variety } from '../model/config'
+import { currentMission } from '../systems/missions'
+import { emit } from './events'
+import { collectHoney, fillOffers, openVarieties, orderReady, orderBaseValue } from '../systems/orders'
+import { findSlot, isPlotOpen, nextPlot, occupant } from '../world/slots'
+import { addBee, addFlower, addHive } from '../world/init'
+import type { BuildingType, GameState, Id } from '../model/state'
+
+// Команды — единственный способ, которым UI меняет состояние. Выполняются между тиками.
+// Всё проверяется до первого изменения: неуспешная команда не трогает state.
+
+export type CommandError =
+  | 'slotTaken'
+  | 'slotLocked'
+  | 'wrongSlot'
+  | 'notEnoughCoins'
+  | 'hiveFull'
+  | 'alreadyBuilt'
+  | 'plotUnlocked'
+  | 'plotNotAdjacent'
+  | 'notFound'
+  | 'maxLevel'
+  | 'missionNotDone'
+  | 'varietyLocked'
+  | 'orderActive'
+  | 'noOrder'
+  | 'orderNotReady'
+
+export type CommandResult = { ok: true } | { ok: false; error: CommandError }
+
+export type { BuildingType }
+
+const ok = (): CommandResult => ({ ok: true })
+const fail = (error: CommandError): CommandResult => ({ ok: false, error })
+
+export const beePrice = (state: GameState, cfg: Config = CONFIG) =>
+  Math.ceil(cfg.prices.beeBase * cfg.prices.beeGrowth ** state.purchasedBeeCount)
+
+/** Второй улей (первый купленный) может стоить иначе, остальные — по базовой цене. */
+export const hivePrice = (state: GameState, cfg: Config = CONFIG) =>
+  state.hives.length === 1 ? cfg.prices.firstExtraHive : cfg.prices.hive
+
+/** Цена постройки для магазина и команды — одна функция, чтобы они не разошлись. */
+export const buildingPrice = (state: GameState, type: BuildingType, cfg: Config = CONFIG, variety: Variety = 'clover') =>
+  type === 'hive' ? hivePrice(state, cfg) : type === 'flower' ? bedPriceOf(cfg, variety) : cfg.prices[type]
+
+export function purchaseBee(state: GameState, hiveId: Id, cfg: Config = CONFIG): CommandResult {
+  const hive = state.hives.find((h) => h.id === hiveId)
+  if (!hive) return fail('notFound')
+  if (state.bees.filter((b) => b.hiveId === hiveId).length >= cfg.hiveMaxBees) return fail('hiveFull')
+  const price = beePrice(state, cfg)
+  if (state.coins < price) return fail('notEnoughCoins')
+
+  state.coins -= price
+  state.purchasedBeeCount += 1
+  addBee(state, hiveId)
+  emit(state, { type: 'bee', hiveId })
+  return ok()
+}
+
+/**
+ * Постройка на заранее подготовленном месте: тип места должен совпадать, поляна — быть открытой.
+ * variety — сорт грядки (семена открываются покупкой полян); новый улей настроен на клевер.
+ */
+export function placeBuilding(state: GameState, type: BuildingType, slotId: string, cfg: Config = CONFIG, variety: Variety = 'clover'): CommandResult {
+  const slot = findSlot(slotId, cfg)
+  if (!slot) return fail('notFound')
+  if (slot.kind !== type) return fail('wrongSlot')
+  if ((type === 'extractor' && state.extractor) || (type === 'shop' && state.shop)) return fail('alreadyBuilt')
+  if (!isPlotOpen(state, slot.plot)) return fail('slotLocked')
+  if (occupant(state, slot)) return fail('slotTaken')
+  if (type === 'flower' && !openVarieties(state, cfg).includes(variety)) return fail('varietyLocked')
+  const price = buildingPrice(state, type, cfg, variety)
+  if (state.coins < price) return fail('notEnoughCoins')
+
+  state.coins -= price
+  if (type === 'hive') addHive(state, slot.x, slot.y) // «Улей без пчёл»
+  else if (type === 'flower') addFlower(state, slot.x, slot.y, cfg, variety)
+  else state[type] = { id: state.nextId++, x: slot.x, y: slot.y }
+  emit(state, { type: 'built', id: state.nextId - 1, kind: type })
+  return ok()
+}
+
+/** Поляны открываются по порядку — только первая закрытая. */
+export function unlockPlot(state: GameState, plotId: string, cfg: Config = CONFIG): CommandResult {
+  const plot = state.plots.find((p) => p.id === plotId)
+  if (!plot) return fail('notFound')
+  if (plot.unlocked) return fail('plotUnlocked')
+  if (nextPlot(state) !== plot) return fail('plotNotAdjacent')
+  const price = gladePrice(cfg, plot.id)
+  if (state.coins < price) return fail('notEnoughCoins')
+
+  state.coins -= price
+  plot.unlocked = true
+  // открылись новые семена — сразу новые заказы с ними (принятый заказ не трогаем)
+  if (Object.values(cfg.varieties).some((v) => cfg.glades[v.glade]?.id === plot.id)) {
+    state.orders.offers = []
+    fillOffers(state, cfg)
+  }
+  emit(state, { type: 'plot', plotId })
+  return ok()
+}
+
+/** Цена следующей надставки улья; null — улей уже максимального уровня. */
+export const upgradePrice = (hive: { level: number }, cfg: Config = CONFIG) => cfg.prices.hiveUpgrade[hive.level - 1] ?? null
+
+/** Надставка: новый корпус — больше нектара и мёда, переработка быстрее. */
+export function upgradeHive(state: GameState, hiveId: Id, cfg: Config = CONFIG): CommandResult {
+  const hive = state.hives.find((h) => h.id === hiveId)
+  if (!hive) return fail('notFound')
+  const price = upgradePrice(hive, cfg)
+  if (price === null) return fail('maxLevel')
+  if (state.coins < price) return fail('notEnoughCoins')
+  state.coins -= price
+  hive.level += 1
+  emit(state, { type: 'upgraded', hiveId })
+  return ok()
+}
+
+/**
+ * Ручной сбор: забрать весь мёд из улья — сначала в активный заказ, остальное продать.
+ * Возвращает выручку от продажи (0 — нечего собирать или весь мёд ушёл в заказ).
+ */
+export function harvestHive(state: GameState, hiveId: Id, cfg: Config = CONFIG): number {
+  const hive = state.hives.find((h) => h.id === hiveId)
+  if (!hive || hive.honey === 0) return 0
+  state.stats.hivesHarvested += 1
+  return collectHoney(state, hive, 'hand', cfg)
+}
+
+/** Полив: цветник на waterDuration секунд отдаёт нектар быстрее. Повторный полив продлевает до полного срока. */
+export function waterFlower(state: GameState, flowerId: Id, cfg: Config = CONFIG): CommandResult {
+  const flower = state.flowers.find((f) => f.id === flowerId)
+  if (!flower) return fail('notFound')
+  flower.water = cfg.waterDuration
+  state.stats.flowersWatered += 1
+  emit(state, { type: 'watered', flowerId })
+  return ok()
+}
+
+/** Собрать мёд из всех ульев (бот и тесты; у игрока — клик по каждому улью). Возвращает выручку. */
+export function sellHoney(state: GameState, cfg: Config = CONFIG): number {
+  return state.hives.reduce((sum, hive) => sum + harvestHive(state, hive.id, cfg), 0)
+}
+
+/** Забрать награду за выполненное задание и открыть следующее. Награда — не выручка: в coinsEarned не идёт. */
+export function claimMission(state: GameState): CommandResult {
+  const current = currentMission(state)
+  if (!current) return fail('notFound')
+  if (!current.done) return fail('missionNotDone')
+  state.coins += current.mission.reward
+  state.missionIndex += 1
+  emit(state, { type: 'mission', reward: current.mission.reward })
+  return ok()
+}
+
+/** Настроить улей на сорт: его пчёлы полетят к грядкам этого сорта. Готовый мёд старого сорта сначала собирается. */
+export function setHiveVariety(state: GameState, hiveId: Id, variety: Variety, cfg: Config = CONFIG): CommandResult {
+  const hive = state.hives.find((h) => h.id === hiveId)
+  if (!hive) return fail('notFound')
+  if (!openVarieties(state, cfg).includes(variety)) return fail('varietyLocked')
+  if (hive.honey > 0) harvestHive(state, hiveId, cfg)
+  hive.variety = variety // сырой нектар в улье переработается уже как новый сорт
+  emit(state, { type: 'variety', hiveId, variety })
+  return ok()
+}
+
+/** Взять заказ из предложений; на его место приходит новое. Активный заказ один. */
+export function acceptOrder(state: GameState, orderId: number, cfg: Config = CONFIG): CommandResult {
+  const index = state.orders.offers.findIndex((o) => o.id === orderId)
+  if (index < 0) return fail('notFound')
+  if (state.orders.active) return fail('orderActive')
+  state.orders.active = state.orders.offers.splice(index, 1)[0]!
+  fillOffers(state, cfg)
+  emit(state, { type: 'orderAccepted' })
+  return ok()
+}
+
+/** Отказаться от заказа: уже собранный мёд продаётся по обычной цене. */
+export function cancelOrder(state: GameState, cfg: Config = CONFIG): CommandResult {
+  const order = state.orders.active
+  if (!order) return fail('noOrder')
+  const coins = orderBaseValue(order.got, cfg)
+  state.coins += coins
+  state.stats.coinsEarned += coins
+  state.orders.active = null
+  emit(state, { type: 'orderCancelled', coins })
+  return ok()
+}
+
+/** Отправить собранный заказ — награда целиком. */
+export function shipOrder(state: GameState): CommandResult {
+  const order = state.orders.active
+  if (!order) return fail('noOrder')
+  if (!orderReady(order)) return fail('orderNotReady')
+  state.coins += order.reward
+  state.stats.coinsEarned += order.reward
+  state.stats.ordersShipped += 1
+  state.orders.active = null
+  emit(state, { type: 'orderShipped', reward: order.reward })
+  return ok()
+}
+

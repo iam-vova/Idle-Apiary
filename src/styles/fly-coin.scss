@@ -1,0 +1,10 @@
+// Монетка, летящая в счётчик (ui/flyCoins.ts).
+.fly-coin {
+  position: fixed;
+  left: -12px;
+  top: -12px;
+  z-index: 50;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}

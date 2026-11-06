@@ -1,0 +1,4 @@
+// Основа страницы — не блок: сброс отступов, шрифт по умолчанию.
+html, body, #app { margin: 0; height: 100%; background: #2a3a1c; }
+body { font-family: var(--font); font-weight: 600; }
+button { font-family: inherit; }

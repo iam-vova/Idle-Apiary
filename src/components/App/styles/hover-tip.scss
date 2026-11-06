@@ -1,0 +1,21 @@
+// Подсказка у курсора: что это и что даст клик. У правого края — слева от курсора.
+.hover-tip {
+  position: absolute;
+  z-index: 2;
+  padding: 6px 10px;
+  font-size: 15px;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: var(--cream);
+  background: rgba(59, 36, 20, 0.94);
+  border: 2px solid #c99a5b;
+  border-radius: 8px;
+  pointer-events: none;
+
+  &--flipped { transform: translateX(-100%); }
+
+  &__line {
+    &--head { font-weight: 700; color: var(--gold); }
+    &--action { color: #9fe0ff; }
+  }
+}

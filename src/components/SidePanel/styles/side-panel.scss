@@ -1,0 +1,15 @@
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 320px;
+  padding: 14px 14px 18px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  color: var(--ink);
+  background: var(--parchment);
+  border-left: 6px solid var(--wood-dark);
+  box-shadow: inset 2px 0 0 var(--wood), inset 4px 0 0 var(--parchment-dark);
+
+  &__note { margin: 3px 0; font-size: 15px; opacity: 0.7; }
+}

@@ -1,50 +1,87 @@
 import { describe, expect, it } from 'vitest'
 
-// Границы слоёв (README «Архитектура»). Направление зависимостей одно:
-//   game  ←  rendering, ui, audio  ←  app, App.vue
+// Границы слоёв и порядок папок (README «Архитектура»). Направление зависимостей одно:
+//   game  ←  rendering · view-models · audio  ←  services · composables  ←  components
 // game — чистая детерминированная симуляция: без браузера, Vue, Pixi, часов и случайности.
-// rendering только читает state и не знает об интерфейсе; ui (чистые функции) не знает о рендере.
+// rendering только читает state и не знает об интерфейсе; view-models — чистые функции без Vue и Pixi.
 
-const sources = import.meta.glob<string>(['./**/*.ts', './**/*.vue', '!./**/*.test.ts'], { query: '?raw', import: 'default', eager: true })
+const sources = import.meta.glob<string>(['./**/*.ts', './**/*.vue', './**/*.scss', '!./**/*.test.ts'], { query: '?raw', import: 'default', eager: true })
 const files = Object.entries(sources).map(([path, text]) => ({ path: path.slice(2), text }))
-const importsOf = (text: string) => [...text.matchAll(/^import[^'"]*['"]([^'"]+)['"]/gm)].map((m) => m[1]!)
 const layer = (dir: string) => files.filter((f) => f.path.startsWith(dir + '/'))
-/** Код без комментариев — чтобы «без Math.random» в комментарии не считалось вызовом. */
 const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
 
-describe('границы слоёв', () => {
-  it('game импортирует только game', () => {
-    for (const f of layer('game')) {
-      for (const from of importsOf(f.text)) expect(from.startsWith('./'), `${f.path} → ${from}`).toBe(true)
+/** Импорты файла: относительные — как пути от src (game/model/config), пакеты — как есть (vue, pixi.js). */
+function importsOf(file: { path: string; text: string }): string[] {
+  return [...file.text.matchAll(/^(?:import|export)[^'"]*from\s*['"]([^'"]+)['"]|^import\s*['"]([^'"]+)['"]/gm)].map((m) => {
+    const spec = (m[1] ?? m[2])!
+    if (!spec.startsWith('.')) return spec
+    const parts = file.path.split('/').slice(0, -1)
+    for (const step of spec.split('/')) {
+      if (step === '..') parts.pop()
+      else if (step !== '.') parts.push(step)
     }
+    return parts.join('/')
   })
+}
+
+/** Слой может зависеть только от перечисленных папок src и пакетов. */
+function onlyDependsOn(dir: string, allowed: string[]) {
+  for (const f of layer(dir).filter((f) => !f.path.endsWith('.scss'))) {
+    for (const target of importsOf(f)) {
+      expect(allowed.some((a) => target === a || target.startsWith(a + '/')), `${f.path} → ${target}`).toBe(true)
+    }
+  }
+}
+
+describe('границы слоёв', () => {
+  it('game — только game', () => onlyDependsOn('game', ['game']))
+  it('rendering — game и pixi', () => onlyDependsOn('rendering', ['game', 'rendering', 'assets', 'pixi.js']))
+  it('view-models — game, без Vue и Pixi', () => onlyDependsOn('view-models', ['game', 'view-models']))
+  it('audio самостоятелен', () => onlyDependsOn('audio', ['audio']))
+  it('services не знают о компонентах', () => onlyDependsOn('services', ['game', 'rendering', 'view-models', 'audio', 'assets', 'services', 'pixi.js']))
+  it('composables не знают о компонентах', () => onlyDependsOn('composables', ['game', 'view-models', 'audio', 'services', 'composables', 'vue']))
 
   it('game детерминирован: нет часов, случайности и браузера', () => {
     for (const f of layer('game')) {
       expect(code(f.text), f.path).not.toMatch(/\b(Date\.now|Math\.random|performance\.now|window|document|localStorage)\b/)
     }
   })
+})
 
-  it('rendering не знает об интерфейсе, звуке и Vue', () => {
-    for (const f of layer('rendering')) {
-      for (const from of importsOf(f.text)) expect(from, f.path).not.toMatch(/^(\.\.\/(ui|app|audio)\/|vue$)/)
+describe('порядок папок', () => {
+  it('Vue-компоненты — только в components/<Имя>/<Имя>.vue', () => {
+    for (const f of files.filter((f) => f.path.endsWith('.vue'))) {
+      expect(f.path, f.path).toMatch(/^components\/([A-Z]\w+)\/\1\.vue$/)
     }
   })
 
-  it('ui-функции не знают о рендере и Pixi', () => {
-    for (const f of layer('ui').filter((f) => f.path.endsWith('.ts'))) {
-      for (const from of importsOf(f.text)) expect(from, f.path).not.toMatch(/^(\.\.\/(rendering|app)\/|pixi\.js$)/)
+  it('composables — только useXxx.ts', () => {
+    for (const f of layer('composables')) expect(f.path).toMatch(/^composables\/use[A-Z]\w+\.ts$/)
+  })
+
+  it('компонент: корневой блок по имени, стили — в styles/component.scss', () => {
+    for (const f of files.filter((f) => f.path.endsWith('.vue'))) {
+      const name = f.path.split('/')[1]!
+      const block = name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+      const dir = `components/${name}/styles/`
+      expect(f.text, f.path).toContain('<style lang="scss" src="./styles/component.scss"></style>')
+      expect(f.text, f.path).not.toMatch(/<style(?![^>]*src=)/) // стилей внутри компонента нет
+      expect(f.text, `${f.path}: корневой блок .${block}`).toMatch(new RegExp(`class="${block}[" ]`))
+      expect(sources[`./${dir}${block}.scss`], `${dir}${block}.scss`).toBeDefined()
+      expect(sources[`./${dir}component.scss`], `${dir}component.scss`).toMatch(new RegExp(`@use '${block}'`))
     }
   })
 
-  it('audio самостоятелен', () => {
-    for (const f of layer('audio')) {
-      for (const from of importsOf(f.text)) expect(from.startsWith('./'), `${f.path} → ${from}`).toBe(true)
+  it('один файл стилей — один блок: имя файла и есть блок', () => {
+    for (const f of files.filter((f) => /^components\/\w+\/styles\/(?!component\.scss)/.test(f.path))) {
+      const block = f.path.split('/').pop()!.replace('.scss', '')
+      const roots = [...code(f.text).matchAll(/^\.([a-z][a-z0-9-]*)\s*\{/gm)].map((m) => m[1])
+      expect(roots, f.path).toEqual([block])
     }
   })
 
   it('проверка что-то проверяет', () => {
     expect(layer('game').length).toBeGreaterThan(10)
-    expect(layer('rendering').length).toBeGreaterThan(5)
+    expect(files.filter((f) => f.path.endsWith('.vue')).length).toBeGreaterThan(8)
   })
 })

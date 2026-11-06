@@ -1,0 +1,58 @@
+@use 'sass:map';
+@use '../../../styles/mixins' as *;
+
+.shop-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--cream);
+  border: 2px solid var(--parchment-dark);
+  border-radius: 8px;
+  box-shadow: 0 2px 0 var(--parchment-dark);
+  cursor: pointer;
+
+  &:hover:not(:disabled) { border-color: var(--honey); }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  &--active { background: #e3efc8; border-color: var(--leaf); }
+  &--highlighted:not(:disabled) { @include glow; }
+
+  &__thumb {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    background: #ead7a8;
+    border-radius: 6px;
+
+    &--lavender { background: #e3d3f5; }
+    &--buckwheat { background: #efd2b5; }
+  }
+
+  &__image { max-width: 44px; max-height: 44px; }
+  &:disabled &__image { filter: grayscale(0.8); }
+
+  &__name { display: flex; flex: 1; flex-direction: column; font-size: 19px; font-weight: 800; line-height: 1.1; }
+  &__note { margin-top: 2px; font-size: 14px; font-weight: 400; opacity: 0.75; }
+
+  &__price {
+    @include pixel-font;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 19px;
+    color: var(--wood-dark);
+  }
+
+  &__coin { width: 18px; height: 18px; }
+}

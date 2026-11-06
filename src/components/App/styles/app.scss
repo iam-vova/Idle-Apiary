@@ -1,0 +1,19 @@
+// Каркас экрана: верхняя панель, карта с наложенным интерфейсом, правая панель.
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: var(--cream);
+
+  &__main { display: flex; flex: 1; min-height: 0; }
+  &__map { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+
+  &__stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+
+    &--building { cursor: crosshair; }
+    &--pointing { cursor: pointer; }
+  }
+}
