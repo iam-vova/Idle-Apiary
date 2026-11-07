@@ -1,4 +1,4 @@
-import { collectTimeOf, CONFIG, flowerRegenOf, honeyCapacity, nectarCapacity, processDuration } from '../game/model/config'
+import { bedRegen, bedSlots, collectTimeOf, CONFIG, honeyCapacity, nectarCapacity, processDuration } from '../game/model/config'
 import { centerOf, distance } from '../game/world/grid'
 import type { GameState, Hive } from '../game/model/state'
 
@@ -15,7 +15,7 @@ export function hiveProblem(state: GameState, hive: Hive): HiveProblem | null {
   // Пчела ждёт, а свободного цветника (слот + нектар) нет. Только что купленная пчела вылетит
   // в ближайший тик — без проверки цветников она мигала бы этим сообщением.
   const own = state.flowers.filter((f) => f.variety === hive.variety)
-  const flowerFree = own.some((f) => f.reservedSlots < CONFIG.flowerSlots && f.nectar - f.reservedNectar >= CONFIG.beeCapacity)
+  const flowerFree = own.some((f) => f.reservedSlots < bedSlots(CONFIG, f) && f.nectar - f.reservedNectar >= CONFIG.beeCapacity)
   if (bees.some((b) => b.state === 'Idle') && !flowerFree) return own.length === 0 ? 'noBeds' : 'fewBeds'
   return null
 }
@@ -65,8 +65,8 @@ export function hiveThroughput(state: GameState, hive: Hive): HiveThroughput {
 
   const sharing = state.hives.filter((h) => h.variety === hive.variety).length
   const beds = own.reduce((sum, f) => {
-    const regen = flowerRegenOf(CONFIG, f.variety) * (f.water > 0 ? CONFIG.waterRegenFactor : 1)
-    const picking = (CONFIG.flowerSlots * CONFIG.beeCapacity) / collect(f)
+    const regen = bedRegen(CONFIG, f) * (f.water > 0 ? CONFIG.waterRegenFactor : 1)
+    const picking = (bedSlots(CONFIG, f) * CONFIG.beeCapacity) / collect(f)
     return sum + Math.min(regen, picking) * perMin
   }, 0) / sharing
 

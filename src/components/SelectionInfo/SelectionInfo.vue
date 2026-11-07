@@ -13,6 +13,7 @@ const emit = defineEmits<{
   harvest: [hiveId: number]
   water: [flowerId: number]
   upgrade: [hiveId: number]
+  upgradeBed: [flowerId: number]
   variety: [hiveId: number, variety: Variety]
   close: []
 }>()
@@ -43,7 +44,7 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
         >{{ vname(v) }}</button>
       </div>
       <p v-else class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.flower" alt="" />Сорт <b class="selection-info__value">{{ vname(info.variety) }}</b></p>
-      <p class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.bee" alt="" />Пчёлы <b class="selection-info__value">{{ info.bees }}/{{ CONFIG.hiveMaxBees }}</b><span v-if="info.bees" class="selection-info__note"> · в работе {{ info.working }}</span></p>
+      <p class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.bee" alt="" />Пчёлы <b class="selection-info__value">{{ info.bees }}/{{ info.maxBees }}</b><span v-if="info.bees" class="selection-info__note"> · в работе {{ info.working }}</span></p>
       <p class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.hive" alt="" />Уровень <b class="selection-info__value">{{ info.level }}/{{ info.maxLevel }}</b></p>
       <p class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.nectar" alt="" />Нектар <b class="selection-info__value">{{ info.nectar }}/{{ info.nectarCap }}</b><span v-if="info.inFlight" class="selection-info__note"> +{{ info.inFlight }} в пути</span></p>
       <p class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.honey" alt="" />Мёд <b class="selection-info__value">{{ info.honey }}/{{ info.honeyCap }}</b></p>
@@ -59,16 +60,18 @@ const TITLES: Record<SelectionInfo['kind'], string> = {
       </div>
       <p v-if="info.status" class="selection-info__warning">{{ info.status }}</p>
       <button v-if="info.harvest" class="wood-button wood-button--wide" @click="emit('harvest', info.id)">Собрать мёд · {{ info.harvest }} баночек</button>
-      <button v-if="info.upgradePrice !== null" class="wood-button wood-button--wide" :disabled="coins < info.upgradePrice" title="Новый корпус: больше нектара и мёда, переработка быстрее" @click="emit('upgrade', info.id)">Надставка · {{ cost(info.upgradePrice, coins) }}</button>
-      <button class="wood-button wood-button--wide" :disabled="info.bees >= CONFIG.hiveMaxBees || coins < info.beePrice" @click="emit('buyBee', info.id)">{{ info.bees >= CONFIG.hiveMaxBees ? 'Улей полон' : `Купить пчелу · ${cost(info.beePrice, coins)}` }}</button>
+      <button v-if="info.upgradePrice !== null" class="wood-button wood-button--wide" :disabled="coins < info.upgradePrice" title="Новый корпус: больше места для пчёл, нектара и мёда, переработка быстрее" @click="emit('upgrade', info.id)">Надставка · {{ cost(info.upgradePrice, coins) }}</button>
+      <button class="wood-button wood-button--wide" :disabled="info.bees >= info.maxBees || coins < info.beePrice" @click="emit('buyBee', info.id)">{{ info.bees >= info.maxBees ? 'Улей полон — нужна надставка' : `Купить пчелу · ${cost(info.beePrice, coins)}` }}</button>
     </template>
 
     <template v-else-if="info.kind === 'flower'">
       <p class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.flower" alt="" />Сорт <b class="selection-info__value">{{ vname(info.variety) }}</b></p>
       <p class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.nectar" alt="" />Запас <b class="selection-info__value">{{ info.nectar }}/{{ info.capacity }}</b></p>
-      <p class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.bee" alt="" />Собирают <b class="selection-info__value">{{ info.busy }}/{{ CONFIG.flowerSlots }}</b></p>
+      <p class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.bee" alt="" />Собирают <b class="selection-info__value">{{ info.busy }}/{{ info.slots }}</b></p>
+      <p class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.flower" alt="" />Уход <b class="selection-info__value">{{ info.level }}/{{ info.maxLevel }}</b></p>
       <p class="selection-info__note">Восстановление: {{ info.regen }}</p>
       <p v-if="info.water" class="selection-info__row"><img class="selection-info__icon pixel-img" :src="ICON.water" alt="" />Полит: ещё {{ info.water }} с — сбор ×2</p>
+      <button v-if="info.upgradePrice !== null" class="wood-button wood-button--wide" :disabled="coins < info.upgradePrice" title="Удобрить: больше нектара, восстанавливается быстрее, собирать может на одну пчелу больше" @click="emit('upgradeBed', info.id)">Удобрить · {{ cost(info.upgradePrice, coins) }}</button>
       <button class="wood-button wood-button--wide" :disabled="info.water > 0" @click="emit('water', info.id)">{{ info.water ? `Полить через ${info.water} с` : 'Полить' }}</button>
     </template>
 

@@ -51,7 +51,7 @@ describe('shopItems', () => {
     const byType = Object.fromEntries(shopItems(state, null).map((i) => [i.type, i]))
     expect(byType.bee!.disabled).toBe(false)
     expect(byType.hive!.reason).toBe('Нужно ещё 1')
-    expect(byType.hive!.note).toBe('ещё 6 мест для пчёл')
+    expect(byType.hive!.note).toBe('ещё 6 мест для пчёл, надставки — до 14')
 
     state.coins = 10_000
     placeBuilding(state, 'extractor', 'g0:x1')

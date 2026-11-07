@@ -1,18 +1,18 @@
 import { Application, Container, Graphics } from 'pixi.js'
-import { CONFIG, flowerCapacityOf, honeyCapacity, nectarCapacity } from '../../game/model/config'
-import { allObjects, kindOf } from '../../game/world/grid'
+import { bedCapacity, CONFIG, honeyCapacity, nectarCapacity } from '../../game/model/config'
+import { kindOf } from '../../game/world/grid'
 import { findSlot, freeSlots } from '../../game/world/slots'
 import type { BuildingType, GameState, GridObject, Point } from '../../game/model/state'
 import { createBees } from './bees'
 import { createCamera } from './camera'
 import { createEffects, type Burst } from './effects'
-import { CELL, drawDecor, drawPlots, gladeRect } from '../draw/landscape'
+import { CELL, drawPlots, gladeRect } from '../draw/landscape'
 import {
   BUILT_LABEL, BUSH_SKIN, EXTRACTOR_SKIN, FALL_MS, SETTLE_MS, SHOP_SKIN,
   drawGhost, drawWet, dropIn, hiveSkin, popIn, removeMissing, squash, syncObject, type ObjectView, type Skin,
 } from './objects'
 import { createPopups } from './popups'
-import { BLOOM_SPOTS, drawExtractor, drawFlowerBed, drawHive, drawHiveBody, drawShop, hiveRoofY } from '../draw/sprites'
+import { drawExtractor, drawFlowerBed, drawHive, drawHiveBody, drawShop, hiveRoofY, drawBedCare } from '../draw/sprites'
 
 // Read-only отрисовка GameState: слои, камера и постройки. Пчёлы — bees.ts, вид построек — objects.ts,
 // всплывашки и сценки отклика — popups.ts, частицы — effects.ts.
@@ -51,13 +51,12 @@ export type Scene = ReturnType<typeof createScene>
 export function createScene(app: Application, onEvent: (e: SceneEvent) => void = () => {}) {
   const camera = new Container()
   const ground = new Container()
-  const decor = new Container()
   const world = new Container({ sortableChildren: true }) // постройки, zIndex по основанию
   const beeLayer = new Container() // пчёлы всегда в воздухе — над постройками и грядками
   const effectsLayer = new Container()
   const ghost = new Container()
   const popupLayer = new Container()
-  camera.addChild(ground, decor, world, beeLayer, effectsLayer, ghost, popupLayer) // выбранное показывает панель справа — без рамок и колец
+  camera.addChild(ground, world, beeLayer, effectsLayer, ghost, popupLayer) // выбранное показывает панель справа — без рамок и колец
   app.stage.addChild(camera)
 
   const cam = createCamera(app, camera, CELL)
@@ -67,17 +66,11 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
   const objectViews = new Map<number, ObjectView>()
   const memory: Memory = { ready: false, level: new Map(), honey: new Map(), objects: new Set(), unlocked: new Set() }
   let plotsKey = ''
-  let decorKey = ''
   let ghostKey = ''
 
   function render(state: GameState, nowMs: number, ui: Overlay) {
     const focused = (id: number) => ui.hoverId === id || (ui.selection?.kind === 'object' && ui.selection.id === id)
     if (plotsKey !== (plotsKey = state.plots.map((p) => +p.unlocked).join(''))) drawPlots(ground, state, app.renderer)
-    const layout = plotsKey + allObjects(state).map((o) => `${o.x},${o.y}`).join(';')
-    if (decorKey !== layout) {
-      decorKey = layout
-      drawDecor(decor, state)
-    }
     cam.apply(state)
     noticePlots(state, nowMs)
 
@@ -130,10 +123,10 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
       memory.level.set(hive.id, hive.level)
     }
     for (const flower of state.flowers) {
-      const bloom = Math.ceil((BLOOM_SPOTS.length * flower.nectar) / flowerCapacityOf(CONFIG, flower.variety))
-      sync(flower, drawFlowerBed, () => {}, `${bloom}${flower.variety}`, BUSH_SKIN(flower.variety, flower.id))
+      const full = flower.nectar / bedCapacity(CONFIG, flower)
+      sync(flower, drawFlowerBed, (g) => drawBedCare(g, flower.level, flower.variety), `${flower.level}${flower.variety}`, BUSH_SKIN(flower.variety, flower.id))
       const flowerView = objectViews.get(flower.id)!
-      flowerView.skin.alpha = 0.65 + 0.35 * flower.nectar / flowerCapacityOf(CONFIG, flower.variety)
+      flowerView.skin.alpha = 0.65 + 0.35 * full
       // Полив виден по влажной земле, лужицам и каплям на листве.
       drawWet(objectViews.get(flower.id)!, flower.water / CONFIG.waterDuration)
     }

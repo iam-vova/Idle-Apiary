@@ -90,7 +90,7 @@ describe('время рейса', () => {
     // полёт 0.1 с, сбор 0.05 с → рейс 0.25 с, почти весь рейс укладывается в тик
     const cfg: Config = {
       ...CONFIG, beeSpeed: 20, collectTime: 0.05,
-      hiveLevels: [{ nectar: 10_000, honey: 25, speed: 1 }], flowerCapacity: 10_000,
+      hiveLevels: [{ nectar: 10_000, honey: 25, speed: 1, bees: 6 }], flowerCapacity: 10_000,
     }
     const { state, bee } = singleBeeSetup(4, 3, cfg)
     run(state, 2, cfg)

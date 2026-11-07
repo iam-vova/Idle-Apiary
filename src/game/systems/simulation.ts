@@ -1,4 +1,4 @@
-import { collectTimeOf, CONFIG, flowerCapacityOf, flowerRegenOf, honeyCapacity, nectarCapacity, processDuration, type Config } from '../model/config'
+import { bedCapacity, bedRegen, bedSlots, collectTimeOf, CONFIG, honeyCapacity, nectarCapacity, processDuration, type Config } from '../model/config'
 import { collectHoney } from './orders'
 import type { Bee, FlowerBed, GameState, Hive, Id } from '../model/state'
 import { centerOf, distance, objectDistance } from '../world/grid'
@@ -18,8 +18,8 @@ export function tick(state: GameState, dt = CONFIG.simulationDtMs / 1000, cfg: C
   for (const bee of state.bees) advanceBee(state, bee, dt, hives, flowers, cfg)
   for (const hive of state.hives) processHive(state, hive, dt, cfg)
   for (const flower of state.flowers) {
-    const regen = flowerRegenOf(cfg, flower.variety) * (flower.water > 0 ? cfg.waterRegenFactor : 1)
-    flower.nectar = Math.min(flowerCapacityOf(cfg, flower.variety), flower.nectar + regen * dt)
+    const regen = bedRegen(cfg, flower) * (flower.water > 0 ? cfg.waterRegenFactor : 1)
+    flower.nectar = Math.min(bedCapacity(cfg, flower), flower.nectar + regen * dt)
     flower.water = Math.max(0, flower.water - dt)
   }
   for (const bee of state.bees) assignBee(bee, hives, state.flowers, cfg)
@@ -134,7 +134,7 @@ function assignBee(bee: Bee, hives: Map<Id, Hive>, flowers: FlowerBed[], cfg: Co
   for (const flower of flowers) {
     if (flower.variety !== hive.variety) continue
     if (flower.nectar - flower.reservedNectar < cfg.beeCapacity - EPS) continue
-    if (flower.reservedSlots >= cfg.flowerSlots) continue
+    if (flower.reservedSlots >= bedSlots(cfg, flower)) continue
     const d = objectDistance(hive, flower)
     if (d < bestDistance) { // строгое «<»: при равенстве остаётся меньший id
       best = flower

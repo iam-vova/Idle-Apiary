@@ -1,11 +1,7 @@
-// Ситуативная подсказка в правом верхнем углу карты.
+// Ситуативная подсказка под заданием в правой панели.
 .hint-bubble {
-  position: absolute;
-  right: 12px;
-  top: 12px;
-  max-width: 340px;
-  padding: 8px 14px;
-  font-size: 16px;
+  padding: 8px 12px;
+  font-size: 15px;
   line-height: 1.25;
   pointer-events: none;
 }

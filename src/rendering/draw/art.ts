@@ -3,7 +3,7 @@ import { Assets, Texture } from 'pixi.js'
 
 // Пиксель-арт PixelLab, 1 px арта = 1 px мира. Грузится до создания сцены.
 // Стиль один на всё (README «Стиль графики»): фронтальный вид чуть сверху, тёмно-коричневый контур,
-// общая палитра tools/palette.py. Уровни улья 1–2 вырезаны из улья 3-го уровня — корпуса снимаются целиком.
+// общая палитра tools/palette.py. Уровни улья 1–2 вырезаны из улья 3-го уровня — корпуса снимаются целиком, 4–5 — добавлены копии корпуса.
 
 const urls = import.meta.glob<string>('../../assets/art/*.png', { eager: true, import: 'default' })
 const url = (name: string) => urls[`../../assets/art/${name}.png`]!
@@ -19,7 +19,7 @@ export const ART = {
   patches: { clover: [], lavender: [], buckwheat: [] } as Record<Variety, Texture[]>,
   extractor: Texture.EMPTY,
   shop: Texture.EMPTY,
-  house: Texture.EMPTY,
+  yard: Texture.EMPTY, // весь двор одной картинкой: трава, дорожки, изгороди, домик, лес по краям
   can: Texture.EMPTY, // лейка — анимация полива
   jar: Texture.EMPTY, // баночка мёда — анимация сбора
   trees: [] as Texture[],
@@ -37,14 +37,14 @@ export async function loadArt() {
     t.source.scaleMode = 'nearest'
     return t
   }
-  ART.hive = await Promise.all(['hive-1', 'hive-2', 'hive-3'].map(load))
+  ART.hive = await Promise.all(['hive-1', 'hive-2', 'hive-3', 'hive-4', 'hive-5'].map(load))
   for (const variety of ['clover', 'lavender', 'buckwheat'] as const) {
     const variants = { clover: [1, 2, 3, 4], lavender: [1, 2], buckwheat: [1, 2, 3] }
     ART.patches[variety] = await Promise.all(variants[variety].map((n) => load(`patch-${variety}-${n}`)))
   }
   ART.extractor = await load('extractor')
   ART.shop = await load('shop')
-  ART.house = await load('house')
+  ART.yard = await load('yard')
   ART.can = await load('can')
   ART.jar = await load('jar')
   ART.trees = await Promise.all(['tree-1', 'tree-2', 'tree-3'].map(load))

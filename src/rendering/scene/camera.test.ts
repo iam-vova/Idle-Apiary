@@ -15,10 +15,10 @@ function setup(width: number, height: number) {
 }
 
 describe('обзор сада', () => {
-  it.each([[320, 1200], [1092, 848], [1572, 1030]])('старт виден целиком при размере %i×%i', (width, height) => {
+  it.each([[320, 1200], [1092, 848], [1572, 1030]])('двор виден целиком при размере %i×%i', (width, height) => {
     const { camera, transform } = setup(width!, height!)
     camera.apply(initializeGame(0))
-    const g = CONFIG.glades[0]!
+    const g = { x: 0, y: 0, w: CONFIG.world.w, h: CONFIG.world.h }
     const { x, y, scale } = transform
     expect(x + g.x * 32 * scale).toBeGreaterThanOrEqual(0)
     expect(y + g.y * 32 * scale).toBeGreaterThanOrEqual(0)

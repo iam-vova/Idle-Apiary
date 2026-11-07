@@ -1,4 +1,4 @@
-import { CONFIG, flowerCapacityOf, type Config, type Variety } from '../model/config'
+import { bedCapacity, CONFIG, type Config, type Variety } from '../model/config'
 import { fillOffers } from '../systems/orders'
 import type { Bee, FlowerBed, GameState, Hive, Id } from '../model/state'
 import { findSlot } from './slots'
@@ -14,7 +14,7 @@ export function addHive(state: GameState, x: number, y: number): Hive {
 export function addFlower(state: GameState, x: number, y: number, cfg: Config = CONFIG, variety: Variety = 'clover'): FlowerBed {
   const flower: FlowerBed = {
     id: state.nextId++, x, y, variety,
-    nectar: flowerCapacityOf(cfg, variety), reservedNectar: 0, reservedSlots: 0, water: 0,
+    nectar: bedCapacity(cfg, { variety, level: 1 }), reservedNectar: 0, reservedSlots: 0, water: 0, level: 1,
   }
   state.flowers.push(flower)
   return flower
@@ -31,7 +31,7 @@ export function addBee(state: GameState, hiveId: Id): Bee {
 
 export function createEmptyState(nowMs: number): GameState {
   return {
-    saveVersion: 8,
+    saveVersion: 9,
     lastUpdatedAt: nowMs,
     time: 0,
     nextId: 1,

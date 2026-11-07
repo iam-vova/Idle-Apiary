@@ -1,4 +1,5 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js'
+import type { Variety } from '../../game/model/config'
 
 // Векторные «спрайты» объектов 64×64 (объект 2×2 клетки по 32 px). Цель — узнаваемый силуэт
 // без подписей: деревянный улей, кусты с цветами, бочка медогонки с ручкой, лавка под навесом.
@@ -22,9 +23,9 @@ export function drawHive(g: Graphics) {
   shadow(g, 30)
 }
 
-/** Верх крыши улья для уровня: спрайт стоит на y = HIVE_BASE, высота по уровням 41 / 51 / 62 px. */
+/** Верх крыши улья для уровня: спрайт стоит на y = HIVE_BASE, высота по уровням 41 / 51 / 62 / 73 / 84 px (4–5 — копии корпуса 3-го). */
 export const HIVE_BASE = 62
-export const hiveRoofY = (level: number) => HIVE_BASE - [41, 51, 62][level - 1]!
+export const hiveRoofY = (level: number) => HIVE_BASE - [41, 51, 62, 73, 84][level - 1]!
 
 export interface HiveLook {
   level: number
@@ -78,6 +79,18 @@ export function hexagon(g: Graphics, cx: number, cy: number, r: number) {
 export const BLOOM_SPOTS = [
   [14, 14], [49, 14], [14, 32], [49, 32], [22, 19], [41, 19], [22, 37], [41, 37],
 ] as const
+
+/** Ухоженная грядка: вокруг куртины — дополнительные цветочки цвета сорта (2-й уход — 4, 3-й — 8). */
+const CARE_SPOTS = [[8, 46], [56, 47], [4, 30], [60, 29], [18, 52], [46, 53], [30, 55], [33, 8]] as const
+const CARE_COLORS: Record<Variety, number> = { clover: 0xff8fb8, lavender: 0x9b6fd6, buckwheat: 0xfff7ee }
+export function drawBedCare(g: Graphics, level: number, variety: Variety) {
+  const n = level <= 1 ? 0 : level === 2 ? 4 : 8
+  for (const [x, y] of CARE_SPOTS.slice(0, n)) {
+    g.rect(x, y - 1, 1, 3).fill(0x557f2a)
+    g.rect(x - 1, y - 3, 3, 1).rect(x - 1, y - 1, 3, 1).rect(x - 2, y - 2, 1, 1).rect(x + 2, y - 2, 1, 1).fill(CARE_COLORS[variety])
+    g.rect(x, y - 2, 1, 1).fill(0xffd34d)
+  }
+}
 
 export function drawFlowerBed(g: Graphics) {
   g.ellipse(32, 50, 24, 7).fill({ color: 0x365126, alpha: 0.15 })

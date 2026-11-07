@@ -1,4 +1,4 @@
-import { CONFIG, type Config, type Glade } from '../model/config'
+import { CONFIG, type Config } from '../model/config'
 import { allObjects } from './grid'
 import type { BuildingType, GameState, GridObject, Plot } from '../model/state'
 
@@ -16,26 +16,22 @@ export interface Slot {
 
 type Local = readonly [kind: BuildingType, x: number, y: number]
 
-// Координаты — от левого верхнего угла поляны, доли клеток: места чуть сдвинуты, чтобы ряды не выглядели
-// конвейером. Ограничения: внутри поляны, между соседними рядами ≥ 2 клеток, в ряду — ≥ 2 клеток по x.
+// Координаты — клетки мира (левый верхний угол постройки 2×2), доли клеток: места чуть сдвинуты, чтобы ряды
+// не выглядели конвейером. Раскладка совпадает с нарисованным фоном (assets/art/yard.png): дорожка идёт от
+// крыльца вниз и по ряду y ≈ 5.9–6.5 через весь двор к калитке лаванды; от неё вниз — калитка гречишного поля.
+// Ограничения: внутри своей поляны, соседние ряды ≥ 2 клеток, в ряду ≥ 2 клеток по x, дорожка свободна.
 // Первый улей и грядка под ним — ровно на 2 клетки: на этом рейсе стоит стартовый темп.
-const LAYOUTS: Record<Glade['layout'], readonly Local[]> = {
-  // 14×9: слева домик, ульи в ряд 2, грядки в ряды 4 и 6, справа медогонка и лавка; ряд 8 — тропинка
-  home: [
-    ['hive', 3, 2], ['hive', 6.8, 4.5], ['hive', 8.8, 1.2],
-    ['flower', 3, 4], ['flower', 6.5, 2.2], ['flower', 9.1, 3.5],
-    ['flower', 2.6, 6.2], ['flower', 5.5, 6.7], ['flower', 8.8, 6.3],
-    ['extractor', 12, 1.7], ['shop', 11.9, 5.4],
+const LAYOUTS: Record<string, readonly Local[]> = {
+  // двор 11×9: домик слева вверху, ряд ульев и медогонка, грядки под ульями, за дорожкой — грядки и лавка
+  g0: [
+    ['hive', 3.6, 1.5], ['hive', 6.4, 1.6],
+    ['flower', 3.6, 3.5], ['flower', 6.6, 3.7], ['flower', 0.8, 6.8], ['flower', 3.8, 6.8],
+    ['extractor', 9, 1.9], ['shop', 7.4, 6.7],
   ],
-  side: [
-    ['hive', 0.6, 1.1], ['hive', 3.7, 3.4], ['hive', 6.6, 1.2],
-    ['flower', 0.4, 3.4], ['flower', 3.5, 1.1], ['flower', 6.8, 3.6],
-    ['flower', 0.9, 6.1], ['flower', 3.9, 6.2], ['flower', 6.8, 6],
-  ],
-  wide: [
-    ['hive', 1.2, 0.6], ['hive', 4.5, 3.6], ['hive', 7.6, 0.7], ['hive', 10.9, 3.5],
-    ['flower', 1, 3.5], ['flower', 4.3, 0.8], ['flower', 7.8, 3.7], ['flower', 11, 0.6],
-  ],
+  // лавандовый уголок 5×9 справа: улей, грядка под ним, вторая — за дорожкой
+  g1: [['hive', 12.4, 1.6], ['flower', 12, 3.8], ['flower', 13.2, 6.8]],
+  // гречишное поле 16×3 внизу: улей и две грядки
+  g2: [['hive', 6, 9.5], ['flower', 2.4, 9.7], ['flower', 12.6, 9.6]],
 }
 
 const PREFIX: Record<BuildingType, string> = { hive: 'h', flower: 'f', extractor: 'x', shop: 's' }
@@ -44,9 +40,9 @@ const PREFIX: Record<BuildingType, string> = { hive: 'h', flower: 'f', extractor
 export function allSlots(cfg: Config = CONFIG): Slot[] {
   return cfg.glades.flatMap((glade) => {
     const counters: Partial<Record<BuildingType, number>> = {}
-    return LAYOUTS[glade.layout].map(([kind, x, y]) => {
+    return (LAYOUTS[glade.id] ?? []).map(([kind, x, y]) => {
       const n = (counters[kind] = (counters[kind] ?? 0) + 1)
-      return { id: `${glade.id}:${PREFIX[kind]}${n}`, kind, plot: glade.id, x: glade.x + x, y: glade.y + y }
+      return { id: `${glade.id}:${PREFIX[kind]}${n}`, kind, plot: glade.id, x, y }
     })
   })
 }

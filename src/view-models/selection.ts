@@ -1,5 +1,5 @@
 import { beePrice, buildingPrice, upgradePrice } from '../game/commands/commands'
-import { bedPriceOf, CONFIG, flowerCapacityOf, flowerRegenOf, gladePrice, honeyCapacity, honeyPriceOf, maxHiveLevel, nectarCapacity, processDuration, VARIETIES, type Variety } from '../game/model/config'
+import { bedCapacity, bedPriceOf, bedRegen, bedSlots, bedUpgradePrice, CONFIG, gladePrice, hiveBees, honeyCapacity, honeyPriceOf, maxBedLevel, maxHiveLevel, nectarCapacity, processDuration, VARIETIES, type Variety } from '../game/model/config'
 import type { BuildingType, GameState, Hive, Id } from '../game/model/state'
 import { openVarieties } from '../game/systems/orders'
 import { kindOf } from '../game/world/grid'
@@ -14,12 +14,12 @@ export type Selection = { kind: 'object'; id: Id } | { kind: 'plot'; id: string 
 export type SelectionInfo =
   | {
     kind: 'hive'; id: Id; variety: Variety; varieties: Variety[]; level: number; maxLevel: number; nectarCap: number; honeyCap: number; upgradePrice: number | null
-    bees: number; working: number; harvest: number; nectar: number; inFlight: number; honey: number
+    bees: number; maxBees: number; working: number; harvest: number; nectar: number; inFlight: number; honey: number
     speed: string; beePrice: number; status: string | null
     /** Темп по звеньям «пчёлы → грядки → переработка», нектара в минуту; узкое — limit. */
     flow: { limit: HiveLimit; label: string; value: number }[]; limit: HiveLimit; honeyPerMin: number; advice: string
   }
-  | { kind: 'flower'; id: Id; variety: Variety; nectar: number; capacity: number; busy: number; regen: string; water: number }
+  | { kind: 'flower'; id: Id; variety: Variety; nectar: number; capacity: number; busy: number; slots: number; regen: string; water: number; level: number; maxLevel: number; upgradePrice: number | null }
   | { kind: 'extractor' | 'shop'; id: Id; effect: string; status: string }
   | { kind: 'plot'; id: string; name: string; price: number; available: boolean; opens: string | null }
   | { kind: 'slot'; id: string; type: BuildingType; label: string; price: number; reason: string | null; seeds: { variety: Variety; price: number }[] }
@@ -54,7 +54,7 @@ export function describeSelection(state: GameState, selection: Selection): Selec
       const hive = state.hives.find((h) => h.id === id)!
       return {
         kind: 'hive', id, variety: hive.variety, varieties: openVarieties(state),
-        bees: state.bees.filter((b) => b.hiveId === id).length,
+        bees: state.bees.filter((b) => b.hiveId === id).length, maxBees: hiveBees(CONFIG, hive),
         working: state.bees.filter((b) => b.hiveId === id && b.state !== 'Idle').length,
         harvest: state.shop ? 0 : hive.honey,
         nectar: hive.nectar, inFlight: hive.reservedNectar, honey: hive.honey,
@@ -69,10 +69,11 @@ export function describeSelection(state: GameState, selection: Selection): Selec
     }
     case 'flower': {
       const flower = state.flowers.find((f) => f.id === id)!
-      const regen = flowerRegenOf(CONFIG, flower.variety) * (flower.water > 0 ? CONFIG.waterRegenFactor : 1)
+      const regen = bedRegen(CONFIG, flower) * (flower.water > 0 ? CONFIG.waterRegenFactor : 1)
       return {
-        kind: 'flower', id, variety: flower.variety, nectar: Math.floor(flower.nectar), capacity: flowerCapacityOf(CONFIG, flower.variety),
-        busy: flower.reservedSlots, regen: `${+regen.toFixed(2)} нектара/с`, water: Math.ceil(flower.water),
+        kind: 'flower', id, variety: flower.variety, nectar: Math.floor(flower.nectar), capacity: bedCapacity(CONFIG, flower),
+        busy: flower.reservedSlots, slots: bedSlots(CONFIG, flower), regen: `${+regen.toFixed(2)} нектара/с`, water: Math.ceil(flower.water),
+        level: flower.level, maxLevel: maxBedLevel(CONFIG), upgradePrice: bedUpgradePrice(CONFIG, flower),
       }
     }
     case 'extractor': {

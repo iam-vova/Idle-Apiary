@@ -82,20 +82,21 @@ describe('места построек', () => {
     const { state, hive, flower } = rich()
     expect(hive).toMatchObject({ x: findSlot('g0:h1')!.x, y: findSlot('g0:h1')!.y })
     expect(flower).toMatchObject({ x: findSlot('g0:f1')!.x, y: findSlot('g0:f1')!.y })
-    expect(freeSlots(state, 'hive').map((s) => s.id)).toEqual(['g0:h2', 'g0:h3'])
+    expect(freeSlots(state, 'hive').map((s) => s.id)).toEqual(['g0:h2'])
   })
 })
 
 describe('placeBuilding', () => {
   it('новый улей пустой, деньги списаны; второй улей дешевле, дальше — базовая цена', () => {
-    const { state } = rich(300)
+    const { state } = rich(300 + CONFIG.glades[1]!.price)
+    state.plots[1]!.unlocked = true
     expect(placeBuilding(state, 'hive', 'g0:h2')).toEqual({ ok: true })
-    expect(state.coins).toBe(300 - CONFIG.prices.firstExtraHive)
+    expect(state.coins).toBe(300 + CONFIG.glades[1]!.price - CONFIG.prices.firstExtraHive)
     const hive = state.hives[1]!
     expect(hive).toMatchObject({ x: findSlot('g0:h2')!.x, y: findSlot('g0:h2')!.y })
     expect([hive.nectar, hive.honey, state.bees.filter((b) => b.hiveId === hive.id).length]).toEqual([0, 0, 0])
-    expect(placeBuilding(state, 'hive', 'g0:h3')).toEqual({ ok: true })
-    expect(state.coins).toBe(300 - CONFIG.prices.firstExtraHive - CONFIG.prices.hive)
+    expect(placeBuilding(state, 'hive', 'g1:h1')).toEqual({ ok: true })
+    expect(state.coins).toBe(300 + CONFIG.glades[1]!.price - CONFIG.prices.firstExtraHive - CONFIG.prices.hive)
   })
 
   it('отказы: место занято, не того типа, на закрытой поляне, нет такого места', () => {

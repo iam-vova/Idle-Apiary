@@ -2,10 +2,10 @@ import type { Application, Container } from 'pixi.js'
 import { CONFIG } from '../../game/model/config'
 import type { GameState } from '../../game/model/state'
 
-// Камера одной пасеки. По умолчанию (обзор) вписывает в кадр все открытые поляны: пока пасека маленькая —
-// крупно, с каждой новой поляной отдаляется. Колесо и перетаскивание переводят в ручной режим;
+// Камера двора. По умолчанию (обзор) вписывает в кадр весь двор — открытые и закрытые уголки: пасека компактная,
+// и вся она всегда на одном экране, как на картинке-референсе. Колесо и перетаскивание переводят в ручной режим;
 // fitAll() возвращает обзор. Масштаб всегда такой, что 1 px арта = целое число пикселей экрана (на retina — шаг 0.5),
-// поэтому вписывание округляет вниз: всё открытое гарантированно в кадре.
+// поэтому вписывание округляет вниз: весь двор гарантированно в кадре (можно срезать до 6 % края).
 
 const MARGIN_CELLS = 1 // поля вокруг открытого в обзоре
 const CROP = 0.06 // сколько края открытого можно срезать, чтобы не терять ступень масштаба
@@ -25,9 +25,9 @@ export function createCamera(app: Application, camera: Container, cell: number) 
   const snapDown = (s: number) => Math.max(1, Math.floor(s * dpr())) / dpr()
   const snap = (s: number) => Math.max(1, Math.round(s * dpr())) / dpr()
 
-  /** Обзор: прямоугольник открытых полян с полями, вписанный в экран. */
-  function fit(state: GameState) {
-    const open = CONFIG.glades.filter((_, i) => state.plots[i]?.unlocked)
+  /** Обзор: весь двор с полями, вписанный в экран. */
+  function fit(_state: GameState) {
+    const open = CONFIG.glades
     const x0 = Math.min(...open.map((g) => g.x)), x1 = Math.max(...open.map((g) => g.x + g.w))
     const y0 = Math.min(...open.map((g) => g.y)), y1 = Math.max(...open.map((g) => g.y + g.h))
     const fits = (margin: number) => Math.min(app.screen.width / ((x1 - x0 + 2 * margin) * cell), app.screen.height / ((y1 - y0 + 2 * margin) * cell))

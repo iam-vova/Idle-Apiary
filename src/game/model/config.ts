@@ -1,7 +1,7 @@
 // Стартовая конфигурация MVP (ТЗ 0.3). Все числа — параметры для плейтеста.
 
 /** Поляна на карте: прямоугольник в клетках мира и раскладка мест построек. */
-export interface Glade { id: string; name: string; price: number; x: number; y: number; w: number; h: number; layout: 'home' | 'side' | 'wide' }
+export interface Glade { id: string; name: string; price: number; x: number; y: number; w: number; h: number }
 
 export const CONFIG = {
   simulationDtMs: 200,
@@ -16,18 +16,28 @@ export const CONFIG = {
    * nectar — предел nectar + reservedNectar; honey — склад мёда; speed — множитель скорости переработки.
    */
   hiveLevels: [
-    { nectar: 30, honey: 25, speed: 1 },
-    { nectar: 45, honey: 40, speed: 1.25 },
-    { nectar: 60, honey: 55, speed: 1.5 },
+    { nectar: 30, honey: 25, speed: 1, bees: 6 },
+    { nectar: 45, honey: 40, speed: 1.25, bees: 8 },
+    { nectar: 60, honey: 55, speed: 1.5, bees: 10 },
+    { nectar: 75, honey: 70, speed: 1.75, bees: 12 },
+    { nectar: 90, honey: 85, speed: 2, bees: 14 },
   ],
-  hiveMaxBees: 6,
+  /**
+   * Уход за грядкой: удобрение поднимает запас нектара и скорость восстановления (множители к сорту)
+   * и число пчёл, которые собирают на грядке одновременно (slots).
+   * Пасека компактная — мест мало, поэтому расти можно вглубь: надставки ульев и уход за грядками.
+   */
+  bedLevels: [
+    { capacity: 1, regen: 1, slots: 3 },
+    { capacity: 1.5, regen: 1.4, slots: 4 },
+    { capacity: 2, regen: 1.8, slots: 5 },
+  ],
   nectarPerHoney: 5,
   processTime: 6, // сек на 1 мёд
   extractorSpeedBonus: 0.5, // медогонка: +50% к скорости
 
   flowerCapacity: 18,
   flowerRegen: 0.8, // нектара/сек
-  flowerSlots: 3,
 
   honeyPrice: 3,
   honeyPerFrame: 5, // рамка в улье — визуальная единица мёда; склад 25 = 5 рамок
@@ -36,9 +46,8 @@ export const CONFIG = {
   waterCollectFactor: 0.5, // политый цветник: сбор вдвое быстрее
   waterRegenFactor: 1.5, // и нектар восстанавливается быстрее
   initialBees: 2,
-  // Карта — одна пасека: смежные участки одного сада, углы между ними — лес.
-  // Размер мира в клетках; прямоугольники полян — в glades, места построек — в world/slots.ts.
-  world: { w: 28, h: 25 },
+  // Карта — один компактный двор 16×12 клеток (512×384 px): фон нарисован целиком одной картинкой.
+  world: { w: 16, h: 12 },
 
   prices: {
     beeBase: 15, // первая пчела ~0:50 (см. balance.test)
@@ -48,22 +57,21 @@ export const CONFIG = {
     flower: 35,
     extractor: 100,
     shop: 300,
-    hiveUpgrade: [60, 150], // надставки: на 2-й и 3-й уровень
+    hiveUpgrade: [60, 150, 350, 700], // надставки: на 2–5-й уровень
+    bedUpgrade: [1.5, 4], // уход за грядкой: цена — во столько раз дороже самой грядки сорта (2-й и 3-й уровень)
   },
   /**
-   * Поляны по порядку: открываются только следующая за последней открытой. x, y, w, h — прямоугольник в клетках мира;
-   * layout — раскладка мест: home — домик, медогонка и лавка; side — сбоку от дома 9×9; wide — над и под домом 14×7.
+   * Пасека — один компактный двор (как на картинке-референсе): всё на одном экране, без листания.
+   * Двор открыт сразу; лавандовый уголок справа и гречишное поле внизу — за изгородью, открываются по порядку.
+   * x, y, w, h — прямоугольник в клетках мира; места построек — в world/slots.ts.
    *
-   *   [ g0 дом   ][ g1 лаванда ]
-   *   [ g3 роща  ][ g2 гречиха ]
-   *   [ g4 склон ]
+   *   [ g0 двор с домиком      ][ g1 ]
+   *   [ g2 гречишное поле внизу      ]
    */
   glades: [
-    { id: 'g0', name: 'Медовая поляна', price: 0, x: 2, y: 2, w: 14, h: 9, layout: 'home' },
-    { id: 'g1', name: 'Лавандовая опушка', price: 250, x: 16, y: 2, w: 9, h: 9, layout: 'side' },
-    { id: 'g2', name: 'Гречишное поле', price: 400, x: 16, y: 11, w: 9, h: 9, layout: 'side' },
-    { id: 'g3', name: 'Берёзовая роща', price: 600, x: 2, y: 11, w: 14, h: 7, layout: 'wide' },
-    { id: 'g4', name: 'Солнечный склон', price: 850, x: 2, y: 18, w: 14, h: 7, layout: 'wide' },
+    { id: 'g0', name: 'Медовый двор', price: 0, x: 0, y: 0, w: 11, h: 9 },
+    { id: 'g1', name: 'Лавандовая опушка', price: 250, x: 11, y: 0, w: 5, h: 9 },
+    { id: 'g2', name: 'Гречишное поле', price: 400, x: 0, y: 9, w: 16, h: 3 },
   ] as readonly Glade[],
 
   /**
@@ -102,6 +110,21 @@ export const levelOf = (cfg: Config, hive: { level: number }) => cfg.hiveLevels[
 export const nectarCapacity = (cfg: Config, hive: { level: number }) => levelOf(cfg, hive).nectar
 export const honeyCapacity = (cfg: Config, hive: { level: number }) => levelOf(cfg, hive).honey
 export const maxHiveLevel = (cfg: Config) => cfg.hiveLevels.length
+/** Сколько пчёл живёт в улье этого уровня. */
+export const hiveBees = (cfg: Config, hive: { level: number }) => levelOf(cfg, hive).bees
+
+const bedLevelOf = (cfg: Config, bed: { level: number }) => cfg.bedLevels[bed.level - 1]!
+export const maxBedLevel = (cfg: Config) => cfg.bedLevels.length
+/** Запас и восстановление нектара грядки с учётом сорта и ухода. */
+export const bedCapacity = (cfg: Config, bed: { variety: Variety; level: number }) => Math.round(flowerCapacityOf(cfg, bed.variety) * bedLevelOf(cfg, bed).capacity)
+export const bedRegen = (cfg: Config, bed: { variety: Variety; level: number }) => flowerRegenOf(cfg, bed.variety) * bedLevelOf(cfg, bed).regen
+/** Сколько пчёл собирают на грядке одновременно. */
+export const bedSlots = (cfg: Config, bed: { level: number }) => bedLevelOf(cfg, bed).slots
+/** Цена ухода за грядкой до следующего уровня; null — уже максимум. */
+export const bedUpgradePrice = (cfg: Config, bed: { variety: Variety; level: number }) => {
+  const k = cfg.prices.bedUpgrade[bed.level - 1]
+  return k === undefined ? null : Math.round(bedPriceOf(cfg, bed.variety) * k)
+}
 
 /** Длительность переработки 1 мёда: медогонка и уровень улья ускоряют. */
 export const processDuration = (cfg: Config, hasExtractor: boolean, hive: { level: number }) =>

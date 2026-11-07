@@ -1,5 +1,5 @@
 import { beePrice, hivePrice } from '../game/commands/commands'
-import { bedPriceOf, CONFIG, honeyPriceOf, VARIETIES, type Variety } from '../game/model/config'
+import { bedPriceOf, CONFIG, honeyPriceOf, VARIETIES, type Variety, hiveBees } from '../game/model/config'
 import type { BuildingType, GameState, Hive } from '../game/model/state'
 import { openVarieties } from '../game/systems/orders'
 import type { Selection } from './selection'
@@ -15,7 +15,7 @@ export type ShopItem = {
 
 /** Куда пойдёт пчела из магазина: выбранный улей, иначе первый со свободным местом. */
 export function beeTargetHive(state: GameState, selection: Selection): Hive | undefined {
-  const hasRoom = (h: Hive) => state.bees.filter((b) => b.hiveId === h.id).length < CONFIG.hiveMaxBees
+  const hasRoom = (h: Hive) => state.bees.filter((b) => b.hiveId === h.id).length < hiveBees(CONFIG, h)
   if (selection?.kind === 'object') {
     const selected = state.hives.find((h) => h.id === selection.id)
     if (selected) return hasRoom(selected) ? selected : undefined
@@ -38,7 +38,7 @@ export function shopItems(state: GameState, selection: Selection): ShopItem[] {
   const items = [
     item('bee', 'Пчела', '+1 сборщица в выбранный улей', beePrice(state), beeTargetHive(state, selection) ? null : 'Все ульи заполнены — построй улей'),
     ...open.map((v) => item('flower', `Грядка: ${CONFIG.varieties[v].name.toLowerCase()}`, `${CONFIG.varieties[v].honey.toLowerCase()} · ${honeyPriceOf(CONFIG, v)} за баночку`, bedPriceOf(CONFIG, v), null, v)),
-    item('hive', 'Улей', `ещё ${CONFIG.hiveMaxBees} мест для пчёл`, hivePrice(state), null),
+    item('hive', 'Улей', `ещё ${CONFIG.hiveLevels[0]!.bees} мест для пчёл, надставки — до ${CONFIG.hiveLevels.at(-1)!.bees}`, hivePrice(state), null),
   ]
   if (next) {
     const glade = CONFIG.glades[CONFIG.varieties[next].glade]!.name

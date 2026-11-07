@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { harvestHive, upgradeHive, upgradePrice, waterFlower } from '../commands/commands'
-import { CONFIG } from '../model/config'
+import { harvestHive, upgradeBed, upgradeHive, upgradePrice, waterFlower } from '../commands/commands'
+import { bedCapacity, bedSlots, bedUpgradePrice, CONFIG, hiveBees } from '../model/config'
 import { addBee, addFlower, addHive, createEmptyState, initializeGame } from '../world/init'
 import { checkInvariants } from '../systems/invariants'
 import { parse } from '../save/save'
@@ -114,7 +114,7 @@ function legacySave(version: number, extraHives: number, openPlots: string[]) {
 }
 
 describe('миграция сохранений', () => {
-  it('v1 → v8: полив, надставки, места, задания, сорта и заказы появляются, игра идёт дальше', () => {
+  it('v1 → v9: полив, надставки, места, задания, сорта и заказы появляются, игра идёт дальше', () => {
     const v1 = legacySave(1, 0, ['center'])
     for (const f of v1.state.flowers) delete f.water
     for (const h of v1.state.hives) delete h.level
@@ -126,7 +126,8 @@ describe('миграция сохранений', () => {
     const result = parse(JSON.stringify(v1))
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.data.state.saveVersion).toBe(8)
+    expect(result.data.state.saveVersion).toBe(9)
+    expect(result.data.state.flowers[0]!.level).toBe(1)
     expect(result.data.state.hives[0]!.variety).toBe('clover')
     expect(result.data.state.orders.offers).toHaveLength(3)
     expect(result.data.state.missionIndex).toBe(0)
@@ -144,8 +145,8 @@ describe('миграция сохранений', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     const state = result.data.state
-    expect(state.plots.map((p) => p.unlocked)).toEqual([true, true, false, false, false]) // было открыто 2 участка
-    expect(state.hives.map((h) => slotOf(h)?.id)).toEqual(['g0:h1', 'g0:h2', 'g0:h3'])
+    expect(state.plots.map((p) => p.unlocked)).toEqual([true, true, false]) // было открыто 2 участка
+    expect(state.hives.map((h) => slotOf(h)?.id)).toEqual(['g0:h1', 'g0:h2', 'g1:h1'])
     expect(slotOf(state.flowers[0]!)?.id).toBe('g0:f1')
     expect(slotOf(state.extractor!)?.id).toBe('g0:x1')
     expect(state.bees.every((b) => b.state === 'Idle' && b.carryingNectar === 0)).toBe(true)
@@ -154,27 +155,32 @@ describe('миграция сохранений', () => {
     expect(state.stats.nectarDelivered).toBeGreaterThan(0)
   })
 
-  it('v3 → v4: не хватило мест — открывается следующая поляна бесплатно', () => {
-    const raw = legacySave(3, 4, ['center']) // 5 ульев, на первой поляне мест 3
+  it('v3 → v9: не хватило мест — поляны открываются бесплатно, лишний улей возвращается деньгами', () => {
+    const raw = legacySave(3, 4, ['center']) // 5 ульев; в компактном дворе мест под ульи 4
+    const coins = raw.state.coins
     const result = parse(JSON.stringify(raw))
     expect(result.ok).toBe(true)
     if (!result.ok) return
     const state = result.data.state
-    expect(state.plots.map((p) => p.unlocked)).toEqual([true, true, false, false, false])
-    expect(state.hives.map((h) => slotOf(h)?.id)).toEqual(['g0:h1', 'g0:h2', 'g0:h3', 'g1:h1', 'g1:h2'])
+    expect(state.plots.map((p) => p.unlocked)).toEqual([true, true, true])
+    expect(state.hives.map((h) => slotOf(h)?.id)).toEqual(['g0:h1', 'g0:h2', 'g1:h1', 'g2:h1'])
+    expect(state.coins).toBe(coins + 160)
+    expect(checkInvariants(state)).toEqual([])
   })
 })
 
 describe('надставки улья', () => {
-  it('цены по уровням, деньги списываются, максимум — 3-й уровень', () => {
+  it('цены по уровням, деньги списываются, максимум — 5-й уровень; надставка даёт места пчёлам', () => {
     const state = initializeGame(0)
     const hive = state.hives[0]!
-    state.coins = 1000
+    state.coins = 10_000
     expect(upgradePrice(hive)).toBe(CONFIG.prices.hiveUpgrade[0])
     expect(upgradeHive(state, hive.id)).toEqual({ ok: true })
     expect(hive.level).toBe(2)
-    expect(upgradeHive(state, hive.id)).toEqual({ ok: true })
-    expect(state.coins).toBe(1000 - CONFIG.prices.hiveUpgrade[0]! - CONFIG.prices.hiveUpgrade[1]!)
+    expect(hiveBees(CONFIG, hive)).toBe(8)
+    for (let i = 0; i < 3; i++) expect(upgradeHive(state, hive.id)).toEqual({ ok: true })
+    expect(hive.level).toBe(5)
+    expect(state.coins).toBe(10_000 - CONFIG.prices.hiveUpgrade.reduce((a, b) => a + b, 0))
     expect(upgradePrice(hive)).toBeNull()
     const before = structuredClone(state)
     expect(upgradeHive(state, hive.id)).toEqual({ ok: false, error: 'maxLevel' })
@@ -220,5 +226,51 @@ describe('надставки улья', () => {
     run(state, 1) // старт партии в конце тика
     run(state, 16) // 3.2 с
     expect(hive.honey).toBe(2)
+  })
+})
+
+describe('уход за грядкой', () => {
+  it('удобрение: запас, восстановление и места сборщиц растут; цена по сорту; максимум — 3-й уровень', () => {
+    const state = initializeGame(0)
+    const bed = state.flowers[0]!
+    state.coins = 1000
+    const price = bedUpgradePrice(CONFIG, bed)!
+    expect(price).toBe(Math.round(CONFIG.prices.flower * CONFIG.prices.bedUpgrade[0]!))
+    const nectar = bed.nectar
+    expect(upgradeBed(state, bed.id)).toEqual({ ok: true })
+    expect(state.coins).toBe(1000 - price)
+    expect(bed.level).toBe(2)
+    expect(bedCapacity(CONFIG, bed)).toBeGreaterThan(CONFIG.flowerCapacity)
+    expect(bed.nectar).toBe(nectar + bedCapacity(CONFIG, bed) - CONFIG.flowerCapacity) // прибавка сразу в запас
+    expect(bedSlots(CONFIG, bed)).toBe(4)
+    expect(upgradeBed(state, bed.id)).toEqual({ ok: true })
+    const before = structuredClone(state)
+    expect(upgradeBed(state, bed.id)).toEqual({ ok: false, error: 'maxLevel' })
+    expect(state).toEqual(before)
+    run(state, 50)
+  })
+})
+
+describe('v8 → v9: компактный двор', () => {
+  it('лишние грядки и поляны продаются по цене покупки, редкие сорта остаются', () => {
+    const state = initializeGame(0)
+    const raw = JSON.parse(JSON.stringify({ version: 8, state, hintsDone: [] }))
+    raw.state.saveVersion = 8
+    raw.state.plots = ['g0', 'g1', 'g2', 'g3', 'g4'].map((id, i) => ({ id, unlocked: i < 4 }))
+    for (const f of raw.state.flowers) delete f.level
+    const extra = (variety: string) => ({ id: raw.state.nextId++, x: 50, y: 50, variety, nectar: 5, reservedNectar: 0, reservedSlots: 0, water: 0 })
+    for (let i = 0; i < 9; i++) raw.state.flowers.push(extra('clover'))
+    raw.state.flowers.push(extra('lavender'))
+    const coins = raw.state.coins
+    const result = parse(JSON.stringify(raw))
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const s = result.data.state
+    expect(s.plots.map((p) => p.unlocked)).toEqual([true, true, true])
+    expect(s.flowers).toHaveLength(8)
+    expect(s.flowers.some((f) => f.variety === 'lavender')).toBe(true)
+    expect(s.flowers.every((f) => f.level === 1 && slotOf(f))).toBe(true)
+    expect(s.coins).toBe(coins + 600 + 3 * CONFIG.prices.flower) // роща (4-я поляна) и три клеверные грядки
+    expect(checkInvariants(s)).toEqual([])
   })
 })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { catchUp } from '../systems/clock'
-import { acceptOrder, beePrice, buildingPrice, claimMission, placeBuilding, shipOrder, purchaseBee, sellHoney, unlockPlot, upgradeHive, upgradePrice, waterFlower } from '../commands/commands'
-import { CONFIG, gladePrice, nectarCapacity, type Config } from '../model/config'
+import { acceptOrder, beePrice, buildingPrice, claimMission, placeBuilding, shipOrder, purchaseBee, sellHoney, unlockPlot, upgradeBed, upgradeHive, upgradePrice, waterFlower } from '../commands/commands'
+import { bedSlots, bedUpgradePrice, CONFIG, gladePrice, hiveBees, nectarCapacity, type Config } from '../model/config'
 import { freeSlots, nextPlot } from '../world/slots'
 import { initializeGame } from '../world/init'
 import type { BuildingType, GameState } from '../model/state'
@@ -26,8 +26,8 @@ function buyOne(state: GameState, cfg: Config, strategy: Strategy): string | nul
     return slot && placeBuilding(state, type, slot.id, cfg).ok ? type : null
   }
   const noRoom = (type: BuildingType) => freeSlots(state, type, cfg).length === 0
-  const roomyHive = state.hives.find((h) => state.bees.filter((b) => b.hiveId === h.id).length < cfg.hiveMaxBees)
-  const beeRoom = state.flowers.length * cfg.flowerSlots - state.bees.length
+  const roomyHive = state.hives.find((h) => state.bees.filter((b) => b.hiveId === h.id).length < hiveBees(cfg, h))
+  const beeRoom = state.flowers.reduce((n, f) => n + bedSlots(cfg, f), 0) - state.bees.length
 
   if (roomyHive && beeRoom > 0 && state.coins >= beePrice(state, cfg)) {
     return purchaseBee(state, roomyHive.id, cfg).ok ? 'bee' : null
@@ -40,6 +40,15 @@ function buyOne(state: GameState, cfg: Config, strategy: Strategy): string | nul
   if (!state.extractor) return can('extractor') ? place('extractor') : null
   if (!state.shop) return can('shop') ? place('shop') : null
   if (!roomyHive && !noRoom('hive') && can('hive')) return place('hive')
+  // мест под постройки больше нет — растём вглубь: надставка полному улью, уход за грядкой, когда пчёлам тесно
+  if (!roomyHive && noRoom('hive')) {
+    const full = state.hives.find((h) => upgradePrice(h, cfg) !== null)
+    if (full && state.coins >= upgradePrice(full, cfg)!) return upgradeHive(state, full.id, cfg).ok ? 'upgrade' : null
+  }
+  if (beeRoom <= 0 && noRoom('flower')) {
+    const bed = state.flowers.filter((f) => bedUpgradePrice(cfg, f) !== null).sort((a, b) => bedUpgradePrice(cfg, a)! - bedUpgradePrice(cfg, b)!)[0]
+    if (bed && state.coins >= bedUpgradePrice(cfg, bed)!) return upgradeBed(state, bed.id, cfg).ok ? 'bed' : null
+  }
   const plot = nextPlot(state)
   if (plot && state.coins >= gladePrice(cfg, plot.id) && (noRoom('hive') || noRoom('flower'))) {
     return unlockPlot(state, plot.id, cfg).ok ? `plot ${plot.id}` : null
@@ -65,8 +74,10 @@ export function play(cfg: Config, strategy: Strategy, water = true, orders = tru
     }
     for (let what = buyOne(state, cfg, strategy); what; what = buyOne(state, cfg, strategy)) events.push({ t: t / 1000, what })
   }
-  // «Заметный рост» — новая пчела, улей или надставка: то, что игрок видит на поляне.
-  const growth = [0, ...events.filter((e) => e.what === 'bee' || e.what === 'hive' || e.what === 'upgrade').map((e) => e.t), MINUTES * 60]
+  // «Заметный рост» — то, что игрок видит во дворе: новая пчела, улей, надставка, удобренная грядка, медогонка, лавка.
+  // В компактном дворе мест мало, и после ~15 минут рост идёт вглубь — надставками и уходом за грядками.
+  const visible = new Set(['bee', 'hive', 'upgrade', 'bed', 'extractor', 'shop'])
+  const growth = [0, ...events.filter((e) => visible.has(e.what)).map((e) => e.t), MINUTES * 60]
   const longestGap = Math.max(...growth.slice(1).map((t, i) => t - growth[i]!))
   const hives = events.filter((e) => e.what === 'hive')
   const at = (what: string) => events.find((e) => e.what === what)?.t ?? null
@@ -85,7 +96,7 @@ const SCENARIOS: Record<string, Config> = {
   'текущий': CONFIG,
   'A  улей 160, 6 пчёл': { ...CONFIG, prices: { ...CONFIG.prices, firstExtraHive: 160 } },
   'B  первый улей 100': { ...CONFIG, prices: { ...CONFIG.prices, firstExtraHive: 100 } },
-  'C  улей 160, 8 пчёл': { ...CONFIG, hiveMaxBees: 8, prices: { ...CONFIG.prices, firstExtraHive: 160 } },
+  'C  без скидки на 2-й улей': { ...CONFIG, prices: { ...CONFIG.prices, firstExtraHive: CONFIG.prices.hive } },
 }
 
 const fmt = (sec: number | null) => (sec === null ? '  —  ' : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`.padStart(5))
@@ -113,8 +124,10 @@ describe('баланс: 30 минут активной игры', () => {
       const growth = play(CONFIG, 'growth', water)
       expect(growth.firstBee!).toBeLessThanOrEqual(60)
       expect(growth.firstFlower!).toBeLessThanOrEqual(3 * 60)
-      expect(growth.secondHive!).toBeLessThanOrEqual(11 * 60)
-      expect(growth.longestGap).toBeLessThanOrEqual(3.5 * 60)
+      // надставка теперь даёт места пчёлам, поэтому второй улей без полива приходит позже — ~12:20, рост при этом не стоит
+      expect(growth.secondHive!).toBeLessThanOrEqual((water ? 11 : 13) * 60)
+      // без полива самая длинная пауза — накопить на лавку после медогонки (~3:40)
+      expect(growth.longestGap).toBeLessThanOrEqual((water ? 3.5 : 4) * 60)
     }
     const shop = play(CONFIG, 'comfort').shop
     expect(shop!).toBeGreaterThanOrEqual(10 * 60)

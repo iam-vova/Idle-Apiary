@@ -63,6 +63,12 @@ export function createFeedback(deps: FeedbackDeps) {
       case 'built': return // постройка звучит, когда падает на место, — это видит сцена
       case 'bee': return sfx.bee()
       case 'upgraded': return sfx.build()
+      case 'bedUpgraded': {
+        const flower = state.flowers.find((f) => f.id === e.flowerId)
+        sfx.splash()
+        if (flower) scene.burst('sparkle', { x: flower.x + 1, y: flower.y + 1 }, now)
+        return
+      }
       case 'plot': {
         sfx.expand()
         say('Новая поляна открыта!', false)

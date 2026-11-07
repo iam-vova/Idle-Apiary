@@ -1,4 +1,4 @@
-import { CONFIG, flowerCapacityOf, honeyCapacity, honeyPriceOf, maxHiveLevel, nectarCapacity } from '../game/model/config'
+import { bedCapacity, bedSlots, CONFIG, honeyCapacity, honeyPriceOf, maxBedLevel, maxHiveLevel, nectarCapacity } from '../game/model/config'
 import type { GameState, Id } from '../game/model/state'
 import { orderNeed } from '../game/systems/orders'
 import { kindOf } from '../game/world/grid'
@@ -30,8 +30,8 @@ export function describeHover(state: GameState, id: Id): string[] {
     case 'flower': {
       const flower = state.flowers.find((f) => f.id === id)!
       return [
-        `Грядка: ${CONFIG.varieties[flower.variety].name.toLowerCase()}`,
-        `Нектар ${Math.floor(flower.nectar)}/${flowerCapacityOf(CONFIG, flower.variety)} · собирают ${flower.reservedSlots}/${CONFIG.flowerSlots}`,
+        `Грядка: ${CONFIG.varieties[flower.variety].name.toLowerCase()} · уход ${flower.level}/${maxBedLevel(CONFIG)}`,
+        `Нектар ${Math.floor(flower.nectar)}/${bedCapacity(CONFIG, flower)} · собирают ${flower.reservedSlots}/${bedSlots(CONFIG, flower)}`,
         flower.water > 0 ? `Полита: ещё ${Math.ceil(flower.water)} с сбор вдвое быстрее. Снова полить — когда высохнет` : 'Клик — полить: 60 с пчёлы собирают вдвое быстрее',
       ]
     }

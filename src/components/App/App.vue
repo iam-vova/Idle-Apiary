@@ -310,8 +310,6 @@ onBeforeUnmount(() => {
             class="hover-tip__line" :class="{ 'hover-tip__line--head': i === 0, 'hover-tip__line--action': line.startsWith('Клик') }"
           >{{ line }}</div>
         </div>
-        <MissionCard v-if="mission" ref="missionCard" :mission="mission" @claim="act(commands.claimMission(state))" />
-        <div v-if="tip" class="hint-bubble parchment">{{ tip.text }}</div>
         <OfflineModal v-if="offline" :summary="offline" @close="offline = null" />
         <ConfirmModal v-if="confirmReset" title="Сбросить прогресс?" text="Пасека начнётся заново. Это нельзя отменить." confirm="Сбросить" @yes="resetProgress" @no="confirmReset = false" />
       </div>
@@ -322,12 +320,18 @@ onBeforeUnmount(() => {
         @buy-bee="(id) => act(commands.purchaseBee(state, id))"
         @water="(id) => act(commands.waterFlower(state, id))"
         @upgrade="(id) => act(commands.upgradeHive(state, id))"
+        @upgrade-bed="(id) => act(commands.upgradeBed(state, id))"
         @variety="(id, v) => act(commands.setHiveVariety(state, id, v))"
         @accept="(id) => act(commands.acceptOrder(state, id))"
         @ship="act(commands.shipOrder(state))"
         @cancel="act(commands.cancelOrder(state))"
         @deselect="select(null)"
-      />
+      >
+        <template v-if="mission || tip" #top>
+          <MissionCard v-if="mission" ref="missionCard" :mission="mission" @claim="act(commands.claimMission(state))" />
+          <div v-if="tip" class="hint-bubble parchment">{{ tip.text }}</div>
+        </template>
+      </SidePanel>
     </main>
   </div>
 </template>

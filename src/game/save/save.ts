@@ -1,5 +1,5 @@
 import { checkInvariants } from '../systems/invariants'
-import { CONFIG, VARIETIES } from '../model/config'
+import { bedPriceOf, CONFIG, VARIETIES, type Variety } from '../model/config'
 import type { GameState } from '../model/state'
 import { fillOffers } from '../systems/orders'
 import { allSlots } from '../world/slots'
@@ -9,7 +9,7 @@ import { allSlots } from '../world/slots'
 
 export const SAVE_KEY = 'idle-apiary.save'
 export const BACKUP_KEY = 'idle-apiary.save.backup'
-export const CURRENT_VERSION = 8
+export const CURRENT_VERSION = 9
 
 /** Всё, что сохраняется: игра и прогресс подсказок первого входа. */
 export interface SaveData {
@@ -90,6 +90,61 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
     }
     return raw
   },
+  // v9: компактный двор — 3 поляны, 4 места под ульи и 8 под грядки, грядкам — уровень ухода.
+  // Что не помещается, продаётся по цене покупки (вместе с надставками), лишние поляны — тоже; пчёлы
+  // убранных ульев переселяются в оставшиеся, если есть место, иначе возвращаются деньгами.
+  8: (raw) => {
+    if (isObject(raw.state)) {
+      compactYard(raw.state)
+      raw.state.saveVersion = 9
+    }
+    return raw
+  },
+}
+
+/** Цены построек и полян до компактного двора (v8) — для честного возврата денег. */
+const V8 = { hive: 160, bee: 15, gladePrices: [0, 250, 400, 600, 850], hiveUpgrade: [60, 150] }
+
+function compactYard(state: Record<string, any>) {
+  const list = (key: string): Record<string, any>[] => (Array.isArray(state[key]) ? state[key].filter(isObject) : [])
+  const slotsOf = (kind: string) => allSlots(CONFIG).filter((s) => s.kind === kind).length
+  let refund = 0
+  for (const f of list('flowers')) f.level ??= 1
+
+  // поляны сверх трёх — деньгами
+  const plots = list('plots')
+  plots.forEach((p, i) => { if (i >= CONFIG.glades.length && p.unlocked === true) refund += V8.gladePrices[i] ?? 0 })
+  state.plots = plots.slice(0, CONFIG.glades.length)
+
+  // ульи: остаются самые развитые (уровень, затем пчёлы)
+  const bees = list('bees')
+  const crew = (h: Record<string, any>) => bees.filter((b) => b.hiveId === h.id).length
+  const hives = list('hives').sort((a, b) => (b.level ?? 1) - (a.level ?? 1) || crew(b) - crew(a))
+  const kept = hives.slice(0, slotsOf('hive'))
+  for (const h of hives.slice(slotsOf('hive'))) {
+    refund += V8.hive + V8.hiveUpgrade.slice(0, (h.level ?? 1) - 1).reduce((a, b) => a + b, 0)
+  }
+  state.hives = kept
+  const capacity = (h: Record<string, any>) => CONFIG.hiveLevels[(h.level ?? 1) - 1]?.bees ?? CONFIG.hiveLevels[0]!.bees
+  state.bees = bees.filter((b) => {
+    if (kept.some((h) => h.id === b.hiveId)) return true
+    const home = kept.find((h) => crew(h) < capacity(h))
+    if (home) {
+      b.hiveId = home.id
+      return true
+    }
+    refund += V8.bee
+    return false
+  })
+
+  // грядки: сначала редкие сорта (их семена дороже), потом клевер
+  const rank = (f: Record<string, any>) => (f.variety === 'clover' ? 1 : 0)
+  const flowers = list('flowers').sort((a, b) => rank(a) - rank(b))
+  state.flowers = flowers.slice(0, slotsOf('flower'))
+  for (const f of flowers.slice(slotsOf('flower'))) refund += bedPriceOf(CONFIG, (f.variety ?? 'clover') as Variety)
+
+  if (typeof state.coins === 'number') state.coins += refund
+  migratePlacesToSlots(state)
 }
 
 /**
@@ -259,7 +314,7 @@ export function validateState(s: unknown): string | null {
   const { plots, hives, flowers, bees } = s
   if (!Array.isArray(plots) || plots.length !== CONFIG.glades.length || !plots.every((p, i) => isObject(p) && p.id === CONFIG.glades[i]!.id && typeof p.unlocked === 'boolean')) return 'bad plots'
   if (!Array.isArray(hives) || !hives.every((h) => isGridObject(h) && hasNums(h, ['level', 'nectar', 'reservedNectar', 'honey']) && (h.processingProgress === null || isNum(h.processingProgress)))) return 'bad hives'
-  if (!Array.isArray(flowers) || !flowers.every((f) => isGridObject(f) && hasNums(f, ['nectar', 'reservedNectar', 'reservedSlots', 'water']))) return 'bad flowers'
+  if (!Array.isArray(flowers) || !flowers.every((f) => isGridObject(f) && hasNums(f, ['nectar', 'reservedNectar', 'reservedSlots', 'water', 'level']))) return 'bad flowers'
   if (!Array.isArray(bees) || !bees.every((b) => isObject(b) && hasNums(b, ['id', 'hiveId', 'progress', 'carryingNectar', 'idleCarry']) && BEE_STATES.has(b.state as string))) return 'bad bees'
   for (const key of ['extractor', 'shop'] as const) {
     if (s[key] !== null && !isGridObject(s[key])) return `bad ${key}`

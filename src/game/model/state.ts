@@ -38,6 +38,8 @@ export interface FlowerBed extends GridObject {
   reservedSlots: number
   /** Секунды действия полива; 0 — не полит. Политый цветник отдаёт нектар быстрее. */
   water: number
+  /** Уход: 1 — обычная грядка; удобрение поднимает запас и восстановление (CONFIG.bedLevels). */
+  level: number
 }
 
 /** Объекты 2×2, которые игрок ставит на карту. */
@@ -103,7 +105,7 @@ export interface Stats {
 }
 
 export interface GameState {
-  saveVersion: 8
+  saveVersion: 9
   /** Wall-clock момент (мс), до которого симуляция уже досчитана. */
   lastUpdatedAt: number
   /** Сколько секунд игрового времени просчитано. */

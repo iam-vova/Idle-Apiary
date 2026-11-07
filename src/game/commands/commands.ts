@@ -1,4 +1,4 @@
-import { bedPriceOf, CONFIG, gladePrice, type Config, type Variety } from '../model/config'
+import { bedCapacity, bedPriceOf, bedUpgradePrice, CONFIG, gladePrice, hiveBees, type Config, type Variety } from '../model/config'
 import { currentMission } from '../systems/missions'
 import { emit } from './events'
 import { collectHoney, fillOffers, openVarieties, orderReady, orderBaseValue } from '../systems/orders'
@@ -48,7 +48,7 @@ export const buildingPrice = (state: GameState, type: BuildingType, cfg: Config 
 export function purchaseBee(state: GameState, hiveId: Id, cfg: Config = CONFIG): CommandResult {
   const hive = state.hives.find((h) => h.id === hiveId)
   if (!hive) return fail('notFound')
-  if (state.bees.filter((b) => b.hiveId === hiveId).length >= cfg.hiveMaxBees) return fail('hiveFull')
+  if (state.bees.filter((b) => b.hiveId === hiveId).length >= hiveBees(cfg, hive)) return fail('hiveFull')
   const price = beePrice(state, cfg)
   if (state.coins < price) return fail('notEnoughCoins')
 
@@ -115,6 +115,21 @@ export function upgradeHive(state: GameState, hiveId: Id, cfg: Config = CONFIG):
   state.coins -= price
   hive.level += 1
   emit(state, { type: 'upgraded', hiveId })
+  return ok()
+}
+
+/** Уход за грядкой: удобрение — больше нектара и быстрее восстанавливается. Запас сразу подрастает на прибавку. */
+export function upgradeBed(state: GameState, flowerId: Id, cfg: Config = CONFIG): CommandResult {
+  const flower = state.flowers.find((f) => f.id === flowerId)
+  if (!flower) return fail('notFound')
+  const price = bedUpgradePrice(cfg, flower)
+  if (price === null) return fail('maxLevel')
+  if (state.coins < price) return fail('notEnoughCoins')
+  state.coins -= price
+  const before = bedCapacity(cfg, flower)
+  flower.level += 1
+  flower.nectar += bedCapacity(cfg, flower) - before
+  emit(state, { type: 'bedUpgraded', flowerId })
   return ok()
 }
 

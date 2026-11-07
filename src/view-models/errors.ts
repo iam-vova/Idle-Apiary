@@ -1,12 +1,11 @@
 import type { CommandError } from '../game/commands/commands'
-import { CONFIG } from '../game/model/config'
 
 // Тексты отказов команд для игрока (ТЗ 7.3 и недостающие к ним).
 
 /** Тексты ТЗ 7.3 и недостающие к ним. */
 export const ERROR_TEXT: Record<CommandError, string> = {
   notEnoughCoins: 'Недостаточно монет',
-  hiveFull: `В этом улье уже ${CONFIG.hiveMaxBees} пчёл`,
+  hiveFull: 'Улей полон — поставь надставку, в ней больше места для пчёл',
   slotTaken: 'Это место уже занято',
   slotLocked: 'Сначала открой эту поляну',
   wrongSlot: 'Здесь место для другой постройки',
