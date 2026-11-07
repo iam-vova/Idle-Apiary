@@ -131,15 +131,11 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
     }
     for (const flower of state.flowers) {
       const bloom = Math.ceil((BLOOM_SPOTS.length * flower.nectar) / flowerCapacityOf(CONFIG, flower.variety))
-      sync(flower, drawFlowerBed, (g) => {
-        if (flower.water > 0) {
-          for (const x of [18, 33, 46]) g.rect(x, 44, 1, 3).rect(x - 1, 46, 3, 1).fill(0x8fd8ff)
-        }
-      }, `${bloom}${flower.variety}${flower.water > 0}`, BUSH_SKIN(flower.variety, flower.id))
+      sync(flower, drawFlowerBed, () => {}, `${bloom}${flower.variety}`, BUSH_SKIN(flower.variety, flower.id))
       const flowerView = objectViews.get(flower.id)!
       flowerView.skin.alpha = 0.65 + 0.35 * flower.nectar / flowerCapacityOf(CONFIG, flower.variety)
-      // влажная грядка видна целиком — мокрая земля и тёмное дерево; последние 15 с полива подсыхает
-      drawWet(objectViews.get(flower.id)!, Math.min(1, flower.water / 15))
+      // Полив виден по влажной земле, лужицам и каплям на листве.
+      drawWet(objectViews.get(flower.id)!, flower.water / CONFIG.waterDuration)
     }
     const working = state.hives.some((h) => h.processingProgress !== null)
     // медогонка работает — барабан мелко трясётся (крутят ручку)

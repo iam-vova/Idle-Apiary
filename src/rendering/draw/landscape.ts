@@ -63,6 +63,29 @@ const pick = <T,>(items: readonly T[], r: number) => items[Math.floor(r * items.
 const SLOT_RECTS = allSlots().map((s) => ({ x0: s.x * CELL - 6, y0: s.y * CELL - 10, x1: (s.x + 2) * CELL + 6, y1: (s.y + 2) * CELL + 4 }))
 const inSlot = (x: number, y: number) => SLOT_RECTS.some((r) => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1)
 
+/** Знак расстояния к травяной кромке; внутри игровых участков всегда отрицательный. */
+function clearingEdge(x: number, y: number): number {
+  const distance = Math.min(...RECTS.map((r) => Math.hypot(
+    Math.max(r.x - x, 0, x - r.x - r.w),
+    Math.max(r.y - y, 0, y - r.y - r.h),
+  )))
+  const spread = 22 + 10 * Math.sin(x * 0.031 + Math.sin(y * 0.019))
+    + 7 * Math.cos(y * 0.047 + x * 0.013) + 3 * Math.sin(x * 0.19 - y * 0.11)
+  return distance - spread
+}
+
+/** Кусты и пучки травы перебивают линию маски, не закрывая места построек. */
+function drawForestEdge(layer: Container) {
+  for (let y = -32; y < H + 32; y += 18) {
+    for (let x = -32; x < W + 32; x += 20) {
+      const px = x + hash(x, y, 91) * 14, py = y + hash(x, y, 92) * 14
+      if (Math.abs(clearingEdge(px, py)) > 12 || inAnyGlade(px, py, 3) || inSlot(px, py)) continue
+      const name = pick(['bush-s', 'grass-2', 'bush-white', 'grass-1'] as const, hash(x, y, 93))
+      stand(layer, ART.decor[name], px, py + 7)
+    }
+  }
+}
+
 // ── поляны ───────────────────────────────────────────────────────────────────
 
 export function drawPlots(ground: Container, state: GameState, renderer: Renderer) {
@@ -82,16 +105,18 @@ export function drawPlots(ground: Container, state: GameState, renderer: Rendere
   grass.position.set(-48, -48)
   grass.tilePosition.set(48, 48)
   const lawn = new Graphics()
-  for (const r of RECTS) lawn.roundRect(r.x - 16, r.y - 16, r.w + 32, r.h + 32, 56).fill(0xffffff)
-  // Внутренние стыки объединяем без скругления: наружу не выходит «зарубка» между участками.
-  for (const a of RECTS) for (const b of RECTS) {
-    if (a.x + a.w === b.x) {
-      const y = Math.max(a.y, b.y), end = Math.min(a.y + a.h, b.y + b.h)
-      if (end > y) lawn.rect(b.x - 56, y - 16, 112, end - y + 32).fill(0xffffff)
-    }
-    if (a.y + a.h === b.y) {
-      const x = Math.max(a.x, b.x), end = Math.min(a.x + a.w, b.x + b.w)
-      if (end > x) lawn.rect(x - 16, b.y - 56, end - x + 32, 112).fill(0xffffff)
+  // Неровная пиксельная опушка вместо скруглённых прямоугольников.
+  // Прямоугольники игровых зон полностью внутри; меняется только наружный край.
+  const step = 4
+  for (let y = -44; y < H + 44; y += step) {
+    let start: number | null = null
+    for (let x = -44; x <= W + 44; x += step) {
+      const inside = x < W + 44 && clearingEdge(x + step / 2, y + step / 2) <= 0
+      if (inside && start === null) start = x
+      if (!inside && start !== null) {
+        lawn.rect(start, y, x - start, step).fill(0xffffff)
+        start = null
+      }
     }
   }
   grass.mask = lawn
@@ -114,6 +139,7 @@ export function drawPlots(ground: Container, state: GameState, renderer: Rendere
   things.sortableChildren = true
   ground.addChild(things)
   forest(things)
+  drawForestEdge(things)
   gardenFences(things, state)
   homestead(things)
   state.plots.forEach((plot, i) => {

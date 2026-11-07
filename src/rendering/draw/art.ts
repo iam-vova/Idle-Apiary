@@ -39,7 +39,8 @@ export async function loadArt() {
   }
   ART.hive = await Promise.all(['hive-1', 'hive-2', 'hive-3'].map(load))
   for (const variety of ['clover', 'lavender', 'buckwheat'] as const) {
-    ART.patches[variety] = await Promise.all([1, 2, 3].map((n) => load(`patch-${variety}-${n}`)))
+    const variants = { clover: [1, 2, 3, 4], lavender: [1, 2], buckwheat: [1, 2, 3] }
+    ART.patches[variety] = await Promise.all(variants[variety].map((n) => load(`patch-${variety}-${n}`)))
   }
   ART.extractor = await load('extractor')
   ART.shop = await load('shop')

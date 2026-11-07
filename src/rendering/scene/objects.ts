@@ -9,7 +9,7 @@ import { HIVE_BASE, drawExtractor, drawFlowerBed, drawHive, drawHiveBody, drawSh
 // анимации появления (падение на место, «вырастание» надставки), пружинка улья, мокрая грядка, силуэты мест.
 
 /** born — «вырастание» (надставка); dropAt — новая постройка падает на место. */
-export type ObjectView = { root: Container; skin: Sprite; dynamic: Graphics; key: string; born: number; dropAt: number | null; landed: boolean; wet?: Sprite }
+export type ObjectView = { root: Container; skin: Sprite; dynamic: Graphics; key: string; born: number; dropAt: number | null; landed: boolean; wet?: Graphics; wetSoil?: Graphics }
 /** Спрайт объекта: текстура и точка привязки (anchor) в координатах объекта 64×64. */
 export type Skin = { texture: Texture; x: number; y: number; ax: number; ay: number }
 
@@ -75,18 +75,30 @@ export function squash(view: ObjectView, at: number | undefined, nowMs: number) 
   view.root.scale.set(1 + 0.025 * w, 1 - 0.035 * w)
 }
 
-/** Политая грядка: поверх сухой проявляется мокрая версия того же спрайта; подсыхая, она тает. */
+/** Полив виден на самой посадке: влажная земля под ней, лужицы и капли на листьях. */
 export function drawWet(view: ObjectView, wetness: number) {
   if (!view.wet) {
     if (wetness <= 0) return
-    view.wet = new Sprite(view.skin.texture)
-    view.wet.position.set(0, 0)
-    view.wet.tint = 0x739c75
-    view.root.addChildAt(view.wet, view.root.getChildIndex(view.skin) + 1) // над сухой грядкой, под цветами
+    view.wetSoil = new Graphics()
+    view.root.addChildAt(view.wetSoil, view.root.getChildIndex(view.skin))
+    view.wet = new Graphics()
+    view.root.addChild(view.wet)
   }
-  view.wet.texture = view.skin.texture
-  view.wet.alpha = wetness * 0.45
-  view.wet.visible = wetness > 0
+  const soil = view.wetSoil!, leaves = view.wet
+  soil.clear()
+  leaves.clear()
+  soil.visible = leaves.visible = wetness > 0
+  if (wetness <= 0) return
+  // Последние 15 секунд почва и капли постепенно подсыхают.
+  soil.alpha = leaves.alpha = Math.min(1, wetness * CONFIG.waterDuration / 15)
+  soil.ellipse(31, 51, 24, 5).fill({ color: 0x594d30, alpha: 0.45 })
+  soil.poly([9, 52, 15, 51, 21, 53, 23, 55, 18, 56, 12, 55, 8, 54]).fill({ color: 0x69898a, alpha: 0.8 })
+  soil.rect(12, 53, 5, 1).rect(42, 52, 3, 1).fill(0xa5c3be)
+  // Небольшие капли — часть спрайта, без значка, медальона и шкалы поверх карты.
+  for (const [x, y] of [[12, 37], [30, 44], [48, 36]]) {
+    leaves.rect(x!, y!, 1, 1).rect(x! - 1, y! + 1, 3, 2).fill(0x79b8bd)
+    leaves.rect(x!, y! + 1, 1, 1).fill(0xd2e9dc)
+  }
 }
 
 /** Падение сверху с ускорением, затем «пружинка»: сплющилась, подпрыгнула, встала. */
