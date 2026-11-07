@@ -1,5 +1,4 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js'
-import type { Variety } from '../../game/model/config'
 
 // Векторные «спрайты» объектов 64×64 (объект 2×2 клетки по 32 px). Цель — узнаваемый силуэт
 // без подписей: деревянный улей, кусты с цветами, бочка медогонки с ручкой, лавка под навесом.
@@ -73,51 +72,15 @@ export function hexagon(g: Graphics, cx: number, cy: number, r: number) {
   return g.poly(pts)
 }
 
-// ── цветник: грядка-спрайт (ART.bed), цветки поверх — по запасу нектара ─────
+// ── цветник: органическая куртина, места посадки пчёл внутри footprint ─────
 
 /** Места цветков на четырёх кустах грядки (центры (18,17), (45,17), (18,35), (45,35)). При убыли нектара гаснут с конца. */
 export const BLOOM_SPOTS = [
   [14, 14], [49, 14], [14, 32], [49, 32], [22, 19], [41, 19], [22, 37], [41, 37],
 ] as const
 
-/** Левый верхний угол спрайта грядки в координатах объекта 64×64: низ ящика — на 62. */
-export const BUSH_AT = { x: 3, y: 8 }
-
 export function drawFlowerBed(g: Graphics) {
-  shadow(g, 28)
-}
-
-/** Цвета цветков по сорту: клевер — розово-белый, лаванда — сиреневая, гречиха — бело-розовая. */
-const PETALS: Record<Variety, readonly number[]> = {
-  clover: [0xff8fb8, 0xfff7ee, 0xff8fb8, 0xffc2d6],
-  lavender: [0x9b6fd6, 0xb48ee0, 0x8a5cc8],
-  buckwheat: [0xfff7ee, 0xffd9e4, 0xfff7ee],
-}
-
-/** Цветки по запасу нектара. Сорт виден по форме: клевер — шарик, лаванда — колосок, гречиха — зонтик. */
-/** seed — у каждой грядки своё сочетание цветов: сцена не выглядит конвейером. */
-export function drawBlooms(g: Graphics, bloom: number, seed = 0, variety: Variety = 'clover') {
-  const petals = PETALS[variety]
-  BLOOM_SPOTS.forEach(([x, y], i) => {
-    if (i < bloom) {
-      const petal = petals[(i + seed * 2) % petals.length]!
-      if (variety === 'lavender') {
-        g.rect(x, y - 6, 1, 8).fill(0x557f2a) // стебель и колосок
-        g.rect(x - 1, y - 5, 3, 2).rect(x - 1, y - 2, 3, 2).rect(x, y - 7, 1, 1).fill(petal)
-        g.rect(x - 1, y - 5, 1, 1).fill(0xd8c3f2)
-      } else if (variety === 'buckwheat') {
-        g.rect(x, y - 1, 1, 4).fill(0xb04a4a) // красноватый стебель
-        g.rect(x - 2, y - 3, 5, 2).rect(x - 1, y - 4, 3, 1).fill(petal)
-        g.rect(x - 2, y - 3, 1, 1).rect(x + 2, y - 3, 1, 1).fill(0xff9fb8)
-      } else {
-        g.rect(x - 1, y - 3, 3, 2).rect(x - 1, y + 2, 3, 2).rect(x - 3, y - 1, 2, 3).rect(x + 2, y - 1, 2, 3).fill(petal)
-        g.rect(x - 1, y - 1, 3, 3).fill(C.honey)
-        g.rect(x - 1, y - 1, 1, 1).fill(0xffffff)
-      }
-    } else {
-      g.rect(x - 1, y - 1, 2, 2).fill(0x9fd16a) // бутон: нектар восстанавливается
-    }
-  })
+  g.ellipse(32, 50, 24, 7).fill({ color: 0x365126, alpha: 0.15 })
 }
 
 // ── медогонка и лавка: спрайты (ART.extractor, ART.shop), здесь — только тени ──

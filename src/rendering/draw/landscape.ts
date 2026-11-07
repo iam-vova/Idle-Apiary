@@ -77,26 +77,37 @@ export function drawPlots(ground: Container, state: GameState, renderer: Rendere
   const distant = new TilingSprite({ texture: forestTexture(renderer), width: W + 2 * FAR, height: H + 2 * FAR })
   distant.position.set(-FAR, -FAR)
   ground.addChild(distant)
-  state.plots.forEach((plot, i) => {
-    const r = RECTS[i]!
-    const grass = new TilingSprite({ texture: grassTexture(), width: r.w, height: r.h })
-    grass.tint = plot.unlocked ? 0xffffff : WILD_TINT
-    grass.position.set(r.x, r.y)
-    grass.tilePosition.set(-r.x, -r.y) // фактура непрерывна через границы
-    const mask = new Graphics().roundRect(r.x, r.y, r.w, r.h, 24).fill(0xffffff)
-    grass.mask = mask
-    ground.addChild(grass, mask)
-  })
+  // Одна поверхность и одна общая маска: административные зоны не окрашивают землю.
+  const grass = new TilingSprite({ texture: grassTexture(), width: W + 96, height: H + 96 })
+  grass.position.set(-48, -48)
+  grass.tilePosition.set(48, 48)
+  const lawn = new Graphics()
+  for (const r of RECTS) lawn.roundRect(r.x - 16, r.y - 16, r.w + 32, r.h + 32, 56).fill(0xffffff)
+  // Внутренние стыки объединяем без скругления: наружу не выходит «зарубка» между участками.
+  for (const a of RECTS) for (const b of RECTS) {
+    if (a.x + a.w === b.x) {
+      const y = Math.max(a.y, b.y), end = Math.min(a.y + a.h, b.y + b.h)
+      if (end > y) lawn.rect(b.x - 56, y - 16, 112, end - y + 32).fill(0xffffff)
+    }
+    if (a.y + a.h === b.y) {
+      const x = Math.max(a.x, b.x), end = Math.min(a.x + a.w, b.x + b.w)
+      if (end > x) lawn.rect(x - 16, b.y - 56, end - x + 32, 112).fill(0xffffff)
+    }
+  }
+  grass.mask = lawn
+  ground.addChild(grass, lawn)
 
   const path = new Graphics()
-  drawTrail(path, [
+  const openCount = state.plots.filter((p) => p.unlocked).length
+  const trail = [
     [HOME.x * CELL + 44, HOME.y * CELL + 120],
-    [HOME.x * CELL + 62, PATH_Y + 18],
-    [HOME.x * CELL + 290, PATH_Y + 18],
-    [16 * CELL, PATH_Y - 6], [20 * CELL, PATH_Y + 14],
+    [HOME.x * CELL + 58, PATH_Y - 4],
+    [HOME.x * CELL + 185, PATH_Y + 4],
+    [14 * CELL, PATH_Y - 10], [19 * CELL, PATH_Y + 8],
     [21 * CELL, 14 * CELL], [16 * CELL, 17 * CELL],
     [10 * CELL, 17.5 * CELL], [9 * CELL, 23 * CELL],
-  ])
+  ]
+  drawTrail(path, trail.slice(0, [4, 5, 7, 8, 9][openCount - 1]!))
   ground.addChild(path)
 
   const things = new Container()
@@ -137,50 +148,56 @@ function forestTexture(renderer: Renderer): Texture {
 
 /** Дорожка с неровной кромкой связывает участки сада. */
 function drawTrail(g: Graphics, points: number[][]) {
+  // Catmull–Rom: нормали берутся по касательной кривой, поэтому на поворотах нет изломов.
   const samples: { x: number; y: number; nx: number; ny: number }[] = []
-  for (let n = 1; n < points.length; n++) {
-    const [ax, ay] = points[n - 1]!, [bx, by] = points[n]!
-    const dx = bx! - ax!, dy = by! - ay!, length = Math.hypot(dx, dy)
-    const steps = Math.ceil(length / 8)
-    for (let i = 0; i < steps; i++) {
-      const t = i / steps
-      samples.push({ x: ax! + dx * t, y: ay! + dy * t, nx: -dy / length, ny: dx / length })
+  const at = (n: number, t: number) => {
+    const a = points[Math.max(0, n - 1)]!, b = points[n]!
+    const c = points[n + 1]!, d = points[Math.min(points.length - 1, n + 2)]!
+    return [0, 1].map((axis) => 0.5 * ((2 * b[axis]!) + (-a[axis]! + c[axis]!) * t
+      + (2 * a[axis]! - 5 * b[axis]! + 4 * c[axis]! - d[axis]!) * t * t
+      + (-a[axis]! + 3 * b[axis]! - 3 * c[axis]! + d[axis]!) * t * t * t))
+  }
+  for (let n = 0; n < points.length - 1; n++) {
+    const steps = Math.ceil(Math.hypot(points[n + 1]![0]! - points[n]![0]!, points[n + 1]![1]! - points[n]![1]!) / 5)
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, p = at(n, t)
+      const before = at(n, Math.max(0, t - 0.01)), after = at(n, Math.min(1, t + 0.01))
+      const dx = after[0]! - before[0]!, dy = after[1]! - before[1]!, len = Math.hypot(dx, dy) || 1
+      samples.push({ x: p[0]!, y: p[1]!, nx: -dy / len, ny: dx / len })
     }
   }
-  const last = samples[samples.length - 1]!
-  const end = points[points.length - 1]!
-  samples.push({ ...last, x: end[0]!, y: end[1]! })
-  for (const [width, color] of [[10, 0xa98352], [8, 0xd8b77c]]) {
-    const side = (sign: number) => samples.flatMap((p) => {
-      const w = width! + hash(Math.round(p.x), Math.round(p.y), 23) * 1.5
+  const polygon = (width: number) => {
+    const side = (sign: number) => samples.flatMap((p, i) => {
+      const taper = Math.min(1, (samples.length - i) / 7)
+      const w = (width + Math.sin(i * 0.43) * 0.7) * taper
       return [Math.round(p.x + p.nx * w * sign), Math.round(p.y + p.ny * w * sign)]
     })
-    const right = side(-1)
-    const reversed: number[] = []
+    const right = side(-1), reversed: number[] = []
     for (let i = right.length - 2; i >= 0; i -= 2) reversed.push(right[i]!, right[i + 1]!)
-    g.poly([...side(1), ...reversed]).fill(color!)
+    return [...side(1), ...reversed]
   }
+  g.poly(polygon(9)).fill({ color: 0xb49b60, alpha: 0.45 })
+  g.poly(polygon(7)).fill(0xc9af76)
   for (const [i, p] of samples.entries()) {
-    if (i % 3 === 0) g.rect(Math.round(p.x + 3), Math.round(p.y), 2, 1).fill(0xb8955f)
+    if (i % 5 === 0) g.rect(Math.round(p.x + p.nx * 3), Math.round(p.y + p.ny * 3), 2, 1).fill(0xb39a65)
+    if (i % 13 === 0) g.rect(Math.round(p.x - p.nx * 6), Math.round(p.y - p.ny * 6), 2, 2).fill(0x86a448)
   }
 }
 
 /** Изгородь исчезает при открытии участка, объединяя его с садом. */
 function gardenFences(layer: Container, state: GameState) {
-  for (let i = 1; i < RECTS.length; i++) {
-    if (state.plots[i]?.unlocked) continue
-    const r = RECTS[i]!
-    const fence = new Graphics()
-    const y = r.y + r.h - 8
-    for (let x = r.x + 8; x < r.x + r.w - 8; x += 24) {
-      fence.rect(x, y - 12, 24, 4).rect(x, y - 5, 24, 4).fill(0x6f462c)
-      fence.rect(x, y - 12, 24, 1).fill(0xc39356)
-      fence.rect(x, y - 19, 4, 24).fill(0x593820)
-      fence.rect(x, y - 19, 2, 22).fill(0xb98448)
-    }
-    fence.zIndex = y
-    layer.addChild(fence)
+  const next = state.plots.findIndex((p) => !p.unlocked)
+  if (next < 0) return
+  const r = RECTS[next]!
+  const fence = new Graphics(), cx = r.x + r.w / 2, y = r.y + r.h / 2 + 46
+  // Только небольшая калитка у входа; границы участков не обводим.
+  for (const offset of [-54, -30, 30]) {
+    const x = cx + offset
+    fence.rect(x, y - 12, 24, 3).rect(x, y - 5, 24, 3).fill(0x8b5a2b)
+    fence.rect(x, y - 17, 3, 22).fill(0xb07a45)
   }
+  fence.zIndex = y
+  layer.addChild(fence)
 }
 
 /**
@@ -192,7 +209,7 @@ function forest(layer: Container) {
   for (let y = -EDGE + 20; y < H + EDGE; y += step) {
     for (let x = -EDGE + 10; x < W + EDGE; x += step) {
       const tx = x + (hash(x, y, 1) - 0.5) * 16, ty = y + (hash(x, y, 2) - 0.5) * 12
-      if ((onPath(ty) && tx > HOME.x * CELL && tx < W - 2 * CELL) || inAnyGlade(tx, ty, 10) || inAnyGlade(tx, ty - 38, 4)) continue
+      if ((onPath(ty) && tx > HOME.x * CELL && tx < W - 2 * CELL) || inAnyGlade(tx, ty, 18) || inAnyGlade(tx, ty - 38, 4)) continue
       const roll = hash(x, y, 3)
       if (roll < 0.82) stand(layer, pick(ART.trees, hash(x, y, 4)), tx, ty, TREE_TINT)
       else stand(layer, ART.decor[pick(['bush-s', 'bush-white', 'grass-2', 'stump'] as const, hash(x, y, 5))], tx, ty)
@@ -225,17 +242,17 @@ function wildGlade(layer: Container, index: number) {
   }
   const kind = themeOf(index)
   if (kind === 'forest') {
-    scatter(40, (x, y, roll) => {
+    scatter(48, (x, y, roll) => {
       if (roll < 0.55) stand(layer, pick(ART.trees.slice(0, 2), hash(x, y, 7)), x, y + 14, TREE_TINT)
       else if (roll < 0.8) decor(pick(['bush-s', 'stump', 'mushroom', 'grass-2'] as const, hash(x, y, 8)), x, y)
     })
   } else if (kind === 'flowers') {
-    scatter(28, (x, y, roll) => {
+    scatter(41, (x, y, roll) => {
       if (roll < 0.7) decor(pick(['flowers-white', 'flowers-white', 'flowers-yellow', 'bush-white'] as const, hash(x, y, 8)), x, y)
       else if (roll < 0.85) decor('grass-1', x, y)
     })
   } else if (kind === 'hills') {
-    scatter(32, (x, y, roll) => {
+    scatter(43, (x, y, roll) => {
       if (roll < 0.25) decor(pick(['rock-big', 'rock'] as const, hash(x, y, 8)), x, y)
       else if (roll < 0.6) decor(pick(['flowers-purple', 'flowers-purple', 'bush-s', 'grass-1'] as const, hash(x, y, 8)), x, y)
     })

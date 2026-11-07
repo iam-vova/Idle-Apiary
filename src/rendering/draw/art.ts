@@ -1,3 +1,4 @@
+import type { Variety } from '../../game/model/config'
 import { Assets, Texture } from 'pixi.js'
 
 // Пиксель-арт PixelLab, 1 px арта = 1 px мира. Грузится до создания сцены.
@@ -15,8 +16,7 @@ export type DecorName = (typeof DECOR_NAMES)[number]
 
 export const ART = {
   hive: [] as Texture[], // по уровню: hive[level - 1]
-  bed: Texture.EMPTY,
-  bedWet: Texture.EMPTY, // та же грядка после полива: мокрая земля, тёмное дерево, капли на листьях
+  patches: { clover: [], lavender: [], buckwheat: [] } as Record<Variety, Texture[]>,
   extractor: Texture.EMPTY,
   shop: Texture.EMPTY,
   house: Texture.EMPTY,
@@ -38,8 +38,9 @@ export async function loadArt() {
     return t
   }
   ART.hive = await Promise.all(['hive-1', 'hive-2', 'hive-3'].map(load))
-  ART.bed = await load('bed')
-  ART.bedWet = await load('bed-wet')
+  for (const variety of ['clover', 'lavender', 'buckwheat'] as const) {
+    ART.patches[variety] = await Promise.all([1, 2, 3].map((n) => load(`patch-${variety}-${n}`)))
+  }
   ART.extractor = await load('extractor')
   ART.shop = await load('shop')
   ART.house = await load('house')

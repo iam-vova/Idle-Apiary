@@ -1,9 +1,9 @@
 import { Container, Graphics, Sprite, type Texture } from 'pixi.js'
-import { CONFIG } from '../../game/model/config'
+import { CONFIG, type Variety } from '../../game/model/config'
 import type { BuildingType, GridObject } from '../../game/model/state'
 import { ART } from '../draw/art'
 import { CELL } from '../draw/landscape'
-import { BLOOM_SPOTS, BUSH_AT, HIVE_BASE, drawBlooms, drawExtractor, drawFlowerBed, drawHive, drawHiveBody, drawShop } from '../draw/sprites'
+import { HIVE_BASE, drawExtractor, drawFlowerBed, drawHive, drawHiveBody, drawShop } from '../draw/sprites'
 
 // Вид построек на поляне: спрайт + статичная подложка + динамический слой (шкалы, цветы),
 // анимации появления (падение на место, «вырастание» надставки), пружинка улья, мокрая грядка, силуэты мест.
@@ -18,7 +18,7 @@ export const ENTRANCE = { x: 32, y: 51 }
 export const hiveSkin = (level: number): Skin => ({ texture: ART.hive[level - 1]!, x: 32, y: HIVE_BASE, ax: 0.5, ay: 1 })
 export const EXTRACTOR_SKIN = (): Skin => ({ texture: ART.extractor, x: 32, y: 61, ax: 0.5, ay: 1 })
 export const SHOP_SKIN = (): Skin => ({ texture: ART.shop, x: 32, y: 61, ax: 0.5, ay: 1 })
-export const BUSH_SKIN = (): Skin => ({ texture: ART.bed, x: BUSH_AT.x, y: BUSH_AT.y, ax: 0, ay: 0 })
+export const BUSH_SKIN = (variety: Variety = 'clover', seed = 0): Skin => ({ texture: ART.patches[variety][seed % ART.patches[variety].length]!, x: 0, y: 0, ax: 0, ay: 0 })
 
 export const FALL_MS = 300
 export const SETTLE_MS = 280
@@ -79,11 +79,13 @@ export function squash(view: ObjectView, at: number | undefined, nowMs: number) 
 export function drawWet(view: ObjectView, wetness: number) {
   if (!view.wet) {
     if (wetness <= 0) return
-    view.wet = new Sprite(ART.bedWet)
-    view.wet.position.set(BUSH_AT.x, BUSH_AT.y)
+    view.wet = new Sprite(view.skin.texture)
+    view.wet.position.set(0, 0)
+    view.wet.tint = 0x739c75
     view.root.addChildAt(view.wet, view.root.getChildIndex(view.skin) + 1) // над сухой грядкой, под цветами
   }
-  view.wet.alpha = wetness
+  view.wet.texture = view.skin.texture
+  view.wet.alpha = wetness * 0.45
   view.wet.visible = wetness > 0
 }
 
@@ -119,7 +121,7 @@ const STATIC_DRAW: Record<BuildingType, (g: Graphics) => void> = {
     const lvl = CONFIG.hiveLevels[0]!
     drawHiveBody(g, { level: 1, honey: 0, honeyCap: lvl.honey, nectar: 0, nectarCap: lvl.nectar, harvestable: false, focus: false })
   },
-  flower: (g) => { drawFlowerBed(g); drawBlooms(g, BLOOM_SPOTS.length) },
+  flower: drawFlowerBed,
   extractor: drawExtractor,
   shop: drawShop,
 }

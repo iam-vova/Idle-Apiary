@@ -26,3 +26,19 @@ describe('обзор сада', () => {
     expect(y + (g.y + g.h) * 32 * scale).toBeLessThanOrEqual(height!)
   })
 })
+
+it('ручное отдаление не превращает пасеку в точку среди леса', () => {
+  const { camera, transform } = setup(1900, 1000)
+  const state = initializeGame(0)
+  for (const count of [1, 2, 5]) {
+    state.plots.forEach((p, i) => { p.unlocked = i < count })
+    camera.fitAll()
+    camera.apply(state)
+    const overview = transform.scale
+    for (let i = 0; i < 60; i++) {
+      camera.zoomAt(0.7, 950, 500)
+      camera.apply(state)
+    }
+    expect(transform.scale).toBeGreaterThanOrEqual(overview)
+  }
+})

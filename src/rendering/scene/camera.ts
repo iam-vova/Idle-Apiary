@@ -18,6 +18,7 @@ export function createCamera(app: Application, camera: Container, cell: number) 
   const view = { scale: 0, cx: world.w / 2, cy: world.h / 2 }
   let target = { ...view }
   let auto = true
+  let overviewScale = 1
   let wanted = 1 // непрерывный зум под колесом; на экран идёт округлённый
 
   const dpr = () => app.renderer.resolution
@@ -47,7 +48,10 @@ export function createCamera(app: Application, camera: Container, cell: number) 
   }
 
   function apply(state: GameState) {
-    if (auto) target = fit(state)
+    const fitted = fit(state)
+    overviewScale = fitted.scale
+    if (auto) target = fitted
+    else target.scale = Math.max(target.scale, overviewScale)
     if (view.scale === 0) Object.assign(view, target) // первый кадр — сразу на место
     view.scale = target.scale // масштаб меняется ступенькой: промежуточные дали бы «рваные» пиксели
     view.cx += (target.cx - view.cx) * 0.2
@@ -69,8 +73,8 @@ export function createCamera(app: Application, camera: Container, cell: number) 
   /** Зум к точке под курсором: она остаётся на месте. Отдалиться можно до 1 px арта = 1 px экрана. */
   function zoomAt(factor: number, sx: number, sy: number) {
     manual()
-    wanted = Math.max(1 / dpr(), Math.min(ZOOM_MAX, wanted * factor))
-    const next = snap(wanted)
+    wanted = Math.max(overviewScale, Math.min(Math.max(ZOOM_MAX, overviewScale), wanted * factor))
+    const next = Math.max(overviewScale, snap(wanted))
     if (next === view.scale) return
     const worldX = (sx - camera.position.x) / view.scale
     const worldY = (sy - camera.position.y) / view.scale

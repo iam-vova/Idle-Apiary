@@ -1,10 +1,10 @@
 import { Texture } from 'pixi.js'
 
-// Трава — бесшовная пиксельная текстура 64×64 (2×2 клетки): мягкие пятна трёх тонов и редкие травинки.
-// Рисуется кодом, а не генерацией: тайлсеты PixelLab нельзя скачать в этой среде, а траве нужна только фактура.
+// Трава — бесшовная пиксельная текстура 256×256 (8×8 клеток): мягкие пятна трёх тонов и редкие травинки.
+// Спокойная фактура без контрастного повторяющегося узора.
 
-const SIZE = 64
-const TONES = ['#86b443', '#92bf4a', '#a2c953'] // тени → свет, в тон спрайтам PixelLab
+const SIZE = 256
+const TONES = ['#89ad48', '#8eb24c', '#96b951'] // тени → свет, в тон спрайтам PixelLab
 const BLADE = '#5e8f2e'
 const BLADE_TIP = '#c4d96a'
 
@@ -35,13 +35,13 @@ export function grassTexture(): Texture {
   const ctx = canvas.getContext('2d')!
   for (let y = 0; y < SIZE; y++) {
     for (let x = 0; x < SIZE; x++) {
-      const n = noise(x, y, 16) * 0.65 + noise(x, y, 8) * 0.35 + (rand(x, y, 9) - 0.5) * 0.1
+      const n = noise(x, y, 64) * 0.65 + noise(x, y, 16) * 0.35 + (rand(x, y, 9) - 0.5) * 0.1
       ctx.fillStyle = TONES[n < 0.42 ? 0 : n < 0.6 ? 1 : 2]!
       ctx.fillRect(x, y, 1, 1)
     }
   }
   // травинки: «v» из двух пикселей и светлый кончик
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 240; i++) {
     const x = Math.floor(rand(i, 1, 3) * SIZE), y = Math.floor(rand(i, 2, 3) * SIZE)
     const px = (dx: number, dy: number, color: string) => {
       ctx.fillStyle = color

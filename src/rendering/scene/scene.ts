@@ -12,7 +12,7 @@ import {
   drawGhost, drawWet, dropIn, hiveSkin, popIn, removeMissing, squash, syncObject, type ObjectView, type Skin,
 } from './objects'
 import { createPopups } from './popups'
-import { BLOOM_SPOTS, drawBlooms, drawExtractor, drawFlowerBed, drawHive, drawHiveBody, drawShop, hiveRoofY } from '../draw/sprites'
+import { BLOOM_SPOTS, drawExtractor, drawFlowerBed, drawHive, drawHiveBody, drawShop, hiveRoofY } from '../draw/sprites'
 
 // Read-only отрисовка GameState: слои, камера и постройки. Пчёлы — bees.ts, вид построек — objects.ts,
 // всплывашки и сценки отклика — popups.ts, частицы — effects.ts.
@@ -131,7 +131,13 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
     }
     for (const flower of state.flowers) {
       const bloom = Math.ceil((BLOOM_SPOTS.length * flower.nectar) / flowerCapacityOf(CONFIG, flower.variety))
-      sync(flower, drawFlowerBed, (g) => drawBlooms(g, bloom, flower.id, flower.variety), `${bloom}${flower.variety}`, BUSH_SKIN())
+      sync(flower, drawFlowerBed, (g) => {
+        if (flower.water > 0) {
+          for (const x of [18, 33, 46]) g.rect(x, 44, 1, 3).rect(x - 1, 46, 3, 1).fill(0x8fd8ff)
+        }
+      }, `${bloom}${flower.variety}${flower.water > 0}`, BUSH_SKIN(flower.variety, flower.id))
+      const flowerView = objectViews.get(flower.id)!
+      flowerView.skin.alpha = 0.65 + 0.35 * flower.nectar / flowerCapacityOf(CONFIG, flower.variety)
       // влажная грядка видна целиком — мокрая земля и тёмное дерево; последние 15 с полива подсыхает
       drawWet(objectViews.get(flower.id)!, Math.min(1, flower.water / 15))
     }

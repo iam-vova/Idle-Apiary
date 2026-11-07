@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ICON } from '../../assets/icons'
+import { FLOWER_ICON, ICON } from '../../assets/icons'
 import type { ShopItem } from '../../view-models/shop'
 
 // Строка магазина: картинка, название, что даст покупка (или почему недоступна), цена.
@@ -16,7 +16,7 @@ const emit = defineEmits<{ buy: [] }>()
     :title="item.reason ?? ''"
     @click="emit('buy')"
   >
-    <span class="shop-item__thumb" :class="item.variety && `shop-item__thumb--${item.variety}`"><img class="shop-item__image pixel-img" :src="ICON[item.type]" alt="" /></span>
+    <span class="shop-item__thumb" :class="item.variety && `shop-item__thumb--${item.variety}`"><img class="shop-item__image pixel-img" :src="item.type === 'flower' ? FLOWER_ICON[item.variety ?? 'clover'] : ICON[item.type]" alt="" /></span>
     <span class="shop-item__name">{{ item.label }}<small class="shop-item__note">{{ item.reason ?? item.note }}</small></span>
     <span class="shop-item__price"><img class="shop-item__coin pixel-img" :src="ICON.coin" alt="" />{{ item.price }}</span>
   </button>
