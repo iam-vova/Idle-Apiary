@@ -1,8 +1,9 @@
+import { checkInvariants } from '../systems/invariants'
 import { describe, expect, it } from 'vitest'
 import { catchUp } from '../systems/clock'
 import { placeBuilding, purchaseBee } from '../commands/commands'
 import { initializeGame } from '../world/init'
-import { findSlot } from '../world/slots'
+import { allSlots, findSlot } from '../world/slots'
 import { BACKUP_KEY, clear, load, parse, SAVE_KEY, serialize, write, type KeyValueStore } from './save'
 
 const START = 1_790_000_000_000
@@ -164,3 +165,48 @@ describe('привязка к разметке мест', () => {
   })
 })
 
+
+describe('v7 → v8: цельный сад', () => {
+  it('сохраняет постройки, уровни, сорта, запасы и заказ при переносе заполненной пасеки', () => {
+    const state = initializeGame(START)
+    state.coins = 1_000_000
+    for (const plot of state.plots) plot.unlocked = true
+    for (const slot of allSlots()) {
+      if (slot.id === 'g0:h1' || slot.id === 'g0:f1') continue
+      expect(placeBuilding(state, slot.kind, slot.id).ok).toBe(true)
+    }
+    state.hives[0]!.level = 3
+    state.hives[0]!.honey = 23
+    state.hives[0]!.nectar = 7
+    state.hives[0]!.processingProgress = 2
+    const expected = structuredClone(state)
+    // Старые координаты больше не соответствуют новой разметке.
+    for (const object of [...state.hives, ...state.flowers, state.shop!, state.extractor!]) {
+      object.x += 40
+      object.y += 40
+    }
+    const raw = JSON.stringify({ version: 7, state: { ...state, saveVersion: 7 }, hintsDone: ['intro'] })
+    const parsed = parse(raw)
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    expect(parsed.data).toEqual({ state: expected, hintsDone: ['intro'] })
+    expect(checkInvariants(parsed.data.state)).toEqual([])
+    expect(parse(serialize(parsed.data))).toEqual(parsed)
+  })
+
+  it('не теряет собранный нектар у возвращающихся пчёл и снимает резервы', () => {
+    const state = initializeGame(START)
+    catchUp(state, START + 3400)
+    const carrying = state.bees.reduce((sum, b) => sum + b.carryingNectar, 0)
+    expect(carrying).toBeGreaterThan(0)
+    const before = state.hives[0]!.nectar
+    const parsed = parse(JSON.stringify({ version: 7, state: { ...state, saveVersion: 7 } }))
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    expect(parsed.data.state.hives[0]!.nectar).toBe(before + carrying)
+    expect(parsed.data.state.bees.every((b) => b.state === 'Idle')).toBe(true)
+    expect(checkInvariants(parsed.data.state)).toEqual([])
+    catchUp(parsed.data.state, START + 60_000)
+    expect(checkInvariants(parsed.data.state)).toEqual([])
+  })
+})

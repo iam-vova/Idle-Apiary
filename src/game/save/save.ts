@@ -9,7 +9,7 @@ import { allSlots } from '../world/slots'
 
 export const SAVE_KEY = 'idle-apiary.save'
 export const BACKUP_KEY = 'idle-apiary.save.backup'
-export const CURRENT_VERSION = 7
+export const CURRENT_VERSION = 8
 
 /** Всё, что сохраняется: игра и прогресс подсказок первого входа. */
 export interface SaveData {
@@ -71,6 +71,22 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
     if (isObject(raw.state)) {
       migratePlacesToSlots(raw.state)
       raw.state.saveVersion = 7
+    }
+    return raw
+  },
+  // v8: смежный сад. Доставляем уже собранный нектар, затем переносим постройки.
+  7: (raw) => {
+    if (isObject(raw.state)) {
+      const state = raw.state
+      if (Array.isArray(state.bees) && Array.isArray(state.hives)) {
+        for (const bee of state.bees) {
+          if (!isObject(bee) || bee.state !== 'Returning' || typeof bee.carryingNectar !== 'number') continue
+          const hive = state.hives.find((h: any) => isObject(h) && h.id === bee.hiveId)
+          if (hive && typeof hive.nectar === 'number') hive.nectar += bee.carryingNectar
+        }
+      }
+      migratePlacesToSlots(state)
+      state.saveVersion = 8
     }
     return raw
   },

@@ -32,7 +32,8 @@ export function createCamera(app: Application, camera: Container, cell: number) 
     const fits = (margin: number) => Math.min(app.screen.width / ((x1 - x0 + 2 * margin) * cell), app.screen.height / ((y1 - y0 + 2 * margin) * cell))
     // поля — если влезают без потери масштаба; иначе впритык, а край полян (опушку) можно чуть срезать:
     // ступенька масштаба большая (×2 → ×1), и терять её ради пары пикселей поля обидно
-    const scale = Math.max(snapDown(fits(MARGIN_CELLS)), snapDown(fits(0) * (1 + CROP)))
+    const fitted = fits(MARGIN_CELLS)
+    const scale = fitted < 1 / dpr() ? fitted : Math.max(snapDown(fitted), snapDown(fits(0) * (1 + CROP)))
     return { scale, cx: ((x0 + x1) / 2) * cell, cy: ((y0 + y1) / 2) * cell }
   }
 
@@ -53,7 +54,7 @@ export function createCamera(app: Application, camera: Container, cell: number) 
     view.cy += (target.cy - view.cy) * 0.2
     if (Math.abs(target.cx - view.cx) < 0.5) view.cx = target.cx
     if (Math.abs(target.cy - view.cy) < 0.5) view.cy = target.cy
-    clamp(view)
+    if (!auto) clamp(view)
     camera.scale.set(view.scale)
     camera.position.set(Math.round(app.screen.width / 2 - view.cx * view.scale), Math.round(app.screen.height / 2 - view.cy * view.scale))
   }

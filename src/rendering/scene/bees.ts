@@ -26,7 +26,7 @@ export function createBees(layer: Container, fx: Effects) {
     const hives = new Map(state.hives.map((h) => [h.id, h]))
     const flowers = new Map(state.flowers.map((f) => [f.id, f]))
     const seen = new Set<number>()
-    // У каждой пчелы улья свой «номер»: своё место на прилётной доске и своё место ожидания над крышей
+    // У каждой пчелы улья свой «номер»: своё место на прилётной доске и своё место ожидания у летка
     const crew = new Map<number, number[]>()
     for (const bee of state.bees) crew.set(bee.hiveId, [...(crew.get(bee.hiveId) ?? []), bee.id])
     for (const bee of state.bees) {
@@ -57,14 +57,14 @@ export function createBees(layer: Container, fx: Effects) {
       lastState.set(bee.id, { state: bee.state, carrying: bee.carryingNectar })
 
       const target = beePosition(bee, hive, flower, extra, nowMs, spot, place)
-      // Расчётная точка может прыгнуть: вернулась на доску → место ожидания над крышей, ожидание → доска при вылете.
+      // После смены фазы продолжаем движение к цели с ограниченной скоростью.
       // Рисуем пчелу догоняющей эту точку со скоростью полёта — она перелетает, а не исчезает в одном месте
       // и появляется в другом. В обычном полёте точка движется плавно, и пчела идёт по ней почти без отставания.
       const dt = Math.min(0.1, Math.max(0, (nowMs - view.lastMs) / 1000))
       view.lastMs = nowMs
       const p = view.at ?? { ...target }
       const mx = target.x - p.x, my = target.y - p.y, dist = Math.hypot(mx, my)
-      const step = Math.max(dist * Math.min(1, dt * 14), CONFIG.beeSpeed * 1.5 * dt)
+      const step = CONFIG.beeSpeed * 1.5 * dt
       const catching = dist > 0.15 // догоняет — смотрит туда, куда летит
       if (dist <= step) Object.assign(p, target)
       else Object.assign(p, { x: p.x + (mx / dist) * step, y: p.y + (my / dist) * step })
@@ -123,17 +123,8 @@ function boardSlot(hive: Hive, place: { index: number; count: number }): Point {
   return { x: hive.x + (17 + t * 30) / CELL, y: hive.y + 53 / CELL }
 }
 
-/** Место ожидания: дуга над крышей и по бокам улья, с промежутками — не толпа под летком. */
-function waitSlot(hive: Hive, place: { index: number; count: number }, bee: Bee, nowMs: number): Point {
-  const c = centerOf(hive)
-  const t = (place.index + 0.5) / Math.max(1, place.count)
-  const a = Math.PI * (1.08 + t * 0.84) // от левого бока через верх к правому
-  const drift = Math.sin(nowMs / 900 + bee.id * 1.7)
-  const tall = (hive.level - 1) * 0.33 // надставки поднимают крышу — дуга ожидания поднимается вместе с ней
-  return { x: c.x + Math.cos(a) * 1.35 + drift * 0.08, y: c.y - 0.15 - tall + Math.sin(a) * (1.05 + tall * 0.5) + Math.cos(nowMs / 700 + bee.id) * 0.06 }
-}
 
-function beePosition(
+export function beePosition(
   bee: Bee, hive: Hive, flower: FlowerBed | undefined, extra: number, nowMs: number,
   spot: Point | null, place: { index: number; count: number },
 ): Point {
@@ -156,7 +147,7 @@ function beePosition(
       const a = nowMs / 160 + bee.id
       return { x: at.x + Math.sin(a) * 0.05, y: at.y + Math.cos(a * 1.7) * 0.04 }
     }
-    case 'Idle': return waitSlot(hive, place, bee, nowMs)
+    case 'Idle': return board // ожидает у летка, откуда начинается следующий рейс
   }
 }
 

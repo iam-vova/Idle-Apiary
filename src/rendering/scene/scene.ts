@@ -72,7 +72,7 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
 
   function render(state: GameState, nowMs: number, ui: Overlay) {
     const focused = (id: number) => ui.hoverId === id || (ui.selection?.kind === 'object' && ui.selection.id === id)
-    if (plotsKey !== (plotsKey = state.plots.map((p) => +p.unlocked).join(''))) drawPlots(ground, state)
+    if (plotsKey !== (plotsKey = state.plots.map((p) => +p.unlocked).join(''))) drawPlots(ground, state, app.renderer)
     const layout = plotsKey + allObjects(state).map((o) => `${o.x},${o.y}`).join(';')
     if (decorKey !== layout) {
       decorKey = layout

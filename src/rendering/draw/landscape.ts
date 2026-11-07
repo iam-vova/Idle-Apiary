@@ -1,4 +1,4 @@
-import { Container, Graphics, Sprite, Text, TilingSprite, type Texture } from 'pixi.js'
+import { Container, Graphics, Rectangle, Sprite, Text, TilingSprite, type Texture, type Renderer } from 'pixi.js'
 import { CONFIG, VARIETIES } from '../../game/model/config'
 import type { GameState } from '../../game/model/state'
 import { allSlots } from '../../game/world/slots'
@@ -6,15 +6,15 @@ import { ART, FONT, type DecorName } from './art'
 import { grassTexture } from './ground'
 import { C } from './sprites'
 
-// Земля пасеки: поляны крестом вокруг дома, лес в углах между ними и кольцом вокруг карты, тропинка через всю
-// карту по нижнему ряду дома, закрытые поляны «дикими» по своей теме, декор на открытых.
+// Земля пасеки: смежные участки сада в лесной рамке, дорожки соединяют
+// дом, производство и будущие участки; закрытые поляны остаются диким садом.
 // За лесом — дикая трава далеко во все стороны: при любом зуме края карты не видно пустыми.
 // Всё детерминировано по координатам — не прыгает между кадрами и перезагрузками.
 
 export const CELL = 32 // базовый тайл, px
 const W = CONFIG.world.w * CELL
 const H = CONFIG.world.h * CELL
-const EDGE = 5 * CELL // лес вокруг карты
+const EDGE = 14 * CELL // лес вокруг карты
 const FAR = 80 * CELL // дикая трава за лесом
 const HOME = CONFIG.glades[0]!
 const PATH_ROW = HOME.y + HOME.h - 1 // тропинка — нижний ряд дома, через всю карту
@@ -65,7 +65,7 @@ const inSlot = (x: number, y: number) => SLOT_RECTS.some((r) => x > r.x0 && x < 
 
 // ── поляны ───────────────────────────────────────────────────────────────────
 
-export function drawPlots(ground: Container, state: GameState) {
+export function drawPlots(ground: Container, state: GameState, renderer: Renderer) {
   for (const child of ground.removeChildren()) child.destroy({ children: true })
 
   const wild = new TilingSprite({ texture: grassTexture(), width: W + 2 * FAR, height: H + 2 * FAR })
@@ -73,23 +73,37 @@ export function drawPlots(ground: Container, state: GameState) {
   wild.tilePosition.set(FAR, FAR)
   wild.tint = WILD_TINT
   ground.addChild(wild)
+  // Повторяемый дальний лес покрывает обзор любого соотношения сторон.
+  const distant = new TilingSprite({ texture: forestTexture(renderer), width: W + 2 * FAR, height: H + 2 * FAR })
+  distant.position.set(-FAR, -FAR)
+  ground.addChild(distant)
   state.plots.forEach((plot, i) => {
-    if (!plot.unlocked) return
     const r = RECTS[i]!
     const grass = new TilingSprite({ texture: grassTexture(), width: r.w, height: r.h })
+    grass.tint = plot.unlocked ? 0xffffff : WILD_TINT
     grass.position.set(r.x, r.y)
     grass.tilePosition.set(-r.x, -r.y) // фактура непрерывна через границы
-    ground.addChild(grass)
+    const mask = new Graphics().roundRect(r.x, r.y, r.w, r.h, 24).fill(0xffffff)
+    grass.mask = mask
+    ground.addChild(grass, mask)
   })
 
   const path = new Graphics()
-  drawPath(path, -EDGE, W + EDGE)
+  drawTrail(path, [
+    [HOME.x * CELL + 44, HOME.y * CELL + 120],
+    [HOME.x * CELL + 62, PATH_Y + 18],
+    [HOME.x * CELL + 290, PATH_Y + 18],
+    [16 * CELL, PATH_Y - 6], [20 * CELL, PATH_Y + 14],
+    [21 * CELL, 14 * CELL], [16 * CELL, 17 * CELL],
+    [10 * CELL, 17.5 * CELL], [9 * CELL, 23 * CELL],
+  ])
   ground.addChild(path)
 
   const things = new Container()
   things.sortableChildren = true
   ground.addChild(things)
   forest(things)
+  gardenFences(things, state)
   homestead(things)
   state.plots.forEach((plot, i) => {
     if (!plot.unlocked) wildGlade(things, i)
@@ -100,14 +114,72 @@ export function drawPlots(ground: Container, state: GameState) {
   })
 }
 
-/** Тропинка через всю карту: утоптанная земля с неровным краем и камешками. */
-function drawPath(g: Graphics, from: number, to: number) {
-  for (let x = from; x < to; x += 4) {
-    const top = PATH_Y + 8 + Math.round(hash(x, 1) * 3), bottom = PATH_Y + CELL - 6 + Math.round(hash(x, 2) * 3)
-    g.rect(x, top - 1, 4, bottom - top + 2).fill(0xa98352) // тёмная кромка
-    g.rect(x, top, 4, bottom - top).fill(0xd8b77c)
-    if (hash(x, 3) < 0.35) g.rect(x + 1, top + 2 + Math.round(hash(x, 4) * (bottom - top - 5)), 2, 1).fill(0xb8955f)
-    if (hash(x, 5) < 0.12) g.rect(x + 1, top + 3 + Math.round(hash(x, 6) * (bottom - top - 7)), 2, 2).fill(0xece0c0)
+let distantForest: Texture | undefined
+function forestTexture(renderer: Renderer): Texture {
+  if (distantForest) return distantForest
+  const tile = new Container()
+  tile.addChild(new Graphics().rect(0, 0, 256, 256).fill(0x45632d))
+  // Соседние копии одного мотива создают бесшовную лесную массу.
+  for (let y = 0; y < 256; y += 32) {
+    for (let x = 0; x < 256; x += 48) {
+      const tx = (x + hash(x, y) * 18) % 256, ty = y + hash(x, y, 2) * 12
+      const texture = pick(ART.trees, hash(x, y, 3))
+      for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) {
+        stand(tile, texture, tx + dx, ty + dy, 0xb6c89c)
+      }
+    }
+  }
+  distantForest = renderer.generateTexture({ target: tile, frame: new Rectangle(0, 0, 256, 256), resolution: 1 })
+  distantForest.source.scaleMode = 'nearest'
+  tile.destroy({ children: true })
+  return distantForest
+}
+
+/** Дорожка с неровной кромкой связывает участки сада. */
+function drawTrail(g: Graphics, points: number[][]) {
+  const samples: { x: number; y: number; nx: number; ny: number }[] = []
+  for (let n = 1; n < points.length; n++) {
+    const [ax, ay] = points[n - 1]!, [bx, by] = points[n]!
+    const dx = bx! - ax!, dy = by! - ay!, length = Math.hypot(dx, dy)
+    const steps = Math.ceil(length / 8)
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps
+      samples.push({ x: ax! + dx * t, y: ay! + dy * t, nx: -dy / length, ny: dx / length })
+    }
+  }
+  const last = samples[samples.length - 1]!
+  const end = points[points.length - 1]!
+  samples.push({ ...last, x: end[0]!, y: end[1]! })
+  for (const [width, color] of [[10, 0xa98352], [8, 0xd8b77c]]) {
+    const side = (sign: number) => samples.flatMap((p) => {
+      const w = width! + hash(Math.round(p.x), Math.round(p.y), 23) * 1.5
+      return [Math.round(p.x + p.nx * w * sign), Math.round(p.y + p.ny * w * sign)]
+    })
+    const right = side(-1)
+    const reversed: number[] = []
+    for (let i = right.length - 2; i >= 0; i -= 2) reversed.push(right[i]!, right[i + 1]!)
+    g.poly([...side(1), ...reversed]).fill(color!)
+  }
+  for (const [i, p] of samples.entries()) {
+    if (i % 3 === 0) g.rect(Math.round(p.x + 3), Math.round(p.y), 2, 1).fill(0xb8955f)
+  }
+}
+
+/** Изгородь исчезает при открытии участка, объединяя его с садом. */
+function gardenFences(layer: Container, state: GameState) {
+  for (let i = 1; i < RECTS.length; i++) {
+    if (state.plots[i]?.unlocked) continue
+    const r = RECTS[i]!
+    const fence = new Graphics()
+    const y = r.y + r.h - 8
+    for (let x = r.x + 8; x < r.x + r.w - 8; x += 24) {
+      fence.rect(x, y - 12, 24, 4).rect(x, y - 5, 24, 4).fill(0x6f462c)
+      fence.rect(x, y - 12, 24, 1).fill(0xc39356)
+      fence.rect(x, y - 19, 4, 24).fill(0x593820)
+      fence.rect(x, y - 19, 2, 22).fill(0xb98448)
+    }
+    fence.zIndex = y
+    layer.addChild(fence)
   }
 }
 
@@ -116,11 +188,11 @@ function drawPath(g: Graphics, from: number, to: number) {
  * где его крона закрыла бы поляну выше (основание — внизу спрайта, крона растёт вверх).
  */
 function forest(layer: Container) {
-  const step = 30
+  const step = 38
   for (let y = -EDGE + 20; y < H + EDGE; y += step) {
     for (let x = -EDGE + 10; x < W + EDGE; x += step) {
       const tx = x + (hash(x, y, 1) - 0.5) * 16, ty = y + (hash(x, y, 2) - 0.5) * 12
-      if (onPath(ty) || inAnyGlade(tx, ty, 10) || inAnyGlade(tx, ty - 72, 6)) continue
+      if ((onPath(ty) && tx > HOME.x * CELL && tx < W - 2 * CELL) || inAnyGlade(tx, ty, 10) || inAnyGlade(tx, ty - 38, 4)) continue
       const roll = hash(x, y, 3)
       if (roll < 0.82) stand(layer, pick(ART.trees, hash(x, y, 4)), tx, ty, TREE_TINT)
       else stand(layer, ART.decor[pick(['bush-s', 'bush-white', 'grass-2', 'stump'] as const, hash(x, y, 5))], tx, ty)
