@@ -6,7 +6,7 @@ import type { BuildingType, GameState, GridObject, Point } from '../../game/mode
 import { createBees } from './bees'
 import { createCamera } from './camera'
 import { createEffects, type Burst } from './effects'
-import { CELL, drawDecor, drawPlots } from '../draw/landscape'
+import { CELL, drawDecor, drawPlots, gladeRect } from '../draw/landscape'
 import {
   BUILT_LABEL, BUSH_SKIN, EXTRACTOR_SKIN, FALL_MS, SETTLE_MS, SHOP_SKIN,
   drawGhost, drawWet, dropIn, hiveSkin, popIn, removeMissing, squash, syncObject, type ObjectView, type Skin,
@@ -170,13 +170,13 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
 
   /** Открытый участок: затемнение тает, по краям искры. */
   function noticePlots(state: GameState, nowMs: number) {
-    const w = CONFIG.gladeWidth * CELL, h = CONFIG.gladeHeight * CELL
     state.plots.forEach((plot, i) => {
       if (!plot.unlocked || memory.unlocked.has(plot.id)) return
       memory.unlocked.add(plot.id)
       if (!memory.ready) return
-      fx.fadeOut(i * w, 0, w, h, nowMs)
-      for (let k = 0; k < 4; k++) fx.burst('sparkle', i * w + w * (0.2 + 0.2 * k), h / 2, nowMs)
+      const r = gladeRect(i)
+      fx.fadeOut(r.x, r.y, r.w, r.h, nowMs)
+      for (let k = 0; k < 4; k++) fx.burst('sparkle', r.x + r.w * (0.2 + 0.2 * k), r.y + r.h / 2, nowMs)
     })
   }
 
@@ -198,7 +198,7 @@ export function createScene(app: Application, onEvent: (e: SceneEvent) => void =
   return {
     render, screenToCell, cellToScreen, burst,
     popup: popups.popup, waterCan: popups.waterCan, honeyJar: popups.honeyJar,
-    zoomAt: cam.zoomAt, panBy: cam.panBy, focus: cam.focus, currentGlade: cam.current, reachable: cam.reachable,
+    zoomAt: cam.zoomAt, panBy: cam.panBy, fitAll: cam.fitAll, isOverview: cam.isAuto,
     destroy: () => camera.destroy({ children: true }),
   }
 }

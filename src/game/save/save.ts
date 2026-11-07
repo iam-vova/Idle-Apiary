@@ -9,7 +9,7 @@ import { allSlots } from '../world/slots'
 
 export const SAVE_KEY = 'idle-apiary.save'
 export const BACKUP_KEY = 'idle-apiary.save.backup'
-export const CURRENT_VERSION = 6
+export const CURRENT_VERSION = 7
 
 /** Всё, что сохраняется: игра и прогресс подсказок первого входа. */
 export interface SaveData {
@@ -63,6 +63,15 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
     state.orders ??= { offers: [], active: null, seq: 0 }
     if (Array.isArray(state.plots)) fillOffers(state as unknown as GameState)
     state.saveVersion = 6
+    return raw
+  },
+  // 6 → 7: карта из ленты стала крестом вокруг дома — координаты мест другие. Постройки встают на места
+  // по порядку (как при переходе на места в v4), пчёлы возвращаются в ульи.
+  6: (raw) => {
+    if (isObject(raw.state)) {
+      migratePlacesToSlots(raw.state)
+      raw.state.saveVersion = 7
+    }
     return raw
   },
 }

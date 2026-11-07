@@ -1,0 +1,9 @@
+// Вернуть обзор всей пасеки после ручного зума или сдвига.
+.overview-button {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  padding: 6px 16px;
+  font-size: 15px;
+  transform: translateX(-50%);
+}

@@ -126,7 +126,7 @@ describe('миграция сохранений', () => {
     const result = parse(JSON.stringify(v1))
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.data.state.saveVersion).toBe(6)
+    expect(result.data.state.saveVersion).toBe(7)
     expect(result.data.state.hives[0]!.variety).toBe('clover')
     expect(result.data.state.orders.offers).toHaveLength(3)
     expect(result.data.state.missionIndex).toBe(0)

@@ -69,7 +69,7 @@ export const MISSIONS: readonly Mission[] = [
   },
   {
     id: 'glade', title: 'Лавандовая опушка', goal: 'Открой новую поляну', target: 2, reward: 60,
-    how: 'Листай поляны стрелкой › — там растёт лаванда: её мёд вдвое дороже', progress: openPlots,
+    how: 'Справа от дома — Лавандовая опушка: нажми на неё. Мёд лаванды вдвое дороже', progress: openPlots,
   },
   {
     id: 'lavender', title: 'Аромат лаванды', goal: 'Посади лавандовую грядку', target: 1, reward: 30, highlight: 'flower',

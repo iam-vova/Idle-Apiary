@@ -62,14 +62,18 @@ describe('purchaseBee', () => {
 })
 
 describe('места построек', () => {
-  it('разметка: id уникальны, места одной поляны не пересекаются и лежат внутри неё', () => {
+  it('разметка: id уникальны, места не пересекаются и лежат внутри своей поляны, поляны — внутри мира и не перекрываются', () => {
     const slots = allSlots()
     expect(new Set(slots.map((s) => s.id)).size).toBe(slots.length)
+    for (const g of CONFIG.glades) {
+      expect(g.x >= 0 && g.y >= 0 && g.x + g.w <= CONFIG.world.w && g.y + g.h <= CONFIG.world.h, g.id).toBe(true)
+      for (const o of CONFIG.glades) {
+        if (o !== g) expect(g.x < o.x + o.w && o.x < g.x + g.w && g.y < o.y + o.h && o.y < g.y + g.h, `${g.id}×${o.id}`).toBe(false)
+      }
+    }
     for (const a of slots) {
-      const index = CONFIG.glades.findIndex((g) => g.id === a.plot)
-      expect(a.x).toBeGreaterThanOrEqual(index * CONFIG.gladeWidth)
-      expect(a.x + 2).toBeLessThanOrEqual((index + 1) * CONFIG.gladeWidth)
-      expect(a.y + 2).toBeLessThanOrEqual(CONFIG.gladeHeight)
+      const g = CONFIG.glades.find((g) => g.id === a.plot)!
+      expect(a.x >= g.x && a.x + 2 <= g.x + g.w && a.y >= g.y && a.y + 2 <= g.y + g.h, a.id).toBe(true)
       for (const b of slots) if (a !== b) expect(Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2).toBe(false)
     }
   })

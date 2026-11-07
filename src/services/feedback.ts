@@ -66,7 +66,7 @@ export function createFeedback(deps: FeedbackDeps) {
       case 'plot': {
         sfx.expand()
         say('Новая поляна открыта!', false)
-        scene.focus(state.plots.findIndex((p) => p.id === e.plotId))
+        scene.fitAll() // камера плавно отдаляется — новая поляна в кадре
         return
       }
       case 'mission':

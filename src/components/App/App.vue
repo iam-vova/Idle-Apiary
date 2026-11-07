@@ -57,7 +57,7 @@ const tip = shallowRef<Hint | null>(null)
 const mission = shallowRef<MissionView | null>(null)
 const offline = shallowRef<OfflineSummary | null>(null)
 const confirmReset = ref(false)
-const glade = reactive({ index: 0, reachable: 1 }) // поляна в кадре — для стрелок листания
+const overview = ref(true) // камера показывает всю пасеку; false — игрок приблизил или сдвинул
 const rate = createRateMeter()
 
 type Mode = { kind: 'idle' } | { kind: 'build'; type: BuildingType; variety?: Variety }
@@ -257,8 +257,7 @@ onMounted(async () => {
   // Большой скачок (≥ 1 мин) показываем итогом «С возвращением», а его события не проигрываем.
   let flying = -1
   pixi.ticker.add(() => {
-    glade.index = view.currentGlade()
-    glade.reachable = view.reachable()
+    overview.value = view.isOverview()
     const busy = state.bees.reduce((n, b) => n + (b.state === 'Idle' ? 0 : 1), 0)
     if (busy !== flying) setBuzz((flying = busy))
     const now = Date.now()
@@ -302,11 +301,7 @@ onBeforeUnmount(() => {
     <main class="app__main">
       <div class="app__map">
         <div ref="host" class="app__stage" :class="{ 'app__stage--building': mode.kind !== 'idle', 'app__stage--pointing': hover !== null }" />
-        <nav class="glade-nav">
-          <button class="glade-nav__arrow wood-button wood-button--plain" :disabled="glade.index === 0" title="Предыдущая поляна" @click="scene?.focus(glade.index - 1)">‹</button>
-          <span class="glade-nav__name">{{ CONFIG.glades[glade.index]!.name }} · {{ glade.index + 1 }} из {{ CONFIG.glades.length }}</span>
-          <button class="glade-nav__arrow wood-button wood-button--plain" :disabled="glade.index >= glade.reachable - 1" title="Следующая поляна" @click="scene?.focus(glade.index + 1)">›</button>
-        </nav>
+        <button v-if="!overview" class="overview-button wood-button wood-button--plain" title="Показать всю пасеку" @click="scene?.fitAll()">Вся пасека</button>
         <div v-if="buildHint" class="build-hint">{{ buildHint }}</div>
         <div v-if="toast" class="toast" :class="{ 'toast--ok': !toast.error }">{{ toast.text }}</div>
         <div v-if="hover" class="hover-tip" :class="{ 'hover-tip--flipped': hover.flip }" :style="{ left: hover.x + 'px', top: hover.y + 'px' }">

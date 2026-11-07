@@ -147,8 +147,8 @@ describe('привязка к разметке мест', () => {
   it('постройка не на своём месте переезжает на ближайшее место своего типа, пчёлы — домой', () => {
     const state = midGame()
     const flower = state.flowers[1]! // стоит на g0:f2
-    flower.x = 6 // как в сохранении до сдвига мест на доли клетки
-    flower.y = 4
+    flower.x = findSlot('g0:f2')!.x - 0.7 // как в сохранении до сдвига мест на доли клетки
+    flower.y = findSlot('g0:f2')!.y - 0.1
     const result = parse(serialize({ state, hintsDone: [] }))
     expect(result.ok).toBe(true)
     if (!result.ok) return

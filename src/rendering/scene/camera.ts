@@ -2,114 +2,97 @@ import type { Application, Container } from 'pixi.js'
 import { CONFIG } from '../../game/model/config'
 import type { GameState } from '../../game/model/state'
 
-// Камера ленты полян. Базовый кадр — одна поляна с полями; zoom — множитель к нему.
-// Центр кадра (cx, cy) — в пикселях мира, листается по открытым полянам и следующей закрытой.
-// Вид сохраняется между сессиями (per-viewer).
+// Камера одной пасеки. По умолчанию (обзор) вписывает в кадр все открытые поляны: пока пасека маленькая —
+// крупно, с каждой новой поляной отдаляется. Колесо и перетаскивание переводят в ручной режим;
+// fitAll() возвращает обзор. Масштаб всегда такой, что 1 px арта = целое число пикселей экрана (на retina — шаг 0.5),
+// поэтому вписывание округляет вниз: всё открытое гарантированно в кадре.
 
-const KEY = 'idle-apiary.camera.v2'
-const MARGIN_CELLS = 1
-const ZOOM_MIN = 0.7
-const ZOOM_MAX = 1.8
-
-export interface CameraView { zoom: number; cx: number; cy: number }
-
-function load(cell: number): CameraView {
-  const home = { zoom: 1, cx: (CONFIG.gladeWidth / 2) * cell, cy: (CONFIG.gladeHeight / 2) * cell }
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    if (v && [v.zoom, v.cx, v.cy].every(Number.isFinite)) return { ...v, zoom: Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, v.zoom)) }
-  } catch {
-    // хранилище недоступно — камера по умолчанию
-  }
-  return home
-}
+const MARGIN_CELLS = 1 // поля вокруг открытого в обзоре
+const CROP = 0.06 // сколько края открытого можно срезать, чтобы не терять ступень масштаба
+const EDGE_CELLS = 4 // дальше края карты камера не уходит — там лес, за ним дикая трава
+const ZOOM_MAX = 4 // ручной зум: крупнее этого нет смысла
 
 export function createCamera(app: Application, camera: Container, cell: number) {
-  const view = load(cell)
-  const glade = { w: CONFIG.gladeWidth * cell, h: CONFIG.gladeHeight * cell }
-  let target: number | null = null // плавный перелёт к поляне по стрелкам
-  let saveTimer: ReturnType<typeof setTimeout> | undefined
-  let reachable = 1 // сколько полян можно листать: открытые и следующая
+  const world = { w: CONFIG.world.w * cell, h: CONFIG.world.h * cell }
+  const edge = EDGE_CELLS * cell
+  const view = { scale: 0, cx: world.w / 2, cy: world.h / 2 }
+  let target = { ...view }
+  let auto = true
+  let wanted = 1 // непрерывный зум под колесом; на экран идёт округлённый
 
-  const persist = () => {
-    clearTimeout(saveTimer)
-    saveTimer = setTimeout(() => {
-      try {
-        localStorage.setItem(KEY, JSON.stringify(view))
-      } catch {
-        // необязательно
-      }
-    }, 300)
+  const dpr = () => app.renderer.resolution
+  const snapDown = (s: number) => Math.max(1, Math.floor(s * dpr())) / dpr()
+  const snap = (s: number) => Math.max(1, Math.round(s * dpr())) / dpr()
+
+  /** Обзор: прямоугольник открытых полян с полями, вписанный в экран. */
+  function fit(state: GameState) {
+    const open = CONFIG.glades.filter((_, i) => state.plots[i]?.unlocked)
+    const x0 = Math.min(...open.map((g) => g.x)), x1 = Math.max(...open.map((g) => g.x + g.w))
+    const y0 = Math.min(...open.map((g) => g.y)), y1 = Math.max(...open.map((g) => g.y + g.h))
+    const fits = (margin: number) => Math.min(app.screen.width / ((x1 - x0 + 2 * margin) * cell), app.screen.height / ((y1 - y0 + 2 * margin) * cell))
+    // поля — если влезают без потери масштаба; иначе впритык, а край полян (опушку) можно чуть срезать:
+    // ступенька масштаба большая (×2 → ×1), и терять её ради пары пикселей поля обидно
+    const scale = Math.max(snapDown(fits(MARGIN_CELLS)), snapDown(fits(0) * (1 + CROP)))
+    return { scale, cx: ((x0 + x1) / 2) * cell, cy: ((y0 + y1) / 2) * cell }
   }
 
-  const margin = MARGIN_CELLS * cell
-  const baseScale = () => Math.min(app.screen.width / (glade.w + 2 * margin), app.screen.height / (glade.h + 2 * margin))
-  /** Пиксель-арт без «рваных» пикселей: 1 px мира = целое число пикселей экрана (с учётом retina). */
-  const snap = (s: number) => {
-    const dpr = app.renderer.resolution
-    return Math.max(1, Math.round(s * dpr)) / dpr
-  }
-  const scale = () => snap(baseScale() * view.zoom)
-
-  /** Центр кадра не уходит за доступные поляны: по x — от первой до последней доступной, по y — в пределах поляны. */
-  function clamp() {
-    const s = scale()
-    const halfW = app.screen.width / s / 2, halfH = app.screen.height / s / 2
-    const minX = Math.min(glade.w / 2, halfW - margin)
-    const maxX = Math.max(minX, reachable * glade.w + margin - halfW, (reachable - 0.5) * glade.w)
-    view.cx = Math.max(minX, Math.min(maxX, view.cx))
-    const minY = Math.min(glade.h / 2, halfH - margin), maxY = Math.max(glade.h / 2, glade.h + margin - halfH)
-    view.cy = Math.max(minY, Math.min(maxY, view.cy))
+  /** Центр не уводит кадр дальше леса вокруг карты; если карта с лесом меньше кадра — она по центру. */
+  function clamp(v: { scale: number; cx: number; cy: number }) {
+    const halfW = app.screen.width / v.scale / 2, halfH = app.screen.height / v.scale / 2
+    const axis = (c: number, size: number, half: number) =>
+      half * 2 >= size + 2 * edge ? size / 2 : Math.max(half - edge, Math.min(size + edge - half, c))
+    v.cx = axis(v.cx, world.w, halfW)
+    v.cy = axis(v.cy, world.h, halfH)
   }
 
   function apply(state: GameState) {
-    reachable = Math.min(state.plots.length, state.plots.filter((p) => p.unlocked).length + 1)
-    if (target !== null) {
-      view.cx += (target - view.cx) * 0.18
-      if (Math.abs(target - view.cx) < 0.5) {
-        view.cx = target
-        target = null
-        persist()
-      }
-    }
-    clamp()
-    const s = scale()
-    camera.scale.set(s)
-    camera.position.set(Math.round(app.screen.width / 2 - view.cx * s), Math.round(app.screen.height / 2 - view.cy * s))
+    if (auto) target = fit(state)
+    if (view.scale === 0) Object.assign(view, target) // первый кадр — сразу на место
+    view.scale = target.scale // масштаб меняется ступенькой: промежуточные дали бы «рваные» пиксели
+    view.cx += (target.cx - view.cx) * 0.2
+    view.cy += (target.cy - view.cy) * 0.2
+    if (Math.abs(target.cx - view.cx) < 0.5) view.cx = target.cx
+    if (Math.abs(target.cy - view.cy) < 0.5) view.cy = target.cy
+    clamp(view)
+    camera.scale.set(view.scale)
+    camera.position.set(Math.round(app.screen.width / 2 - view.cx * view.scale), Math.round(app.screen.height / 2 - view.cy * view.scale))
   }
 
-  /** Зум к точке под курсором: она остаётся на месте. */
+  /** Ручной режим с текущего вида. */
+  function manual() {
+    if (auto) wanted = view.scale
+    auto = false
+    target = { ...view }
+  }
+
+  /** Зум к точке под курсором: она остаётся на месте. Отдалиться можно до 1 px арта = 1 px экрана. */
   function zoomAt(factor: number, sx: number, sy: number) {
-    const before = camera.scale.x
-    const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, view.zoom * factor))
-    if (next === view.zoom) return
-    const worldX = (sx - camera.position.x) / before
-    const worldY = (sy - camera.position.y) / before
-    view.zoom = next
-    const after = scale()
-    view.cx = worldX - (sx - app.screen.width / 2) / after
-    view.cy = worldY - (sy - app.screen.height / 2) / after
-    target = null
-    clamp()
-    persist()
+    manual()
+    wanted = Math.max(1 / dpr(), Math.min(ZOOM_MAX, wanted * factor))
+    const next = snap(wanted)
+    if (next === view.scale) return
+    const worldX = (sx - camera.position.x) / view.scale
+    const worldY = (sy - camera.position.y) / view.scale
+    view.scale = next
+    view.cx = worldX - (sx - app.screen.width / 2) / next
+    view.cy = worldY - (sy - app.screen.height / 2) / next
+    clamp(view)
+    target = { ...view }
   }
 
   /** Перетаскивание: dx, dy — экранные пиксели. */
   function panBy(dx: number, dy: number) {
-    view.cx -= dx / camera.scale.x
-    view.cy -= dy / camera.scale.y
-    target = null
-    clamp()
-    persist()
+    manual()
+    view.cx -= dx / view.scale
+    view.cy -= dy / view.scale
+    clamp(view)
+    target = { ...view }
   }
 
-  /** Номер поляны в центре кадра. */
-  const current = () => Math.max(0, Math.min(reachable - 1, Math.floor(view.cx / glade.w)))
-
-  /** Плавно перелететь к поляне: стрелки ‹ ›, покупка новой поляны. */
-  function focus(index: number) {
-    target = (Math.max(0, Math.min(reachable - 1, index)) + 0.5) * glade.w
+  /** Обзор всей пасеки: после покупки поляны и по кнопке. */
+  function fitAll() {
+    auto = true
   }
 
-  return { apply, zoomAt, panBy, focus, current, reachable: () => reachable }
+  return { apply, zoomAt, panBy, fitAll, isAuto: () => auto }
 }

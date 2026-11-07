@@ -1,12 +1,10 @@
-import { CONFIG, type Config } from '../model/config'
+import { CONFIG, type Config, type Glade } from '../model/config'
 import { allObjects } from './grid'
 import type { BuildingType, GameState, GridObject, Plot } from '../model/state'
 
-// Места под постройки. Поляны идут лентой слева направо, каждая — gladeWidth × gladeHeight клеток.
-// Внутри поляны всё расставлено заранее: ряды 0–1 — опушка (деревья, домик), ульи в рядах 2–3,
-// под каждым ульем грядки в рядах 4–5 и 6–7 (первый рейс — 2 клетки), ряд 8 — тропинка.
-// На первой поляне справа — места медогонки и лавки. Объект 2×2 стоит левым верхним углом в (x, y);
-// место занято, если на его координатах стоит объект — отдельного поля «место» у объекта нет.
+// Места под постройки. Поляны — прямоугольники на карте (config.glades), внутри каждой всё расставлено заранее
+// по её раскладке. Объект 2×2 стоит левым верхним углом в (x, y); место занято, если на его координатах стоит
+// объект — отдельного поля «место» у объекта нет.
 
 export interface Slot {
   id: string // 'g0:h1'
@@ -18,31 +16,39 @@ export interface Slot {
 
 type Local = readonly [kind: BuildingType, x: number, y: number]
 
-// Координаты — доли клеток: места чуть сдвинуты, чтобы ряды не выглядели конвейером. Ограничения разметки:
-// ульи y ≤ 2, первый ряд грядок y 4–4.1, второй y 6–6.1 (тропинка с ряда 8), между соседями ≥ 2 клеток.
+// Координаты — от левого верхнего угла поляны, доли клеток: места чуть сдвинуты, чтобы ряды не выглядели
+// конвейером. Ограничения: внутри поляны, между соседними рядами ≥ 2 клеток, в ряду — ≥ 2 клеток по x.
 // Первый улей и грядка под ним — ровно на 2 клетки: на этом рейсе стоит стартовый темп.
-const HOME: readonly Local[] = [
-  ['hive', 3, 2], ['hive', 6.4, 1.8], ['hive', 9.6, 1.9],
-  ['flower', 3, 4], ['flower', 6.7, 4.1], ['flower', 9.9, 4],
-  ['flower', 2.5, 6.1], ['flower', 5.8, 6.1], ['flower', 9.1, 6.1],
-  ['extractor', 12, 1.7], ['shop', 11.9, 5.4],
-]
-
-const WILD: readonly Local[] = [
-  ['hive', 1.2, 2], ['hive', 4.5, 1.7], ['hive', 7.6, 2], ['hive', 10.9, 1.8],
-  ['flower', 0.8, 4], ['flower', 4.1, 4.1], ['flower', 7.8, 4], ['flower', 11.1, 4.1],
-  ['flower', 1.9, 6.1], ['flower', 5.3, 6.1], ['flower', 8.6, 6.1], ['flower', 11.9, 6.1],
-]
+const LAYOUTS: Record<Glade['layout'], readonly Local[]> = {
+  // 14×9: слева домик, ульи в ряд 2, грядки в ряды 4 и 6, справа медогонка и лавка; ряд 8 — тропинка
+  home: [
+    ['hive', 3, 2], ['hive', 6.4, 1.8], ['hive', 9.6, 1.9],
+    ['flower', 3, 4], ['flower', 6.7, 4.1], ['flower', 9.9, 4],
+    ['flower', 2.5, 6.1], ['flower', 5.8, 6.1], ['flower', 9.1, 6.1],
+    ['extractor', 12, 1.7], ['shop', 11.9, 5.4],
+  ],
+  // 9×9 сбоку от дома: три улья, под ними два ряда грядок; ряд 8 — тропинка
+  side: [
+    ['hive', 0.6, 2], ['hive', 3.6, 1.8], ['hive', 6.6, 2],
+    ['flower', 0.4, 4], ['flower', 3.5, 4.1], ['flower', 6.8, 4],
+    ['flower', 1.1, 6.1], ['flower', 4.2, 6.1], ['flower', 6.9, 6],
+  ],
+  // 14×7 над и под домом: четыре улья и грядка под каждым
+  wide: [
+    ['hive', 1.2, 1.5], ['hive', 4.5, 1.3], ['hive', 7.6, 1.6], ['hive', 10.9, 1.4],
+    ['flower', 0.8, 3.7], ['flower', 4.1, 3.8], ['flower', 7.8, 3.7], ['flower', 11.1, 3.8],
+  ],
+}
 
 const PREFIX: Record<BuildingType, string> = { hive: 'h', flower: 'f', extractor: 'x', shop: 's' }
 
 /** Все места всех полян в порядке: поляна, затем как в разметке. Порядок — это и порядок «следующего свободного». */
 export function allSlots(cfg: Config = CONFIG): Slot[] {
-  return cfg.glades.flatMap((glade, index) => {
+  return cfg.glades.flatMap((glade) => {
     const counters: Partial<Record<BuildingType, number>> = {}
-    return (index === 0 ? HOME : WILD).map(([kind, x, y]) => {
+    return LAYOUTS[glade.layout].map(([kind, x, y]) => {
       const n = (counters[kind] = (counters[kind] ?? 0) + 1)
-      return { id: `${glade.id}:${PREFIX[kind]}${n}`, kind, plot: glade.id, x: index * cfg.gladeWidth + x, y }
+      return { id: `${glade.id}:${PREFIX[kind]}${n}`, kind, plot: glade.id, x: glade.x + x, y: glade.y + y }
     })
   })
 }
@@ -70,6 +76,6 @@ export const slotOf = (o: GridObject, cfg: Config = CONFIG) => slotsOf(cfg).find
 export const slotAt = (cx: number, cy: number, cfg: Config = CONFIG) =>
   slotsOf(cfg).find((s) => cx >= s.x && cx < s.x + 2 && cy >= s.y && cy < s.y + 2)
 
-/** Поляна под клеткой (лента идёт по x). */
+/** Номер поляны под клеткой; -1 — лес между полянами или за краем карты. */
 export const plotIndexAt = (cx: number, cy: number, cfg: Config = CONFIG) =>
-  cy >= 0 && cy < cfg.gladeHeight && cx >= 0 ? Math.floor(cx / cfg.gladeWidth) : -1
+  cfg.glades.findIndex((g) => cx >= g.x && cx < g.x + g.w && cy >= g.y && cy < g.y + g.h)
