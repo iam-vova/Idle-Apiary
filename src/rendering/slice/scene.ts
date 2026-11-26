@@ -2,7 +2,7 @@ import { Application, Assets, BlurFilter, Container, Graphics, Rectangle, Sprite
 import type { GameState, GridObject, Point, BuildingType } from '../../game/model/state'
 import { beeStateDuration } from '../../game/systems/simulation'
 import { slotOf, freeSlots } from '../../game/world/slots'
-import { anchorOf, PLATE, fitScale, toWorld, type View } from './layout'
+import { anchorOf, PLATE, toWorld, type View } from './layout'
 import valleyUrl from '../../assets/slice/valley.png'
 import hiveUrl from '../../assets/slice/hive.png'
 import flowersUrl from '../../assets/slice/flowers.png'
@@ -17,7 +17,7 @@ const lerp = (a: Point, b: Point, t: number): Point => ({ x: a.x + (b.x - a.x) *
 function trimmed(texture: Texture): Texture {
   const image = texture.source.resource as HTMLImageElement
   const canvas = document.createElement('canvas')
-  canvas.width = image.naturalWidth; canvas.height = image.naturalHeight
+  canvas.width = texture.source.pixelWidth; canvas.height = texture.source.pixelHeight
   const ctx = canvas.getContext('2d')!
   ctx.drawImage(image, 0, 0)
   const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
@@ -63,7 +63,7 @@ export async function createSliceScene(host: HTMLElement, cb: SliceCallbacks) {
   environment.addChild(cloud)
   world.addChild(environment, objects, ghosts, air)
   const frames = Array.from({ length: 12 }, (_, i) => new Texture({ source: raw[4]!.source, frame: new Rectangle((i % 4) * 362, Math.floor(i / 4) * 362, 362, 362) }))
-  const bees = new Map<number, { sprite: Sprite; shadow: Graphics; p: Point }>()
+  const bees = new Map<number, { sprite: Sprite; shadow: Graphics; p: Point; direction: number }>()
   const views = new Map<number, { sprite: Sprite; shadow: Graphics; ring: Graphics; water: Graphics; born: number; kind: string }>()
   let currentState: GameState | null = null, overlay: SliceOverlay = { selected: null, placing: null, effects: true }
   let view: View = { x: 0, y: 0, scale: 0 }, target = { ...view }, overview = true, lastMs = 0, dragging = false
@@ -126,6 +126,12 @@ export async function createSliceScene(host: HTMLElement, cb: SliceCallbacks) {
   app.canvas.addEventListener('pointercancel', onCancel); app.canvas.addEventListener('wheel', onWheel, { passive: false })
 
   function render(state: GameState, now: number, ui: SliceOverlay) {
+    if (currentState && currentState !== state) {
+      for (const v of views.values()) { v.sprite.destroy(); v.shadow.destroy(); v.ring.destroy(); v.water.destroy() }
+      views.clear()
+      for (const b of bees.values()) { b.sprite.destroy(); b.shadow.destroy() }
+      bees.clear(); ghostKey = '\0'
+    }
     currentState = state; overlay = ui
     const dt = Math.min(.1, Math.max(0, (now - lastMs) / 1000)); lastMs = now
     if (overview) reset()
@@ -179,30 +185,33 @@ export async function createSliceScene(host: HTMLElement, cb: SliceCallbacks) {
     for (const bee of state.bees) {
       const hive = state.hives.find(h => h.id === bee.hiveId)!, flower = state.flowers.find(f => f.id === bee.targetFlowerId)
       const home = pointOf(hive), entrance = { x: home.x, y: home.y - 27 }
-      let p = entrance
+      let p = entrance, groundY = home.y
       if (flower && (bee.state === 'FlyingToFlower' || bee.state === 'Collecting')) {
         const bed = pointOf(flower), bloom = { x: bed.x + Math.sin(bee.id * 3) * 25, y: bed.y - 32 }
-        if (bee.state === 'Collecting') p = { x: bloom.x + Math.sin(now / 300 + bee.id) * 3, y: bloom.y }
+        if (bee.state === 'Collecting') { p = { x: bloom.x + Math.sin(now / 300 + bee.id) * 3, y: bloom.y }; groundY = bed.y }
         else {
           const k = Math.min(1, (bee.progress + extra) / beeStateDuration(bee, hive, flower))
+          groundY = home.y + (bed.y - home.y) * k
           p = lerp(entrance, bloom, k); p.y -= Math.sin(k * Math.PI) * (16 + bee.id % 3 * 8)
         }
       } else if (bee.state === 'Returning' && bee.legFrom) {
         const source = state.flowers.find(f => f.x + 1 === bee.legFrom!.x && f.y + 1 === bee.legFrom!.y)
         const from = source ? pointOf(source) : home
         const k = Math.min(1, (bee.progress + extra) / beeStateDuration(bee, hive, undefined))
+        groundY = from.y + (home.y - from.y) * k
         p = lerp({ x: from.x, y: from.y - 32 }, entrance, k); p.y -= Math.sin(k * Math.PI) * 25
       }
       let v = bees.get(bee.id)
-      if (!v) { const sprite = new Sprite(frames[0]); sprite.anchor.set(.5); const shadow = new Graphics().ellipse(0, 0, 7, 2.5).fill({ color: 0x2d3519, alpha: .25 }); air.addChild(shadow, sprite); v = { sprite, shadow, p: { ...entrance } }; bees.set(bee.id, v) }
+      if (!v) { const sprite = new Sprite(frames[0]); sprite.anchor.set(.5); const shadow = new Graphics().ellipse(0, 0, 7, 2.5).fill({ color: 0x2d3519, alpha: .25 }); air.addChild(shadow, sprite); v = { sprite, shadow, p: { ...entrance }, direction: 1 }; bees.set(bee.id, v) }
       const dx = p.x - v.p.x
       v.p = lerp(v.p, p, Math.min(1, dt * 12))
       const row = bee.carryingNectar > 0 ? 2 : bee.id % 2
       v.sprite.texture = frames[row * 4 + Math.floor(now / 85 + bee.id) % 4]!
       v.sprite.width = 57; v.sprite.height = 57
-      v.sprite.scale.x = Math.abs(v.sprite.scale.x) * (dx < -.2 ? -1 : dx > .2 ? 1 : Math.sign(v.sprite.scale.x))
+      if (Math.abs(dx) > .2) v.direction = Math.sign(dx)
+      v.sprite.scale.x = Math.abs(v.sprite.scale.x) * v.direction
       v.sprite.position.set(v.p.x, v.p.y - 4 + Math.sin(now / 170 + bee.id) * 2)
-      v.shadow.position.set(v.p.x + 5, v.p.y + 16); v.shadow.alpha = bee.state === 'Collecting' ? .7 : .4
+      v.shadow.position.set(v.p.x + 5, groundY + 2); v.shadow.alpha = bee.state === 'Collecting' ? .7 : .4
     }
     for (const [id, b] of bees) if (!state.bees.some(bee => bee.id === id)) { b.sprite.destroy(); b.shadow.destroy(); bees.delete(id) }
     environment.visible = ui.effects
@@ -221,5 +230,7 @@ export async function createSliceScene(host: HTMLElement, cb: SliceCallbacks) {
   return { render, focus, zoom, overview: reset, destroy() {
     app.canvas.removeEventListener('pointerdown', onDown); app.canvas.removeEventListener('pointermove', onMove); app.canvas.removeEventListener('pointerup', onUp); app.canvas.removeEventListener('pointercancel', onCancel); app.canvas.removeEventListener('wheel', onWheel)
     app.destroy(true, { children: true }); puffTexture.destroy(true)
-  }, app, fitScale }
+    for (const frame of frames) frame.destroy()
+    for (const texture of Object.values(textures)) texture.destroy()
+  }, app }
 }
