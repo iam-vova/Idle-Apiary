@@ -1,19 +1,21 @@
 import { initializeGame } from '../game/world/init'
 import { bedCapacity, CONFIG } from '../game/model/config'
 import * as commands from '../game/commands/commands'
+import { demoOffers } from '../game/slice/homestead'
 import { allSlots } from '../game/world/slots'
 
 /** Только память. Не импортировать persistence/storage: основная игра не затрагивается. */
 export function createSliceSession(now: number, developed = false) {
   const state = initializeGame(now)
-  state.coins = 1200
+  state.coins = 140
   for (const plot of state.plots) plot.unlocked = true
   for (const hive of state.hives) hive.variety = 'lavender'
   for (const bed of state.flowers) {
     bed.variety = 'lavender'
     bed.nectar = bedCapacity(CONFIG, bed)
   }
-  state.hives[0]!.honey = 1
+  state.hives[0]!.honey = 3
+  demoOffers(state)
   if (developed) {
     state.coins = 100_000
     for (const slot of allSlots()) {
