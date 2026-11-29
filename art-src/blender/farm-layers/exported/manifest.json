@@ -1,0 +1,1739 @@
+{
+  "version": 3,
+  "source": "farm_stages_v3.blend",
+  "chapter": 1,
+  "width": 2560,
+  "height": 1440,
+  "camera": {
+    "type": "orthographic",
+    "ortho_scale": 25.600000381469727,
+    "pixels_per_meter": 99.99999850988391,
+    "elevation": 35,
+    "azimuth": 45,
+    "center": [
+      -0.3536,
+      -1.0607,
+      0.3
+    ],
+    "right": [
+      0.707107,
+      0.707107,
+      0.0
+    ],
+    "up": [
+      -0.40558,
+      0.40558,
+      0.819152
+    ],
+    "projection": "px = width/2 + dot(p - center, right) * ppm; py = height/2 - dot(p - center, up) * ppm"
+  },
+  "views": {
+    "start": {
+      "rect_px": [
+        479,
+        0,
+        1574,
+        885
+      ],
+      "note": "домик, первый улей, первая грядка и место второго улья"
+    },
+    "full": {
+      "rect_px": [
+        0,
+        0,
+        2560,
+        1440
+      ]
+    }
+  },
+  "light": {
+    "sun_energy": 4.400000095367432,
+    "sun_color": [
+      1.0,
+      0.9200000166893005,
+      0.7799999713897705
+    ],
+    "sun_direction": [
+      0.32884,
+      0.62779,
+      -0.70551
+    ]
+  },
+  "draw_order": [
+    "environment",
+    "water",
+    "fall",
+    "foam",
+    "shadows",
+    "objects"
+  ],
+  "ground": "environment-s1.png",
+  "water": {
+    "water": "water-s1.png",
+    "fall": "fall-s1.png",
+    "foam": "foam-s1.png"
+  },
+  "water_note": "слои воды сняты для окружения этой главы: вырезы под камни, мост, камыш",
+  "shadow_blend": "обычное наложение, чёрный с прозрачностью",
+  "objects": [
+    {
+      "id": "cottage",
+      "kind": "cottage",
+      "variety": null,
+      "chapter_hint": 1,
+      "anchor": {
+        "world": [
+          -4.2,
+          4.0,
+          0.0
+        ],
+        "pixel": [
+          1365.9,
+          383.3
+        ]
+      },
+      "access": {
+        "world": [
+          -2.2,
+          4.52,
+          0.0
+        ],
+        "pixel": [
+          1544.0,
+          443.3
+        ]
+      },
+      "footprint_half_m": [
+        1.45,
+        1.8
+      ],
+      "exported": false
+    },
+    {
+      "id": "shop",
+      "kind": "shop",
+      "variety": null,
+      "chapter_hint": 3,
+      "anchor": {
+        "world": [
+          1.3,
+          -2.9,
+          0.0
+        ],
+        "pixel": [
+          1266.9,
+          886.2
+        ]
+      },
+      "access": {
+        "world": [
+          1.3,
+          -4.2,
+          0.0
+        ],
+        "pixel": [
+          1174.9,
+          939.0
+        ]
+      },
+      "footprint_half_m": [
+        1.15,
+        0.85
+      ],
+      "exported": false
+    },
+    {
+      "id": "extractor",
+      "kind": "extractor",
+      "variety": null,
+      "chapter_hint": 3,
+      "anchor": {
+        "world": [
+          4.3,
+          -2.9,
+          0.0
+        ],
+        "pixel": [
+          1479.0,
+          1007.9
+        ]
+      },
+      "access": {
+        "world": [
+          4.3,
+          -4.2,
+          0.0
+        ],
+        "pixel": [
+          1387.1,
+          1060.6
+        ]
+      },
+      "footprint_half_m": [
+        0.9,
+        0.85
+      ],
+      "exported": false
+    },
+    {
+      "id": "board",
+      "kind": "board",
+      "variety": null,
+      "chapter_hint": 2,
+      "anchor": {
+        "world": [
+          7.05,
+          0.55,
+          0.0
+        ],
+        "pixel": [
+          1917.4,
+          979.5
+        ]
+      },
+      "access": {
+        "world": [
+          7.05,
+          -0.25,
+          0.0
+        ],
+        "pixel": [
+          1860.8,
+          1012.0
+        ]
+      },
+      "footprint_half_m": [
+        0.72,
+        0.36
+      ],
+      "exported": false
+    },
+    {
+      "id": "festival",
+      "kind": "festival",
+      "variety": null,
+      "chapter_hint": 5,
+      "anchor": {
+        "world": [
+          2.9,
+          -7.1,
+          0.0
+        ],
+        "pixel": [
+          1083.0,
+          1121.5
+        ]
+      },
+      "access": {
+        "world": [
+          0.6,
+          -6.5,
+          0.0
+        ],
+        "pixel": [
+          962.8,
+          1003.9
+        ]
+      },
+      "footprint_half_m": [
+        1.9,
+        1.45
+      ],
+      "exported": false
+    },
+    {
+      "id": "well",
+      "kind": "well",
+      "variety": null,
+      "chapter_hint": 4,
+      "anchor": {
+        "world": [
+          2.75,
+          3.825,
+          0.0
+        ],
+        "pixel": [
+          1844.9,
+          672.3
+        ]
+      },
+      "access": {
+        "world": [
+          2.75,
+          2.875,
+          0.0
+        ],
+        "pixel": [
+          1777.7,
+          710.8
+        ]
+      },
+      "footprint_half_m": [
+        0.48,
+        0.48
+      ],
+      "exported": false
+    },
+    {
+      "id": "hive_1",
+      "kind": "hive",
+      "variety": null,
+      "chapter_hint": 1,
+      "anchor": {
+        "world": [
+          -2.9,
+          -1.31,
+          0.0
+        ],
+        "pixel": [
+          1082.3,
+          651.4
+        ]
+      },
+      "access": {
+        "world": [
+          -2.9,
+          -2.4,
+          0.0
+        ],
+        "pixel": [
+          1005.2,
+          695.6
+        ]
+      },
+      "footprint_half_m": [
+        0.6,
+        0.67
+      ],
+      "exported": true,
+      "image": "hive_1.png",
+      "shadow": "hive_1-shadow.png",
+      "entrance": {
+        "world": [
+          -2.9,
+          -1.91,
+          0.42
+        ],
+        "pixel": [
+          1039.9,
+          641.3
+        ]
+      },
+      "landing": {
+        "world": [
+          -2.9,
+          -2.03,
+          0.36
+        ],
+        "pixel": [
+          1031.4,
+          651.1
+        ]
+      }
+    },
+    {
+      "id": "hive_2",
+      "kind": "hive",
+      "variety": null,
+      "chapter_hint": 2,
+      "anchor": {
+        "world": [
+          -5.2,
+          -1.31,
+          0.0
+        ],
+        "pixel": [
+          919.7,
+          558.1
+        ]
+      },
+      "access": {
+        "world": [
+          -5.2,
+          -2.4,
+          0.0
+        ],
+        "pixel": [
+          842.6,
+          602.3
+        ]
+      },
+      "footprint_half_m": [
+        0.6,
+        0.67
+      ],
+      "exported": true,
+      "image": "hive_2.png",
+      "shadow": "hive_2-shadow.png",
+      "entrance": {
+        "world": [
+          -5.2,
+          -1.91,
+          0.42
+        ],
+        "pixel": [
+          877.2,
+          548.1
+        ]
+      },
+      "landing": {
+        "world": [
+          -5.2,
+          -2.03,
+          0.36
+        ],
+        "pixel": [
+          868.8,
+          557.8
+        ]
+      }
+    },
+    {
+      "id": "hive_3",
+      "kind": "hive",
+      "variety": null,
+      "chapter_hint": 3,
+      "anchor": {
+        "world": [
+          -2.9,
+          -3.51,
+          0.0
+        ],
+        "pixel": [
+          926.7,
+          740.6
+        ]
+      },
+      "access": {
+        "world": [
+          -2.9,
+          -4.6,
+          0.0
+        ],
+        "pixel": [
+          849.7,
+          784.8
+        ]
+      },
+      "footprint_half_m": [
+        0.6,
+        0.67
+      ],
+      "exported": false,
+      "entrance": {
+        "world": [
+          -2.9,
+          -4.11,
+          0.42
+        ],
+        "pixel": [
+          884.3,
+          730.6
+        ]
+      },
+      "landing": {
+        "world": [
+          -2.9,
+          -4.23,
+          0.36
+        ],
+        "pixel": [
+          875.8,
+          740.3
+        ]
+      }
+    },
+    {
+      "id": "hive_4",
+      "kind": "hive",
+      "variety": null,
+      "chapter_hint": 4,
+      "anchor": {
+        "world": [
+          -5.2,
+          -3.51,
+          0.0
+        ],
+        "pixel": [
+          764.1,
+          647.4
+        ]
+      },
+      "access": {
+        "world": [
+          -5.2,
+          -4.6,
+          0.0
+        ],
+        "pixel": [
+          687.0,
+          691.6
+        ]
+      },
+      "footprint_half_m": [
+        0.6,
+        0.67
+      ],
+      "exported": false,
+      "entrance": {
+        "world": [
+          -5.2,
+          -4.11,
+          0.42
+        ],
+        "pixel": [
+          721.7,
+          637.3
+        ]
+      },
+      "landing": {
+        "world": [
+          -5.2,
+          -4.23,
+          0.36
+        ],
+        "pixel": [
+          713.2,
+          647.1
+        ]
+      }
+    },
+    {
+      "id": "bed_clover_1",
+      "kind": "flower",
+      "variety": "clover",
+      "chapter_hint": 1,
+      "anchor": {
+        "world": [
+          1.05,
+          2.3,
+          0.0
+        ],
+        "pixel": [
+          1616.9,
+          665.2
+        ]
+      },
+      "access": {
+        "world": [
+          1.05,
+          1.4,
+          0.0
+        ],
+        "pixel": [
+          1553.2,
+          701.7
+        ]
+      },
+      "footprint_half_m": [
+        0.7,
+        0.5
+      ],
+      "exported": true,
+      "image": "bed_clover_1.png",
+      "shadow": "bed_clover_1-shadow.png"
+    },
+    {
+      "id": "bed_clover_2",
+      "kind": "flower",
+      "variety": "clover",
+      "chapter_hint": 2,
+      "anchor": {
+        "world": [
+          4.45,
+          2.3,
+          0.0
+        ],
+        "pixel": [
+          1857.3,
+          803.1
+        ]
+      },
+      "access": {
+        "world": [
+          4.45,
+          1.4,
+          0.0
+        ],
+        "pixel": [
+          1793.7,
+          839.6
+        ]
+      },
+      "footprint_half_m": [
+        0.7,
+        0.5
+      ],
+      "exported": false
+    },
+    {
+      "id": "bed_clover_3",
+      "kind": "flower",
+      "variety": "clover",
+      "chapter_hint": 4,
+      "anchor": {
+        "world": [
+          1.05,
+          5.35,
+          0.0
+        ],
+        "pixel": [
+          1832.5,
+          541.5
+        ]
+      },
+      "access": {
+        "world": [
+          1.05,
+          4.45,
+          0.0
+        ],
+        "pixel": [
+          1768.9,
+          578.0
+        ]
+      },
+      "footprint_half_m": [
+        0.7,
+        0.5
+      ],
+      "exported": false
+    },
+    {
+      "id": "bed_clover_4",
+      "kind": "flower",
+      "variety": "clover",
+      "chapter_hint": 4,
+      "anchor": {
+        "world": [
+          4.45,
+          5.35,
+          0.0
+        ],
+        "pixel": [
+          2073.0,
+          679.4
+        ]
+      },
+      "access": {
+        "world": [
+          4.45,
+          4.45,
+          0.0
+        ],
+        "pixel": [
+          2009.3,
+          715.9
+        ]
+      },
+      "footprint_half_m": [
+        0.7,
+        0.5
+      ],
+      "exported": false
+    },
+    {
+      "id": "bed_lavender_5",
+      "kind": "flower",
+      "variety": "lavender",
+      "chapter_hint": 2,
+      "anchor": {
+        "world": [
+          -2.5,
+          7.9,
+          0.0
+        ],
+        "pixel": [
+          1761.8,
+          294.1
+        ]
+      },
+      "access": {
+        "world": [
+          -2.5,
+          7.0,
+          0.0
+        ],
+        "pixel": [
+          1698.2,
+          330.6
+        ]
+      },
+      "footprint_half_m": [
+        0.7,
+        0.5
+      ],
+      "exported": false
+    },
+    {
+      "id": "bed_lavender_6",
+      "kind": "flower",
+      "variety": "lavender",
+      "chapter_hint": 3,
+      "anchor": {
+        "world": [
+          1.3,
+          7.9,
+          0.0
+        ],
+        "pixel": [
+          2030.5,
+          448.2
+        ]
+      },
+      "access": {
+        "world": [
+          1.3,
+          7.0,
+          0.0
+        ],
+        "pixel": [
+          1966.9,
+          484.7
+        ]
+      },
+      "footprint_half_m": [
+        0.7,
+        0.5
+      ],
+      "exported": false
+    },
+    {
+      "id": "bed_buckwheat_7",
+      "kind": "flower",
+      "variety": "buckwheat",
+      "chapter_hint": 3,
+      "anchor": {
+        "world": [
+          -4.4,
+          -7.4,
+          0.0
+        ],
+        "pixel": [
+          545.6,
+          837.6
+        ]
+      },
+      "access": {
+        "world": [
+          -4.4,
+          -8.3,
+          0.0
+        ],
+        "pixel": [
+          482.0,
+          874.1
+        ]
+      },
+      "footprint_half_m": [
+        0.7,
+        0.5
+      ],
+      "exported": false
+    },
+    {
+      "id": "bed_buckwheat_8",
+      "kind": "flower",
+      "variety": "buckwheat",
+      "chapter_hint": 4,
+      "anchor": {
+        "world": [
+          -2.6,
+          -7.4,
+          0.0
+        ],
+        "pixel": [
+          672.9,
+          910.6
+        ]
+      },
+      "access": {
+        "world": [
+          -2.6,
+          -8.3,
+          0.0
+        ],
+        "pixel": [
+          609.3,
+          947.1
+        ]
+      },
+      "footprint_half_m": [
+        0.7,
+        0.5
+      ],
+      "exported": false
+    }
+  ],
+  "points": {
+    "cottage_door_ground": {
+      "world": [
+        -2.2,
+        4.52,
+        0.0
+      ],
+      "pixel": [
+        1544.0,
+        443.3
+      ]
+    },
+    "cottage_chimney_top": {
+      "world": [
+        -4.398,
+        3.235,
+        3.348
+      ],
+      "pixel": [
+        1297.8,
+        132.1
+      ]
+    },
+    "bridge_near": {
+      "world": [
+        8.372,
+        -3.846,
+        0.0
+      ],
+      "pixel": [
+        1700.0,
+        1211.4
+      ]
+    },
+    "bridge_far": {
+      "world": [
+        10.635,
+        -6.109,
+        0.0
+      ],
+      "pixel": [
+        1700.0,
+        1395.0
+      ]
+    },
+    "bridge_middle": {
+      "world": [
+        9.503,
+        -4.978,
+        0.6
+      ],
+      "pixel": [
+        1700.0,
+        1254.1
+      ]
+    },
+    "waterfall_top": {
+      "world": [
+        -0.601,
+        -13.484,
+        0.93
+      ],
+      "pixel": [
+        384.0,
+        1162.2
+      ]
+    },
+    "waterfall_bottom": {
+      "world": [
+        0.474,
+        -14.672,
+        -0.18
+      ],
+      "pixel": [
+        376.0,
+        1344.9
+      ]
+    }
+  },
+  "paths": [
+    {
+      "chapter": 1,
+      "half_width_m": 0.42,
+      "world": [
+        [
+          -2.2,
+          4.52
+        ],
+        [
+          -1.4,
+          3.9
+        ],
+        [
+          -0.7,
+          2.6
+        ],
+        [
+          -0.6,
+          0.4
+        ]
+      ],
+      "pixel": [
+        [
+          1544.0,
+          443.3
+        ],
+        [
+          1556.8,
+          500.9
+        ],
+        [
+          1514.4,
+          582.1
+        ],
+        [
+          1365.9,
+          675.3
+        ]
+      ]
+    },
+    {
+      "chapter": 1,
+      "half_width_m": 0.42,
+      "world": [
+        [
+          -0.6,
+          0.4
+        ],
+        [
+          -2.0,
+          0.35
+        ]
+      ],
+      "pixel": [
+        [
+          1365.9,
+          675.3
+        ],
+        [
+          1263.3,
+          620.6
+        ]
+      ]
+    },
+    {
+      "chapter": 1,
+      "half_width_m": 0.42,
+      "world": [
+        [
+          -0.6,
+          0.4
+        ],
+        [
+          2.5,
+          0.45
+        ],
+        [
+          5.4,
+          0.3
+        ],
+        [
+          6.4,
+          -2.2
+        ],
+        [
+          8.371887827415037,
+          -3.846404427821133
+        ],
+        [
+          10.634629527211988,
+          -6.109146127618083
+        ],
+        [
+          13.57645019878171,
+          -6.929646455628165
+        ],
+        [
+          17.819090885900994,
+          -7.636753236814713
+        ]
+      ],
+      "pixel": [
+        [
+          1365.9,
+          675.3
+        ],
+        [
+          1588.6,
+          799.0
+        ],
+        [
+          1783.1,
+          922.7
+        ],
+        [
+          1677.0,
+          1064.7
+        ],
+        [
+          1700.0,
+          1211.4
+        ],
+        [
+          1700.0,
+          1395.0
+        ],
+        [
+          1850.0,
+          1547.6
+        ],
+        [
+          2100.0,
+          1748.3
+        ]
+      ]
+    },
+    {
+      "chapter": 2,
+      "half_width_m": 0.42,
+      "world": [
+        [
+          -2.0,
+          0.35
+        ],
+        [
+          -5.6,
+          0.4
+        ]
+      ],
+      "pixel": [
+        [
+          1263.3,
+          620.6
+        ],
+        [
+          1012.3,
+          472.5
+        ]
+      ]
+    },
+    {
+      "chapter": 2,
+      "half_width_m": 0.42,
+      "world": [
+        [
+          -0.7,
+          2.6
+        ],
+        [
+          -0.6,
+          5.0
+        ],
+        [
+          -0.6,
+          9.2
+        ]
+      ],
+      "pixel": [
+        [
+          1514.4,
+          582.1
+        ],
+        [
+          1691.1,
+          488.8
+        ],
+        [
+          1988.1,
+          318.4
+        ]
+      ]
+    },
+    {
+      "chapter": 3,
+      "half_width_m": 0.42,
+      "world": [
+        [
+          -0.6,
+          0.4
+        ],
+        [
+          -0.6,
+          -2.5
+        ],
+        [
+          -0.7,
+          -4.95
+        ]
+      ],
+      "pixel": [
+        [
+          1365.9,
+          675.3
+        ],
+        [
+          1160.8,
+          793.0
+        ],
+        [
+          980.5,
+          888.3
+        ]
+      ]
+    },
+    {
+      "chapter": 3,
+      "half_width_m": 0.42,
+      "world": [
+        [
+          -5.8,
+          -4.95
+        ],
+        [
+          -0.7,
+          -4.95
+        ],
+        [
+          4.6,
+          -4.95
+        ],
+        [
+          6.0,
+          -3.9
+        ],
+        [
+          6.4,
+          -2.2
+        ]
+      ],
+      "pixel": [
+        [
+          619.9,
+          681.4
+        ],
+        [
+          980.5,
+          888.3
+        ],
+        [
+          1355.3,
+          1103.2
+        ],
+        [
+          1528.5,
+          1117.4
+        ],
+        [
+          1677.0,
+          1064.7
+        ]
+      ]
+    },
+    {
+      "chapter": 3,
+      "half_width_m": 0.42,
+      "world": [
+        [
+          -0.7,
+          -4.95
+        ],
+        [
+          -0.6,
+          -6.3
+        ],
+        [
+          -5.2,
+          -6.3
+        ]
+      ],
+      "pixel": [
+        [
+          980.5,
+          888.3
+        ],
+        [
+          892.1,
+          947.1
+        ],
+        [
+          566.8,
+          760.5
+        ]
+      ]
+    },
+    {
+      "chapter": 5,
+      "half_width_m": 0.42,
+      "world": [
+        [
+          -0.6,
+          -6.3
+        ],
+        [
+          0.2,
+          -6.45
+        ]
+      ],
+      "pixel": [
+        [
+          892.1,
+          947.1
+        ],
+        [
+          938.1,
+          985.6
+        ]
+      ]
+    }
+  ],
+  "fences": [
+    {
+      "chapter": 1,
+      "world": [
+        [
+          -6.3,
+          2.2
+        ],
+        [
+          -6.3,
+          6.3
+        ]
+      ],
+      "pixel": [
+        [
+          1090.1,
+          371.2
+        ],
+        [
+          1380.0,
+          204.9
+        ]
+      ]
+    },
+    {
+      "chapter": 1,
+      "world": [
+        [
+          -6.3,
+          6.3
+        ],
+        [
+          -3.6,
+          6.3
+        ]
+      ],
+      "pixel": [
+        [
+          1380.0,
+          204.9
+        ],
+        [
+          1570.9,
+          314.4
+        ]
+      ]
+    },
+    {
+      "chapter": 2,
+      "world": [
+        [
+          -6.3,
+          1.3
+        ],
+        [
+          -6.3,
+          2.2
+        ]
+      ],
+      "pixel": [
+        [
+          1026.4,
+          407.7
+        ],
+        [
+          1090.1,
+          371.2
+        ]
+      ]
+    },
+    {
+      "chapter": 3,
+      "world": [
+        [
+          2.4,
+          6.3
+        ],
+        [
+          5.3,
+          6.3
+        ]
+      ],
+      "pixel": [
+        [
+          1995.2,
+          557.7
+        ],
+        [
+          2200.2,
+          675.3
+        ]
+      ]
+    },
+    {
+      "chapter": 3,
+      "world": [
+        [
+          -6.3,
+          -0.35
+        ],
+        [
+          -6.3,
+          -5.2
+        ]
+      ],
+      "pixel": [
+        [
+          909.8,
+          474.6
+        ],
+        [
+          566.8,
+          671.3
+        ]
+      ]
+    },
+    {
+      "chapter": 4,
+      "world": [
+        [
+          0.05,
+          1.45
+        ],
+        [
+          0.05,
+          6.05
+        ]
+      ],
+      "pixel": [
+        [
+          1486.1,
+          659.1
+        ],
+        [
+          1811.3,
+          472.5
+        ]
+      ]
+    },
+    {
+      "chapter": 4,
+      "world": [
+        [
+          5.3,
+          1.45
+        ],
+        [
+          5.3,
+          6.05
+        ]
+      ],
+      "pixel": [
+        [
+          1857.3,
+          872.0
+        ],
+        [
+          2182.6,
+          685.5
+        ]
+      ]
+    },
+    {
+      "chapter": 3,
+      "world": [
+        [
+          -3.6,
+          6.3
+        ],
+        [
+          -3.6,
+          9.7
+        ]
+      ],
+      "pixel": [
+        [
+          1570.9,
+          314.4
+        ],
+        [
+          1811.3,
+          176.5
+        ]
+      ]
+    },
+    {
+      "chapter": 3,
+      "world": [
+        [
+          -3.6,
+          9.7
+        ],
+        [
+          -1.6,
+          9.7
+        ]
+      ],
+      "pixel": [
+        [
+          1811.3,
+          176.5
+        ],
+        [
+          1952.8,
+          257.6
+        ]
+      ]
+    },
+    {
+      "chapter": 3,
+      "world": [
+        [
+          0.4,
+          9.7
+        ],
+        [
+          2.4,
+          9.7
+        ]
+      ],
+      "pixel": [
+        [
+          2094.2,
+          338.7
+        ],
+        [
+          2235.6,
+          419.8
+        ]
+      ]
+    },
+    {
+      "chapter": 3,
+      "world": [
+        [
+          2.4,
+          9.7
+        ],
+        [
+          2.4,
+          6.3
+        ]
+      ],
+      "pixel": [
+        [
+          2235.6,
+          419.8
+        ],
+        [
+          1995.2,
+          557.7
+        ]
+      ]
+    },
+    {
+      "chapter": 4,
+      "world": [
+        [
+          -5.9,
+          -5.2
+        ],
+        [
+          -5.9,
+          -8.9
+        ]
+      ],
+      "pixel": [
+        [
+          595.1,
+          687.5
+        ],
+        [
+          333.5,
+          837.6
+        ]
+      ]
+    },
+    {
+      "chapter": 4,
+      "world": [
+        [
+          -5.9,
+          -8.9
+        ],
+        [
+          -1.4,
+          -8.9
+        ]
+      ],
+      "pixel": [
+        [
+          333.5,
+          837.6
+        ],
+        [
+          651.7,
+          1020.1
+        ]
+      ]
+    }
+  ],
+  "decor": [
+    {
+      "id": "bench",
+      "chapter": 1,
+      "world": [
+        -2.2,
+        1.6
+      ],
+      "radius_m": 0.5,
+      "pixel": [
+        1337.6,
+        561.8
+      ]
+    },
+    {
+      "id": "tools",
+      "chapter": 1,
+      "world": [
+        2.15,
+        2.0
+      ],
+      "radius_m": 0.3,
+      "pixel": [
+        1673.4,
+        722.0
+      ]
+    },
+    {
+      "id": "cart",
+      "chapter": 2,
+      "world": [
+        7.25,
+        -0.8
+      ],
+      "radius_m": 0.55,
+      "pixel": [
+        1836.1,
+        1042.4
+      ]
+    },
+    {
+      "id": "crates",
+      "chapter": 2,
+      "world": [
+        6.0,
+        1.3
+      ],
+      "radius_m": 0.35,
+      "pixel": [
+        1896.2,
+        906.5
+      ]
+    },
+    {
+      "id": "jars_crate",
+      "chapter": 3,
+      "world": [
+        2.88,
+        -4.12
+      ],
+      "radius_m": 0.3,
+      "pixel": [
+        1292.3,
+        999.8
+      ]
+    },
+    {
+      "id": "barrels",
+      "chapter": 3,
+      "world": [
+        4.9,
+        -1.5
+      ],
+      "radius_m": 0.4,
+      "pixel": [
+        1620.4,
+        975.5
+      ]
+    }
+  ],
+  "samples": 40,
+  "audit": {
+    "environment": {
+      "edge_alpha": 255,
+      "max_alpha": 255,
+      "bbox": [
+        0,
+        0,
+        2559,
+        1439
+      ],
+      "opaque": true
+    },
+    "water": {
+      "edge_alpha": 255,
+      "max_alpha": 255,
+      "bbox": [
+        0,
+        931,
+        2559,
+        1439
+      ],
+      "opaque": false
+    },
+    "fall": {
+      "edge_alpha": 0,
+      "max_alpha": 255,
+      "bbox": [
+        375,
+        1161,
+        463,
+        1346
+      ],
+      "opaque": false
+    },
+    "foam": {
+      "edge_alpha": 0,
+      "max_alpha": 255,
+      "bbox": [
+        369,
+        1339,
+        471,
+        1378
+      ],
+      "opaque": false
+    },
+    "hive_1": {
+      "edge_alpha": 0,
+      "max_alpha": 255,
+      "bbox": [
+        1010,
+        487,
+        1169,
+        683
+      ],
+      "opaque": false
+    },
+    "hive_1_shadow": {
+      "edge_alpha": 0,
+      "max_alpha": 255,
+      "bbox": [
+        983,
+        406,
+        1380,
+        720
+      ],
+      "opaque": false,
+      "region": [
+        929,
+        382,
+        1413,
+        769
+      ],
+      "region_rim_alpha": 0.0
+    },
+    "hive_2": {
+      "edge_alpha": 0,
+      "max_alpha": 255,
+      "bbox": [
+        847,
+        394,
+        1006,
+        590
+      ],
+      "opaque": false
+    },
+    "hive_2_shadow": {
+      "edge_alpha": 0,
+      "max_alpha": 254,
+      "bbox": [
+        774,
+        301,
+        1192,
+        592
+      ],
+      "opaque": false,
+      "region": [
+        766,
+        288,
+        1250,
+        676
+      ],
+      "region_rim_alpha": 0.011
+    },
+    "bed_clover_1": {
+      "edge_alpha": 0,
+      "max_alpha": 255,
+      "bbox": [
+        1533,
+        602,
+        1700,
+        712
+      ],
+      "opaque": false
+    },
+    "bed_clover_1_shadow": {
+      "edge_alpha": 0,
+      "max_alpha": 255,
+      "bbox": [
+        1535,
+        614,
+        1718,
+        712
+      ],
+      "opaque": false,
+      "region": [
+        1452,
+        513,
+        1805,
+        793
+      ],
+      "region_rim_alpha": 0.0
+    }
+  },
+  "problems": [],
+  "bee": {
+    "image": "bee_atlas.png",
+    "frame": [
+      96,
+      96
+    ],
+    "columns": "кадры взмаха 1–8",
+    "rows": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+    ],
+    "rows_note": "направление головы на экране: E — вправо, S — вниз (к камере), W — влево, N — вверх",
+    "pivot": [
+      48.0,
+      48.0
+    ],
+    "pixels_per_meter": 267,
+    "scene_pixels_per_meter": 100,
+    "scale_to_scene": 0.3745,
+    "fps_variants": {
+      "A": 24,
+      "B": 48
+    },
+    "ground": false,
+    "shadow": false,
+    "light": {
+      "sun_energy": 4.400000095367432,
+      "sun_color": [
+        1.0,
+        0.9200000166893005,
+        0.7799999713897705
+      ],
+      "sun_direction": [
+        0.32884,
+        0.62779,
+        -0.70551
+      ]
+    },
+    "cell_border_alpha": 0
+  }
+}
