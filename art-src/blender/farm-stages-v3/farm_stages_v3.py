@@ -354,8 +354,6 @@ PO = plot_out(TXX, TYY).astype(np.float32)
 n1, n2, n3 = fbm(TEX, 14), fbm(TEX, 56), fbm(TEX, 160, 2)
 col = rgb('#89AA59')[None, None] * (1 - n1[..., None]) + rgb('#96B560')[None, None] * n1[..., None]
 col = col * (0.97 + 0.06 * n3[..., None])
-# No periodic mowing bands: they project to visible vertical stripes.
-# Keep the irregular colour variation above; re-render environments after rebuilding.
 forest = ss(1.0, 4.0, PO) * ss(1.6, 3.0, DR) * (0.55 + 0.45 * n1)
 col = blend(col, '#5F8A4A', forest * 0.75)
 col = blend(col, '#A9BF68', ss(0.58, 0.78, n2) * 0.16 * (1 - forest))
@@ -399,6 +397,8 @@ def ground(stage):
 
 GROUND = {st: ground(st) for st in (1, 2, 3, 4, 5)}
 print('PAINT_INSIDE_BEFORE_MASK_PX', PAINT_INSIDE)
+if '--ground-only' in sys.argv:
+    sys.exit(0)
 _lc = json.load(open(os.path.join(OUT, 'layout_check.json')))
 _lc['painted_path_pixels_inside_footprints_before_mask'] = PAINT_INSIDE
 _lc['painted_path_pixels_inside_footprints_after_mask'] = 0
