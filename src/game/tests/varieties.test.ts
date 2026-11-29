@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { acceptOrder, cancelOrder, harvestHive, placeBuilding, setHiveVariety, shipOrder, unlockPlot } from '../commands/commands'
-import { CONFIG, honeyPriceOf } from '../model/config'
+import { CONFIG, flowerCapacityOf, honeyPriceOf } from '../model/config'
 import { addBee, addFlower, addHive, createEmptyState, initializeGame } from '../world/init'
 import { checkInvariants } from '../systems/invariants'
 import { makeOrder, orderReady } from '../systems/orders'
@@ -61,7 +61,7 @@ describe('сорта', () => {
     const coins = state.coins
     expect(placeBuilding(state, 'flower', 'g0:f2', CONFIG, 'lavender')).toEqual({ ok: true })
     expect(state.coins).toBe(coins - 70)
-    expect(state.flowers[1]).toMatchObject({ variety: 'lavender', nectar: 12 })
+    expect(state.flowers[1]).toMatchObject({ variety: 'lavender', nectar: flowerCapacityOf(CONFIG, 'lavender') })
   })
 })
 
@@ -113,7 +113,7 @@ describe('заказы', () => {
     const state = initializeGame(0)
     acceptOrder(state, state.orders.offers[0]!.id)
     state.shop = { id: 999, x: 12, y: 5 }
-    state.hives[0]!.nectar = 5
+    state.hives[0]!.nectar = CONFIG.nectarPerHoney
     run(state, 31) // одна партия
     expect(state.orders.active!.got.clover).toBe(1)
     expect(state.stats.coinsEarned).toBe(0)

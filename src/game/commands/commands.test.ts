@@ -119,7 +119,7 @@ describe('placeBuilding', () => {
 
   it('медогонка и лавка уникальны, только на своих местах, и сразу работают', () => {
     const { state, hive } = rich()
-    hive.nectar = 5
+    hive.nectar = CONFIG.nectarPerHoney
     expectRejected(state, () => placeBuilding(state, 'extractor', 'g0:h2'), 'wrongSlot')
     expect(placeBuilding(state, 'extractor', 'g0:x1')).toEqual({ ok: true })
     expect(placeBuilding(state, 'shop', 'g0:s1')).toEqual({ ok: true })

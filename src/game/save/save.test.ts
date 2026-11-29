@@ -180,6 +180,7 @@ describe('v7 → v8: цельный сад', () => {
     state.hives[0]!.nectar = 7
     state.hives[0]!.processingProgress = 2
     const expected = structuredClone(state)
+    expected.hives[0]!.nectar = 14 // v10: нектар в улье удваивается — тот же мёд в новых единицах
     // Старые координаты больше не соответствуют новой разметке.
     for (const object of [...state.hives, ...state.flowers, state.shop!, state.extractor!]) {
       object.x += 40
@@ -196,17 +197,40 @@ describe('v7 → v8: цельный сад', () => {
 
   it('не теряет собранный нектар у возвращающихся пчёл и снимает резервы', () => {
     const state = initializeGame(START)
-    catchUp(state, START + 3400)
+    catchUp(state, START + 5000) // вылет в 0.2, 2 с полёта и 2 с сбора — пчёлы уже летят обратно с грузом
     const carrying = state.bees.reduce((sum, b) => sum + b.carryingNectar, 0)
     expect(carrying).toBeGreaterThan(0)
     const before = state.hives[0]!.nectar
     const parsed = parse(JSON.stringify({ version: 7, state: { ...state, saveVersion: 7 } }))
     expect(parsed.ok).toBe(true)
     if (!parsed.ok) return
-    expect(parsed.data.state.hives[0]!.nectar).toBe(before + carrying)
+    expect(parsed.data.state.hives[0]!.nectar).toBe((before + carrying) * 2) // v10 удваивает нектар
     expect(parsed.data.state.bees.every((b) => b.state === 'Idle')).toBe(true)
     expect(checkInvariants(parsed.data.state)).toEqual([])
     catchUp(parsed.data.state, START + 60_000)
     expect(checkInvariants(parsed.data.state)).toEqual([])
+  })
+})
+
+describe('v9 → v10: неспешные пчёлы', () => {
+  it('нектар удваивается, груз и резервы пересчитываются под рейс по 3, игра идёт дальше', () => {
+    const state = initializeGame(START)
+    catchUp(state, START + 1000) // обе пчёлы летят к цветнику
+    const old = structuredClone(state) as any
+    // Так выглядело сохранение v9: по 1 нектару за рейс, улей 30, цветник 18.
+    old.saveVersion = 9
+    old.hives[0].nectar = 28; old.hives[0].reservedNectar = 2
+    old.flowers[0].nectar = 9; old.flowers[0].reservedNectar = 2
+    old.stats.nectarDelivered = 40
+    const parsed = parse(JSON.stringify({ version: 9, state: old }))
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    const loaded = parsed.data.state
+    expect(loaded.hives[0]).toMatchObject({ nectar: 54, reservedNectar: 6 }) // 56 не помещается рядом с резервом 6 при пределе 60
+    expect(loaded.flowers[0]).toMatchObject({ nectar: 18, reservedNectar: 6 })
+    expect(loaded.stats.nectarDelivered).toBe(80)
+    expect(checkInvariants(loaded)).toEqual([])
+    catchUp(loaded, START + 60_000)
+    expect(checkInvariants(loaded)).toEqual([])
   })
 })

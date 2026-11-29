@@ -7,20 +7,22 @@ export const CONFIG = {
   simulationDtMs: 200,
   maxCatchUpMs: 7200 * 1000,
 
-  beeSpeed: 2, // клеток/сек, евклидова дистанция между центрами 2×2
+  // Пчёлы летают неспешно: рейс к соседнему цветнику — 6 с (2 туда, 2 сбор, 2 обратно). Чтобы темп игры не упал,
+  // за рейс пчела несёт 3 нектара, а на мёд идёт 10: 0,3 мёда за 6 с — столько же, сколько было 0,2 за 4 с.
+  beeSpeed: 1, // клеток/сек, евклидова дистанция между центрами 2×2
   collectTime: 2, // сек
-  beeCapacity: 1,
+  beeCapacity: 3,
 
   /**
    * Уровни улья: каждая надставка (новый корпус) — +15 нектара, +15 мёда (3 рамки) и переработка быстрее.
    * nectar — предел nectar + reservedNectar; honey — склад мёда; speed — множитель скорости переработки.
    */
   hiveLevels: [
-    { nectar: 30, honey: 25, speed: 1, bees: 6 },
-    { nectar: 45, honey: 40, speed: 1.25, bees: 8 },
-    { nectar: 60, honey: 55, speed: 1.5, bees: 10 },
-    { nectar: 75, honey: 70, speed: 1.75, bees: 12 },
-    { nectar: 90, honey: 85, speed: 2, bees: 14 },
+    { nectar: 60, honey: 25, speed: 1, bees: 6 },
+    { nectar: 90, honey: 40, speed: 1.25, bees: 8 },
+    { nectar: 120, honey: 55, speed: 1.5, bees: 10 },
+    { nectar: 150, honey: 70, speed: 1.75, bees: 12 },
+    { nectar: 180, honey: 85, speed: 2, bees: 14 },
   ],
   /**
    * Уход за грядкой: удобрение поднимает запас нектара и скорость восстановления (множители к сорту)
@@ -32,12 +34,12 @@ export const CONFIG = {
     { capacity: 1.5, regen: 1.4, slots: 4 },
     { capacity: 2, regen: 1.8, slots: 5 },
   ],
-  nectarPerHoney: 5,
+  nectarPerHoney: 10,
   processTime: 6, // сек на 1 мёд
   extractorSpeedBonus: 0.5, // медогонка: +50% к скорости
 
-  flowerCapacity: 18,
-  flowerRegen: 0.8, // нектара/сек
+  flowerCapacity: 36,
+  flowerRegen: 1.6, // нектара/сек
 
   honeyPrice: 3,
   honeyPerFrame: 5, // рамка в улье — визуальная единица мёда; склад 25 = 5 рамок

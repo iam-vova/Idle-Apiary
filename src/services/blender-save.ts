@@ -1,4 +1,5 @@
 import { CURRENT_VERSION, parse, serialize } from '../game/save/save'
+import { CONFIG } from '../game/model/config'
 import { createHomestead, SLICE_RULES, type Homestead, type Task, type Actor } from '../game/slice/homestead'
 import { slotOf } from '../game/world/slots'
 import { BLENDER_QUESTS, type QuestCardState } from '../view-models/blender-quests'
@@ -43,7 +44,8 @@ export function decodeFarm(raw: string | null): FarmParse {
     if (game.hives.length < 1 || game.hives.length > 2 || game.flowers.length !== 1 || game.extractor || game.shop
       || !game.hives.some(x => slotOf(x)?.id === 'g0:h1') || game.hives.some(x => !['g0:h1', 'g0:h2'].includes(slotOf(x)?.id ?? '') || x.variety !== 'clover')
       || slotOf(game.flowers[0]!)?.id !== 'g0:f1' || game.flowers[0]!.variety !== 'clover') return { ok: false, reason: 'unsupported chapter layout' }
-    if (!integer(game.coins) || !number(game.time) || !number(game.lastUpdatedAt) || game.lastUpdatedAt > v.elapsedMs || v.elapsedMs - game.lastUpdatedAt > 151) return { ok: false, reason: 'bad production clock' }
+    // Ядро шагает по simulationDtMs, очередь задач — по 50 мс: производство отстаёт от часов сессии меньше чем на их сумму.
+    if (!integer(game.coins) || !number(game.time) || !number(game.lastUpdatedAt) || game.lastUpdatedAt > v.elapsedMs || v.elapsedMs - game.lastUpdatedAt >= CONFIG.simulationDtMs + 50) return { ok: false, reason: 'bad production clock' }
     if (!object(p) || !integer(p.questIndex) || p.questIndex > BLENDER_QUESTS.length || !integer(p.largestOrder) || p.largestOrder > 9 || typeof p.guideHidden !== 'boolean' || typeof p.playing !== 'boolean') return { ok: false, reason: 'bad quest progress' }
     if (!object(h) || typeof h.board !== 'boolean' || typeof h.unread !== 'boolean' || !actor(h.keeper) || !(h.buyer === null || actor(h.buyer)) || !phases.includes(h.phase)) return { ok: false, reason: 'bad homestead' }
     const active = game.orders.active

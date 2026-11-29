@@ -147,3 +147,16 @@ describe('snapshot storage protection', () => {
   })
 
 })
+
+describe('снимок на любом кадре', () => {
+  it('принимается при любой фазе шага ядра: производство отстаёт от часов сессии меньше чем на шаг ядра плюс шаг очереди', () => {
+    const session = createBlenderProduction(), progress: FarmProgress = { questIndex: 0, largestOrder: 0, guideHidden: false, playing: true }
+    const refused = new Set<string>()
+    for (let i = 0; i < 4000; i++) {
+      advanceBlenderProduction(session, 16.7 + (i % 7))
+      const result = decodeFarm(encodeFarm(session, progress))
+      if (!result.ok) refused.add(result.reason)
+    }
+    expect([...refused]).toEqual([])
+  })
+})
