@@ -1,0 +1,79 @@
+import { CURRENT_VERSION, parse, serialize } from '../game/save/save'
+import { createHomestead, SLICE_RULES, type Homestead, type Task, type Actor } from '../game/slice/homestead'
+import { slotOf } from '../game/world/slots'
+import { BLENDER_QUESTS, type QuestCardState } from '../view-models/blender-quests'
+import { createBlenderWorld } from './blender-world'
+import type { BlenderProduction } from './blender-production'
+
+export interface FarmProgress { questIndex: number; largestOrder: number; guideHidden: boolean; playing: boolean }
+export interface RestoredFarm { session: BlenderProduction; progress: FarmProgress }
+type Runtime = Omit<Homestead, 'game' | 'world' | 'variety'>
+const runtime = ({ game: _game, world: _world, variety: _variety, ...rest }: Homestead): Runtime => rest
+const object = (v: unknown): v is Record<string, any> => v !== null && typeof v === 'object' && !Array.isArray(v)
+const number = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
+const integer = (v: unknown): v is number => number(v) && Number.isSafeInteger(v)
+const point = (v: unknown) => object(v) && ['x', 'y'].every(k => typeof v[k] === 'number' && Number.isFinite(v[k]) && Math.abs(v[k]) < 100_000)
+const actor = (v: unknown): v is Actor => object(v) && point(v.point) && Array.isArray(v.path) && v.path.length <= 256 && v.path.every(point) && typeof v.moving === 'boolean' && [-1, 1].includes(v.facing)
+const phases = ['idle', 'gathering', 'packing', 'arriving', 'waiting', 'handover', 'leaving']
+const durations = (v: unknown) => object(v) && Object.entries(v).every(([k, n]) => phases.includes(k) && number(n))
+
+/** A completed pop-up is presentation time, never a deadline carried across page clocks. */
+export function savedQuestIndex(card: QuestCardState) {
+  return Math.min(BLENDER_QUESTS.length, card.index + Number(card.phase === 'done' || card.phase === 'gap'))
+}
+export function savedQuestProgress(card: QuestCardState, progress: Omit<FarmProgress, 'questIndex'>): FarmProgress {
+  const questIndex = savedQuestIndex(card)
+  return { ...progress, questIndex, guideHidden: questIndex === card.index && progress.guideHidden }
+}
+export function encodeFarm(session: BlenderProduction, progress: FarmProgress): string {
+  return JSON.stringify({ version: 1, core: JSON.parse(serialize({ state: session.game, hintsDone: [] })), elapsedMs: session.elapsedMs, homestead: runtime(session.trade), progress })
+}
+export type FarmParse = { ok: true; data: RestoredFarm } | { ok: false; reason: string; future?: boolean }
+export function decodeFarm(raw: string | null): FarmParse {
+  if (!raw) return { ok: false, reason: 'empty' }
+  try {
+    const v: unknown = JSON.parse(raw)
+    if (!object(v)) return { ok: false, reason: 'not an object' }
+    if (number(v.version) && v.version > 1 || object(v.core) && number(v.core.version) && v.core.version > CURRENT_VERSION) return { ok: false, reason: 'newer version', future: true }
+    if (v.version !== 1 || !object(v.core) || !number(v.elapsedMs)) return { ok: false, reason: 'bad envelope' }
+    const core = parse(JSON.stringify(v.core))
+    if (!core.ok) return { ok: false, reason: core.reason }
+    const game = core.data.state, p = v.progress, h = v.homestead
+    // Only the two rendered hive sites and the first clover bed belong to this chapter.
+    if (game.hives.length < 1 || game.hives.length > 2 || game.flowers.length !== 1 || game.extractor || game.shop
+      || !game.hives.some(x => slotOf(x)?.id === 'g0:h1') || game.hives.some(x => !['g0:h1', 'g0:h2'].includes(slotOf(x)?.id ?? '') || x.variety !== 'clover')
+      || slotOf(game.flowers[0]!)?.id !== 'g0:f1' || game.flowers[0]!.variety !== 'clover') return { ok: false, reason: 'unsupported chapter layout' }
+    if (!integer(game.coins) || !number(game.time) || !number(game.lastUpdatedAt) || game.lastUpdatedAt > v.elapsedMs || v.elapsedMs - game.lastUpdatedAt > 151) return { ok: false, reason: 'bad production clock' }
+    if (!object(p) || !integer(p.questIndex) || p.questIndex > BLENDER_QUESTS.length || !integer(p.largestOrder) || p.largestOrder > 9 || typeof p.guideHidden !== 'boolean' || typeof p.playing !== 'boolean') return { ok: false, reason: 'bad quest progress' }
+    if (!object(h) || typeof h.board !== 'boolean' || typeof h.unread !== 'boolean' || !actor(h.keeper) || !(h.buyer === null || actor(h.buyer)) || !phases.includes(h.phase)) return { ok: false, reason: 'bad homestead' }
+    const active = game.orders.active
+    const validOrder = (o: typeof active) => o && integer(o.id) && integer(o.reward) && o.reward > 0 && typeof o.customer === 'string'
+      && Object.entries(o.wants).length === 1 && [3, 6, 9].includes(o.wants.clover ?? 0)
+      && Object.entries(o.got).every(([k, n]) => k === 'clover' && integer(n) && n <= o.wants.clover!)
+    if (!game.orders.offers.every(validOrder) || active && !validOrder(active) || new Set(game.orders.offers.map(o => o.id)).size !== game.orders.offers.length || active && game.orders.offers.some(o => o.id === active.id)) return { ok: false, reason: 'bad chapter orders' }
+    const task = (t: unknown): t is Task => object(t) && ['visit', 'harvest', 'water', 'board', 'pack', 'handover', 'rest'].includes(t.kind)
+      && typeof t.label === 'string' && point(t.point) && number(t.cost) && t.cost === (t.kind === 'board' ? SLICE_RULES.boardPrice : 0)
+      && number(t.work) && t.work > 0 && t.work <= 10 && t.slot === undefined && t.building === undefined
+      && (t.id === undefined || integer(t.id)) && (t.orderId === undefined || t.orderId === active?.id)
+      && (t.kind !== 'harvest' || game.hives.some(x => x.id === t.id)) && (t.kind !== 'water' || game.flowers.some(x => x.id === t.id))
+      && (!['pack', 'handover'].includes(t.kind) || !!active)
+    if (!Array.isArray(h.queue) || h.queue.length > 32 || !h.queue.every(task) || !(h.current === null || task(h.current)) || !number(h.working) || (h.current ? h.working > h.current.work : h.working !== 0)) return { ok: false, reason: 'bad task queue' }
+    const tasks: Task[] = [...(h.current ? [h.current] : []), ...h.queue]
+    if (new Set(tasks.map(t => `${t.kind}:${t.id}:${t.slot}`)).size !== tasks.length || tasks.reduce((n, t) => n + t.cost, 0) > game.coins || tasks.filter(t => t.kind === 'board').length > Number(!h.board)) return { ok: false, reason: 'bad task reservations' }
+    if (!number(h.lastAt) || Math.abs(h.lastAt - v.elapsedMs) > .001 || !number(h.accumulator) || h.accumulator >= 50 || !number(h.clockMs) || Math.abs(h.clockMs + h.accumulator - v.elapsedMs) > .001) return { ok: false, reason: 'bad task clock' }
+    if (!Array.isArray(h.history) || h.history.length > 5 || !h.history.every((x: unknown) => typeof x === 'string') || !(h.deliveryPoint === null || point(h.deliveryPoint))) return { ok: false, reason: 'bad task details' }
+    if (!Array.isArray(h.departing) || h.departing.length > 32 || !h.departing.every((b: unknown) => object(b) && integer(b.id) && actor(b.actor))) return { ok: false, reason: 'bad departing buyers' }
+    if (!Array.isArray(h.receipts) || h.receipts.length > 5 || !h.receipts.every((r: unknown) => object(r) && integer(r.id) && typeof r.customer === 'string' && [3, 6, 9].includes(r.amount) && integer(r.reward) && number(r.seconds) && number(r.produced) && durations(r.durations))) return { ok: false, reason: 'bad receipts' }
+    if (active) {
+      if (!h.board || !['gathering', 'packing', 'arriving', 'waiting', 'handover'].includes(h.phase) || !object(h.run) || !number(h.run.acceptedAt) || !number(h.run.phaseStartedAt) || h.run.acceptedAt > h.run.phaseStartedAt || h.run.phaseStartedAt > h.clockMs || !number(h.run.producedAt) || h.run.producedAt > game.stats.honeyProduced || !durations(h.run.durations)) return { ok: false, reason: 'bad active delivery' }
+      const ready = (active.got.clover ?? 0) >= active.wants.clover!
+      if ((h.phase !== 'gathering' && !ready) || (['arriving', 'waiting', 'handover'].includes(h.phase) !== !!h.buyer) || (h.phase !== 'gathering' && !h.deliveryPoint)) return { ok: false, reason: 'bad delivery phase' }
+      if (h.receipts.some((r: any) => r.id === active.id)) return { ok: false, reason: 'order already paid' }
+    } else if (h.phase !== 'idle' || h.run !== null || h.buyer !== null || tasks.some(t => ['pack', 'handover'].includes(t.kind) || t.orderId !== undefined)) return { ok: false, reason: 'orphan delivery' }
+    if (game.stats.ordersShipped > 0 && !h.board) return { ok: false, reason: 'missing board' }
+    const trade = createHomestead(game, createBlenderWorld(), 'clover')
+    // Only known fields are restored. Map and game references always come from this build.
+    for (const key of Object.keys(runtime(trade)) as (keyof Runtime)[]) (trade as any)[key] = h[key]
+    return { ok: true, data: { session: { game, trade, elapsedMs: v.elapsedMs }, progress: { questIndex: p.questIndex, largestOrder: Math.max(p.largestOrder, ...h.receipts.map((r: any) => r.amount)), guideHidden: p.guideHidden, playing: p.playing } } }
+  } catch { return { ok: false, reason: 'invalid JSON or state' } }
+}

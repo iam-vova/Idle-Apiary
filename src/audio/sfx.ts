@@ -169,6 +169,8 @@ function limited(minMs: number, play: () => void) {
 }
 
 export const sfx = {
+  /** Короткое завершение цели; проигрывается только при переходе карточки в done. */
+  quest: () => [523, 659, 784].forEach((f, i) => tone(f, 0.16, 'sine', 0.08, 0, i * 0.09)),
   /** Собрал мёд: звон монет, выше — если монет много. */
   coins: (amount: number) => {
     const n = Math.min(4, 1 + Math.floor(amount / 15))

@@ -29,6 +29,11 @@ export const BLENDER_QUESTS: readonly Quest[] = [
   { id: 'hive-three', title: 'Крепкое хозяйство', text: 'Улей: уровень 3', target: 3, action: 'hive', progress: level },
   { id: 'big-order', title: 'Большой заказ', text: 'Заказ на 9 мёда', target: 9, action: 'board', progress: (_s, _board, largestOrder) => largestOrder },
 ]
+/** Главы пути пасечника: задания идут подряд; у глав 4 и 5 заданий пока нет. */
+export const QUEST_CHAPTERS: readonly { name: string; count: number }[] = [
+  { name: 'Первые пчёлы', count: 5 }, { name: 'Первые покупатели', count: 5 }, { name: 'Развитое хозяйство', count: 8 },
+  { name: 'Цветущий сад', count: 0 }, { name: 'Медовый фестиваль', count: 0 },
+]
 export function blenderQuest(game: GameState, board: boolean, index: number, largestOrder = 0) {
   const quest = BLENDER_QUESTS[index]
   if (!quest) return null

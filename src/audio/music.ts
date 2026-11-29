@@ -1,26 +1,28 @@
 import { audioGraph } from './sfx'
 
-// Фоновая музыка синтезом: спокойный цикл F – Dm – B♭ – C (76 уд/мин).
-// Пэд держит аккорд, мягкий бас — на сильные доли, «музыкальная шкатулка» играет редкие ноты
-// пентатоники с эхом: мелодия каждый раз своя, но всегда в ладу и не надоедает. Каждый 4-й такт — без мелодии.
+// Фоновая музыка синтезом — «Солнечное утро»: соль мажор, 92 уд/мин, цикл из 8 тактов.
+// Гитарный перебор и мягкий бас держат гармонию; первый проход мелодию ведёт флейта,
+// второй — вместо неё редкие колокольчики, чтобы тема не надоедала.
 // Планировщик ставит ноты на 0,4 с вперёд (точное время WebAudio, а не таймеры).
 
-const BPM = 76
+const BPM = 92
 const EIGHTH = 60 / BPM / 2
-const CHORDS: readonly { pad: number[]; bass: number; tones: number[] }[] = [
-  { pad: [65, 69, 72], bass: 41, tones: [65, 69, 72, 77] }, // F
-  { pad: [62, 65, 69], bass: 38, tones: [62, 65, 69, 74] }, // Dm
-  { pad: [58, 62, 65], bass: 34, tones: [65, 70, 74, 77] }, // B♭
-  { pad: [60, 64, 67], bass: 36, tones: [64, 67, 72, 76] }, // C
+type Chord = { root: number; tones: readonly [number, number, number] }
+const G: Chord = { root: 43, tones: [55, 59, 62] }, EM: Chord = { root: 40, tones: [52, 55, 59] }
+const C: Chord = { root: 36, tones: [48, 52, 55] }, D: Chord = { root: 38, tones: [50, 54, 57] }
+/** Такт — один аккорд или два по полтакта. */
+const BARS: readonly (readonly [Chord, Chord?])[] = [[G], [EM], [C], [D], [G], [EM], [C, D], [G]]
+/** Мелодия по тактам: [нота MIDI, длительность в восьмых], 0 — пауза. */
+const MELODY: readonly (readonly (readonly [number, number])[])[] = [
+  [[71, 2], [74, 2], [79, 4]], [[78, 2], [76, 2], [71, 4]], [[72, 2], [76, 2], [79, 3], [76, 1]], [[74, 3], [72, 1], [69, 4]],
+  [[71, 2], [74, 2], [79, 2], [83, 2]], [[81, 3], [79, 1], [76, 4]], [[72, 1], [76, 1], [79, 2], [78, 2], [74, 2]], [[79, 6], [0, 2]],
 ]
-const SCALE = [65, 67, 69, 72, 74, 77, 79, 81] // фа-мажорная пентатоника
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
 
 let started = false
 let eighth = 0
 let nextAt = 0
-let melodyStep = 3
 let fx: { dry: GainNode; echo: GainNode } | null = null
 
 /** Запуск после первого жеста игрока (вместе с unlockAudio). Повторный вызов ничего не делает. */
@@ -31,16 +33,16 @@ export function startMusic() {
   const { ctx, musicBus } = graph
   const dry = ctx.createGain()
   dry.connect(musicBus)
-  // эхо на полдоли: мягкое, затухающее, с приглушёнными верхами
+  // эхо: мягкое, затухающее, с приглушёнными верхами
   const echo = ctx.createDelay(2)
   echo.delayTime.value = EIGHTH * 3
   const feedback = ctx.createGain()
-  feedback.gain.value = 0.28
+  feedback.gain.value = 0.3
   const tone = ctx.createBiquadFilter()
   tone.type = 'lowpass'
   tone.frequency.value = 1800
   const wet = ctx.createGain()
-  wet.gain.value = 0.35
+  wet.gain.value = 0.25
   echo.connect(tone).connect(feedback).connect(echo)
   tone.connect(wet).connect(musicBus)
   const send = ctx.createGain()
@@ -63,72 +65,92 @@ function schedule() {
 }
 
 function play(ctx: AudioContext, n: number, t: number) {
-  const bar = Math.floor(n / 8)
+  const bar = Math.floor(n / 8) % BARS.length
   const beat = n % 8
-  const chord = CHORDS[bar % CHORDS.length]!
-  if (beat === 0) {
-    for (const note of chord.pad) pad(ctx, hz(note), t, EIGHTH * 8)
-    bass(ctx, hz(chord.bass), t)
+  const second = Math.floor(n / 8 / BARS.length) % 2 === 1
+  const [first, half] = BARS[bar]!
+  const chord = beat >= 4 && half ? half : first
+  const [a, b, c] = chord.tones
+  pluck(ctx, hz([a, c, b + 12, c, a + 12, c, b + 12, c][beat]!), t)
+  if (beat === 0 || (beat === 4 && half)) bass(ctx, hz(chord.root), t, 3.5, 0.15)
+  else if (beat === 4) bass(ctx, hz(chord.root + 7), t, 3, 0.1)
+  if (second) {
+    if (beat === 0 || beat === 5) bell(ctx, hz((beat ? c : b) + 24), t)
+    return
   }
-  if (beat === 4) bass(ctx, hz(chord.bass + 7), t)
-  if (bar % 4 === 3) return // такт отдыха
-  const chance = beat === 0 ? 0.75 : beat % 2 === 0 ? 0.4 : 0.15
-  if (Math.random() > chance) return
-  // мелодия бродит по пентатонике малыми шагами; на сильной доле — тон аккорда
-  melodyStep = Math.max(0, Math.min(SCALE.length - 1, melodyStep + Math.round((Math.random() - 0.5) * 3)))
-  const note = beat === 0 ? chord.tones[Math.floor(Math.random() * chord.tones.length)]! : SCALE[melodyStep]!
-  pluck(ctx, hz(note), t)
+  let at = 0
+  for (const [note, length] of MELODY[bar]!) {
+    if (at === beat && note) flute(ctx, hz(note), t, length * EIGHTH)
+    at += length
+  }
 }
 
-function pad(ctx: AudioContext, freq: number, t: number, dur: number) {
+function oscillator(ctx: AudioContext, type: OscillatorType, freq: number, t: number, stop: number) {
+  const o = ctx.createOscillator()
+  o.type = type
+  o.frequency.value = freq
+  o.start(t)
+  o.stop(stop)
+  return o
+}
+
+/** Щипок струны: треугольник и пила через быстро закрывающийся фильтр. */
+function pluck(ctx: AudioContext, freq: number, t: number) {
   const filter = ctx.createBiquadFilter()
   filter.type = 'lowpass'
-  filter.frequency.value = 900
+  filter.frequency.setValueAtTime(3200, t)
+  filter.frequency.exponentialRampToValueAtTime(500, t + 0.54)
   const g = ctx.createGain()
   g.gain.setValueAtTime(0.0001, t)
-  g.gain.exponentialRampToValueAtTime(0.045, t + 0.9)
-  g.gain.setValueAtTime(0.045, t + dur - 0.6)
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.4)
-  for (const [type, detune] of [['triangle', -4], ['sine', 4]] as const) {
-    const o = ctx.createOscillator()
-    o.type = type
-    o.frequency.value = freq
-    o.detune.value = detune
-    o.connect(filter)
-    o.start(t)
-    o.stop(t + dur + 0.5)
-  }
-  filter.connect(g).connect(fx!.dry)
+  g.gain.exponentialRampToValueAtTime(0.07, t + 0.005)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9)
+  oscillator(ctx, 'triangle', freq, t, t + 0.95).connect(filter)
+  oscillator(ctx, 'sawtooth', freq, t, t + 0.95).connect(filter)
+  filter.connect(g)
+  g.connect(fx!.dry)
+  g.connect(fx!.echo)
 }
 
-function bass(ctx: AudioContext, freq: number, t: number) {
-  const o = ctx.createOscillator()
-  o.type = 'sine'
-  o.frequency.value = freq
+function bass(ctx: AudioContext, freq: number, t: number, eighths: number, volume: number) {
   const g = ctx.createGain()
   g.gain.setValueAtTime(0.0001, t)
-  g.gain.exponentialRampToValueAtTime(0.16, t + 0.03)
-  g.gain.exponentialRampToValueAtTime(0.0001, t + EIGHTH * 3.5)
-  o.connect(g).connect(fx!.dry)
-  o.start(t)
-  o.stop(t + EIGHTH * 4)
+  g.gain.exponentialRampToValueAtTime(volume, t + 0.03)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + eighths * EIGHTH)
+  oscillator(ctx, 'sine', freq, t, t + eighths * EIGHTH + 0.05).connect(g).connect(fx!.dry)
 }
 
-/** Нота «музыкальной шкатулки»: синус с обертоном, быстрая атака, долгое затухание, часть — в эхо. */
-function pluck(ctx: AudioContext, freq: number, t: number) {
+/** Флейта: синус с тихим обертоном, мягкой атакой и вибрато. */
+function flute(ctx: AudioContext, freq: number, t: number, hold: number) {
+  const end = t + hold + 0.2
   const g = ctx.createGain()
   g.gain.setValueAtTime(0.0001, t)
-  g.gain.exponentialRampToValueAtTime(0.09, t + 0.008)
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1)
+  g.gain.exponentialRampToValueAtTime(0.085, t + 0.07)
+  g.gain.setValueAtTime(0.085, t + Math.max(0.08, hold - 0.08))
+  g.gain.exponentialRampToValueAtTime(0.0001, t + hold + 0.12)
+  const main = oscillator(ctx, 'sine', freq, t, end), over = oscillator(ctx, 'triangle', freq * 2, t, end)
+  const soft = ctx.createGain()
+  soft.gain.value = 0.12
+  const depth = ctx.createGain()
+  depth.gain.value = 5
+  oscillator(ctx, 'sine', 5, t, end).connect(depth)
+  depth.connect(main.detune)
+  depth.connect(over.detune)
+  main.connect(g)
+  over.connect(soft).connect(g)
+  g.connect(fx!.dry)
+  g.connect(fx!.echo)
+}
+
+/** Колокольчик: синус с обертонами, быстрая атака, долгое затухание. */
+function bell(ctx: AudioContext, freq: number, t: number) {
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.exponentialRampToValueAtTime(0.05, t + 0.008)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2)
   for (const [mult, vol] of [[1, 1], [2, 0.25], [3, 0.08]] as const) {
-    const o = ctx.createOscillator()
-    o.type = 'sine'
-    o.frequency.value = freq * mult
     const v = ctx.createGain()
     v.gain.value = vol
-    o.connect(v).connect(g)
-    o.start(t)
-    o.stop(t + 1.2)
+    oscillator(ctx, 'sine', freq * mult, t, t + 1.3).connect(v).connect(g)
   }
   g.connect(fx!.dry)
   g.connect(fx!.echo)

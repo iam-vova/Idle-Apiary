@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Пасека — примеры музыки</title>
+<style>
+  body { margin: 0; padding: 32px 16px; background: #f3e7cf; color: #4a3423; font: 16px/1.45 system-ui, sans-serif; }
+  main { max-width: 620px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  p { margin: 0 0 20px; color: #7a5f47; }
+  .track { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; padding: 14px 16px; background: #fff8ea; border: 2px solid #d9b98a; border-radius: 14px; }
+  .track.is-playing { border-color: #6f8f4e; background: #f4f8e6; }
+  .track h2 { margin: 0; font-size: 18px; }
+  .track span { color: #7a5f47; font-size: 14px; }
+  .track div { flex: 1; }
+  button { min-width: 96px; padding: 10px 14px; border: 0; border-radius: 10px; background: #8a5a34; color: #fff8ea; font: inherit; font-weight: 600; cursor: pointer; }
+  .is-playing button { background: #6f8f4e; }
+  label { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+  input { flex: 1; accent-color: #8a5a34; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Примеры фоновой музыки</h1>
+  <p>Звук синтезируется в браузере, как в <code>src/audio/music.ts</code>. Каждая тема зациклена: проход с мелодией, затем проход с вариацией.</p>
+  <div id="tracks"></div>
+  <label>Громкость <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+</main>
+<script>
+// Ноты — MIDI-номера, сетка — восьмые. Мелодия: [нота, длительность в восьмых], 0 — пауза; такт = 8 восьмых.
+const TRACKS = [
+  {
+    id: 'morning', name: 'Солнечное утро', about: 'Перебор, флейта, колокольчики · 92 уд/мин', bpm: 92, echo: 0.25,
+    chords: [
+      { root: 43, tones: [55, 59, 62] }, { root: 40, tones: [52, 55, 59] }, { root: 36, tones: [48, 52, 55] }, { root: 38, tones: [50, 54, 57] },
+      { root: 43, tones: [55, 59, 62] }, { root: 40, tones: [52, 55, 59] }, { root: 36, tones: [48, 52, 55], second: { root: 38, tones: [50, 54, 57] } }, { root: 43, tones: [55, 59, 62] },
+    ],
+    melody: [
+      [[71, 2], [74, 2], [79, 4]], [[78, 2], [76, 2], [71, 4]], [[72, 2], [76, 2], [79, 3], [76, 1]], [[74, 3], [72, 1], [69, 4]],
+      [[71, 2], [74, 2], [79, 2], [83, 2]], [[81, 3], [79, 1], [76, 4]], [[72, 1], [76, 1], [79, 2], [78, 2], [74, 2]], [[79, 6], [0, 2]],
+    ],
+    step(e, n, t, bar, beat, chord, second) {
+      const c = beat >= 4 && chord.second ? chord.second : chord, [a, b, d] = c.tones
+      e.pluck([a, d, b + 12, d, a + 12, d, b + 12, d][beat], t, 0.9, 0.07)
+      if (beat === 0 || (beat === 4 && chord.second)) e.bass(c.root, t, 3.5, 0.15)
+      else if (beat === 4) e.bass(c.root + 7, t, 3, 0.1)
+      if (second && (beat === 0 || beat === 5)) e.bell(c.tones[beat ? 2 : 1] + 24, t, 0.05)
+    },
+    lead(e, note, t, dur, second) { if (!second) e.flute(note, t, dur, 0.085) },
+  },
+  {
+    id: 'workday', name: 'Рабочий день', about: 'Бодрый «ум-па», гармошка, шейкер · 112 уд/мин', bpm: 112, echo: 0.12,
+    chords: [
+      { root: 36, tones: [60, 64, 67] }, { root: 36, tones: [60, 64, 67] }, { root: 41, tones: [60, 65, 69] }, { root: 43, tones: [59, 62, 67] },
+      { root: 45, tones: [60, 64, 69] }, { root: 41, tones: [60, 65, 69] }, { root: 43, tones: [59, 62, 67] }, { root: 36, tones: [60, 64, 67] },
+    ],
+    melody: [
+      [[76, 1], [79, 1], [84, 2], [79, 1], [76, 1], [79, 2]], [[81, 1], [79, 1], [76, 2], [72, 2], [0, 2]],
+      [[77, 1], [81, 1], [84, 2], [81, 1], [77, 1], [81, 2]], [[83, 1], [81, 1], [79, 2], [74, 2], [0, 2]],
+      [[76, 1], [81, 1], [84, 2], [83, 1], [81, 1], [79, 2]], [[81, 2], [77, 2], [72, 2], [77, 2]],
+      [[79, 1], [81, 1], [83, 1], [86, 1], [83, 2], [79, 2]], [[84, 4], [0, 4]],
+    ],
+    step(e, n, t, bar, beat, chord) {
+      if (beat === 0) e.bass(chord.root, t, 1.6, 0.17)
+      if (beat === 4) e.bass(chord.root + 7, t, 1.6, 0.13)
+      if (beat === 2 || beat === 6) for (const note of chord.tones) e.pluck(note, t, 0.28, 0.045)
+      if (beat === 3 || beat === 7) for (const note of chord.tones) e.pluck(note, t, 0.18, 0.02)
+      e.shaker(t, beat % 2 ? 0.012 : 0.022)
+    },
+    lead(e, note, t, dur, second) { if (second) e.pluck(note - 12, t, 0.5, 0.11); else e.reed(note, t, dur, 0.05) },
+  },
+  {
+    id: 'evening', name: 'Тихий вечер', about: 'Пэд, мягкое пианино, арфа · 66 уд/мин', bpm: 66, echo: 0.4,
+    chords: [
+      { root: 38, tones: [62, 66, 69, 73] }, { root: 35, tones: [59, 62, 66, 69] }, { root: 31, tones: [55, 59, 62, 66] }, { root: 33, tones: [57, 61, 64, 69] },
+      { root: 38, tones: [62, 66, 69, 73] }, { root: 35, tones: [59, 62, 66, 69] }, { root: 31, tones: [55, 59, 62, 66] }, { root: 33, tones: [57, 61, 64, 69] },
+    ],
+    melody: [
+      [[78, 4], [81, 4]], [[74, 6], [0, 2]], [[71, 2], [74, 2], [79, 4]], [[76, 6], [0, 2]],
+      [[81, 3], [78, 1], [74, 4]], [[73, 2], [74, 2], [78, 4]], [[79, 4], [76, 2], [74, 2]], [[73, 8]],
+    ],
+    step(e, n, t, bar, beat, chord, second) {
+      if (beat === 0) { for (const note of chord.tones) e.pad(note, t, 8, 0.032); e.bass(chord.root, t, 6, 0.12) }
+      if (second && beat % 2 === 0) e.bell(chord.tones[beat / 2] + 12, t, 0.035)
+    },
+    lead(e, note, t, dur, second) { e.piano(second ? note - 12 : note, t, 0.075) },
+  },
+]
+
+const hz = midi => 440 * 2 ** ((midi - 69) / 12)
+
+/** Инструменты одной темы: всё идёт в общий выход, мелодические голоса частично — в эхо. */
+function createEngine(ctx, out, track) {
+  const eighth = 60 / track.bpm / 2
+  const dry = ctx.createGain(); dry.connect(out)
+  const delay = ctx.createDelay(2); delay.delayTime.value = eighth * 3
+  const feedback = ctx.createGain(); feedback.gain.value = 0.3
+  const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 1800
+  const wet = ctx.createGain(); wet.gain.value = track.echo
+  delay.connect(tone).connect(feedback).connect(delay); tone.connect(wet).connect(out)
+  const send = ctx.createGain(); send.connect(delay)
+  const noise = ctx.createBuffer(1, ctx.sampleRate * 0.2, ctx.sampleRate)
+  const samples = noise.getChannelData(0)
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+  const envelope = (t, attack, peak, release) => {
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + release)
+    return g
+  }
+  const osc = (type, freq, t, stop, detune = 0) => {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.value = freq; o.detune.value = detune; o.start(t); o.stop(stop)
+    return o
+  }
+  const e = {
+    eighth,
+    /** Щипок: треугольник с быстро закрывающимся фильтром — гитара, укулеле, пиццикато. */
+    pluck(note, t, release, vol) {
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'
+      f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(500, t + release * 0.6)
+      const g = envelope(t, 0.005, vol, release)
+      osc('triangle', hz(note), t, t + release + 0.05).connect(f); osc('sawtooth', hz(note), t, t + release + 0.05).connect(f)
+      f.connect(g); g.connect(dry); g.connect(send)
+    },
+    /** Флейта: синус с мягкой атакой и вибрато. */
+    flute(note, t, dur, vol) {
+      const hold = dur * eighth, g = ctx.createGain()
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.07)
+      g.gain.setValueAtTime(vol, t + Math.max(0.08, hold - 0.08)); g.gain.exponentialRampToValueAtTime(0.0001, t + hold + 0.12)
+      const o = osc('sine', hz(note), t, t + hold + 0.2), over = osc('triangle', hz(note) * 2, t, t + hold + 0.2), soft = ctx.createGain()
+      soft.gain.value = 0.12
+      const lfo = osc('sine', 5, t, t + hold + 0.2), depth = ctx.createGain(); depth.gain.value = 5
+      lfo.connect(depth); depth.connect(o.detune); depth.connect(over.detune)
+      o.connect(g); over.connect(soft).connect(g); g.connect(dry); g.connect(send)
+    },
+    /** Гармошка: два слегка расстроенных прямоугольника через фильтр. */
+    reed(note, t, dur, vol) {
+      const hold = dur * eighth * 0.9, f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1500
+      const g = ctx.createGain()
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.025)
+      g.gain.setValueAtTime(vol, t + Math.max(0.03, hold - 0.03)); g.gain.exponentialRampToValueAtTime(0.0001, t + hold + 0.05)
+      osc('square', hz(note), t, t + hold + 0.1, -6).connect(f); osc('square', hz(note), t, t + hold + 0.1, 6).connect(f)
+      f.connect(g); g.connect(dry); g.connect(send)
+    },
+    /** Колокольчик / музыкальная шкатулка. */
+    bell(note, t, vol) {
+      const g = envelope(t, 0.008, vol, 1.2)
+      for (const [mult, part] of [[1, 1], [2, 0.25], [3, 0.08]]) { const v = ctx.createGain(); v.gain.value = part; osc('sine', hz(note) * mult, t, t + 1.3).connect(v).connect(g) }
+      g.connect(dry); g.connect(send)
+    },
+    /** Мягкое пианино: синус с обертонами и долгим затуханием. */
+    piano(note, t, vol) {
+      const g = envelope(t, 0.012, vol, 2.6)
+      for (const [mult, part] of [[1, 1], [2, 0.35], [3, 0.12], [4, 0.05]]) { const v = ctx.createGain(); v.gain.value = part; osc('sine', hz(note) * mult, t, t + 2.7).connect(v).connect(g) }
+      g.connect(dry); g.connect(send)
+    },
+    pad(note, t, dur, vol) {
+      const hold = dur * eighth, f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900
+      const g = ctx.createGain()
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.9)
+      g.gain.setValueAtTime(vol, t + hold - 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + hold + 0.4)
+      osc('triangle', hz(note), t, t + hold + 0.5, -4).connect(f); osc('sine', hz(note), t, t + hold + 0.5, 4).connect(f)
+      f.connect(g).connect(dry)
+    },
+    bass(note, t, dur, vol) {
+      const g = envelope(t, 0.03, vol, dur * eighth)
+      osc('sine', hz(note), t, t + dur * eighth + 0.05).connect(g).connect(dry)
+    },
+    shaker(t, vol) {
+      const source = ctx.createBufferSource(); source.buffer = noise
+      const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 6000
+      source.connect(f).connect(envelope(t, 0.004, vol, 0.07)).connect(dry); source.start(t); source.stop(t + 0.1)
+    },
+  }
+  return e
+}
+
+/** Одна восьмая темы: аккомпанемент и нота мелодии, если она начинается в этот момент. */
+function playStep(engine, track, n, t) {
+  const bars = track.chords.length, bar = Math.floor(n / 8) % bars, beat = n % 8, second = Math.floor(n / 8 / bars) % 2 === 1
+  track.step(engine, n, t, bar, beat, track.chords[bar], second)
+  let at = 0
+  for (const [note, dur] of track.melody[bar]) {
+    if (at === beat && note) track.lead(engine, note, t, dur, second)
+    at += dur
+  }
+}
+
+let ctx = null, master = null, current = null
+const volume = document.getElementById('volume')
+function stop() {
+  if (!current) return
+  clearInterval(current.timer)
+  const bus = current.bus
+  bus.gain.setTargetAtTime(0, ctx.currentTime, 0.08); setTimeout(() => bus.disconnect(), 3000)
+  current.row.classList.remove('is-playing'); current.row.querySelector('button').textContent = 'Играть'
+  current = null
+}
+function start(track, row) {
+  ctx ??= new AudioContext()
+  if (!master) { master = ctx.createGain(); master.gain.value = +volume.value; master.connect(ctx.destination) }
+  void ctx.resume()
+  const bus = ctx.createGain(); bus.connect(master)
+  const engine = createEngine(ctx, bus, track)
+  let n = 0, nextAt = ctx.currentTime + 0.15
+  // Ноты ставятся на 0,4 с вперёд по часам WebAudio, как в игре.
+  const timer = setInterval(() => {
+    if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.05
+    while (nextAt < ctx.currentTime + 0.4) { playStep(engine, track, n++, nextAt); nextAt += engine.eighth }
+  }, 100)
+  current = { id: track.id, timer, bus, row }
+  row.classList.add('is-playing'); row.querySelector('button').textContent = 'Стоп'
+}
+volume.addEventListener('input', () => { if (master) master.gain.value = +volume.value })
+for (const track of TRACKS) {
+  const row = document.createElement('section'); row.className = 'track'
+  row.innerHTML = `<div><h2>${track.name}</h2><span>${track.about}</span></div><button>Играть</button>`
+  row.querySelector('button').addEventListener('click', () => { const same = current?.id === track.id; stop(); if (!same) start(track, row) })
+  document.getElementById('tracks').append(row)
+}
+</script>
+</body>
+</html>
