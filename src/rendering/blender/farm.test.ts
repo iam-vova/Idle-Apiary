@@ -83,4 +83,8 @@ describe('farm chapter one', () => {
     expect([1, 2, 3, 4, 5].map(hiveModel)).toEqual([1, 2, 3, 3, 3])
     expect(() => parseFarmManifest({ ...valid(), objects: valid().objects.map((o: { id: string }) => o.id === 'hive_1' ? { ...o, levels: { 2: { image: '../x.png', shadow: 'a.png' } } } : o) })).toThrow()
   })
+  it('ships a watered layer for the starting flower bed', () => {
+    expect(availableFarmPack()!.objects.find(o => o.id === 'bed_clover_1')!.wet).toBeTruthy()
+    expect(() => parseFarmManifest({ ...valid(), objects: valid().objects.map((o: { id: string }) => o.id === 'bed_clover_1' ? { ...o, wet: '../x.png' } : o) })).toThrow()
+  })
 })

@@ -4,7 +4,7 @@ import { createBlenderScene, type PilotOptions } from '../../rendering/blender/s
 import { FLIGHT_SECONDS, PHASE_LABELS } from '../../rendering/blender/flight'
 import { BOARD_SITE, HIVE_SITE, secondHive, type BuildKind, type SceneSelection } from '../../rendering/blender/farm-layout'
 import type { PilotStatus } from '../../rendering/blender/scene'
-import { advanceBlenderProduction, buildBlenderHive, createBlenderProduction, purchaseBlenderUpgrade } from '../../services/blender-production'
+import { advanceBlenderProduction, buildBlenderHive, createBlenderProduction, grantQuestReward, purchaseBlenderUpgrade } from '../../services/blender-production'
 import { bedCapacity, bedSlots, bedUpgradePrice, CONFIG, hiveBees, honeyCapacity, honeyPriceOf, maxBedLevel, maxHiveLevel, nectarCapacity, processDuration } from '../../game/model/config'
 import * as commands from '../../game/commands/commands'
 import { drainEvents } from '../../game/commands/events'
@@ -97,6 +97,26 @@ const chapters = computed(() => {
 })
 const shownChapter = computed(() => openChapter.value ?? chapters.value.find(c => c.current)?.index ?? null)
 const missing = (price: number | null) => price !== null && farm.value.coins < price ? `Не хватает ${price - farm.value.coins} монет` : ''
+// Монеты летят от места, где заработаны, к счёту; вместо текстовых уведомлений.
+const coinPlate = ref<HTMLElement>(), coinPulse = ref(false)
+const coinFlights = ref<{ id: number; x: number; y: number; dx: number; dy: number; delay: number }[]>([]), coinGains = ref<{ id: number; x: number; y: number; amount: number }[]>([])
+let flightId = 0, pulseTimer: ReturnType<typeof setTimeout> | undefined
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+function flyCoins(from: { x: number; y: number }, amount: number) {
+  if (amount <= 0) return
+  const gain = ++flightId
+  coinGains.value = [...coinGains.value, { id: gain, ...from, amount }]
+  setTimeout(() => { coinGains.value = coinGains.value.filter(g => g.id !== gain) }, 1100)
+  const plate = coinPlate.value?.getBoundingClientRect(), root = host.value?.getBoundingClientRect()
+  if (calm || !plate || !root) return
+  const to = { x: plate.left - root.left + 23, y: plate.top - root.top + plate.height / 2 }
+  coinFlights.value = [...coinFlights.value, ...Array.from({ length: Math.min(8, Math.max(3, Math.ceil(amount / 3))) }, (_, i) => {
+    const x = from.x + (i % 3 - 1) * 14, y = from.y - Math.floor(i / 3) * 10
+    return { id: ++flightId, x, y, dx: to.x - x, dy: to.y - y, delay: i * 60 }
+  })]
+  clearTimeout(pulseTimer); pulseTimer = setTimeout(() => { coinPulse.value = true; setTimeout(() => { coinPulse.value = false }, 450) }, 650)
+}
+const hivePoint = (hiveId: number) => markers.value.hives[hiveId === extraHive.value?.id ? 1 : 0]!
 let scene: Awaited<ReturnType<typeof createBlenderScene>> | undefined, disposed = false
 let saveTimer: ReturnType<typeof setInterval> | undefined
 let clock = 0, previous: number | null = null, noticeTimer: ReturnType<typeof setTimeout> | undefined, sceneRequest = 0
@@ -154,35 +174,33 @@ function confirmBuild() {
 function build() {
   if (!siteChosen.value || buildUnavailable.value) return
   if (buildKind.value === 'board') {
-    if (buildBoard(session.trade)) { revision.value++; select({ kind: 'board' }); say('Доска: установка…') }
+    if (buildBoard(session.trade)) { revision.value++; select({ kind: 'board' }) }
     else say('Не удалось заказать доску. Проверьте свободные монеты.')
   } else {
     const result = buildBlenderHive(session); revision.value++
-    if (result.ok) { select({ kind: 'hive', id: secondHive(session.game)!.id }); say('Улей построен'); sfx.build() }
+    if (result.ok) { select({ kind: 'hive', id: secondHive(session.game)!.id }); sfx.build() }
     else say(ERROR_TEXT[result.error])
   }
   syncProduction(); syncInteraction(); persist()
 }
 function accept(id: number) {
-  if (takeOrder(session.trade, id)) { revision.value++; say('Заказ принят') }
+  if (takeOrder(session.trade, id)) revision.value++
   syncProduction(); syncInteraction(); persist()
 }
 function cancelOrder() {
-  if (declineOrder(session.trade)) { revision.value++; say('Заказ отменён. Резерв продан.') }
+  if (declineOrder(session.trade)) revision.value++
   syncProduction(); syncInteraction(); persist()
 }
 function act(kind: 'bee' | 'hive' | 'bed' | 'water' | 'harvest', hiveId = farm.value.hiveId) {
   const game = session.game, hive = game.hives.find(h => h.id === hiveId)!
   if (kind === 'harvest') {
     const before = game.coins
-    const reserved = reservedInHive(session.trade, hive.id), coins = commands.harvestHive(game, hive.id)
-    if (game.coins > before) sfx.coins(game.coins - before)
-    say(reserved ? `${reserved} мёда передано в заказ${coins ? ` · +${coins} монет за излишек` : ''}` : coins ? `Мёд продан · +${coins} монет` : 'Готового мёда пока нет')
+    commands.harvestHive(game, hive.id)
+    if (game.coins > before) { sfx.coins(game.coins - before); flyCoins(hivePoint(hive.id), game.coins - before) }
   } else {
     const result = purchaseBlenderUpgrade(session, kind, hive.id)
     if (result.ok) { if (kind === 'water') sfx.splash(); else if (kind === 'bee') sfx.bee(); else sfx.build() }
-    else sfx.error()
-    say(result.ok ? ({ bee: 'Пчела поселилась', hive: 'Улей улучшен', bed: 'Цветник улучшен', water: 'Цветник полит' })[kind] : ERROR_TEXT[result.error])
+    else { sfx.error(); say(ERROR_TEXT[result.error]) }
   }
   drainEvents(game); revision.value++; syncProduction(); persist()
 }
@@ -197,13 +215,13 @@ function step(now: number) {
   if (nextCard !== questCard.value) {
     if (nextCard.index !== questCard.value.index) guideHidden.value = false
     questCard.value = nextCard
-    if (nextCard.phase === 'done') sfx.quest()
+    if (nextCard.phase === 'done') { sfx.quest(); const reward = guide.value?.reward ?? 0; grantQuestReward(session, reward); revision.value++; flyCoins({ x: 170, y: 150 }, reward) }
     persist()
   }
   if (checkpoint() !== beforeCheckpoint) {
     if (!hadBoard && session.trade.board) sfx.build()
     const receipt = session.trade.receipts[0]
-    if (receipt && receipt.id !== receiptId) { largestOrder.value = Math.max(largestOrder.value, receipt.amount); sfx.coins(receipt.reward) }
+    if (receipt && receipt.id !== receiptId) { largestOrder.value = Math.max(largestOrder.value, receipt.amount); sfx.coins(receipt.reward); flyCoins(boardMarker.value, receipt.reward) }
     persist()
   }
   const points = scene?.markerPoints()
@@ -239,7 +257,7 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
     <div v-if="!ready" class="blender-pilot__loading" :role="failure ? 'alert' : 'status'">{{ failure || 'Открываем пасеку…' }}</div>
 
     <div class="blender-pilot__resources">
-      <span class="blender-pilot__plate" :aria-label="`Монеты: ${farm.balance}`"><i class="game-icon game-icon--coin" aria-hidden="true"></i>{{ farm.balance }}</span>
+      <span ref="coinPlate" class="blender-pilot__plate" :class="{ 'blender-pilot__plate--pulse': coinPulse }" :aria-label="`Монеты: ${farm.balance}`"><i class="game-icon game-icon--coin" aria-hidden="true"></i>{{ farm.balance }}</span>
       <span class="blender-pilot__plate" :aria-label="`Мёд: ${farm.totalHoney}`"><i class="game-icon game-icon--jar" aria-hidden="true"></i>{{ farm.totalHoney }}</span>
     </div>
     <div class="blender-pilot__tools">
@@ -251,17 +269,25 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
       <a v-else class="game-button game-button--round" href="/?lab=1" target="_blank" aria-label="Открыть лабораторию в новой вкладке"><i class="game-icon game-icon--gear" aria-hidden="true"></i></a>
     </div>
 
-    <Transition name="quest-pop">
-      <section v-if="!lab && guide && !guideHidden && questCard.phase !== 'gap'" :key="guide.id" class="blender-pilot__quest" :class="{ 'blender-pilot__quest--done': questCard.phase === 'done' }" aria-label="Текущая цель">
-        <span class="blender-pilot__quest-ribbon">{{ questCard.phase === 'done' ? 'Выполнено' : `Задание ${questCard.index + 1}` }}</span>
-        <button class="blender-pilot__quest-close" aria-label="Скрыть цель" @click="guideHidden = true"><i class="game-icon game-icon--close" aria-hidden="true"></i></button>
-        <h2>{{ guide.title }}</h2>
-        <div class="blender-pilot__quest-row">
-          <div class="game-bar" role="progressbar" aria-label="Прогресс цели" :aria-valuenow="guide.progress" :aria-valuemax="guide.target" aria-valuemin="0"><span class="game-bar__fill" :style="{ width: `${guide.progress / guide.target * 100}%` }"></span><span class="game-bar__text">{{ guide.text }} · {{ guide.progress }}/{{ guide.target }}</span></div>
-          <button v-if="questCard.phase !== 'done'" class="game-button game-button--go" :disabled="!ready" :aria-label="guide.actionText" :title="guide.actionText" @click="guideAction"><i class="game-icon game-icon--arrow" aria-hidden="true"></i></button>
-        </div>
-      </section>
-    </Transition>
+    <div v-if="!lab" class="blender-pilot__goals">
+      <Transition name="quest-pop">
+        <section v-if="guide && !guideHidden && questCard.phase !== 'gap'" :key="guide.id" class="blender-pilot__quest" :class="{ 'blender-pilot__quest--done': questCard.phase === 'done' }" aria-label="Текущая цель">
+          <span class="blender-pilot__quest-ribbon">{{ questCard.phase === 'done' ? 'Выполнено' : `Задание ${questCard.index + 1}` }}</span>
+          <button class="blender-pilot__quest-close" aria-label="Скрыть цель" @click="guideHidden = true"><i class="game-icon game-icon--close" aria-hidden="true"></i></button>
+          <h2>{{ guide.title }}</h2>
+          <div class="blender-pilot__quest-row">
+            <div class="game-bar" role="progressbar" aria-label="Прогресс цели" :aria-valuenow="guide.progress" :aria-valuemax="guide.target" aria-valuemin="0"><span class="game-bar__fill" :style="{ width: `${guide.progress / guide.target * 100}%` }"></span><span class="game-bar__text">{{ guide.text }} · {{ guide.progress }}/{{ guide.target }}</span></div>
+            <span class="blender-pilot__reward" :aria-label="`Награда: ${guide.reward} монет`">+{{ guide.reward }}<i class="game-icon game-icon--coin" aria-hidden="true"></i></span>
+            <button v-if="questCard.phase !== 'done'" class="game-button game-button--go" :disabled="!ready" :aria-label="guide.actionText" :title="guide.actionText" @click="guideAction"><i class="game-icon game-icon--arrow" aria-hidden="true"></i></button>
+          </div>
+        </section>
+      </Transition>
+      <button v-if="trade.owned && trade.active" class="blender-pilot__order" :aria-label="`Заказ: ${trade.active.customer}. ${trade.phaseText}`" @click="select({ kind: 'board' }); scene?.focusBoard()">
+        <i class="game-icon game-icon--board" aria-hidden="true"></i>
+        <span class="blender-pilot__order-text"><b>{{ trade.active.customer }}</b><small>{{ trade.phaseText }}<template v-if="orderStep === 1"> · {{ trade.active.collected }}/{{ trade.active.amount }}</template></small></span>
+        <span class="blender-pilot__order-dots" aria-hidden="true"><i v-for="n in 3" :key="n" :class="{ 'is-done': n < orderStep, 'is-current': n === orderStep }"></i></span>
+      </button>
+    </div>
 
     <template v-if="!lab && ready && !building">
       <button v-for="bubble in honeyBubbles" :key="bubble.id" class="blender-pilot__bubble" :style="{ left: `${bubble.point.x}px`, top: `${bubble.point.y}px` }" :aria-label="`Собрать мёд: ${bubble.honey}`" @click="act('harvest', bubble.id)"><i class="game-icon game-icon--jar" aria-hidden="true"></i>{{ bubble.honey }}</button>
@@ -270,10 +296,12 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
     </template>
     <button v-if="building && !buildUnavailable && ready" class="game-button game-button--build blender-pilot__site" :style="{ left: `${markerPosition.x}px`, top: `${markerPosition.y}px` }" :disabled="farm.coins < buildPrice" :aria-label="`Построить здесь: ${buildName} за ${buildPrice} монет`" @click="confirmBuild"><i class="game-icon game-icon--check" aria-hidden="true"></i>Построить · {{ buildPrice }}</button>
 
-    <p v-if="notice" class="blender-pilot__notice" role="status">{{ notice }}</p>
+    <span v-for="gain in coinGains" :key="gain.id" class="blender-pilot__gain" :style="{ left: `${gain.x}px`, top: `${gain.y}px` }" aria-hidden="true">+{{ gain.amount }}</span>
+    <i v-for="coin in coinFlights" :key="coin.id" class="game-icon game-icon--coin blender-pilot__coin-fly" :style="{ left: `${coin.x}px`, top: `${coin.y}px`, '--dx': `${coin.dx}px`, '--dy': `${coin.dy}px`, animationDelay: `${coin.delay}ms` }" aria-hidden="true" @animationend="coinFlights = coinFlights.filter(c => c.id !== coin.id)"></i>
+    <p v-if="notice" class="blender-pilot__notice" role="alert">{{ notice }}</p>
 
     <div class="blender-pilot__dock">
-      <button v-if="!lab" class="game-button game-button--build blender-pilot__build" :disabled="!ready || (!!extraHive && (trade.owned || trade.pending))" @click="openBuild()"><i class="game-icon game-icon--hammer" aria-hidden="true"></i>Строить</button>
+      <button v-if="!lab" class="game-button game-button--build blender-pilot__build" :disabled="!ready" @click="openBuild()"><i class="game-icon game-icon--hammer" aria-hidden="true"></i>Строить</button>
       <template v-if="ready">
         <button class="game-button game-button--round" aria-label="К дому" title="К дому" @click="scene?.startCamera()"><i class="game-icon game-icon--home" aria-hidden="true"></i></button>
         <button class="game-button game-button--round" aria-label="Вся пасека" title="Вся пасека" @click="scene?.resetCamera()"><i class="game-icon game-icon--expand" aria-hidden="true"></i></button>
@@ -298,7 +326,8 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
             <button class="game-button game-button--build game-button--wide" :disabled="!ready || buildUnavailable || farm.coins < buildPrice" @click="confirmBuild">Построить · {{ buildPrice }} <i class="game-icon game-icon--coin" aria-hidden="true"></i></button>
             <p v-if="farm.coins < buildPrice" class="blender-pilot__warning">Не хватает {{ buildPrice - farm.coins }} монет</p>
           </template>
-          <button class="game-button game-button--plain" @click="closePanel">Отмена</button>
+          <p v-if="!building && extraHive && (trade.owned || trade.pending)" class="blender-pilot__text">В этой главе всё построено.</p>
+          <button class="game-button game-button--plain" @click="closePanel">{{ building ? 'Отмена' : 'Закрыть' }}</button>
         </template>
 
         <template v-else-if="selected?.kind === 'board'">
@@ -316,13 +345,14 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
             <button v-if="trade.phase === 'gathering'" class="game-button game-button--plain game-button--danger" @click="cancelOrder">Отказаться от заказа</button>
           </template>
           <template v-else-if="trade.owned">
-            <article v-if="trade.receipt" class="blender-pilot__card blender-pilot__card--done"><h3>Выдан: {{ trade.receipt.customer }}</h3><p class="blender-pilot__text">{{ trade.receipt.amount }} мёда · получено {{ trade.receipt.reward }} монет · {{ formatDuration(trade.receipt.seconds) }}</p></article>
-            <article v-for="offer in trade.offers" :key="offer.id" class="blender-pilot__card">
-              <h3>{{ offer.customer }}</h3>
-              <p v-for="row in offer.rows" :key="row.variety" class="blender-pilot__want"><i class="game-icon game-icon--jar" aria-hidden="true"></i>{{ row.want }} · {{ row.honey.toLowerCase() }}</p>
-              <p class="blender-pilot__pay">Оплата<b>{{ offer.reward }} <i class="game-icon game-icon--coin" aria-hidden="true"></i></b></p>
-              <div class="blender-pilot__tags"><span class="blender-pilot__tag blender-pilot__tag--bonus">на {{ offer.premium }} больше продажи</span><span class="blender-pilot__tag">В наличии {{ offer.stock }}/{{ offer.amount }}</span></div>
-              <button class="game-button game-button--primary game-button--small" @click="accept(offer.id)">Взять заказ</button>
+            <p v-if="trade.receipt" class="blender-pilot__text">Выдан заказ: {{ trade.receipt.customer }}, получено {{ trade.receipt.reward }} монет.</p>
+            <article v-for="offer in trade.offers" :key="offer.id" class="blender-pilot__offer">
+              <div>
+                <h3>{{ offer.customer }}</h3>
+                <p v-for="row in offer.rows" :key="row.variety" class="blender-pilot__want"><i class="game-icon game-icon--jar" aria-hidden="true"></i>{{ row.want }} мёда · есть {{ Math.min(row.want, offer.stock) }}</p>
+                <p class="blender-pilot__pay">Оплата {{ offer.reward }}<i class="game-icon game-icon--coin" aria-hidden="true"></i><span class="blender-pilot__tag blender-pilot__tag--bonus">+{{ offer.premium }} к продаже</span></p>
+              </div>
+              <button class="game-button game-button--primary game-button--small" :aria-label="`Взять заказ: ${offer.customer}`" @click="accept(offer.id)">Взять</button>
             </article>
           </template>
         </template>
@@ -367,7 +397,7 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
             <span class="blender-pilot__chapter-name"><small>Глава {{ chapter.index + 1 }}</small>{{ chapter.name }}</span>
             <span class="blender-pilot__chapter-note">{{ chapter.done ? 'Пройдена' : chapter.current ? `${chapter.doneCount} / ${chapter.quests.length}` : 'Закрыта' }}</span>
           </button>
-          <ul v-if="shownChapter === chapter.index && !chapter.locked" class="blender-pilot__tasks"><li v-for="quest in chapter.quests" :key="quest.id" :class="{ 'is-done': quest.done, 'is-current': quest.current }"><span><i v-if="quest.done" class="game-icon game-icon--check" aria-hidden="true"></i></span>{{ quest.text }}<b v-if="quest.current">{{ quest.progress }}/{{ quest.target }}</b></li></ul>
+          <ul v-if="shownChapter === chapter.index && !chapter.locked" class="blender-pilot__tasks"><li v-for="quest in chapter.quests" :key="quest.id" :class="{ 'is-done': quest.done, 'is-current': quest.current }"><span><i v-if="quest.done" class="game-icon game-icon--check" aria-hidden="true"></i></span>{{ quest.text }}<template v-if="quest.current"> · {{ quest.progress }}/{{ quest.target }}</template><b v-if="!quest.done">+{{ quest.reward }}<i class="game-icon game-icon--coin" aria-hidden="true"></i></b></li></ul>
         </article>
         <footer v-if="guide"><button class="game-button game-button--build game-button--wide" @click="guideAction">К цели: {{ guide.text.toLowerCase() }}</button></footer>
       </section>
