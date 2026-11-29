@@ -1,5 +1,5 @@
 import { checkInvariants } from '../systems/invariants'
-import { bedPriceOf, CONFIG, VARIETIES, type Variety } from '../model/config'
+import { bedCapacity, bedPriceOf, CONFIG, VARIETIES, type Variety } from '../model/config'
 import type { GameState } from '../model/state'
 import { fillOffers } from '../systems/orders'
 import { allSlots } from '../world/slots'
@@ -9,7 +9,7 @@ import { allSlots } from '../world/slots'
 
 export const SAVE_KEY = 'idle-apiary.save'
 export const BACKUP_KEY = 'idle-apiary.save.backup'
-export const CURRENT_VERSION = 9
+export const CURRENT_VERSION = 10
 
 /** Всё, что сохраняется: игра и прогресс подсказок первого входа. */
 export interface SaveData {
@@ -98,6 +98,33 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
       compactYard(raw.state)
       raw.state.saveVersion = 9
     }
+    return raw
+  },
+  // v10: неспешные пчёлы. За рейс пчела несёт 3 нектара вместо 1, на мёд идёт 10 вместо 5, запасы ульев и
+  // цветников вдвое больше. Нектар в ульях и цветниках удваивается (тот же мёд), груз и резервы — под новый рейс.
+  9: (raw) => {
+    if (!isObject(raw.state)) return raw
+    const state = raw.state
+    const bees: any[] = Array.isArray(state.bees) ? state.bees.filter(isObject) : []
+    for (const bee of bees) if (bee.state === 'Returning' && typeof bee.carryingNectar === 'number' && bee.carryingNectar > 0) bee.carryingNectar = 3
+    const outbound = (bee: any) => bee.state === 'FlyingToFlower' || bee.state === 'Collecting'
+    if (Array.isArray(state.hives)) for (const hive of state.hives) {
+      if (!isObject(hive) || typeof hive.nectar !== 'number') continue
+      const own = bees.filter((b) => b.hiveId === hive.id)
+      const reserved: number = own.reduce((n, b) => n + (outbound(b) ? 3 : b.state === 'Returning' ? Number(b.carryingNectar) || 0 : 0), 0)
+      const cap = CONFIG.hiveLevels[Number(hive.level) - 1]?.nectar ?? CONFIG.hiveLevels[0]!.nectar
+      hive.reservedNectar = reserved
+      hive.nectar = Math.max(0, Math.min(hive.nectar * 2, cap - reserved))
+    }
+    if (Array.isArray(state.flowers)) for (const flower of state.flowers) {
+      if (!isObject(flower) || typeof flower.nectar !== 'number') continue
+      const reserved = bees.filter((b) => outbound(b) && b.targetFlowerId === flower.id).length * 3
+      flower.reservedNectar = reserved
+      const full = VARIETIES.includes(flower.variety as Variety) && CONFIG.bedLevels[Number(flower.level) - 1] ? bedCapacity(CONFIG, flower as any) : Infinity
+      flower.nectar = Math.max(Math.min(flower.nectar * 2, full), reserved)
+    }
+    if (isObject(state.stats) && typeof state.stats.nectarDelivered === 'number') state.stats.nectarDelivered *= 2
+    state.saveVersion = 10
     return raw
   },
 }

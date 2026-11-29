@@ -105,7 +105,7 @@ export interface Stats {
 }
 
 export interface GameState {
-  saveVersion: 9
+  saveVersion: 10
   /** Wall-clock момент (мс), до которого симуляция уже досчитана. */
   lastUpdatedAt: number
   /** Сколько секунд игрового времени просчитано. */

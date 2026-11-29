@@ -48,17 +48,17 @@ describe('полив цветника', () => {
     return { state, flower }
   }
 
-  it('политый цветник: сбор 1 с вместо 2 — рейс 3 с вместо 4', () => {
+  it('политый цветник: сбор 1 с вместо 2 — рейс 5 с вместо 6', () => {
     const { state, flower } = single()
     waterFlower(state, flower.id)
     run(state, 300) // 60 с — весь срок полива
-    // первый вылет в 0.2, рейс 3 с → доставки в 3.2, 6.2 … 57.2 → 19
-    expect(state.stats.nectarDelivered).toBe(19)
+    // первый вылет в 0.2, рейс 5 с → доставки в 5.2, 10.2 … 55.2 → 11 рейсов
+    expect(state.stats.nectarDelivered).toBe(11 * CONFIG.beeCapacity)
     expect(state.stats.flowersWatered).toBe(1)
 
     const dry = single()
     run(dry.state, 300)
-    expect(dry.state.stats.nectarDelivered).toBe(14) // 4.2 … 56.2
+    expect(dry.state.stats.nectarDelivered).toBe(9 * CONFIG.beeCapacity) // 6.2 … 54.2
   })
 
   it('полив заканчивается через 60 с; пока грядка влажная, повторно не полить', () => {
@@ -77,7 +77,7 @@ describe('полив цветника', () => {
 
   it('полив посреди сбора завершает сбор сейчас, без лишнего времени', () => {
     const { state, flower } = single()
-    run(state, 11) // прилёт 1.2, сейчас 2.2 — прошла 1 с из 2 с сбора
+    run(state, 16) // прилёт 2.2, сейчас 3.2 — прошла 1 с из 2 с сбора
     const bee = state.bees[0]!
     expect(bee.state).toBe('Collecting')
     expect(bee.progress).toBeCloseTo(1, 9)
@@ -126,7 +126,7 @@ describe('миграция сохранений', () => {
     const result = parse(JSON.stringify(v1))
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.data.state.saveVersion).toBe(9)
+    expect(result.data.state.saveVersion).toBe(10)
     expect(result.data.state.flowers[0]!.level).toBe(1)
     expect(result.data.state.hives[0]!.variety).toBe('clover')
     expect(result.data.state.orders.offers).toHaveLength(3)
@@ -215,13 +215,13 @@ describe('надставки улья', () => {
     const state = createEmptyState(0)
     const hive = addHive(state, 2, 3)
     hive.level = 2
-    hive.nectar = 5
+    hive.nectar = CONFIG.nectarPerHoney
     run(state, 24) // 0.2 старт + 4.8
     expect(hive.honey).toBe(0)
     run(state, 1)
     expect(hive.honey).toBe(1)
 
-    hive.nectar = 5
+    hive.nectar = CONFIG.nectarPerHoney
     state.extractor = { id: 99, x: 10, y: 10 }
     run(state, 1) // старт партии в конце тика
     run(state, 16) // 3.2 с
