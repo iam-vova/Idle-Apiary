@@ -55,7 +55,7 @@
   &__advice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 10px; font-size: 13px; font-weight: 700; color: #2c4a14; background: #e3f0cf; border-radius: 12px; }
   &__link { min-height: 28px; padding: 0; font: inherit; font-weight: 800; color: #2c4a14; text-decoration: underline; background: none; border: 0; cursor: pointer; }
 
-  &__card { display: flex; flex-direction: column; gap: 7px; padding: 10px; background: #fff8e6; border: 2px solid #8a6238; border-radius: 16px; h3 { font-size: 16px; font-weight: 800; }
+  &__card { display: flex; flex-direction: column; gap: 7px; padding: 10px; background: #fff8e6; border: 2px solid #8a6238; border-radius: 16px; h3 { font-size: 16px; font-weight: 800; } .game-bar { flex: none; }
     &--done { background: #e3f0cf; border-color: #9bbd76; }
     &--water { background: #e4f1f7; border-color: #8fb9cc; h3 { font-size: 14px; color: #24485a; } }
   }

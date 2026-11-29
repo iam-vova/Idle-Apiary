@@ -1,6 +1,6 @@
 """Слой политого цветника для карты хозяйства: тот же кадр и правила, что у export_farm_layers.py.
 python3 export_bed_wet.py <папка с farm_stages_v3.blend, map_ground_s*.png> <папка_вывода> [--bed bed_clover_1] [--stage 1]
-Исходный .blend только читается. Земля в ящике темнеет и блестит, на листьях и земле — капли. Тень не меняется.
+Исходный .blend только читается. Земля, листья и доски темнеют и блестят как мокрые, на листьях и земле — крупные капли. Тень не меняется.
 Вывод: <bed>-wet.png.
 """
 import bpy, bmesh, sys, os, random
@@ -40,6 +40,23 @@ b.inputs['Roughness'].default_value = .28
 b.inputs['Specular IOR Level'].default_value = .6
 soil.data = soil.data.copy()
 soil.data.materials[0] = wet
+# мокрые листья и доски: темнее, насыщеннее, с бликом; цветы не меняются
+for o in bed:
+    if o is soil:
+        continue
+    o.data = o.data.copy()
+    for i, m in enumerate(o.data.materials):
+        if not any(k in m.name for k in ('Leaf', 'Wood')):
+            continue
+        w = m.copy()
+        w.name = m.name + '_Wet'
+        bs = w.node_tree.nodes['Principled BSDF']
+        col = bs.inputs['Base Color'].default_value
+        k = (.62, .74, .66) if 'Leaf' in m.name else (.7, .68, .66)
+        bs.inputs['Base Color'].default_value = (col[0] * k[0], col[1] * k[1], col[2] * k[2], 1)
+        bs.inputs['Roughness'].default_value = .3
+        bs.inputs['Specular IOR Level'].default_value = .7
+        o.data.materials[i] = w
 
 drop = D.materials.new('Water_Drop')
 drop.use_nodes = True
@@ -48,7 +65,7 @@ b.inputs['Base Color'].default_value = (.62, .86, 1, 1)
 b.inputs['Roughness'].default_value = .08
 b.inputs['Specular IOR Level'].default_value = 1
 b.inputs['Emission Color'].default_value = (.7, .9, 1, 1)
-b.inputs['Emission Strength'].default_value = .35
+b.inputs['Emission Strength'].default_value = .6
 
 # капли: луч сверху вниз на растения и землю внутри ящика
 rnd = random.Random(11)
@@ -60,12 +77,12 @@ targets = {o.name for o in bed if not o.name.startswith(('Bed_Border', 'Bed_Post
 bm = bmesh.new()
 count = 0
 for _ in range(400):
-    if count >= 46:
+    if count >= 64:
         break
     ok, loc, normal, _i, obj, _m = scene.ray_cast(dg, Vector((rnd.uniform(x0, x1), rnd.uniform(y0, y1), 3)), Vector((0, 0, -1)))
     if not ok or obj.name not in targets:
         continue
-    rad = rnd.uniform(.016, .03)
+    rad = rnd.uniform(.026, .048)
     bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1, matrix=Matrix.Translation(loc + Vector((0, 0, rad * .5))) @ Matrix.Diagonal((rad, rad, rad * .75, 1)))
     count += 1
 me = D.meshes.new('Bed_Drops')
