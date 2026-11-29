@@ -46,3 +46,6 @@ export function purchaseBlenderUpgrade(session: BlenderProduction, kind: 'bee' |
   if (availableCoins(session.trade) < price) return { ok: false, error: 'notEnoughCoins' }
   return kind === 'bee' ? purchaseBee(game, hiveId) : kind === 'hive' ? upgradeHive(game, hiveId) : kind === 'bed' ? upgradeBed(game, bed.id) : waterFlower(game, bed.id)
 }
+
+/** Награда за выполненное задание: монеты сразу на счёт. */
+export function grantQuestReward(session: BlenderProduction, coins: number) { session.game.coins += Math.max(0, Math.round(coins)) }

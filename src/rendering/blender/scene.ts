@@ -20,12 +20,12 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
   if (!pack) throw new Error('Комплект первой главы не установлен.')
   const [ground, water, objects, atlas] = await Promise.all([
     load(pack.ground), Promise.all(pack.water.map(load)),
-    Promise.all(pack.objects.map(async obj => ({ ...obj, image: await load(obj.image), shadow: await load(obj.shadow), levels: await Promise.all(obj.levels.map(async v => ({ level: v.level, image: await load(v.image), shadow: await load(v.shadow) }))) }))), load(pack.atlas),
+    Promise.all(pack.objects.map(async obj => ({ ...obj, image: await load(obj.image), shadow: await load(obj.shadow), wet: obj.wet ? await load(obj.wet) : null, levels: await Promise.all(obj.levels.map(async v => ({ level: v.level, image: await load(v.image), shadow: await load(v.shadow) }))) }))), load(pack.atlas),
   ])
   const frame = farmCamera(pack.manifest), atlasInfo = pack.manifest.bee
-  if ([ground, ...water, ...objects.flatMap(o => [o.image, o.shadow, ...o.levels.flatMap(v => [v.image, v.shadow])])].some(image => image.width !== frame.width || image.height !== frame.height)) throw new Error('Размеры PNG первой главы не совпадают с манифестом.')
+  if ([ground, ...water, ...objects.flatMap(o => [o.image, o.shadow, ...(o.wet ? [o.wet] : []), ...o.levels.flatMap(v => [v.image, v.shadow])])].some(image => image.width !== frame.width || image.height !== frame.height)) throw new Error('Размеры PNG первой главы не совпадают с манифестом.')
   const farm = farmGeometry(pack.manifest), farmExtra = objects.find(o => o.id === 'hive_2')!
-  const layers: { ground: HTMLImageElement; objects: { kind: LayerKind; image: HTMLImageElement; shadow: HTMLImageElement; offset: { x: number; y: number }; size?: { width: number; height: number }; id?: string; levels?: { level: number; image: HTMLImageElement; shadow: HTMLImageElement }[] }[] } = { ground, objects: objects.filter(o => o.id !== 'hive_2') }
+  const layers: { ground: HTMLImageElement; objects: { kind: LayerKind; image: HTMLImageElement; shadow: HTMLImageElement; offset: { x: number; y: number }; size?: { width: number; height: number }; id?: string; wet?: HTMLImageElement | null; levels?: { level: number; image: HTMLImageElement; shadow: HTMLImageElement }[] }[] } = { ground, objects: objects.filter(o => o.id !== 'hive_2') }
   const entrance = farm.entrances[0]!
   // Доска пока не снята слоем хозяйства: свободный спрайт board-pilot переносится в её точку.
   if (!layers.objects.some(o => o.kind === 'board')) layers.objects.push({ kind: 'board', image: await load(standaloneBoard.image), shadow: await load(standaloneBoard.shadow), ...boardPlacement(standaloneBoard.anchor, farm.board, frame) })
@@ -71,7 +71,8 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
   const levelMasks = new Map<HTMLImageElement, typeof extraMask>([[farmExtra.image, extraMask], [hitMasks[0]!.image, hitMasks[0]!]])
   const maskOf = (image: HTMLImageElement) => levelMasks.get(image) ?? levelMasks.set(image, hitMask('hive', image, 0, 0, frame.width, frame.height)).get(image)!
   const skin = (obj: Skin & { levels?: (Skin & { level: number })[] }, level?: number): Skin => obj.levels?.find(v => v.level === hiveModel(level)) ?? obj
-  const hiveSkin = (obj: Skin & { id?: string; levels?: (Skin & { level: number })[] }) => obj.id === 'hive_1' ? skin(obj, production?.hives[0]?.level) : obj
+  const watered = () => (production?.flowers[0]?.water ?? 0) > 0
+  const hiveSkin = (obj: Skin & { id?: string; kind?: LayerKind; wet?: HTMLImageElement | null; levels?: (Skin & { level: number })[] }): Skin => obj.id === 'hive_1' ? skin(obj, production?.hives[0]?.level) : obj.kind === 'flower' && obj.wet && watered() ? { image: obj.wet, shadow: obj.shadow } : obj
   const extraSkin = () => skin(farmExtra, extraHive()?.level)
   host.append(backgroundCanvas, canvas)
   let options = { ...initial }, seconds = 1.6, previous: number | null = null, lastStatus = -1, disposed = false, raf = 0
@@ -226,7 +227,7 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
       const gap = target[key] - camera[key], weight = key === 'scale' ? frame.width : 1
       if (gap !== 0) { cameraMoving = true; camera[key] = Math.abs(gap) * weight < .01 ? target[key] : camera[key] + gap * blend }
     }
-    const staticKey = [visible('hive'), visible('flower'), visible('board'), options.showWater !== false, extraHive()?.id ?? '-', production?.hives[0]?.level ?? 1, extraHive()?.level ?? 1, selectionKey()].join(',')
+    const staticKey = [visible('hive'), visible('flower'), visible('board'), options.showWater !== false, extraHive()?.id ?? '-', production?.hives[0]?.level ?? 1, extraHive()?.level ?? 1, selectionKey(), watered()].join(',')
     const plan = invalidation.plan(staticKey, cameraMoving, options.playing)
     if (!plan.actors) { metrics(now); return }
     const dpr = Math.min(devicePixelRatio || 1, 2)

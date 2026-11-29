@@ -551,7 +551,8 @@
       ],
       "exported": true,
       "image": "bed_clover_1-b60eed82216d.png",
-      "shadow": "bed_clover_1-shadow-47de039a11f2.png"
+      "shadow": "bed_clover_1-shadow-47de039a11f2.png",
+      "wet": "bed_clover_1-wet-ceb9397d750f.png"
     },
     {
       "id": "bed_clover_2",
