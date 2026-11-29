@@ -1,0 +1,60 @@
+{
+ "frame_px": 512,
+ "ortho_scale": 3.7,
+ "pixels_per_meter": 138.38,
+ "anchor_note": "основание улья (0,0,0) в кадре",
+ "light": "как в farm_stages_v3",
+ "levels": {
+  "1": {
+   "height_m": 1.68,
+   "sprite": "hive_L1.png",
+   "sprite_128": "hive_L1_128.png",
+   "edge_alpha": 0,
+   "bbox_px": [
+    145,
+    160,
+    365,
+    431
+   ],
+   "anchor_px": [
+    256.0,
+    380.7
+   ],
+   "edge_alpha_128": 0
+  },
+  "2": {
+   "height_m": 2.15,
+   "sprite": "hive_L2.png",
+   "sprite_128": "hive_L2_128.png",
+   "edge_alpha": 0,
+   "bbox_px": [
+    126,
+    106,
+    365,
+    431
+   ],
+   "anchor_px": [
+    256.0,
+    380.7
+   ],
+   "edge_alpha_128": 0
+  },
+  "3": {
+   "height_m": 2.66,
+   "sprite": "hive_L3.png",
+   "sprite_128": "hive_L3_128.png",
+   "edge_alpha": 0,
+   "bbox_px": [
+    132,
+    70,
+    365,
+    448
+   ],
+   "anchor_px": [
+    256.0,
+    380.7
+   ],
+   "edge_alpha_128": 0
+  }
+ }
+}

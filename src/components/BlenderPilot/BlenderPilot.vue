@@ -9,7 +9,7 @@ import { bedCapacity, bedSlots, bedUpgradePrice, CONFIG, hiveBees, honeyCapacity
 import * as commands from '../../game/commands/commands'
 import { drainEvents } from '../../game/commands/events'
 import { ERROR_TEXT } from '../../view-models/errors'
-import { hiveStatus, hiveThroughput } from '../../view-models/hive-status'
+import { hiveProblem, hiveStatus, hiveThroughput } from '../../view-models/hive-status'
 import { blenderGuide } from '../../view-models/blender-guide'
 import hiveIcon from '../../assets/blender/buildings/hive-pilot.png'
 
@@ -19,7 +19,7 @@ const playing = ref(!matchMedia('(prefers-reduced-motion: reduce)').matches)
 const fps = ref<24 | 48>(48), count = ref<1 | 3>(1), route = ref(false)
 const layered = ref(false), layerWarning = ref(''), showHive = ref(true), showFlower = ref(true)
 const hasBoard = ref(false), showBoard = ref(true), hasWater = ref(false), showWater = ref(true)
-const environment = ref<SceneKind>('valley'), mode = ref<'production' | 'flight'>(lab ? 'flight' : 'production')
+const environment = ref<SceneKind>('farm'), mode = ref<'production' | 'flight'>(lab ? 'flight' : 'production')
 const status = ref<PilotStatus>({ phase: 'outbound', seconds: 1.6 })
 const phaseText = computed(() => PHASE_LABELS[status.value.phase])
 const session = createBlenderProduction(), revision = ref(0), notice = ref('')
@@ -33,7 +33,8 @@ const farm = computed(() => {
   const hive = selection?.kind === 'hive' ? game.hives.find(h => h.id === selection.id) ?? game.hives[0]! : game.hives[0]!
   const flower = game.flowers[0]!, flow = hiveThroughput(game, hive), upgrade = commands.upgradePrice(hive)
   const crew = game.bees.filter(b => b.hiveId === hive.id).length
-  const bedLimited = crew > 0 && hive.honey < honeyCapacity(CONFIG, hive) && flow.limit === 'beds'
+  const problem = hiveProblem(game, hive)
+  const bedLimited = crew > 0 && hive.honey < honeyCapacity(CONFIG, hive) && (flow.limit === 'beds' || problem === 'fewBeds')
   return {
     coins: game.coins, totalHoney: game.hives.reduce((n, h) => n + h.honey, 0), hiveId: hive.id, hiveNumber: game.hives.indexOf(hive) + 1,
     honey: hive.honey, honeyMax: honeyCapacity(CONFIG, hive), honeyValue: hive.honey * honeyPriceOf(CONFIG, hive.variety),
@@ -43,7 +44,8 @@ const farm = computed(() => {
     processing: hive.processingProgress === null ? null : Math.min(1, hive.processingProgress / processDuration(CONFIG, false, hive)),
     flowerNectar: flower.nectar, flowerMax: bedCapacity(CONFIG, flower), flowerSlots: bedSlots(CONFIG, flower), occupied: flower.reservedSlots, water: flower.water,
     beePrice: commands.beePrice(game), hivePrice: commands.hivePrice(game), hiveUpgrade: upgrade, bedUpgrade: bedUpgradePrice(CONFIG, flower),
-    rate: flow.honeyPerMin, advice: bedLimited ? 'Лаванда ограничивает сбор. Улучшите уход за цветником: он даст больше нектара и мест для пчёл.' : hiveStatus(game, hive) ?? (flow.limit === 'bees' ? 'Ещё одна пчела увеличит сбор нектара.' : flow.limit === 'beds' ? 'Цветник ограничивает сбор. Улучшите уход за лавандой.' : 'Надставка ускорит переработку нектара.'),
+    varietyName: CONFIG.varieties[flower.variety].name, honeyName: CONFIG.varieties[hive.variety].honey,
+    rate: flow.honeyPerMin, advice: bedLimited ? 'Цветник ограничивает сбор. Улучшите уход за цветником: он даст больше нектара и мест для пчёл.' : problem === 'honeyFull' ? 'Склад заполнен. Продайте готовый мёд.' : problem === 'nectarFull' ? 'Улей не успевает перерабатывать нектар. Надставка ускорит производство.' : hiveStatus(game, hive) ?? (flow.limit === 'bees' ? 'Ещё одна пчела увеличит сбор нектара.' : flow.limit === 'beds' ? 'Цветник ограничивает сбор. Улучшите уход за цветником.' : 'Надставка ускорит переработку нектара.'),
   }
 })
 let scene: Awaited<ReturnType<typeof createBlenderScene>> | undefined, disposed = false
@@ -88,7 +90,7 @@ function act(kind: 'bee' | 'hive' | 'bed' | 'water' | 'harvest') {
     say(coins ? `Мёд продан · +${coins} монет` : 'Готового мёда пока нет')
   } else {
     const result = kind === 'bee' ? commands.purchaseBee(game, hive.id) : kind === 'hive' ? commands.upgradeHive(game, hive.id) : kind === 'bed' ? commands.upgradeBed(game, flower.id) : commands.waterFlower(game, flower.id)
-    say(result.ok ? ({ bee: 'Пчела поселилась в выбранном улье', hive: 'Улей улучшен: больше места и быстрее переработка', bed: 'Уход улучшен: больше нектара и мест для сбора', water: 'Лаванда полита' })[kind] : ERROR_TEXT[result.error])
+    say(result.ok ? ({ bee: 'Пчела поселилась в выбранном улье', hive: 'Улей улучшен: больше места и быстрее переработка', bed: 'Уход улучшен: больше нектара и мест для сбора', water: 'Цветник полит' })[kind] : ERROR_TEXT[result.error])
   }
   drainEvents(game); revision.value++; syncProduction()
 }
@@ -136,12 +138,12 @@ onBeforeUnmount(() => { disposed = true; cancelAnimationFrame(clock); clearTimeo
           <progress :value="guide.progress" :max="guide.target" aria-label="Прогресс цели"></progress><button v-if="!guide.complete" :disabled="!ready" @click="guideAction">{{ guide.action }} <span>→</span></button><span v-else class="blender-pilot__quest-success">✓ {{ guide.progress }}/{{ guide.target }}</span>
         </section>
         <button v-if="building && !extraHive && ready" class="blender-pilot__site" :class="{ 'blender-pilot__site--chosen': siteChosen }" :style="{ left: `${markerPosition.x}px`, top: `${markerPosition.y}px` }" aria-label="Место для второго улья" @click="select({ kind: 'site', slotId: HIVE_SITE.slotId })"><b>{{ siteChosen ? '✓' : '+' }}</b><span>Новый улей</span></button>
-        <div class="blender-pilot__camera" v-if="ready"><button @click="scene?.resetCamera()">Вся пасека</button><button @click="scene?.zoomIn()">Приблизить</button><span>Колесо — масштаб · потяни карту для перемещения</span></div>
+        <div class="blender-pilot__camera" v-if="ready"><button @click="scene?.resetCamera()">Вся пасека</button><button @click="scene?.startCamera()">К дому</button><button @click="scene?.zoomIn()">Приблизить</button><span>Колесо — масштаб · потяни карту для перемещения</span></div>
       </div>
       <aside class="blender-pilot__panel" aria-label="Управление пасекой">
         <template v-if="lab">
           <h2 class="blender-pilot__panel-title">Лаборатория</h2>
-          <label class="blender-pilot__field blender-pilot__environment">Окружение<select v-model="environment" :disabled="!ready && !failure" aria-label="Окружение"><option value="valley">Долина</option><option value="garden">Проверочная поляна</option></select></label>
+          <label class="blender-pilot__field blender-pilot__environment">Окружение<select v-model="environment" :disabled="!ready && !failure" aria-label="Окружение"><option value="farm">Хозяйство · глава 1</option><option value="valley">Долина</option><option value="garden">Проверочная поляна</option></select></label>
           <nav class="blender-pilot__modes" aria-label="Режим сцены"><button :aria-pressed="mode === 'production'" @click="mode = 'production'">Производство</button><button :aria-pressed="mode === 'flight'" @click="mode = 'flight'">Тест полёта</button></nav>
         </template>
         <div v-if="!lab" class="blender-pilot__panel-toolbar"><b>Хозяйство</b><button :disabled="!ready || !!extraHive" @click="openBuild">{{ extraHive ? '2/2 улья' : '+ Строить' }}</button></div>
@@ -157,7 +159,7 @@ onBeforeUnmount(() => { disposed = true; cancelAnimationFrame(clock); clearTimeo
           </section>
           <template v-else>
             <section class="blender-pilot__section blender-pilot__object">
-              <div class="blender-pilot__object-head"><img v-if="selected?.kind !== 'flower'" :src="hiveIcon" alt=""><div><span class="blender-pilot__eyebrow">{{ selected?.kind === 'flower' ? 'Цветочный сад' : 'Пчелиная семья' }}</span><h2>{{ selected?.kind === 'flower' ? 'Лаванда' : `Улей ${farm.hiveNumber}` }}</h2><p v-if="selected?.kind !== 'flower'">Лавандовый мёд · уровень {{ farm.level }}</p></div></div>
+              <div class="blender-pilot__object-head"><img v-if="selected?.kind !== 'flower'" :src="hiveIcon" alt=""><div><span class="blender-pilot__eyebrow">{{ selected?.kind === 'flower' ? 'Цветочный сад' : 'Пчелиная семья' }}</span><h2>{{ selected?.kind === 'flower' ? farm.varietyName : `Улей ${farm.hiveNumber}` }}</h2><p v-if="selected?.kind !== 'flower'">{{ farm.honeyName }} · уровень {{ farm.level }}</p></div></div>
               <template v-if="selected?.kind !== 'flower'">
                 <div class="blender-pilot__stat-cards"><div><span>Пчёлы</span><b>{{ farm.crew }} <small>/ {{ farm.crewMax }}</small></b></div><div><span>Готовый мёд</span><b>{{ farm.honey }} <small>/ {{ farm.honeyMax }}</small></b></div></div>
                 <div class="blender-pilot__meter"><span>Нектар <b>{{ farm.nectar }}/{{ farm.nectarMax }}</b></span><progress :value="farm.nectar" :max="farm.nectarMax"></progress><small v-if="farm.reserved">Ещё {{ farm.reserved }} в пути</small></div>
@@ -170,17 +172,17 @@ onBeforeUnmount(() => { disposed = true; cancelAnimationFrame(clock); clearTimeo
               </template>
               <template v-else>
                 <div class="blender-pilot__stat-cards"><div><span>Нектар</span><b>{{ farm.flowerNectar.toFixed(1) }} <small>/ {{ farm.flowerMax }}</small></b></div><div><span>Места сбора</span><b>{{ farm.occupied }} <small>/ {{ farm.flowerSlots }}</small></b></div></div>
-                <p>Цветник снабжает нектаром лавандовые ульи. Улучшение ухода увеличивает запас нектара и число мест для сбора.</p>
-                <button class="blender-pilot__primary" :disabled="!ready || farm.water > 0" @click="act('water')">{{ farm.water > 0 ? `Полито · ещё ${Math.ceil(farm.water)} с` : 'Полить лаванду' }}</button>
+                <p>Цветник снабжает нектаром ульи того же сорта. Улучшение ухода увеличивает запас нектара и число мест для сбора.</p>
+                <button class="blender-pilot__primary" :disabled="!ready || farm.water > 0" @click="act('water')">{{ farm.water > 0 ? `Полито · ещё ${Math.ceil(farm.water)} с` : 'Полить цветник' }}</button>
                 <button class="blender-pilot__purchase" :disabled="!ready || farm.bedUpgrade === null || farm.coins < farm.bedUpgrade" @click="act('bed')"><span>Улучшить уход<small>Больше нектара и мест для пчёл</small></span><b>{{ farm.bedUpgrade ?? '✓' }}</b></button>
               </template>
             </section>
 
           </template>
-          <div v-if="!lab" class="blender-pilot__roster" aria-label="Выбрать постройку"><button v-for="hive in session.game.hives" :key="hive.id" :aria-pressed="selected?.kind === 'hive' && selected.id === hive.id" @click="select({ kind: 'hive', id: hive.id })">Улей {{ session.game.hives.indexOf(hive) + 1 }}</button><button :aria-pressed="selected?.kind === 'flower'" @click="select({ kind: 'flower', id: session.game.flowers[0]!.id })">Лаванда</button></div>
+          <div v-if="!lab" class="blender-pilot__roster" aria-label="Выбрать постройку"><button v-for="hive in session.game.hives" :key="hive.id" :aria-pressed="selected?.kind === 'hive' && selected.id === hive.id" @click="select({ kind: 'hive', id: hive.id })">Улей {{ session.game.hives.indexOf(hive) + 1 }}</button><button :aria-pressed="selected?.kind === 'flower'" @click="select({ kind: 'flower', id: session.game.flowers[0]!.id })">{{ farm.varietyName }}</button></div>
         </template>
         <template v-else>
-          <section class="blender-pilot__section"><span class="blender-pilot__eyebrow">Рейс за нектаром</span><h2>{{ phaseText }}</h2><p>Улей → лаванда → улей</p><div class="blender-pilot__actions"><button @click="playing = !playing">{{ playing ? 'Пауза' : 'Продолжить' }}</button><button @click="scene?.seek(0); playing = true">Сначала</button></div><label class="blender-pilot__field"><span>Момент рейса <b>{{ status.seconds.toFixed(1) }} / {{ FLIGHT_SECONDS }} с</b></span><input aria-label="Момент рейса" type="range" min="0" :max="FLIGHT_SECONDS" step="0.01" :value="status.seconds" :disabled="!ready" @input="seek"></label></section>
+          <section class="blender-pilot__section"><span class="blender-pilot__eyebrow">Рейс за нектаром</span><h2>{{ phaseText }}</h2><p>Улей → цветник → улей</p><div class="blender-pilot__actions"><button @click="playing = !playing">{{ playing ? 'Пауза' : 'Продолжить' }}</button><button @click="scene?.seek(0); playing = true">Сначала</button></div><label class="blender-pilot__field"><span>Момент рейса <b>{{ status.seconds.toFixed(1) }} / {{ FLIGHT_SECONDS }} с</b></span><input aria-label="Момент рейса" type="range" min="0" :max="FLIGHT_SECONDS" step="0.01" :value="status.seconds" :disabled="!ready" @input="seek"></label></section>
           <section class="blender-pilot__section"><h2>Пчёлы</h2><label class="blender-pilot__field">Взмахи крыльев<select v-model.number="fps"><option :value="24">A · 3 взмаха/с</option><option :value="48">B · 6 взмахов/с</option></select></label><label class="blender-pilot__field">В полёте<select v-model.number="count"><option :value="1">Одна пчела</option><option :value="3">Три пчелы</option></select></label><label class="blender-pilot__check"><input v-model="route" type="checkbox"> Показать траекторию</label><template v-if="layered"><h2>Слои сцены</h2><label class="blender-pilot__check"><input v-model="showHive" type="checkbox"> Показать улей</label><label class="blender-pilot__check"><input v-model="showFlower" type="checkbox"> Показать цветник</label><label v-if="hasBoard" class="blender-pilot__check"><input v-model="showBoard" type="checkbox"> Показать доску</label><label v-if="hasWater" class="blender-pilot__check"><input v-model="showWater" type="checkbox"> Показать воду</label></template></section>
         </template>
         <p v-if="layerWarning" class="blender-pilot__note" role="alert">{{ layerWarning }}</p><p class="blender-pilot__note blender-pilot__session">Пробная пасека · прогресс до обновления страницы</p>

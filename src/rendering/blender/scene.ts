@@ -5,15 +5,16 @@ import atlasUrl from '../../assets/blender/bee-atlas.png'
 import legacyAtlasInfo from '../../assets/blender/bee-atlas.json'
 import hiveUrl from '../../assets/blender/hive-mask.png'
 import flowerUrl from '../../assets/blender/flower-mask.png'
-import { CAMERA, FLIGHT_SECONDS, flightPose, project, wingFrame, ENTRANCE, type CameraFrame, type Point3, type FlightPhase } from './flight'
+import { CAMERA, FLIGHT_SECONDS, flightPose, project, wingFrame, ENTRANCE, type CameraFrame, type Point3, type FlightPhase, FLOWER } from './flight'
 import type { GameState } from '../../game/model/state'
 import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './production'
 import { availableLayerPack, type LayerKind } from './layers'
 import { availableValleyPack, point3, valleyCamera } from './valley'
+import { availableFarmPack, farmGeometry, farmStartView } from './farm'
 import { FrameInvalidation } from './frame-cache'
 import { HIVE_SITE, hiveEntrance, secondHive, type FarmInteraction, type SceneSelection } from './farm-layout'
 
-export type SceneKind = 'valley' | 'garden'
+export type SceneKind = 'farm' | 'valley' | 'garden'
 
 export interface PilotOptions { playing: boolean; fps: 24 | 48; count: 1 | 3; route: boolean; showHive?: boolean; showFlower?: boolean; showBoard?: boolean; showWater?: boolean }
 export interface PilotStatus { phase: FlightPhase; seconds: number }
@@ -24,13 +25,28 @@ const load = (url: string) => new Promise<HTMLImageElement>((resolve, reject) =>
   image.src = url
 })
 
-export async function createBlenderScene(host: HTMLElement, initial: PilotOptions, onStatus: (status: PilotStatus) => void, onSelect?: (selection: SceneSelection) => void, sceneKind: SceneKind = 'valley') {
-  const [garden, legacyAtlas, hiveMask, flowerMask, movableHive, movableShadow] = await Promise.all([load(gardenUrl), load(atlasUrl), load(hiveUrl), load(flowerUrl), load(movableHiveUrl), load(movableShadowUrl)])
+export async function createBlenderScene(host: HTMLElement, initial: PilotOptions, onStatus: (status: PilotStatus) => void, onSelect?: (selection: SceneSelection) => void, sceneKind: SceneKind = 'farm') {
+  const [garden, legacyAtlas, hiveMask, flowerMask, movableHive, movableShadow] = sceneKind === 'farm' ? [new Image(), new Image(), new Image(), new Image(), new Image(), new Image()] as const : await Promise.all([load(gardenUrl), load(atlasUrl), load(hiveUrl), load(flowerUrl), load(movableHiveUrl), load(movableShadowUrl)])
   let atlas = legacyAtlas, atlasInfo = legacyAtlasInfo
   let frame: CameraFrame = CAMERA, entrance = ENTRANCE
   let water: HTMLImageElement[] = [], isValley = false
   let layers: { ground: HTMLImageElement; objects: { kind: LayerKind; image: HTMLImageElement; shadow: HTMLImageElement; offset: { x: number; y: number } }[] } | null = null
   let layerWarning = ''
+  let farm: ReturnType<typeof farmGeometry> | null = null
+  let farmExtra: { image: HTMLImageElement; shadow: HTMLImageElement } | null = null
+  if (sceneKind === 'farm') {
+    const pack = availableFarmPack()
+    if (!pack) throw new Error('Комплект первой главы не установлен.')
+    const [ground, waters, objects, bee] = await Promise.all([
+      load(pack.ground), Promise.all(pack.water.map(load)),
+      Promise.all(pack.objects.map(async obj => ({ ...obj, image: await load(obj.image), shadow: await load(obj.shadow) }))), load(pack.atlas),
+    ])
+    frame = valleyCamera(pack.manifest)
+    if ([ground, ...waters, ...objects.flatMap(o => [o.image, o.shadow])].some(image => image.width !== frame.width || image.height !== frame.height) || bee.width !== 768 || bee.height !== 768) throw new Error('Размеры PNG первой главы не совпадают с манифестом.')
+    farm = farmGeometry(pack.manifest); farmExtra = objects.find(o => o.id === 'hive_2')!
+    layers = { ground, objects: objects.filter(o => o.id !== 'hive_2') }; water = waters; atlas = bee
+    atlasInfo = { ...legacyAtlasInfo, ...pack.manifest.bee }; entrance = farm.entrances[0]!
+  }
   if (sceneKind === 'valley') try {
     const pack = availableValleyPack()
     if (!pack) throw new Error('Комплект долины не установлен. Открыта проверочная поляна.')
@@ -55,11 +71,11 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
     }
   } catch (error) { layerWarning ||= error instanceof Error ? error.message : String(error) }
   const projectPoint = (p: Point3) => project(p, frame)
-  const demoPose = (time: number) => flightPose(time, entrance)
+  const demoPose = (time: number) => flightPose(time, entrance, farm?.target ?? FLOWER, farm?.departures[0])
   const [fw, fh] = atlasInfo.frame as [number, number]
   if (atlas.width !== fw * 8 || atlas.height !== fh * 8) throw new Error('Размер атласа пчелы не совпадает с описанием.')
   const canvas = document.createElement('canvas')
-  canvas.setAttribute('aria-label', 'Пчела летает от улья к лаванде и возвращается. Колесо — приближение, перетаскивание — перемещение.')
+  canvas.setAttribute('aria-label', 'Пчела летает от улья к цветнику и возвращается. Колесо — приближение, перетаскивание — перемещение.')
   canvas.setAttribute('role', 'img')
   const backgroundCanvas = document.createElement('canvas')
   backgroundCanvas.setAttribute('aria-hidden', 'true')
@@ -96,10 +112,13 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
   const boardLayer = layers?.objects.find(o => o.kind === 'board')
   const boardImage = boardLayer?.image
   if (boardLayer) hitMasks.push(hitMask('board', boardLayer.image, boardLayer.offset.x, boardLayer.offset.y, frame.width, frame.height))
-  const siteWorld = isValley ? HIVE_SITE.position : { x: -.75, y: -1.6, z: 0 }
+  const firstWorld = farm?.first ?? { x: 0, y: 0, z: 0 }
+  const flowerWorld = farm?.flower ?? { x: 1.95, y: -.3, z: 0 }
+  const siteWorld = farm?.second ?? (isValley ? HIVE_SITE.position : { x: -.75, y: -1.6, z: 0 })
   const site = projectPoint(siteWorld)
   const movableSize = 2.75 * frame.width / frame.ortho
-  const extraMask = hitMask('hive', movableHive, site.x - movableSize / 2, site.y - movableSize * maskPivotY, movableSize, movableSize)
+  const extraImage = farmExtra?.image ?? movableHive, extraShadow = farmExtra?.shadow ?? movableShadow
+  const extraMask = farmExtra ? hitMask('hive', extraImage, 0, 0, frame.width, frame.height) : hitMask('hive', extraImage, site.x - movableSize / 2, site.y - movableSize * maskPivotY, movableSize, movableSize)
   host.append(backgroundCanvas, canvas)
   let options = { ...initial }, seconds = 1.6, previous: number | null = null, lastStatus = -1, disposed = false, raf = 0
   let production: GameState | null = null, interpolation = 0, productionRevision = -1
@@ -107,7 +126,9 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
   let interaction: FarmInteraction = { selection: null, building: false, siteChosen: false }
   const extraHive = () => secondHive(production)
   function drawMovable(context: CanvasRenderingContext2D, image: HTMLImageElement) {
-    context.drawImage(image, extraMask.x, extraMask.y, extraMask.renderWidth, extraMask.renderHeight)
+    if (!farm) context.drawImage(image, extraMask.x, extraMask.y, extraMask.renderWidth, extraMask.renderHeight)
+    else if (image === extraShadow) context.drawImage(image, 0, 0)
+    else { const c = extraMask.crop; context.drawImage(image, c.x, c.y, c.width, c.height, c.x, c.y, c.width, c.height) }
   }
   function drawSelection(position: Point3, building = false) {
     const p = projectPoint(position), radius = frame.width / frame.ortho * .66
@@ -132,15 +153,21 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
       paintedBounds.width = r - paintedBounds.x; paintedBounds.height = b - paintedBounds.y
     }
   }
-  let camera = { x: 0, y: 0, scale: 1 }, target = { ...camera }
+  let camera = { x: 0, y: 0, scale: 1 }, target = { ...camera }, startView = !!farm
   let pointer: { x: number; y: number; startX: number; startY: number; moved: boolean } | null = null
   function clampCamera() {
     target.x = frame.width * target.scale <= width ? (width - frame.width * target.scale) / 2 : Math.min(0, Math.max(width - frame.width * target.scale, target.x))
     target.y = frame.height * target.scale <= height ? (height - frame.height * target.scale) / 2 : Math.min(0, Math.max(height - frame.height * target.scale, target.y))
   }
   function resetCamera() {
-    zoom = 1
+    startView = false; zoom = 1
     target = { scale: fit, x: (width - frame.width * fit) / 2, y: (height - frame.height * fit) / 2 }
+  }
+  function startCamera() {
+    if (!farm) { resetCamera(); return }
+    startView = true
+    target = farmStartView(farm.startRect, width, height, frame)
+    zoom = target.scale / fit; clampCamera()
   }
   function resize() {
     width = host.clientWidth; height = host.clientHeight
@@ -151,7 +178,7 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
     }
     paintedBounds = null; invalidation.invalidateView()
     fit = Math.min(width / frame.width, height / frame.height)
-    resetCamera(); camera = { ...target }
+    if (startView) startCamera(); else resetCamera(); camera = { ...target }
   }
   function changeZoom(value: number, x = width / 2, y = height / 2) {
     const world = { x: (x - target.x) / target.scale, y: (y - target.y) / target.scale }
@@ -208,7 +235,7 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
   let metricStarted = performance.now(), metricCpu = 0, metricFrames = 0, metricSlow = 0, staticBuilds = 0, backgroundPaints = 0, paintedFrames = 0
   function metrics(now: number) {
     if (now - metricStarted >= 1500) {
-      canvas.dataset.renderStats = JSON.stringify({ fps: metricFrames * 1000 / (now - metricStarted), cpuMs: metricFrames ? metricCpu / metricFrames : 0, slowFrames: metricSlow, staticBuilds, backgroundPaints, paintedFrames, scene: isValley ? 'valley' : 'garden' })
+      canvas.dataset.renderStats = JSON.stringify({ fps: metricFrames * 1000 / (now - metricStarted), cpuMs: metricFrames ? metricCpu / metricFrames : 0, slowFrames: metricSlow, staticBuilds, backgroundPaints, paintedFrames, scene: farm ? 'farm' : isValley ? 'valley' : 'garden' })
       metricStarted = now; metricCpu = metricFrames = metricSlow = 0
     }
   }
@@ -240,10 +267,10 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
       staticCtx.clearRect(0, 0, frame.width, frame.height)
       staticCtx.drawImage(layers?.ground ?? garden, 0, 0, frame.width, frame.height)
       if (options.showWater !== false) for (const image of water) staticCtx.drawImage(image, 0, 0, frame.width, frame.height)
-      if (extraHive()) drawMovable(staticCtx, movableShadow)
+      if (extraHive()) drawMovable(staticCtx, extraShadow)
       if (layers) {
         for (const obj of layers.objects) if (visible(obj.kind)) staticCtx.drawImage(obj.shadow, obj.offset.x, obj.offset.y, frame.width, frame.height)
-        if (extraHive()) drawMovable(staticCtx, movableHive)
+        if (extraHive()) drawMovable(staticCtx, extraImage)
         for (const obj of layers.objects) if (obj.kind !== 'board' && visible(obj.kind)) staticCtx.drawImage(obj.image, obj.offset.x, obj.offset.y, frame.width, frame.height)
       }
       staticBuilds++
@@ -257,11 +284,12 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
     const extra = extraHive()
     if (interaction.building && !extra) {
       drawSelection(siteWorld, true)
-      coverActor(extraMask.x, extraMask.y, extraMask.renderWidth, extraMask.renderHeight)
-      ctx!.save(); ctx!.globalAlpha = interaction.siteChosen ? .55 : .28; drawMovable(ctx!, movableHive); ctx!.restore()
+      if (farm) { const c = extraMask.crop; coverActor(c.x, c.y, c.width, c.height) }
+      else coverActor(extraMask.x, extraMask.y, extraMask.renderWidth, extraMask.renderHeight)
+      ctx!.save(); ctx!.globalAlpha = interaction.siteChosen ? .55 : .28; drawMovable(ctx!, extraImage); ctx!.restore()
     } else if (interaction.selection && production) {
       const selected = interaction.selection
-      const position = selected.kind === 'hive' ? selected.id === extra?.id ? siteWorld : { x: 0, y: 0, z: 0 } : selected.kind === 'flower' ? { x: 1.95, y: -.3, z: 0 } : null
+      const position = selected.kind === 'hive' ? selected.id === extra?.id ? siteWorld : firstWorld : selected.kind === 'flower' ? flowerWorld : null
       if (position) drawSelection(position)
     }
     if (options.route) {
@@ -278,9 +306,10 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
       const hive = production!.hives.find(h => h.id === bee.hiveId)
       if (!hive) return []
       const flower = production!.flowers.find(f => f.id === bee.targetFlowerId)
-      const start = hiveEntrance(hive, entrance, siteWorld)
-      const departure = hive.id === extra?.id ? { x: siteWorld.x + 1.35, y: siteWorld.y - .7, z: 1.05 } : undefined
-      return [{ pose: productionBeePose(bee, hive, flower, interpolation, beeRoutes.get(bee.id), start, departure), i: bee.id }]
+      const hiveIndex = hive.id === extra?.id ? 1 : 0
+      const start = farm ? farm.entrances[hiveIndex]! : hiveEntrance(hive, entrance, siteWorld)
+      const departure = farm ? farm.departures[hiveIndex] : hiveIndex === 1 ? { x: siteWorld.x + 1.35, y: siteWorld.y - .7, z: 1.05 } : undefined
+      return [{ pose: productionBeePose(bee, hive, flower, interpolation, beeRoutes.get(bee.id), start, departure, farm?.pickingPoints, farm?.target), i: bee.id }]
     }) : Array.from({ length: options.count }, (_, i) => ({ pose: demoPose(seconds + i * 3.65), i }))
     // All airborne actors remain in front of the hive and above the lavender's tips.
     for (const { pose, i } of poses.sort((a, b) => (a.pose.position.x - a.pose.position.y) - (b.pose.position.x - b.pose.position.y))) {
@@ -312,7 +341,7 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
     isLayered: layers !== null,
     hasBoard: boardImage !== undefined,
     hasWater: water.length > 0,
-    sceneKind: isValley ? 'valley' as const : 'garden' as const,
+    sceneKind: farm ? 'farm' as const : isValley ? 'valley' as const : 'garden' as const,
     layerWarning,
     setOptions(next: PilotOptions) { options = { ...next }; previous = null; invalidation.invalidateActors(); report(true) },
     setProduction(state: GameState | null, fraction = 0, revision = 0) {
@@ -323,12 +352,12 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
     setInteraction(next: FarmInteraction) { interaction = next; invalidation.invalidateActors() },
     siteScreenPoint() { return { x: camera.x + site.x * camera.scale, y: camera.y + site.y * camera.scale } },
     focusSite() {
-      zoom = Math.max(zoom, 1.6); target.scale = fit * zoom
+      zoom = Math.max(zoom, farm ? 2.4 : 1.6); target.scale = fit * zoom
       target.x = width / 2 - site.x * target.scale; target.y = height / 2 - (site.y - movableSize * .25) * target.scale; clampCamera()
     },
-    resetCamera,
+    resetCamera, startCamera,
     zoomIn() {
-      const p = projectPoint({ x: .9, y: -.45, z: .45 })
+      const p = projectPoint(farm ? { x: (farm.first.x + farm.flower.x) / 2, y: (farm.first.y + farm.flower.y) / 2, z: .7 } : { x: .9, y: -.45, z: .45 })
       zoom = 2; target.scale = fit * zoom
       target.x = width / 2 - p.x * target.scale; target.y = height / 2 - p.y * target.scale
       clampCamera()

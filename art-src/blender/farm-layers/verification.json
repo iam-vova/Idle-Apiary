@@ -1,0 +1,198 @@
+{
+  "source": "farm_stages_v3.blend",
+  "installed": true,
+  "files": [
+    {
+      "kind": "environment-s1",
+      "file": "environment-s1-209900c05bb8.png",
+      "received_file": "environment-s1-a57f29086bb9.png",
+      "sha256": "209900c05bb823e28e47719e39b3e74fb0cfa17f3da56ac881013433639d704d",
+      "width": 2560,
+      "height": 1440,
+      "edge_alpha": 255,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "water-s1",
+      "file": "water-s1-a62becb112df.png",
+      "received_file": "water-s1-3d4a5f81ecaa.png",
+      "sha256": "a62becb112df7bbcb21b73c3c4296f84c983c66cf57d3fbb5713187542469e72",
+      "width": 2560,
+      "height": 1440,
+      "edge_alpha": 255,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "fall-s1",
+      "file": "fall-s1-0185d3a97396.png",
+      "received_file": "fall-s1-bebd18cd7c1a.png",
+      "sha256": "0185d3a97396a0929ca9b9dcfa8666a241eb26fd746a3b1115ee1e7a68feb9b8",
+      "width": 2560,
+      "height": 1440,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "foam-s1",
+      "file": "foam-s1-8cb144140fe8.png",
+      "received_file": "foam-s1-09d69425e950.png",
+      "sha256": "8cb144140fe88a3cc483097e5b86970ab119ff12eb9b59504837c3c8784068cb",
+      "width": 2560,
+      "height": 1440,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "hive_1",
+      "file": "hive_1-40ce1aff0346.png",
+      "received_file": "hive_1-c552eee7090c.png",
+      "sha256": "40ce1aff034690c533d1bba353c632184cc3aae8d01412bfff273e7442b85e67",
+      "width": 2560,
+      "height": 1440,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "hive_1-shadow",
+      "file": "hive_1-shadow-0c8dfef61528.png",
+      "received_file": "hive_1-shadow-b9d3db5d778f.png",
+      "sha256": "0c8dfef61528f942343c2cb28e6f9ee9fa8f83248ef1332980a5203d946ae9d1",
+      "width": 2560,
+      "height": 1440,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "hive_2",
+      "file": "hive_2-bfa4e0849dc4.png",
+      "received_file": "hive_2-7170703548bf.png",
+      "sha256": "bfa4e0849dc4f79f5a96c564d690782fca18ac77a1cc33005951e3925f108c79",
+      "width": 2560,
+      "height": 1440,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "hive_2-shadow",
+      "file": "hive_2-shadow-71d548cbeffa.png",
+      "received_file": "hive_2-shadow-9c6eb6944680.png",
+      "sha256": "71d548cbeffab21a945b6efc637a4ae67bcb0447ec48c3dc5c27ec5afacf35af",
+      "width": 2560,
+      "height": 1440,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "bed_clover_1",
+      "file": "bed_clover_1-b60eed82216d.png",
+      "received_file": "bed_clover_1-b4036370d602.png",
+      "sha256": "b60eed82216d835436928d51fa37d63a23ecfc6f43c5b5b4b8c391b42150ee78",
+      "width": 2560,
+      "height": 1440,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "bed_clover_1-shadow",
+      "file": "bed_clover_1-shadow-47de039a11f2.png",
+      "received_file": "bed_clover_1-shadow-1b45b40c93b4.png",
+      "sha256": "47de039a11f28bd0033815b898ff546af8a078c93e75213f3cb1b9cee8b2d34a",
+      "width": 2560,
+      "height": 1440,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "bee_atlas",
+      "file": "bee_atlas-610b83133646.png",
+      "received_file": "bee_atlas-9788ee1ad34f.png",
+      "sha256": "610b831336467e561b060ecf18af101124f994a469ce47fe9b098fe2f1b7e9c2",
+      "width": 768,
+      "height": 768,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    }
+  ],
+  "browser_checked": true,
+  "browser": {
+    "url": "http://127.0.0.1:5180/blender.html?chapter=1",
+    "checks": [
+      "start camera without blank margins",
+      "cancel without charging",
+      "build second hive: 140 to 40",
+      "purchase two bees: 40 to 25 to 6",
+      "objective complete",
+      "distinct hive selection and clover selection",
+      "clover labels and watering button",
+      "full/start camera and zoom",
+      "390px viewport without horizontal overflow",
+      "valley and garden laboratory scenes",
+      "pause: zero rasterized frames and stable static cache",
+      "no console errors or warnings"
+    ],
+    "observed_fps": 60,
+    "observed_cpu_ms_range": [
+      0.1,
+      0.21
+    ],
+    "observed_slow_frames": 0,
+    "static_builds_after_second_hive": 2
+  },
+  "tests": {
+    "passed": 207,
+    "files": 29,
+    "build": "passed",
+    "generator_syntax": "passed"
+  },
+  "known_limits": [
+    "Current exported grass still contains mowing bands; removed in generator only, re-render required",
+    "Only chapter one and second hive exported; future object metadata does not unlock buildings",
+    "Hive level models inspected, not installed; layout for maximum height and visual mapping remain proposals",
+    "Selection ellipse is drawn above sprites and can cross legs",
+    "No keeper navigation or order cycle in this interface"
+  ]
+}

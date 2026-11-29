@@ -1,0 +1,83 @@
+import { project, type Point3 } from './flight'
+import { point3, valleyCamera, type ValleyManifest } from './valley'
+import type { LayerKind } from './layers'
+
+type Landmark = { world: [number, number, number]; pixel: [number, number] }
+export interface FarmObject {
+  id: string; kind: string; variety: string | null; chapter_hint: number; exported: boolean
+  anchor: Landmark; access: Landmark; footprint_half_m: [number, number]
+  image?: string; shadow?: string; entrance?: Landmark; landing?: Landmark
+}
+export interface FarmManifest extends Pick<ValleyManifest, 'camera' | 'light' | 'width' | 'height' | 'ground' | 'water' | 'bee' | 'points'> {
+  version: 3; chapter: number; source: string
+  views: { start: { rect_px: [number, number, number, number] }; full: { rect_px: [number, number, number, number] } }
+  objects: FarmObject[]
+}
+const manifests = import.meta.glob<unknown>('../../assets/blender/farm-layers/manifest.json', { eager: true, import: 'default' })
+const images = import.meta.glob<string>('../../assets/blender/farm-layers/*.png', { eager: true, query: '?url', import: 'default' })
+const record = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
+const vector = (v: unknown, size: number): v is number[] => Array.isArray(v) && v.length === size && v.every(n => typeof n === 'number' && Number.isFinite(n))
+const file = (v: unknown): v is string => typeof v === 'string' && /^[\w-]+\.png$/.test(v)
+const positive = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
+const landmark = (v: unknown) => record(v) && vector(v.world, 3) && vector(v.pixel, 2)
+
+/** Validate coordinates and exported layers; future chapter metadata does not create buildings. */
+export function parseFarmManifest(value: unknown): FarmManifest {
+  const fail = (message: string): never => { throw new Error(`Комплект хозяйства: ${message}`) }
+  if (!record(value) || value.version !== 3 || value.chapter !== 1 || value.width !== 2560 || value.height !== 1440 || !file(value.ground)) return fail('неверный формат первой главы.')
+  const c = value.camera
+  if (!record(c) || c.type !== 'orthographic' || !positive(c.ortho_scale) || !positive(c.pixels_per_meter) || Math.abs(c.pixels_per_meter - value.width / c.ortho_scale) > 1e-4 || c.elevation !== 35 || c.azimuth !== 45 || !vector(c.center, 3) || !vector(c.right, 3) || !vector(c.up, 3)) return fail('неверная камера.')
+  const elevation = 35 * Math.PI / 180, right = [Math.SQRT1_2, Math.SQRT1_2, 0], up = [-Math.SQRT1_2 * Math.sin(elevation), Math.SQRT1_2 * Math.sin(elevation), Math.cos(elevation)]
+  if (c.right.some((n, i) => Math.abs(n - right[i]!) > 1e-4) || c.up.some((n, i) => Math.abs(n - up[i]!) > 1e-4)) return fail('камера несовместима с направлениями пчелы.')
+  if (!record(value.water) || !['water', 'fall', 'foam'].every(k => file((value.water as Record<string, unknown>)[k]))) return fail('неполные слои воды.')
+  if (!record(value.views)) return fail('нет видов камеры.')
+  for (const key of ['start', 'full']) {
+    const view = value.views[key]
+    if (!record(view) || !vector(view.rect_px, 4)) return fail('неверный вид камеры.')
+    const [x, y, w, h] = view.rect_px as [number, number, number, number]
+    if (x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > value.width || y + h > value.height) return fail('вид выходит за кадр.')
+  }
+  if (!Array.isArray(value.objects) || !value.objects.every(o => record(o) && typeof o.id === 'string' && typeof o.kind === 'string' && Number.isInteger(o.chapter_hint) && typeof o.exported === 'boolean' && landmark(o.anchor) && landmark(o.access) && vector(o.footprint_half_m, 2) && o.footprint_half_m.every(positive) && (!o.exported || (['hive', 'flower', 'board'].includes(o.kind) && file(o.image) && file(o.shadow))))) return fail('неверные постройки или ссылки на слои.')
+  if (new Set(value.objects.map(o => o.id)).size !== value.objects.length) return fail('повторяющиеся постройки.')
+  for (const [id, kind] of [['hive_1', 'hive'], ['hive_2', 'hive'], ['bed_clover_1', 'flower']]) {
+    const obj = value.objects.find(o => o.id === id)
+    if (!obj?.exported || obj.kind !== kind || (kind === 'hive' && (!landmark(obj.entrance) || !landmark(obj.landing))) || (kind === 'flower' && obj.variety !== 'clover')) return fail('нет стартового улья, цветника или второго улья.')
+  }
+  if (!record(value.points) || !Object.values(value.points).every(landmark)) return fail('неверные игровые точки.')
+  const bee = value.bee
+  if (!record(bee) || !file(bee.image) || !vector(bee.frame, 2) || bee.frame.some(n => n !== 96) || !vector(bee.pivot, 2) || bee.pivot.some(n => n !== 48) || !positive(bee.pixels_per_meter) || !positive(bee.scale_to_scene) || Math.abs(bee.scale_to_scene - c.pixels_per_meter / bee.pixels_per_meter) > 1e-4 || !Array.isArray(bee.rows) || bee.rows.join(',') !== 'E,SE,S,SW,W,NW,N,NE') return fail('несовместимый атлас пчелы.')
+  const manifest = value as unknown as FarmManifest, camera = valleyCamera(manifest)
+  for (const p of [...Object.values(manifest.points), ...manifest.objects.flatMap(o => [o.anchor, o.access, ...(o.entrance ? [o.entrance] : []), ...(o.landing ? [o.landing] : [])])]) {
+    const projected = project(point3(p.world), camera)
+    if (Math.hypot(projected.x - p.pixel[0], projected.y - p.pixel[1]) > .2) return fail('проекция точки не совпадает с камерой.')
+  }
+  return manifest
+}
+
+export function farmGeometry(manifest: FarmManifest) {
+  const get = (id: string) => manifest.objects.find(o => o.id === id)!
+  const first = get('hive_1'), second = get('hive_2'), bed = get('bed_clover_1'), flower = point3(bed.anchor.world)
+  // Clover stems in farm_stages_v3.py reach .34 m; the bee hovers just above them.
+  const pickingPoints: Point3[] = [[-.42, -.25], [0, -.25], [.42, -.25], [-.3, .25], [.3, .25]].map(([x, y], i) => ({ x: flower.x + x!, y: flower.y + y!, z: flower.z + .43 + i * .02 }))
+  // The rear hive's arc passes in front of the entire hive group, outside the first footprint.
+  const departure = (hive: FarmObject) => { const p = point3(hive.entrance!.world); return { x: p.x + .25, y: p.y - (hive.id === 'hive_2' ? 7 : 1.5), z: p.z + .65 } }
+  return { first: point3(first.anchor.world), second: point3(second.anchor.world), flower,
+    entrances: [point3(first.entrance!.world), point3(second.entrance!.world)], departures: [departure(first), departure(second)],
+    pickingPoints, target: { ...flower, z: flower.z + .47 }, startRect: manifest.views.start.rect_px }
+}
+
+export function availableFarmPack() {
+  const raw = Object.values(manifests)[0]
+  if (raw === undefined) return null
+  const manifest = parseFarmManifest(raw)
+  const url = (name: string) => { const value = images[`../../assets/blender/farm-layers/${name}`]; if (!value) throw new Error(`Не найден слой хозяйства: ${name}`); return value }
+  return { manifest, ground: url(manifest.ground), water: [manifest.water.water, manifest.water.fall, manifest.water.foam].map(url), atlas: url(manifest.bee.image),
+    objects: manifest.objects.filter(o => o.exported).map(o => ({ id: o.id, kind: o.kind as LayerKind, image: url(o.image!), shadow: url(o.shadow!), offset: { x: 0, y: 0 } })) }
+}
+
+/** Frame the starting area without exposing blank margins on tall viewports. */
+export function farmStartView(rect: readonly [number, number, number, number], width: number, height: number, frame: { width: number; height: number }) {
+  const [x, y, w, h] = rect
+  const scale = Math.max(Math.min(width / w, height / h), width / frame.width, height / frame.height)
+  return { scale, x: (width - w * scale) / 2 - x * scale, y: (height - h * scale) / 2 - y * scale }
+}

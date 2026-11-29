@@ -3,7 +3,7 @@ export interface Point3 { x: number; y: number; z: number }
 export interface CameraFrame { width: number; height: number; ortho: number; elevation: number; center: Point3; right?: Point3; up?: Point3 }
 export type FlightPhase = 'hive' | 'outbound' | 'collecting' | 'returning'
 export const PHASE_LABELS: Record<FlightPhase, string> = {
-  hive: 'В улье', outbound: 'Летит к лаванде', collecting: 'Собирает нектар', returning: 'Возвращается в улей',
+  hive: 'В улье', outbound: 'Летит к цветнику', collecting: 'Собирает нектар', returning: 'Возвращается в улей',
 }
 export const FLIGHT_SECONDS = 12
 export const CAMERA = { width: 1200, height: 900, ortho: 5.6, elevation: 35 * Math.PI / 180, center: { x: 1.05, y: -.55, z: .43 } }
@@ -66,24 +66,24 @@ export function groundShadow(p: Point3, sun?: Point3): Point3 {
   return { x: p.x + p.z * 2.2 / 4.72, y: p.y + p.z * 4.2 / 4.72, z: 0 }
 }
 
-export function flightPose(seconds: number, entrance = ENTRANCE) {
+export function flightPose(seconds: number, entrance = ENTRANCE, target = FLOWER, departure?: Point3) {
   const time = modulo(seconds, FLIGHT_SECONDS)
-  let position = { ...entrance }, heading = tangent(0, FLOWER, 0, entrance), opacity = 0
+  let position = { ...entrance }, heading = tangent(0, target, 0, entrance, departure), opacity = 0
   let phase: FlightPhase = 'hive'
   if (time >= .8 && time < 4.3) {
     phase = 'outbound'
     const t = (time - .8) / 3.5, path = ease(t)
-    position = curve(path, FLOWER, 0, entrance); heading = tangent(path, FLOWER, 0, entrance); opacity = clamp(t / .07)
+    position = curve(path, target, 0, entrance, departure); heading = tangent(path, target, 0, entrance, departure); opacity = clamp(t / .07)
   } else if (time >= 4.3 && time < 7.3) {
     phase = 'collecting'
     const t = (time - 4.3) / 3, envelope = Math.sin(Math.PI * t) ** 2
-    position = { x: FLOWER.x + .045 * Math.sin(TAU * t) * envelope, y: FLOWER.y + .03 * (Math.cos(TAU * t) - 1) * envelope, z: FLOWER.z + .025 * Math.sin(4 * TAU * t) * envelope }
+    position = { x: target.x + .045 * Math.sin(TAU * t) * envelope, y: target.y + .03 * (Math.cos(TAU * t) - 1) * envelope, z: target.z + .025 * Math.sin(4 * TAU * t) * envelope }
     // Turn while hovering before the return, rather than snapping 180° at departure.
-    heading = tangent(1, FLOWER, 0, entrance) + Math.PI * ease(clamp((t - .78) / .22)); opacity = 1
+    heading = tangent(1, target, 0, entrance, departure) + Math.PI * ease(clamp((t - .78) / .22)); opacity = 1
   } else if (time >= 7.3 && time < 10.8) {
     phase = 'returning'
     const t = (time - 7.3) / 3.5, path = 1 - ease(t)
-    position = curve(path, FLOWER, 0, entrance); heading = tangent(path, FLOWER, 0, entrance) + Math.PI; opacity = clamp((1 - t) / .07)
+    position = curve(path, target, 0, entrance, departure); heading = tangent(path, target, 0, entrance, departure) + Math.PI; opacity = clamp((1 - t) / .07)
   }
   return { position, heading, direction: directionRow(heading), opacity, phase, time }
 }
