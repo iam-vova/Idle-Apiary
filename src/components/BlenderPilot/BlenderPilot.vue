@@ -292,7 +292,7 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
     <template v-if="!lab && ready && !building">
       <button v-for="bubble in honeyBubbles" :key="bubble.id" class="blender-pilot__bubble" :style="{ left: `${bubble.point.x}px`, top: `${bubble.point.y}px` }" :aria-label="`Собрать мёд: ${bubble.honey}`" @click="act('harvest', bubble.id)"><i class="game-icon game-icon--jar" aria-hidden="true"></i>{{ bubble.honey }}</button>
       <button v-if="needsWater" class="blender-pilot__bubble blender-pilot__bubble--icon" :style="{ left: `${markers.flower.x}px`, top: `${markers.flower.y}px` }" aria-label="Полить цветник: сбор идёт медленно" @click="act('water')"><i class="game-icon game-icon--water" aria-hidden="true"></i></button>
-      <button v-if="trade.owned && trade.unread" class="blender-pilot__bubble blender-pilot__bubble--alert" :style="{ left: `${boardMarker.x}px`, top: `${boardMarker.y}px` }" aria-label="Доска объявлений: новые заказы" @click="select({ kind: 'board' })">!</button>
+      <button v-if="trade.owned && trade.unread && !trade.active" class="blender-pilot__bubble blender-pilot__bubble--alert" :style="{ left: `${boardMarker.x}px`, top: `${boardMarker.y}px` }" aria-label="Доска объявлений: новые заказы" @click="select({ kind: 'board' })">!</button>
     </template>
     <button v-if="building && !buildUnavailable && ready" class="game-button game-button--build blender-pilot__site" :style="{ left: `${markerPosition.x}px`, top: `${markerPosition.y}px` }" :disabled="farm.coins < buildPrice" :aria-label="`Построить здесь: ${buildName} за ${buildPrice} монет`" @click="confirmBuild"><i class="game-icon game-icon--check" aria-hidden="true"></i>Построить · {{ buildPrice }}</button>
 
@@ -308,7 +308,7 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
         <button class="game-button game-button--round" aria-label="Приблизить" title="Приблизить" @click="scene?.zoomIn()"><i class="game-icon game-icon--zoom" aria-hidden="true"></i></button>
       </template>
     </div>
-    <p v-if="!lab" class="blender-pilot__save" :class="{ 'blender-pilot__save--warning': ['blocked', 'conflict', 'error', 'memory'].includes(saveStatus) }" role="status">{{ saveLabel }}</p>
+    <p v-if="!lab && ['blocked', 'conflict', 'error', 'memory'].includes(saveStatus)" class="blender-pilot__save blender-pilot__save--warning" role="status">{{ saveLabel }}</p>
 
     <aside v-if="panelOpen" class="blender-pilot__panel" aria-label="Выбранный объект">
       <template v-if="lab">
@@ -359,7 +359,7 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
 
         <template v-else-if="selected?.kind === 'flower'">
           <header class="blender-pilot__head"><span class="blender-pilot__avatar"><i class="game-icon game-icon--flower" aria-hidden="true"></i></span><div><h2 class="blender-pilot__title">{{ farm.varietyName }}</h2><p class="blender-pilot__sub">Цветник</p><div class="blender-pilot__pips" role="img" :aria-label="`Уход ${farm.flowerLevel} из ${farm.flowerLevelMax}`" :title="`Уход ${farm.flowerLevel} из ${farm.flowerLevelMax}. Улучшение даёт больше нектара и мест для сбора`"><span v-for="n in farm.flowerLevelMax" :key="n" :class="{ 'is-on': n <= farm.flowerLevel }"></span></div></div><button class="game-button game-button--close" aria-label="Закрыть панель" @click="closePanel"><i class="game-icon game-icon--close" aria-hidden="true"></i></button></header>
-          <div class="blender-pilot__chips"><div><i class="game-icon game-icon--drop" aria-hidden="true"></i><b>{{ Math.floor(farm.flowerNectar) }}</b><small>/ {{ farm.flowerMax }} нектара</small></div><div><i class="game-icon game-icon--bee" aria-hidden="true"></i><b>{{ farm.occupied }}</b><small>/ {{ farm.flowerSlots }} мест</small></div></div>
+          <div class="blender-pilot__chips"><div><i class="game-icon game-icon--drop" aria-hidden="true"></i><b>{{ Math.floor(farm.flowerNectar) }}</b><small>/ {{ farm.flowerMax }}</small></div><div><i class="game-icon game-icon--bee" aria-hidden="true"></i><b>{{ farm.occupied }}</b><small>/ {{ farm.flowerSlots }} мест</small></div></div>
           <div v-if="farm.water > 0" class="blender-pilot__card blender-pilot__card--water"><h3>Полито: {{ waterEffect.toLowerCase() }}</h3><div class="game-bar game-bar--water" role="progressbar" aria-label="Действие полива" :aria-valuenow="Math.ceil(farm.water)" :aria-valuemax="CONFIG.waterDuration" aria-valuemin="0"><span class="game-bar__fill" :style="{ width: `${farm.water / CONFIG.waterDuration * 100}%` }"></span><span class="game-bar__text">Осталось {{ formatDuration(farm.water) }}</span></div></div>
           <p v-else class="blender-pilot__text">Полив: {{ waterEffect.toLowerCase() }} на {{ CONFIG.waterDuration }} с.</p>
           <button class="game-button game-button--primary game-button--wide" :disabled="!ready || farm.water > 0" @click="act('water')">{{ farm.water > 0 ? 'Полито' : 'Полить цветник' }} <i v-if="farm.water <= 0" class="game-icon game-icon--water" aria-hidden="true"></i></button>

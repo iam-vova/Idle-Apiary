@@ -6,6 +6,9 @@ import { standaloneBoard, boardPlacement } from './board'
 import { FrameInvalidation } from './frame-cache'
 import { BOARD_SITE, HIVE_SITE, secondHive, type FarmInteraction, type SceneSelection } from './farm-layout'
 
+/** Пчёлы крупнее настоящего масштаба: в кадре всего хозяйства иначе теряются. */
+const BEE_SCALE = 1.5
+
 export interface PilotOptions { playing: boolean; fps: 24 | 48; count: 1 | 3; route: boolean; showHive?: boolean; showFlower?: boolean; showBoard?: boolean; showWater?: boolean }
 export interface PilotStatus { phase: FlightPhase; seconds: number }
 const load = (url: string) => new Promise<HTMLImageElement>((resolve, reject) => {
@@ -103,6 +106,35 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
     context.fillStyle = 'rgba(255,224,138,.24)'; context.fill()
     context.shadowColor = 'rgba(255,224,138,.9)'; context.shadowBlur = 16; context.strokeStyle = '#ffe08a'; context.lineWidth = 4; context.stroke(); context.restore()
   }
+  // Полив: капли падают на цветник в момент полива, пока он действует — над листьями мерцают блики.
+  let wasWatered: boolean | null = null, wateredAt = -10
+  const wetSpots = [[-.5, -.3, .5], [0, -.36, .62], [.5, -.28, .5], [-.32, .1, .66], [.3, .14, .6], [0, .34, .52], [-.56, .3, .48], [.58, .34, .5]] as const
+  function drawWatering() {
+    const now = watered()
+    if (wasWatered === false && now) wateredAt = seconds
+    wasWatered = production ? now : null
+    if (!now || !visible('flower')) return
+    const unit = frame.width / frame.ortho
+    ctx!.save()
+    const fall = seconds - wateredAt
+    if (fall < 1.4) for (let i = 0; i < 18; i++) {
+      const t = fall * 1.6 - i * .045
+      if (t < 0 || t > 1) continue
+      const spot = wetSpots[i % wetSpots.length]!, p = projectPoint({ x: farm.flower.x + spot[0] + (i % 3 - 1) * .08, y: farm.flower.y + spot[1], z: 1.7 - t * 1.25 })
+      coverActor(p.x - 4, p.y - 8, 8, 16)
+      ctx!.globalAlpha = Math.min(1, (1 - t) * 3); ctx!.fillStyle = '#bfe6ff'; ctx!.strokeStyle = '#4c8fb5'; ctx!.lineWidth = 1
+      ctx!.beginPath(); ctx!.ellipse(p.x, p.y, unit * .025, unit * .055, 0, 0, Math.PI * 2); ctx!.fill(); ctx!.stroke()
+    }
+    wetSpots.forEach((spot, i) => {
+      const glow = Math.max(0, Math.sin(seconds * 2.2 + i * 1.9)) ** 3
+      if (glow < .05) return
+      const p = projectPoint({ x: farm.flower.x + spot[0], y: farm.flower.y + spot[1], z: spot[2] }), r = unit * .075 * (.6 + glow * .4)
+      coverActor(p.x - r, p.y - r, r * 2, r * 2)
+      ctx!.globalAlpha = glow; ctx!.fillStyle = '#ffffff'
+      ctx!.beginPath(); ctx!.moveTo(p.x, p.y - r); ctx!.quadraticCurveTo(p.x, p.y, p.x + r, p.y); ctx!.quadraticCurveTo(p.x, p.y, p.x, p.y + r); ctx!.quadraticCurveTo(p.x, p.y, p.x - r, p.y); ctx!.quadraticCurveTo(p.x, p.y, p.x, p.y - r); ctx!.fill()
+    })
+    ctx!.restore()
+  }
   function drawConstructionSite() {
     const p = constructionSite(), radius = frame.width / frame.ortho * .66
     coverActor(p.x - radius, p.y - radius * .4, radius * 2, radius * .8)
@@ -149,7 +181,8 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
       surface.style.width = `${width}px`; surface.style.height = `${height}px`
     }
     paintedBounds = null; invalidation.invalidateView()
-    fit = Math.min(width / frame.width, height / frame.height)
+    // «Вся пасека» заполняет экран целиком: без пустых полос по краям на широких и высоких окнах.
+    fit = Math.max(width / frame.width, height / frame.height)
     if (startView) startCamera(); else resetCamera(); camera = { ...target }
   }
   function changeZoom(value: number, x = width / 2, y = height / 2) {
@@ -277,6 +310,7 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
       }
       ctx!.stroke(); ctx!.restore()
     }
+    drawWatering()
     if (production) syncBeeVisualRoutes(production, beeRoutes)
     const poses = production ? production.bees.flatMap(bee => {
       const hive = production!.hives.find(h => h.id === bee.hiveId)
@@ -289,7 +323,7 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
     for (const { pose, i } of poses.sort((a, b) => (a.pose.position.x - a.pose.position.y) - (b.pose.position.x - b.pose.position.y))) {
       if (pose.opacity === 0) continue
       const p = projectPoint(pose.position)
-      const size = fw * (frame.width / frame.ortho) / atlasInfo.pixels_per_meter
+      const size = fw * (frame.width / frame.ortho) / atlasInfo.pixels_per_meter * BEE_SCALE
       const wing = wingFrame(seconds, options.fps, i * 2)
       coverActor(p.x - size * atlasInfo.pivot[0]! / fw, p.y - size * atlasInfo.pivot[1]! / fh, size, size)
       ctx!.save(); ctx!.globalAlpha = pose.opacity
