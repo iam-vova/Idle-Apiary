@@ -7,6 +7,8 @@ export interface FarmObject {
   id: string; kind: string; variety: string | null; chapter_hint: number; exported: boolean
   anchor: Landmark; access: Landmark; footprint_half_m: [number, number]
   image?: string; shadow?: string; entrance?: Landmark; landing?: Landmark
+  /** Слои улучшенного улья по номеру модели: 2 — третий корпус, 3 — с медовой надставкой. */
+  levels?: Record<string, { image: string; shadow: string }>
 }
 export interface FarmManifest {
   version: 3; chapter: number; source: string; width: number; height: number
@@ -49,7 +51,7 @@ export function parseFarmManifest(value: unknown): FarmManifest {
     const [x, y, w, h] = view.rect_px as [number, number, number, number]
     if (x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > value.width || y + h > value.height) return fail('вид выходит за кадр.')
   }
-  if (!Array.isArray(value.objects) || !value.objects.every(o => record(o) && typeof o.id === 'string' && typeof o.kind === 'string' && Number.isInteger(o.chapter_hint) && typeof o.exported === 'boolean' && landmark(o.anchor) && landmark(o.access) && vector(o.footprint_half_m, 2) && o.footprint_half_m.every(positive) && (!o.exported || (['hive', 'flower', 'board'].includes(o.kind) && file(o.image) && file(o.shadow))))) return fail('неверные постройки или ссылки на слои.')
+  if (!Array.isArray(value.objects) || !value.objects.every(o => record(o) && typeof o.id === 'string' && typeof o.kind === 'string' && Number.isInteger(o.chapter_hint) && typeof o.exported === 'boolean' && landmark(o.anchor) && landmark(o.access) && vector(o.footprint_half_m, 2) && o.footprint_half_m.every(positive) && (!o.exported || (['hive', 'flower', 'board'].includes(o.kind) && file(o.image) && file(o.shadow))) && (o.levels === undefined || (record(o.levels) && Object.values(o.levels).every(v => record(v) && file(v.image) && file(v.shadow)))))) return fail('неверные постройки или ссылки на слои.')
   if (new Set(value.objects.map(o => o.id)).size !== value.objects.length) return fail('повторяющиеся постройки.')
   for (const [id, kind] of [['hive_1', 'hive'], ['hive_2', 'hive'], ['bed_clover_1', 'flower']]) {
     const obj = value.objects.find(o => o.id === id)
@@ -84,8 +86,12 @@ export function availableFarmPack() {
   const manifest = parseFarmManifest(raw)
   const url = (name: string) => { const value = images[`../../assets/blender/farm-layers/${name}`]; if (!value) throw new Error(`Не найден слой хозяйства: ${name}`); return value }
   return { manifest, ground: url(manifest.ground), water: [manifest.water.water, manifest.water.fall, manifest.water.foam].map(url), atlas: url(manifest.bee.image),
-    objects: manifest.objects.filter(o => o.exported).map(o => ({ id: o.id, kind: o.kind as LayerKind, image: url(o.image!), shadow: url(o.shadow!), offset: { x: 0, y: 0 } })) }
+    objects: manifest.objects.filter(o => o.exported).map(o => ({ id: o.id, kind: o.kind as LayerKind, image: url(o.image!), shadow: url(o.shadow!), offset: { x: 0, y: 0 },
+      levels: Object.entries(o.levels ?? {}).map(([level, v]) => ({ level: Number(level), image: url(v.image), shadow: url(v.shadow) })) })) }
 }
+
+/** Модель улья по игровому уровню: моделей три, дальше внешний вид не меняется. */
+export const hiveModel = (level = 1) => Math.max(1, Math.min(3, level))
 
 /** Frame the starting area without exposing blank margins on tall viewports. */
 export function farmStartView(rect: readonly [number, number, number, number], width: number, height: number, frame: { width: number; height: number }) {

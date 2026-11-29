@@ -329,6 +329,16 @@
           1031.4,
           651.1
         ]
+      },
+      "levels": {
+        "2": {
+          "image": "hive_1-l2-5d318a39e22f.png",
+          "shadow": "hive_1-l2-shadow-323937c84ab3.png"
+        },
+        "3": {
+          "image": "hive_1-l3-f8c04993379b.png",
+          "shadow": "hive_1-l3-shadow-886a6f7dc189.png"
+        }
       }
     },
     {
@@ -386,6 +396,16 @@
           868.8,
           557.8
         ]
+      },
+      "levels": {
+        "2": {
+          "image": "hive_2-l2-fc0ac8875921.png",
+          "shadow": "hive_2-l2-shadow-551665e71641.png"
+        },
+        "3": {
+          "image": "hive_2-l3-c0736a53f50d.png",
+          "shadow": "hive_2-l3-shadow-d0ad78946264.png"
+        }
       }
     },
     {
@@ -1687,6 +1707,114 @@
         793
       ],
       "region_rim_alpha": 0.0
+    },
+    "hive_1-l2": {
+      "edge_alpha": 0,
+      "max_alpha": 255,
+      "bbox": [
+        996,
+        448,
+        1169,
+        683
+      ]
+    },
+    "hive_1-l2-shadow": {
+      "edge_alpha": 0,
+      "max_alpha": 255,
+      "bbox": [
+        919,
+        352,
+        1385,
+        720
+      ],
+      "region": [
+        906,
+        343,
+        1458,
+        769
+      ],
+      "region_rim_alpha": 0.0
+    },
+    "hive_1-l3": {
+      "edge_alpha": 0,
+      "max_alpha": 255,
+      "bbox": [
+        1000,
+        423,
+        1169,
+        695
+      ]
+    },
+    "hive_1-l3-shadow": {
+      "edge_alpha": 0,
+      "max_alpha": 255,
+      "bbox": [
+        928,
+        331,
+        1466,
+        762
+      ],
+      "region": [
+        910,
+        321,
+        1484,
+        784
+      ],
+      "region_rim_alpha": 0.0
+    },
+    "hive_2-l2": {
+      "edge_alpha": 0,
+      "max_alpha": 255,
+      "bbox": [
+        834,
+        355,
+        1006,
+        590
+      ]
+    },
+    "hive_2-l2-shadow": {
+      "edge_alpha": 0,
+      "max_alpha": 254,
+      "bbox": [
+        752,
+        258,
+        1230,
+        596
+      ],
+      "region": [
+        744,
+        250,
+        1295,
+        676
+      ],
+      "region_rim_alpha": 0.029
+    },
+    "hive_2-l3": {
+      "edge_alpha": 0,
+      "max_alpha": 255,
+      "bbox": [
+        838,
+        329,
+        1007,
+        602
+      ]
+    },
+    "hive_2-l3-shadow": {
+      "edge_alpha": 0,
+      "max_alpha": 254,
+      "bbox": [
+        755,
+        235,
+        1304,
+        604
+      ],
+      "region": [
+        747,
+        227,
+        1321,
+        691
+      ],
+      "region_rim_alpha": 0.044
     }
   },
   "problems": [],

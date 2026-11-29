@@ -1,0 +1,149 @@
+import { describe, expect, it, vi } from 'vitest'
+import { createBlenderProduction, advanceBlenderProduction, buildBlenderHive, purchaseBlenderUpgrade } from './blender-production'
+import { decodeFarm, encodeFarm, savedQuestIndex, savedQuestProgress, type FarmProgress } from './blender-save'
+import { buildBoard, boardPending, availableCoins, takeOrder, declineOrder, inspectBoard } from '../game/slice/homestead'
+import { createSnapshotPersistence, safeStorage } from './storage'
+import { checkInvariants } from '../game/systems/invariants'
+import { SAVE_KEY, BACKUP_KEY } from '../game/save/save'
+
+const progress: FarmProgress = { questIndex: 4, largestOrder: 0, guideHidden: true, playing: false }
+const restore = (session: ReturnType<typeof createBlenderProduction>) => {
+  const result = decodeFarm(encodeFarm(session, progress))
+  if (!result.ok) throw new Error(result.reason)
+  return result.data
+}
+function store() {
+  const data = new Map<string, string>()
+  return { data, getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v) }, removeItem: (k: string) => { data.delete(k) } }
+}
+const keys = { main: 'idle-apiary.farm.save', backup: 'idle-apiary.farm.save.backup' }
+
+describe('farm save and restore', () => {
+  it('preserves buildings, crew, upgrades, water, active flights, fractional clocks and quests without advancing closed time', () => {
+    const s = createBlenderProduction(); s.game.coins = 1000
+    buildBlenderHive(s); purchaseBlenderUpgrade(s, 'bee', s.game.hives[1]!.id); purchaseBlenderUpgrade(s, 'hive', s.game.hives[0]!.id)
+    purchaseBlenderUpgrade(s, 'bed', s.game.hives[0]!.id); purchaseBlenderUpgrade(s, 'water', s.game.hives[0]!.id)
+    advanceBlenderProduction(s, 12345.67)
+    const loaded = restore(s)
+    expect(loaded.session).toEqual(s)
+    expect(loaded.session.trade.game).toBe(loaded.session.game)
+    expect(loaded.progress).toEqual(progress)
+    advanceBlenderProduction(s, 17654.33); advanceBlenderProduction(loaded.session, 17654.33)
+    expect(loaded.session).toEqual(s); expect(checkInvariants(loaded.session.game)).toEqual([])
+  })
+  it('resumes an installation with its coin reservation, charging the board exactly once', () => {
+    const s = createBlenderProduction(); expect(buildBoard(s.trade)).toBe(true)
+    advanceBlenderProduction(s, 550)
+    const loaded = restore(s).session
+    expect(boardPending(loaded.trade)).toBe(true); expect(availableCoins(loaded.trade)).toBe(95)
+    const before = s.game.coins
+    advanceBlenderProduction(s, 60_000); advanceBlenderProduction(loaded, 60_000)
+    expect(loaded).toEqual(s); expect(s.trade.board).toBe(true); expect(s.game.coins).toBe(before - 45)
+    const paid = restore(loaded).session
+    advanceBlenderProduction(paid, 60_000); expect(paid.game.coins).toBe(before - 45)
+    expect(buildBoard(paid.trade)).toBe(false)
+  })
+  it('restores every delivery phase with reserved honey and no second payment, then permits cancellation and another order', () => {
+    const s = createBlenderProduction(); s.trade.board = true
+    expect(takeOrder(s.trade, 101)).toBe(true)
+    const phases = new Map<string, ReturnType<typeof createBlenderProduction>>()
+    for (let i = 0; i < 2000 && s.game.stats.ordersShipped === 0; i++) {
+      if (!phases.has(s.trade.phase)) {
+        if (s.trade.phase === 'arriving') inspectBoard(s.trade) // Keeper is busy when the buyer reaches home.
+        phases.set(s.trade.phase, restore(s).session)
+      }
+      advanceBlenderProduction(s, 50)
+    }
+    expect([...phases.keys()]).toEqual(expect.arrayContaining(['gathering', 'packing', 'arriving', 'waiting', 'handover']))
+    expect(s.game.stats.ordersShipped).toBe(1)
+    for (const saved of phases.values()) {
+      const uninterrupted = structuredClone(saved)
+      advanceBlenderProduction(saved, s.elapsedMs - saved.elapsedMs); advanceBlenderProduction(uninterrupted, s.elapsedMs - uninterrupted.elapsedMs)
+      expect(saved).toEqual(uninterrupted)
+      expect(saved.game.stats.ordersShipped).toBe(1)
+      const reloaded = restore(saved).session, coins = reloaded.game.coins
+      advanceBlenderProduction(reloaded, 60_000)
+      expect(reloaded.game.coins).toBe(coins); expect(reloaded.game.stats.ordersShipped).toBe(1)
+      expect(reloaded.trade.receipts).toHaveLength(1)
+      expect(checkInvariants(reloaded.game)).toEqual([])
+    }
+    const cancelled = phases.get('gathering')!
+    // Use a fresh accepted order, not a phase that has already been advanced above.
+    expect(takeOrder(cancelled.trade, cancelled.game.orders.offers[0]!.id)).toBe(true)
+    expect(declineOrder(cancelled.trade)).toBe(true)
+    expect(restore(cancelled).session.trade.phase).toBe('idle')
+  })
+  it('normalizes completed pop-up clocks and preserves the last paid large order', () => {
+    expect(savedQuestIndex({ index: 4, phase: 'done', until: 99999 })).toBe(5)
+    expect(savedQuestProgress({ index: 4, phase: 'done', until: 99999 }, progress)).toMatchObject({ questIndex: 5, guideHidden: false })
+    expect(savedQuestProgress({ index: 4, phase: 'active', until: 0 }, progress)).toMatchObject({ questIndex: 4, guideHidden: true })
+    expect(savedQuestIndex({ index: 4, phase: 'gap', until: 99999 })).toBe(5)
+    expect(savedQuestIndex({ index: 18, phase: 'finished', until: 0 })).toBe(18)
+    const s = createBlenderProduction()
+    const raw = encodeFarm(s, { ...progress, questIndex: 18, largestOrder: 9 })
+    const result = decodeFarm(raw)
+    expect(result.ok && result.data.progress).toMatchObject({ questIndex: 18, largestOrder: 9 })
+  })
+  it('rejects invalid links, delivery phases, coins, clocks and unknown versions without repairing the source', () => {
+    const raw = JSON.parse(encodeFarm(createBlenderProduction(), progress))
+    const bad = [
+      (x: any) => { x.core.state.bees[0].hiveId = 999 },
+      (x: any) => { x.homestead.phase = 'handover' },
+      (x: any) => { x.homestead.queue = [{ kind: 'board', label: 'board', point: { x: 0, y: 0 }, cost: 145, work: 2 }] },
+      (x: any) => { x.elapsedMs = 999999 },
+      (x: any) => { x.progress.questIndex = 100 },
+      (x: any) => { x.core.state.coins = -1 },
+      (x: any) => { x.homestead.keeper.path = [null] },
+    ]
+    for (const mutate of bad) { const copy = structuredClone(raw); mutate(copy); expect(decodeFarm(JSON.stringify(copy)).ok).toBe(false) }
+    expect(decodeFarm(JSON.stringify({ ...raw, version: 2 }))).toMatchObject({ ok: false, future: true })
+    expect(decodeFarm('[]').ok).toBe(false); expect(decodeFarm('{').ok).toBe(false)
+  })
+})
+
+describe('snapshot storage protection', () => {
+  const valid = () => encodeFarm(createBlenderProduction(), progress)
+  it('rotates a valid backup, restores it after corruption and never touches legacy keys', () => {
+    const memory = store(); memory.setItem(SAVE_KEY, 'legacy-main'); memory.setItem(BACKUP_KEY, 'legacy-backup')
+    const p = createSnapshotPersistence(keys, { decode: decodeFarm }, memory)
+    expect(p.persist(valid())).toBe(true); expect(p.persist(valid())).toBe(true)
+    const backup = memory.getItem(keys.backup)
+    memory.setItem(keys.main, '{broken')
+    const recovered = createSnapshotPersistence(keys, { decode: decodeFarm }, memory)
+    expect(recovered.loaded?.source).toBe('backup'); expect(recovered.persist(valid())).toBe(true)
+    expect(memory.getItem(keys.backup)).toBe(backup)
+    expect(memory.getItem(SAVE_KEY)).toBe('legacy-main'); expect(memory.getItem(BACKUP_KEY)).toBe('legacy-backup')
+  })
+  it('protects both unreadable data and future versions instead of silently overwriting them', () => {
+    for (const raw of ['{corrupt', JSON.stringify({ version: 2 })]) {
+      const memory = store(); memory.setItem(keys.main, raw)
+      const p = createSnapshotPersistence(keys, { decode: decodeFarm }, memory)
+      expect(p.status).toBe('blocked'); expect(p.persist(valid())).toBe(false)
+      expect(memory.getItem(keys.main)).toBe(raw)
+    }
+  })
+  it('stops a stale tab from overwriting progress saved by another tab', () => {
+    const memory = store(), a = createSnapshotPersistence(keys, { decode: decodeFarm }, memory), b = createSnapshotPersistence(keys, { decode: decodeFarm }, memory)
+    expect(a.persist(valid())).toBe(true)
+    expect(b.persist(valid())).toBe(false); expect(b.status).toBe('conflict')
+  })
+  it('reports unavailable storage and full-disk errors while retaining the last valid snapshot', () => {
+    const memory = store(), p = createSnapshotPersistence(keys, { decode: decodeFarm }, { ...memory, volatile: true })
+    expect(p.persist(valid())).toBe(true); expect(p.status).toBe('memory')
+    const fail = createSnapshotPersistence(keys, { decode: decodeFarm }, { ...memory, setItem: () => { throw Error('quota') } })
+    expect(fail.persist(valid())).toBe(false); expect(fail.status).toBe('error')
+    expect(memory.getItem(keys.main)).toBe(valid())
+  })
+  it('still restores a readable save when storage quota prevents every write', () => {
+    const memory = store(); memory.setItem(keys.main, valid())
+    const full = { ...memory, setItem: () => { throw Error('quota') } }
+    vi.stubGlobal('localStorage', full)
+    try {
+      const p = createSnapshotPersistence(keys, { decode: decodeFarm }, safeStorage())
+      expect(p.loaded?.source).toBe('main')
+      expect(p.persist(valid())).toBe(false); expect(p.status).toBe('error')
+      expect(memory.getItem(keys.main)).toBe(valid())
+    } finally { vi.unstubAllGlobals() }
+  })
+
+})

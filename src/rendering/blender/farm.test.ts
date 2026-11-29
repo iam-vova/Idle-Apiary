@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import raw from '../../assets/blender/farm-layers/manifest.json'
-import { availableFarmPack, farmCamera, farmGeometry, farmStartView, parseFarmManifest, point3 } from './farm'
+import { availableFarmPack, farmCamera, farmGeometry, farmStartView, hiveModel, parseFarmManifest, point3 } from './farm'
 import { flightLegPose, flightPose, project } from './flight'
 import { productionBeePose } from './production'
 import { createBlenderProduction, buildBlenderHive } from '../../services/blender-production'
@@ -76,5 +76,11 @@ describe('farm chapter one', () => {
       m => { m.water.foam = '' }, m => { m.bee.scale_to_scene = 1 }, m => { m.bee.rows.reverse() },
     ]
     for (const mutate of mutations) { const m = valid(); mutate(m); expect(() => parseFarmManifest(m)).toThrow() }
+  })
+  it('gives both starting hives a layer for every upgraded model and keeps the last model for higher levels', () => {
+    const pack = availableFarmPack()!
+    for (const id of ['hive_1', 'hive_2']) expect(pack.objects.find(o => o.id === id)!.levels.map(v => v.level)).toEqual([2, 3])
+    expect([1, 2, 3, 4, 5].map(hiveModel)).toEqual([1, 2, 3, 3, 3])
+    expect(() => parseFarmManifest({ ...valid(), objects: valid().objects.map((o: { id: string }) => o.id === 'hive_1' ? { ...o, levels: { 2: { image: '../x.png', shadow: 'a.png' } } } : o) })).toThrow()
   })
 })
