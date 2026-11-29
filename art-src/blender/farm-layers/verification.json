@@ -192,7 +192,13 @@
     "Current exported grass still contains mowing bands; removed in generator only, re-render required",
     "Only chapter one and second hive exported; future object metadata does not unlock buildings",
     "Hive level models inspected, not installed; layout for maximum height and visual mapping remain proposals",
-    "Selection ellipse is drawn above sprites and can cross legs",
     "No keeper navigation or order cycle in this interface"
-  ]
+  ],
+  "selection_overlay_fix": {
+    "selection_ellipses_removed": true,
+    "building_site_outline_retained": true,
+    "browser_checked": true,
+    "build": "passed",
+    "console_errors": 0
+  }
 }
