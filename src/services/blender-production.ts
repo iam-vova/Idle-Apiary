@@ -3,11 +3,15 @@ import { drainEvents } from '../game/commands/events'
 import { createSliceSession } from './slice-session'
 import { placeBuilding, setHiveVariety, type CommandResult } from '../game/commands/commands'
 import { openVarieties } from '../game/systems/orders'
-import { CONFIG } from '../game/model/config'
+import { bedCapacity, CONFIG } from '../game/model/config'
 
 /** An independent copy of the existing demo start; no storage and no new economic rules. */
 export function createBlenderProduction() {
-  return { game: createSliceSession(0), elapsedMs: 0 }
+  const game = createSliceSession(0)
+  // Farm chapter one contains clover. Keep this isolated from the older lavender demo.
+  for (const hive of game.hives) hive.variety = 'clover'
+  for (const bed of game.flowers) { bed.variety = 'clover'; bed.nectar = bedCapacity(CONFIG, bed) }
+  return { game, elapsedMs: 0 }
 }
 export type BlenderProduction = ReturnType<typeof createBlenderProduction>
 

@@ -35,7 +35,7 @@ export function syncBeeVisualRoutes(game: GameState, routes: Map<number, BeeVisu
 }
 
 /** Read-only projection of actual bee phases. The demo's 12-second loop does not drive production. */
-export function productionBeePose(bee: Bee, hive: Hive, flower: FlowerBed | undefined, interpolation = 0, route?: BeeVisualRoute, entrance = ENTRANCE, departure?: Point3) {
+export function productionBeePose(bee: Bee, hive: Hive, flower: FlowerBed | undefined, interpolation = 0, route?: BeeVisualRoute, entrance = ENTRANCE, departure?: Point3, pickingPoints: readonly Point3[] = PICKING_POINTS, flowerTarget = FLOWER) {
   if (bee.state === 'Idle' || ((bee.state === 'Collecting' || bee.state === 'FlyingToFlower') && !flower)) return flightPose(0, entrance)
   const duration = beeStateDuration(bee, hive, flower)
   const progress = Math.max(0, Math.min(1, (bee.progress + Math.max(0, interpolation)) / Math.max(duration, 1e-9)))
@@ -46,7 +46,7 @@ export function productionBeePose(bee: Bee, hive: Hive, flower: FlowerBed | unde
   const visualProgress = Math.max(0, Math.min(1, phase === 'outbound' ? (progress - offset) / (1 - offset) : phase === 'returning' ? progress / (1 - offset) : progress))
   const time = phase === 'outbound' ? .8 + visualProgress * 3.5 : phase === 'collecting' ? 4.3 + progress * 3 : 7.3 + visualProgress * 3.5
   const pose = flightPose(time, entrance)
-  const target = route ? PICKING_POINTS[route.slot] ?? FLOWER : FLOWER
+  const target = route ? pickingPoints[route.slot] ?? flowerTarget : flowerTarget
   const lane = route ? route.slot - 2 : 0
   if (phase === 'collecting') {
     pose.position = { x: target.x + (pose.position.x - FLOWER.x) * .2, y: target.y + (pose.position.y - FLOWER.y) * .2, z: target.z + (pose.position.z - FLOWER.z) * .2 }

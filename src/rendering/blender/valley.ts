@@ -21,7 +21,7 @@ const filename = (v: unknown): v is string => typeof v === 'string' && /^[a-zA-Z
 const positive = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
 export const point3 = ([x, y, z]: readonly number[]): Point3 => ({ x: x!, y: y!, z: z! })
 
-export function valleyCamera(manifest: ValleyManifest): CameraFrame {
+export function valleyCamera(manifest: Pick<ValleyManifest, 'camera' | 'width' | 'height'>): CameraFrame {
   const c = manifest.camera
   return { width: manifest.width, height: manifest.height, ortho: c.ortho_scale, elevation: c.elevation * Math.PI / 180, center: point3(c.center), right: point3(c.right), up: point3(c.up) }
 }

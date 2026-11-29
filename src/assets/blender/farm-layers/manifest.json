@@ -67,11 +67,11 @@
     "shadows",
     "objects"
   ],
-  "ground": "environment-s1-a57f29086bb9.png",
+  "ground": "environment-s1-209900c05bb8.png",
   "water": {
-    "water": "water-s1-3d4a5f81ecaa.png",
-    "fall": "fall-s1-bebd18cd7c1a.png",
-    "foam": "foam-s1-09d69425e950.png"
+    "water": "water-s1-a62becb112df.png",
+    "fall": "fall-s1-0185d3a97396.png",
+    "foam": "foam-s1-8cb144140fe8.png"
   },
   "water_note": "слои воды сняты для окружения этой главы: вырезы под камни, мост, камыш",
   "shadow_blend": "обычное наложение, чёрный с прозрачностью",
@@ -306,8 +306,8 @@
         0.67
       ],
       "exported": true,
-      "image": "hive_1-c552eee7090c.png",
-      "shadow": "hive_1-shadow-b9d3db5d778f.png",
+      "image": "hive_1-40ce1aff0346.png",
+      "shadow": "hive_1-shadow-0c8dfef61528.png",
       "entrance": {
         "world": [
           -2.9,
@@ -363,8 +363,8 @@
         0.67
       ],
       "exported": true,
-      "image": "hive_2-7170703548bf.png",
-      "shadow": "hive_2-shadow-9c6eb6944680.png",
+      "image": "hive_2-bfa4e0849dc4.png",
+      "shadow": "hive_2-shadow-71d548cbeffa.png",
       "entrance": {
         "world": [
           -5.2,
@@ -530,8 +530,8 @@
         0.5
       ],
       "exported": true,
-      "image": "bed_clover_1-b4036370d602.png",
-      "shadow": "bed_clover_1-shadow-1b45b40c93b4.png"
+      "image": "bed_clover_1-b60eed82216d.png",
+      "shadow": "bed_clover_1-shadow-47de039a11f2.png"
     },
     {
       "id": "bed_clover_2",
@@ -1691,7 +1691,7 @@
   },
   "problems": [],
   "bee": {
-    "image": "bee_atlas-9788ee1ad34f.png",
+    "image": "bee_atlas-610b83133646.png",
     "frame": [
       96,
       96
