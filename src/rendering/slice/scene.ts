@@ -1,15 +1,21 @@
-import { Application, Assets, BlurFilter, Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js'
+import { Application, Assets, BlurFilter, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js'
 import type { GameState, GridObject, Point, BuildingType } from '../../game/model/state'
 import { beeStateDuration } from '../../game/systems/simulation'
 import { slotOf, freeSlots } from '../../game/world/slots'
 import { anchorOf, PLATE, toWorld, type View } from './layout'
-import valleyUrl from '../../assets/slice/valley.png'
+import valleyUrl from '../../assets/slice/valley-planned.png'
 import hiveUrl from '../../assets/slice/hive.png'
 import flowersUrl from '../../assets/slice/flowers.png'
 import shopUrl from '../../assets/slice/shop.png'
-import beeUrl from '../../assets/slice/bees.png'
+import beeUrl from '../../assets/slice/bees-volume.png'
+import boardUrl from '../../assets/slice/board.png'
+import keeperUrl from '../../assets/slice/keeper-walk.png'
+import buyerUrl from '../../assets/slice/buyer-walk.png'
+import grassUrl from '../../assets/slice/groundcover-clean.png'
+import { LANDMARKS } from '../../game/slice/map'
+import { keeperStatus, type Actor, type Homestead } from '../../game/slice/homestead'
 
-export interface SliceOverlay { placing: BuildingType | null; selected: number | null; effects: boolean }
+export interface SliceOverlay { placing: BuildingType | null; selected: number | null; effects: boolean; homestead?: Homestead }
 export interface SliceCallbacks { select: (id: number) => void; build: (slot: string) => void; zoom: (value: number) => void }
 const lerp = (a: Point, b: Point, t: number): Point => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
 
@@ -41,9 +47,9 @@ export async function createSliceScene(host: HTMLElement, cb: SliceCallbacks) {
   const app = new Application()
   await app.init({ resizeTo: host, antialias: true, background: 0x344c34, resolution: Math.min(devicePixelRatio || 1, 2), autoDensity: true })
   host.appendChild(app.canvas)
-  const raw = await Promise.all([valleyUrl, hiveUrl, flowersUrl, shopUrl, beeUrl].map(url => Assets.load<Texture>(url)))
+  const raw = await Promise.all([valleyUrl, hiveUrl, flowersUrl, shopUrl, beeUrl, boardUrl, keeperUrl, buyerUrl, grassUrl].map(url => Assets.load<Texture>(url)))
   for (const texture of raw) texture.source.scaleMode = 'linear'
-  const bg = raw[0]!, textures = { hive: trimmed(raw[1]!), flower: trimmed(raw[2]!), shop: trimmed(raw[3]!) }
+  const bg = raw[0]!, textures = { hive: trimmed(raw[1]!), flower: trimmed(raw[2]!), shop: trimmed(raw[3]!), board: trimmed(raw[5]!) }
   const world = new Container(), objects = new Container({ sortableChildren: true }), ghosts = new Container(), air = new Container()
   app.stage.addChild(world)
   const background = new Sprite(bg); background.width = PLATE.width; background.height = PLATE.height
@@ -62,9 +68,28 @@ export async function createSliceScene(host: HTMLElement, cb: SliceCallbacks) {
   cloud.filters = [new BlurFilter({ strength: 22, quality: 3 })]
   environment.addChild(cloud)
   world.addChild(environment, objects, ghosts, air)
-  const frames = Array.from({ length: 12 }, (_, i) => new Texture({ source: raw[4]!.source, frame: new Rectangle((i % 4) * 362, Math.floor(i / 4) * 362, 362, 362) }))
+  // Equal cells preserve alignment across wingbeat/walk phases.
+  const sheet = (texture: Texture) => Array.from({ length: 4 }, (_, i) => new Texture({ source: texture.source, frame: new Rectangle(i * texture.width / 4, 0, texture.width / 4, texture.height) }))
+  const frames = sheet(raw[4]!), keeperFrames = sheet(raw[6]!), buyerFrames = sheet(raw[7]!)
+  const grassTexture = trimmed(raw[8]!)
+  const makeActor = (texture: Texture) => {
+    const sprite = new Sprite(texture); sprite.anchor.set(.5, .93)
+    const shadow = new Graphics().ellipse(0, 0, 15, 4).fill({ color: 0x283219, alpha: .3 })
+    shadow.filters = [new BlurFilter({ strength: 1.8 })]
+    objects.addChild(shadow, sprite)
+    return { sprite, shadow }
+  }
+  const keeperView = makeActor(keeperFrames[1]!), buyerView = makeActor(buyerFrames[1]!)
+  const departingViews = new Map<number, ReturnType<typeof makeActor>>()
+  // Screen-space status stays readable at any zoom; queue opens only on selection.
+  const keeperHud = new Container(), keeperBubble = new Graphics()
+  const keeperText = new Text({ text: '', style: { fontFamily: 'Nunito', fontSize: 11, fontWeight: '700', fill: 0xfff5d6, wordWrap: true, wordWrapWidth: 220, align: 'center' } })
+  keeperText.anchor.set(.5); keeperHud.addChild(keeperBubble, keeperText); app.stage.addChild(keeperHud)
+  let lastKeeperText = '', lastKeeperSelected = false
+  const badge = new Text({ text: '!', style: { fontFamily: 'Nunito', fontSize: 22, fontWeight: '800', fill: 0xffe8a4, stroke: { color: 0x475a31, width: 5 } } }); badge.anchor.set(.5); air.addChild(badge)
+  const parcel = new Text({ text: '⬡', style: { fontSize: 18, fill: 0xffd67c, stroke: { color: 0x775329, width: 4 } } }); parcel.anchor.set(.5); air.addChild(parcel)
   const bees = new Map<number, { sprite: Sprite; shadow: Graphics; p: Point; direction: number }>()
-  const views = new Map<number, { sprite: Sprite; shadow: Graphics; ring: Graphics; water: Graphics; born: number; kind: string }>()
+  const views = new Map<number, { sprite: Sprite; shadow: Container; ring: Graphics; water: Graphics; cover: Container; born: number; kind: string }>()
   let currentState: GameState | null = null, overlay: SliceOverlay = { selected: null, placing: null, effects: true }
   let view: View = { x: 0, y: 0, scale: 0 }, target = { ...view }, overview = true, lastMs = 0, dragging = false
   let down: Point | null = null, pointer: Point | null = null, ghostKey = ''
@@ -81,15 +106,15 @@ export async function createSliceScene(host: HTMLElement, cb: SliceCallbacks) {
     const { min } = camera(); target = { scale: min, x: (app.screen.width - PLATE.width * min) / 2, y: (app.screen.height - PLATE.height * min) / 2 }; overview = true
   }
   reset()
-  const pointOf = (o: GridObject) => { const slot = slotOf(o); return slot ? anchorOf(slot.id) : { x: 800, y: 500 } }
-  const kindOf = (id: number) => currentState?.hives.some(h => h.id === id) ? 'hive' : currentState?.flowers.some(f => f.id === id) ? 'flower' : 'shop'
+  const pointOf = (o: GridObject) => { if (o.id === -2 && overlay.homestead) return overlay.homestead.keeper.point; if (o.id === -1) return LANDMARKS.board; const slot = slotOf(o); return slot ? anchorOf(slot.id) : { x: 800, y: 500 } }
+  const kindOf = (id: number) => id === -1 ? 'board' : currentState?.hives.some(h => h.id === id) ? 'hive' : currentState?.flowers.some(f => f.id === id) ? 'flower' : 'shop'
   function zoom(factor: number, at: Point = { x: app.screen.width / 2, y: app.screen.height / 2 }) {
     const p = toWorld(at, target), scale = Math.max(camera().min, Math.min(camera().max, target.scale * factor))
     target = { scale, x: at.x - p.x * scale, y: at.y - p.y * scale }; clamp(target); overview = false
   }
   function focus(id: number) {
     if (!currentState) return
-    const all = [...currentState.hives, ...currentState.flowers, ...(currentState.shop ? [currentState.shop] : [])]
+    const all = [...currentState.hives, ...currentState.flowers, ...(currentState.shop ? [currentState.shop] : []), { id: -1, x: 0, y: 0 }, { id: -2, x: 0, y: 0 }]
     const o = all.find(o => o.id === id); if (!o) return
     const p = pointOf(o), scale = Math.min(camera().max, camera().min * 1.55)
     target = { scale, x: app.screen.width * .5 - p.x * scale, y: app.screen.height * .56 - (p.y - 35) * scale }; clamp(target); overview = false
@@ -109,28 +134,39 @@ export async function createSliceScene(host: HTMLElement, cb: SliceCallbacks) {
     if (!down || !currentState) return
     const clicked = !dragging, p = toWorld(local(e), view); down = null; dragging = false
     if (!clicked) return
+    const screen = local(e), actorBounds = keeperView.sprite.getBounds(), labelBounds = keeperHud.getBounds()
+    const inside = (b: { x: number; y: number; width: number; height: number }) => screen.x >= b.x && screen.x <= b.x + b.width && screen.y >= b.y && screen.y <= b.y + b.height
+    if (overlay.homestead && (inside(actorBounds) || (keeperHud.visible && inside(labelBounds)))) { cb.select(-2); return }
     if (overlay.placing) {
-      const nearest = freeSlots(currentState, overlay.placing).map(s => ({ s, p: anchorOf(s.id) })).find(s => Math.hypot(p.x - s.p.x, p.y - s.p.y + 28) < 65)
-      if (nearest) cb.build(nearest.s.id)
+      const offset = overlay.placing === 'shop' ? 85 : overlay.placing === 'hive' ? 40 : 24
+      const nearest = freeSlots(currentState, overlay.placing).filter(s => !uiPending(s.id)).map(s => {
+        const at = anchorOf(s.id)
+        return { s, distance: Math.hypot(p.x - at.x, p.y - at.y + offset) }
+      }).sort((a, b) => a.distance - b.distance)[0]
+      if (nearest && nearest.distance < 55) cb.build(nearest.s.id)
       return
     }
     const hit = [...views.entries()].filter(([, v]) => {
       const b = v.sprite.getBounds(); const screen = local(e)
       return screen.x >= b.x && screen.x <= b.x + b.width && screen.y >= b.y && screen.y <= b.y + b.height
     }).sort((a, b) => b[1].sprite.y - a[1].sprite.y)[0]
-    if (hit) cb.select(hit[0])
+    if (hit && (hit[0] !== -1 || overlay.homestead?.board)) cb.select(hit[0])
   }
   const onWheel = (e: WheelEvent) => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0012), local(e)) }
   const onCancel = () => { down = null; dragging = false }
   app.canvas.addEventListener('pointerdown', onDown); app.canvas.addEventListener('pointermove', onMove); app.canvas.addEventListener('pointerup', onUp)
   app.canvas.addEventListener('pointercancel', onCancel); app.canvas.addEventListener('wheel', onWheel, { passive: false })
 
+  const uiPending = (slot: string) => !!overlay.homestead && [...overlay.homestead.queue, ...(overlay.homestead.current ? [overlay.homestead.current] : [])].some(t => t.slot === slot)
+
   function render(state: GameState, now: number, ui: SliceOverlay) {
     if (currentState && currentState !== state) {
-      for (const v of views.values()) { v.sprite.destroy(); v.shadow.destroy(); v.ring.destroy(); v.water.destroy() }
+      for (const v of views.values()) { v.sprite.destroy(); v.shadow.destroy({ children: true }); v.ring.destroy(); v.water.destroy(); v.cover.destroy({ children: true }) }
       views.clear()
       for (const b of bees.values()) { b.sprite.destroy(); b.shadow.destroy() }
-      bees.clear(); ghostKey = '\0'
+      bees.clear()
+      for (const v of departingViews.values()) { v.sprite.destroy(); v.shadow.destroy() }
+      departingViews.clear(); ghostKey = '\0'
     }
     currentState = state; overlay = ui
     const dt = Math.min(.1, Math.max(0, (now - lastMs) / 1000)); lastMs = now
@@ -141,43 +177,63 @@ export async function createSliceScene(host: HTMLElement, cb: SliceCallbacks) {
     view = { x: view.x + (target.x - view.x) * smooth, y: view.y + (target.y - view.y) * smooth, scale: view.scale + (target.scale - view.scale) * smooth }
     clamp(view); world.position.set(view.x, view.y); world.scale.set(view.scale)
     cb.zoom(Math.round(view.scale / camera().min * 100))
-    const all = [...state.hives, ...state.flowers, ...(state.shop ? [state.shop] : [])], seen = new Set(all.map(o => o.id))
+    const all = [...state.hives, ...state.flowers, ...(state.shop ? [state.shop] : []), ...(ui.homestead?.board || ui.homestead?.current?.kind === 'board' || ui.homestead?.queue.some(t => t.kind === 'board') ? [{ id: -1, x: 0, y: 0 }] : [])], seen = new Set(all.map(o => o.id))
     for (const o of all) {
       const kind = kindOf(o.id) as keyof typeof textures, p = pointOf(o)
       let v = views.get(o.id)
       if (!v) {
         const sprite = new Sprite(textures[kind]); sprite.anchor.set(.5, 1)
-        const height = kind === 'shop' ? 165 : kind === 'hive' ? 128 : 95
+        const height = kind === 'shop' ? 160 : kind === 'hive' ? 90 : kind === 'board' ? 109 : 52
         sprite.scale.set(height / sprite.texture.height)
-        const shadow = new Graphics().ellipse(0, -2, kind === 'flower' ? 62 : 52, 12).fill({ color: 0x302a16, alpha: .22 })
-        shadow.filters = [new BlurFilter({ strength: 3, quality: 2 })]
-        const ring = new Graphics(), water = new Graphics()
-        objects.addChild(shadow, sprite, water, ring)
-        v = { sprite, shadow, ring, water, born: now, kind }; views.set(o.id, v)
+        // Project the actual silhouette away from upper-left light; dense contact below feet.
+        const shadow = new Container(), cast = new Sprite(textures[kind]); cast.anchor.set(.5, 1)
+        cast.width = sprite.width; cast.height = height * .26; cast.skew.x = -.7; cast.rotation = -.12
+        cast.position.set(13, 2); cast.tint = 0x27351c; cast.alpha = .24
+        cast.filters = [new BlurFilter({ strength: 4, quality: 2 })]
+        const contact = new Graphics().ellipse(0, -1, sprite.width * .38, 5).fill({ color: 0x302d16, alpha: .28 })
+        for (const x of [-1, 1]) contact.ellipse(x * sprite.width * .29, -2, 8, 3).fill({ color: 0x252b15, alpha: .26 })
+        contact.filters = [new BlurFilter({ strength: 1.5 })]; shadow.addChild(cast, contact)
+        const ring = new Graphics(), water = new Graphics(), cover = new Container()
+        const grass = new Sprite(grassTexture); grass.anchor.set(.5, 1); grass.width = kind === 'flower' ? 44 : 46; grass.scale.y = Math.abs(grass.scale.x)
+        grass.position.set((o.id % 3 - 1) * 13, 4); grass.tint = 0xe2dfae; grass.alpha = .9; cover.addChild(grass)
+        sprite.tint = [0xeee6c8, 0xf2e9cf, 0xe8e1c3][Math.abs(o.id) % 3]!
+        objects.addChild(shadow, sprite, water, ring, cover)
+        v = { sprite, shadow, ring, water, cover, born: now, kind }; views.set(o.id, v)
       }
       v.sprite.position.set(p.x, p.y); v.sprite.zIndex = p.y
-      v.shadow.position.set(p.x + 9, p.y + 2); v.shadow.zIndex = p.y - .1
+      v.shadow.position.set(p.x + 9, p.y + 2); v.shadow.zIndex = -1000 + p.y
+      v.cover.position.set(p.x, p.y); v.cover.zIndex = p.y + .3
       v.water.position.set(p.x, p.y); v.water.zIndex = p.y + .1
       v.ring.position.set(p.x, p.y); v.ring.zIndex = p.y + .2; v.ring.clear()
       const t = Math.min(1, (now - v.born) / 450), growth = 1 - Math.pow(1 - t, 3)
-      v.sprite.alpha = .2 + .8 * growth
+      const buildingBoard = o.id === -1 && !ui.homestead?.board
+      v.sprite.alpha = buildingBoard ? .35 : .2 + .8 * growth
+      v.shadow.alpha = v.cover.alpha = buildingBoard ? .2 : 1
       v.sprite.y = p.y - (1 - growth) * 18
-      if (ui.selected === o.id) v.ring.ellipse(0, 1, kind === 'flower' ? 67 : 57, 15).stroke({ color: 0xffe7a3, alpha: .85, width: 2 })
+      if (ui.selected === o.id) v.ring.ellipse(0, 1, kind === 'flower' ? 36 : kind === 'shop' ? 82 : 40, 15).stroke({ color: 0xffe7a3, alpha: .85, width: 2 })
       v.water.clear()
       if (kind === 'flower' && state.flowers.find(f => f.id === o.id)!.water > 0) {
         v.water.ellipse(-25, -3, 18, 4).fill({ color: 0x86bdbb, alpha: .55 })
         for (let i = 0; i < 3; i++) v.water.circle(-38 + 30 * i, -25 - Math.sin(now / 500 + i) * 2, 1.5).fill(0xd1f0df)
       }
     }
-    for (const [id, v] of views) if (!seen.has(id)) { v.sprite.destroy(); v.shadow.destroy(); v.ring.destroy(); v.water.destroy(); views.delete(id) }
-    const key = (ui.placing ?? '') + (ui.placing ? freeSlots(state, ui.placing).map(s => s.id).join() : '')
+    for (const [id, v] of views) if (!seen.has(id)) { v.sprite.destroy(); v.shadow.destroy({ children: true }); v.ring.destroy(); v.water.destroy(); v.cover.destroy({ children: true }); views.delete(id) }
+    const construction = [...(ui.homestead?.queue ?? []), ...(ui.homestead?.current ? [ui.homestead.current] : [])].filter(t => t.kind === 'build' && t.slot && t.building)
+    const key = construction.map(t => t.slot).join() + (ui.placing ?? '') + (ui.placing ? freeSlots(state, ui.placing).filter(s => !uiPending(s.id)).map(s => s.id).join() : '')
     if (key !== ghostKey) {
       ghostKey = key
       for (const child of ghosts.removeChildren()) child.destroy()
-      if (ui.placing && ui.placing !== 'extractor') for (const s of freeSlots(state, ui.placing)) {
+      if (ui.placing && ui.placing !== 'extractor') for (const s of freeSlots(state, ui.placing).filter(s => !uiPending(s.id))) {
         const ghost = new Sprite(textures[ui.placing]); ghost.anchor.set(.5, 1)
-        ghost.height = ui.placing === 'hive' ? 128 : ui.placing === 'shop' ? 165 : 95; ghost.scale.x = ghost.scale.y
+        ghost.height = ui.placing === 'hive' ? 90 : ui.placing === 'shop' ? 160 : 52; ghost.scale.x = ghost.scale.y
         const p = anchorOf(s.id); ghost.position.set(p.x, p.y); ghosts.addChild(ghost)
+      }
+      for (const t of construction) {
+        const kind = t.building! as 'hive' | 'flower' | 'shop'
+        if (!textures[kind]) continue
+        const ghost = new Sprite(textures[kind]); ghost.anchor.set(.5, 1)
+        ghost.height = kind === 'hive' ? 90 : kind === 'shop' ? 160 : 52; ghost.scale.x = ghost.scale.y
+        const p = anchorOf(t.slot!); ghost.position.set(p.x, p.y); ghosts.addChild(ghost)
       }
     }
     ghosts.alpha = .3 + Math.sin(now / 400) * .08
@@ -187,7 +243,7 @@ export async function createSliceScene(host: HTMLElement, cb: SliceCallbacks) {
       const home = pointOf(hive), entrance = { x: home.x, y: home.y - 27 }
       let p = entrance, groundY = home.y
       if (flower && (bee.state === 'FlyingToFlower' || bee.state === 'Collecting')) {
-        const bed = pointOf(flower), bloom = { x: bed.x + Math.sin(bee.id * 3) * 25, y: bed.y - 32 }
+        const bed = pointOf(flower), bloom = { x: bed.x + Math.sin(bee.id * 3) * 18, y: bed.y - 32 }
         if (bee.state === 'Collecting') { p = { x: bloom.x + Math.sin(now / 300 + bee.id) * 3, y: bloom.y }; groundY = bed.y }
         else {
           const k = Math.min(1, (bee.progress + extra) / beeStateDuration(bee, hive, flower))
@@ -205,15 +261,51 @@ export async function createSliceScene(host: HTMLElement, cb: SliceCallbacks) {
       if (!v) { const sprite = new Sprite(frames[0]); sprite.anchor.set(.5); const shadow = new Graphics().ellipse(0, 0, 7, 2.5).fill({ color: 0x2d3519, alpha: .25 }); air.addChild(shadow, sprite); v = { sprite, shadow, p: { ...entrance }, direction: 1 }; bees.set(bee.id, v) }
       const dx = p.x - v.p.x
       v.p = lerp(v.p, p, Math.min(1, dt * 12))
-      const row = bee.carryingNectar > 0 ? 2 : bee.id % 2
-      v.sprite.texture = frames[row * 4 + Math.floor(now / 85 + bee.id) % 4]!
-      v.sprite.width = 57; v.sprite.height = 57
+      v.sprite.texture = frames[Math.floor(now / 75 + bee.id) % 4]!
+      v.sprite.width = 32; v.sprite.height = 32 * frames[0]!.height / frames[0]!.width
       if (Math.abs(dx) > .2) v.direction = Math.sign(dx)
       v.sprite.scale.x = Math.abs(v.sprite.scale.x) * v.direction
       v.sprite.position.set(v.p.x, v.p.y - 4 + Math.sin(now / 170 + bee.id) * 2)
       v.shadow.position.set(v.p.x + 5, groundY + 2); v.shadow.alpha = bee.state === 'Collecting' ? .7 : .4
     }
     for (const [id, b] of bees) if (!state.bees.some(bee => bee.id === id)) { b.sprite.destroy(); b.shadow.destroy(); bees.delete(id) }
+    const drawActor = (actor: Actor | null, v: typeof keeperView, frames: Texture[]) => {
+      v.sprite.visible = v.shadow.visible = !!actor
+      if (!actor) return
+      v.sprite.texture = frames[actor.moving ? Math.floor(now / 145) % 4 : 1]!
+      const height = 78; v.sprite.height = height; v.sprite.scale.x = Math.abs(v.sprite.scale.y) * actor.facing
+      v.sprite.position.set(actor.point.x, actor.point.y); v.sprite.zIndex = actor.point.y
+      v.shadow.position.set(actor.point.x + 4, actor.point.y); v.shadow.zIndex = -1000 + actor.point.y
+    }
+    drawActor(ui.homestead?.keeper ?? null, keeperView, keeperFrames)
+    drawActor(ui.homestead?.buyer ?? null, buyerView, buyerFrames)
+    const departing = ui.homestead?.departing ?? [], departedIds = new Set(departing.map(b => b.id))
+    for (const b of departing) {
+      let v = departingViews.get(b.id)
+      if (!v) { v = makeActor(buyerFrames[1]!); departingViews.set(b.id, v) }
+      drawActor(b.actor, v, buyerFrames)
+    }
+    for (const [id, v] of departingViews) if (!departedIds.has(id)) { v.sprite.destroy(); v.shadow.destroy(); departingViews.delete(id) }
+    const keeper = ui.homestead?.keeper
+    const status = ui.homestead ? (ui.homestead.current || ui.homestead.phase === 'arriving' || ui.homestead.phase === 'waiting' ? keeperStatus(ui.homestead) : 'Пасечник') + (ui.homestead.queue.length ? ` · +${ui.homestead.queue.length}` : '') : ''
+    if (status !== lastKeeperText || (ui.selected === -2) !== lastKeeperSelected) {
+      keeperText.text = status; lastKeeperText = status; lastKeeperSelected = ui.selected === -2
+      const w = keeperText.width + 18, h = keeperText.height + 12
+      keeperBubble.clear().roundRect(-w / 2, -h / 2, w, h, 6).fill({ color: 0x3b4d2e, alpha: .94 }).stroke({ color: ui.selected === -2 ? 0xffdf8b : 0xb2bc86, width: ui.selected === -2 ? 2 : 1 })
+    }
+    if (keeper) {
+      const x = keeper.point.x * view.scale + view.x, y = (keeper.point.y - 72) * view.scale + view.y - 15
+      keeperHud.position.set(Math.max(keeperText.width / 2 + 12, Math.min(app.screen.width - keeperText.width / 2 - 12, x)), Math.max(18, y))
+      keeperHud.visible = x > -20 && x < app.screen.width + 20 && y > -40 && y < app.screen.height
+    } else keeperHud.visible = false
+    badge.visible = !!ui.homestead?.board && ui.homestead.unread && !state.orders.active
+    badge.position.set(LANDMARKS.board.x, LANDMARKS.board.y - 124 + Math.sin(now / 350) * 2)
+    badge.rotation = Math.sin(now / 470) * .10
+    parcel.visible = !!ui.homestead && ['packing', 'arriving', 'waiting', 'handover'].includes(ui.homestead.phase)
+    if (ui.homestead) {
+      const p = ['packing', 'handover'].includes(ui.homestead.phase) ? ui.homestead.keeper.point : ui.homestead.deliveryPoint ?? ui.homestead.keeper.point
+      parcel.position.set(p.x + 13, p.y - 26)
+    }
     environment.visible = ui.effects
     if (ui.effects) {
       const t = now / 1000
@@ -230,7 +322,8 @@ export async function createSliceScene(host: HTMLElement, cb: SliceCallbacks) {
   return { render, focus, zoom, overview: reset, destroy() {
     app.canvas.removeEventListener('pointerdown', onDown); app.canvas.removeEventListener('pointermove', onMove); app.canvas.removeEventListener('pointerup', onUp); app.canvas.removeEventListener('pointercancel', onCancel); app.canvas.removeEventListener('wheel', onWheel)
     app.destroy(true, { children: true }); puffTexture.destroy(true)
-    for (const frame of frames) frame.destroy()
+    for (const frame of [...frames, ...keeperFrames, ...buyerFrames]) frame.destroy()
+    grassTexture.destroy()
     for (const texture of Object.values(textures)) texture.destroy()
   }, app }
 }

@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest'
+import { createSliceSession } from '../../services/slice-session'
+import { addHive } from '../world/init'
+import { findSlot } from '../world/slots'
+import { checkInvariants } from '../systems/invariants'
+import { LANDMARKS, ROAD, route, sitePoint } from './map'
+import { advanceHomestead, availableCoins, buildBoard, cancelQueued, createHomestead, declineOrder, inspectBoard, prioritizeTask, orderTask, requestBuild, reservedInHive, takeOrder } from './homestead'
+
+function setup(shop = false) { const s = createHomestead(createSliceSession(0, shop)); s.board = true; return s }
+const advance = (s: ReturnType<typeof setup>, seconds: number) => advanceHomestead(s, s.lastAt + seconds * 1000)
+
+describe('живая долина: поручения и выдача', () => {
+  it('доска покупается один раз; до завершения работы монеты только зарезервированы', () => {
+    const s = setup(); s.board = false; const before = s.game.coins
+    expect(buildBoard(s)).toBe(true); expect(buildBoard(s)).toBe(false)
+    expect(s.game.coins).toBe(before); expect(availableCoins(s)).toBe(before - 45)
+    expect(takeOrder(s, 101)).toBe(false)
+    advance(s, 40)
+    expect(s.board).toBe(true); expect(s.game.coins).toBe(before - 45)
+  })
+  it('информация/выбор заказа не ждут прихода к доске; одинаковые задачи не накапливаются', () => {
+    const s = setup(); inspectBoard(s); inspectBoard(s)
+    expect(s.queue).toHaveLength(1)
+    expect(takeOrder(s, 101)).toBe(true)
+    expect(s.keeper.point).toEqual(LANDMARKS.home)
+    expect(s.phase).toBe('gathering'); expect(s.game.orders.active?.id).toBe(101)
+    expect(takeOrder(s, 102)).toBe(false)
+  })
+  it.each([false, true])('полный цикл с лавкой=%s: деньги только после упаковки, прихода и передачи', shop => {
+    const s = setup(shop); s.game.hives[0]!.honey = 3
+    const coins = s.game.coins
+    expect(takeOrder(s, 101)).toBe(true)
+    expect(reservedInHive(s, s.game.hives[0]!.id)).toBe(3)
+    advance(s, .05)
+    expect(s.game.stats.ordersShipped).toBe(0); expect(s.game.coins).toBe(coins)
+    const seen = new Set<string>()
+    for (let i = 0; i < 2400 && !s.game.stats.ordersShipped; i++) { advance(s, .05); seen.add(s.phase) }
+    expect(seen.has('packing')).toBe(true); expect(seen.has('arriving')).toBe(true)
+    expect(seen.has('handover')).toBe(true)
+    expect(s.game.stats.ordersShipped).toBe(1); expect(s.game.orders.active).toBeNull()
+    expect(s.game.coins).toBeGreaterThanOrEqual(coins + 32)
+    advance(s, 30); expect(s.buyer).toBeNull(); expect(s.phase).toBe('idle')
+    const shipped = s.game.stats.ordersShipped; advance(s, 30); expect(s.game.stats.ordersShipped).toBe(shipped)
+    expect(checkInvariants(s.game)).toEqual([])
+  })
+  it('лавка не продаёт резерв; на продажу уходит только излишек', () => {
+    const s = setup(true); const coins = s.game.coins
+    s.game.hives[0]!.honey = 5
+    expect(takeOrder(s, 101)).toBe(true); advance(s, .2)
+    expect(s.game.orders.active?.got.lavender).toBe(3)
+    expect(s.game.coins - coins).toBe(14)
+    expect(s.game.stats.ordersShipped).toBe(0)
+    expect(declineOrder(s)).toBe(false) // упаковка уже началась, выдача закреплена
+  })
+  it('резерв не удваивается между ульями; отмена возвращает собранный мёд в продажу', () => {
+    const s = setup(), p = findSlot('g0:h2')!, h = addHive(s.game, p.x, p.y)
+    h.variety = 'lavender'; h.honey = 3
+    takeOrder(s, 101)
+    expect(reservedInHive(s, s.game.hives[0]!.id)).toBe(3); expect(reservedInHive(s, h.id)).toBe(0)
+    expect(declineOrder(s)).toBe(true); expect(reservedInHive(s, h.id)).toBe(0)
+  })
+  it('строительство выполняется у места, не сразу; отмена освобождает резерв', () => {
+    const s = setup(), before = s.game.coins
+    expect(requestBuild(s, 'hive', 'g0:h2')).toBe(true)
+    expect(requestBuild(s, 'hive', 'g1:h1')).toBe(false)
+    expect(s.game.hives).toHaveLength(1); expect(availableCoins(s)).toBe(before - 100)
+    expect(cancelQueued(s, 0)).toBe(true); expect(availableCoins(s)).toBe(before)
+    expect(requestBuild(s, 'hive', 'g0:h2')).toBe(true); advance(s, 30)
+    expect(s.game.hives).toHaveLength(2); expect(s.game.coins).toBe(before - 100)
+    expect(checkInvariants(s.game)).toEqual([])
+  })
+  it('полив требует физического подхода и не дублируется', () => {
+    const s = setup(), id = s.game.flowers[0]!.id
+    expect(orderTask(s, 'water', id)).toBe(true); expect(orderTask(s, 'water', id)).toBe(false)
+    expect(s.game.flowers[0]!.water).toBe(0); advance(s, .1)
+    expect(s.game.flowers[0]!.water).toBe(0); advance(s, 25)
+    expect(s.game.stats.flowersWatered).toBe(1); expect(s.game.flowers[0]!.water).toBeGreaterThan(0)
+  })
+  it('частые кадры и большой шаг дают одинаковый результат без повторной оплаты', () => {
+    const a = setup(), b = setup(); takeOrder(a, 101); takeOrder(b, 101)
+    for (let t = 100; t <= 80_000; t += 100) advanceHomestead(a, t)
+    advanceHomestead(b, 80_000)
+    expect(a).toEqual(b)
+  })
+  it('недостаток монет не создаёт задачу и не меняет состояние', () => {
+    const s = setup(); s.game.coins = 20
+    const before = JSON.stringify(s)
+    expect(requestBuild(s, 'hive', 'g0:h2')).toBe(false)
+    expect(JSON.stringify(s)).toBe(before)
+  })
+  it('маршрут от входа к дому проходит через мост и дорогу, все места достижимы', () => {
+    const p = route(LANDMARKS.entrance, LANDMARKS.home)
+    expect(p).toContainEqual(ROAD[10]); expect(p.at(-1)).toEqual(LANDMARKS.home)
+    for (const id of ['g0:h2', 'g2:f2', 'g0:s1']) expect(route(LANDMARKS.home, sitePoint(id)).at(-1)).toEqual(sitePoint(id))
+  })
+})
+
+
+describe('управление очередью и непрерывный цикл', () => {
+  it('после принятия заказа ознакомительный поход отменяется, физическая работа не прерывается', () => {
+    const s = setup(); inspectBoard(s); advance(s, .1)
+    expect(s.current?.kind).toBe('visit'); takeOrder(s, 101)
+    expect(s.current).toBeNull(); expect(s.keeper.path).toEqual([])
+    const t = setup(); orderTask(t, 'water', t.game.flowers[0]!.id); advance(t, .1)
+    const current = t.current; takeOrder(t, 101)
+    expect(t.current).toBe(current)
+  })
+  it('повторный просмотр прочитанной доски не добавляет походов', () => {
+    const s = setup(); inspectBoard(s); advance(s, 45)
+    inspectBoard(s); inspectBoard(s)
+    expect(s.queue).toEqual([]); expect(s.current).toBeNull()
+  })
+  it('стрелка меняет следующее поручение, сохраняя текущую работу и денежный резерв', () => {
+    const s = setup(); orderTask(s, 'water', s.game.flowers[0]!.id); advance(s, .1)
+    orderTask(s, 'harvest', s.game.hives[0]!.id); requestBuild(s, 'hive', 'g0:h2')
+    const current = s.current, before = availableCoins(s)
+    expect(prioritizeTask(s, 1)).toBe(true)
+    expect(s.queue[0]?.kind).toBe('build'); expect(s.current).toBe(current)
+    expect(availableCoins(s)).toBe(before); expect(prioritizeTask(s, -1)).toBe(false)
+  })
+  it('отмена заказа удаляет его автоматический сбор, сохраняя ручные поручения', () => {
+    const s = setup(); orderTask(s, 'water', s.game.flowers[0]!.id); advance(s, .05)
+    takeOrder(s, 101); advance(s, .05)
+    expect(s.queue.some(t => t.orderId === 101)).toBe(true)
+    const index = s.queue.findIndex(t => t.orderId === 101)
+    expect(cancelQueued(s, index)).toBe(false)
+    expect(declineOrder(s)).toBe(true); expect(s.queue.some(t => t.orderId === 101)).toBe(false)
+    expect(s.current?.kind).toBe('water'); expect(s.receipts).toEqual([])
+  })
+  it('свободный пасечник остаётся у лавки после упаковки, пока покупатель идёт', () => {
+    const s = setup(true); s.game.hives[0]!.honey = 3; takeOrder(s, 101)
+    for (let i = 0; i < 1500 && s.phase !== 'arriving'; i++) advance(s, .05)
+    expect(s.phase).toBe('arriving'); const point = { ...s.keeper.point }
+    advance(s, 2)
+    expect(s.keeper.point).toEqual(point); expect(s.keeper.path).toEqual([])
+    expect(s.keeper.point).toEqual(s.deliveryPoint)
+  })
+  it('квитанция измеряет цикл и оплату, следующий заказ доступен до ухода покупателя', () => {
+    const s = setup(true); s.game.hives[0]!.honey = 3; takeOrder(s, 101)
+    for (let i = 0; i < 2000 && !s.receipts.length; i++) advance(s, .05)
+    const receipt = s.receipts[0]!
+    expect(receipt).toMatchObject({ id: 101, amount: 3, reward: 32 })
+    expect(Object.values(receipt.durations).reduce((a, b) => a + b, 0)).toBeCloseTo(receipt.seconds, 5)
+    expect(s.phase).toBe('idle'); expect(s.departing).toHaveLength(1)
+    expect(takeOrder(s, 102)).toBe(true)
+    for (let i = 0; i < 3000 && s.receipts.length < 2; i++) advance(s, .05)
+    expect(s.receipts.map(r => r.id)).toEqual([102, 101]); expect(s.game.stats.ordersShipped).toBe(2)
+    advance(s, 40); expect(s.departing).toEqual([])
+    expect(checkInvariants(s.game)).toEqual([])
+  })
+  it('длинный заказ производится с нуля без ручных повторных кликов по улью', () => {
+    const s = setup(); s.game.hives[0]!.honey = 0
+    takeOrder(s, 103)
+    for (let i = 0; i < 3600 && !s.receipts.length; i++) advance(s, .05)
+    expect(s.receipts[0]?.id).toBe(103); expect(s.receipts[0]!.produced).toBeGreaterThanOrEqual(9)
+    expect(s.game.stats.ordersShipped).toBe(1)
+    expect(checkInvariants(s.game)).toEqual([])
+  })
+})

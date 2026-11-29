@@ -1,0 +1,32 @@
+{
+ "image": "bee_atlas.png",
+ "frame": [
+  96,
+  96
+ ],
+ "columns": "кадры взмаха 1–8",
+ "rows": [
+  "E",
+  "SE",
+  "S",
+  "SW",
+  "W",
+  "NW",
+  "N",
+  "NE"
+ ],
+ "rows_note": "направление головы на экране: E — вправо, S — вниз (к камере), W — влево, N — вверх",
+ "pivot": [
+  48.0,
+  48.0
+ ],
+ "pivot_note": "центр тела, одинаков во всех кадрах",
+ "pixels_per_meter": 267,
+ "hive_128_pixels_per_meter": 46.55,
+ "fps_variants": {
+  "A": 24,
+  "B": 48
+ },
+ "ground": false,
+ "shadow": false
+}

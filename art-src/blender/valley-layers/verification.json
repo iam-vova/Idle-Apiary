@@ -1,0 +1,204 @@
+{
+  "source": "valley_pilot_v4.blend",
+  "installed": true,
+  "files": [
+    {
+      "kind": "environment",
+      "file": "environment-c11d117449fd.png",
+      "received_file": "environment-61953919c7aa.png",
+      "sha256": "c11d117449fd3d30d1278b2c3ec2935f262ad5f4b07109db420eb812b7fd5a94",
+      "width": 1920,
+      "height": 1080,
+      "edge_alpha": 255,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "water",
+      "file": "water-585ca33cb0d3.png",
+      "received_file": "water-363647170e88.png",
+      "sha256": "585ca33cb0d3f207148731be45e00938c1aa38bea2772cda32149ef38dab695d",
+      "width": 1920,
+      "height": 1080,
+      "edge_alpha": 255,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "fall",
+      "file": "fall-2628d3cf725f.png",
+      "received_file": "fall-b21e9ef51722.png",
+      "sha256": "2628d3cf725ffdfb9a408384baef69de9260737b49b5b1de63d4aa2653d67515",
+      "width": 1920,
+      "height": 1080,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "foam",
+      "file": "foam-3de412d76319.png",
+      "received_file": "foam-7c3d05a36aac.png",
+      "sha256": "3de412d76319b344bb162ff732c71e767e042252cfc7db7b9207c25729006efc",
+      "width": 1920,
+      "height": 1080,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "hive",
+      "file": "hive-1c3e43cb601c.png",
+      "received_file": "hive-28e79a134730.png",
+      "sha256": "1c3e43cb601c167f6ad850ea2156e00368621f3ae10c75d8480bb305dae6a4c8",
+      "width": 1920,
+      "height": 1080,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "hive-shadow",
+      "file": "hive-shadow-7599d0307550.png",
+      "received_file": "hive-shadow-8c322bf006a0.png",
+      "sha256": "7599d030755026a115ada87c42b750559016605d964aae7cc0329cc0aded5f9f",
+      "width": 1920,
+      "height": 1080,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "flower",
+      "file": "flower-f069d4de7fd9.png",
+      "received_file": "flower-c893472f97fc.png",
+      "sha256": "f069d4de7fd926077072ff56db87f6c78a5b7d1f0767e536bf5e7f7f31a65c5e",
+      "width": 1920,
+      "height": 1080,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "flower-shadow",
+      "file": "flower-shadow-548dde4317f5.png",
+      "received_file": "flower-shadow-805ea5e1d3b2.png",
+      "sha256": "548dde4317f53bf33b41e91fa417fb8634f9813bad7efa308b9252603d3cb7c6",
+      "width": 1920,
+      "height": 1080,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "board",
+      "file": "board-9577da43b94b.png",
+      "received_file": "board-48f5e45b8a1d.png",
+      "sha256": "9577da43b94b444f82d868ce95e3ff98e36cca51ecef155e1bb51d68563302ce",
+      "width": 1920,
+      "height": 1080,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "board-shadow",
+      "file": "board-shadow-59c34bebd119.png",
+      "received_file": "board-shadow-1288feb98a38.png",
+      "sha256": "59c34bebd1196c3458524402bec93d6f5005bb068def13a7dcf541cff9473b51",
+      "width": 1920,
+      "height": 1080,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    {
+      "kind": "bee_atlas",
+      "file": "bee_atlas-d1b9ba14e763.png",
+      "received_file": "bee_atlas-9788ee1ad34f.png",
+      "sha256": "d1b9ba14e76339505f3900dd1c19dc78ac66561b7cc588c4172a550dbbcbd666",
+      "width": 768,
+      "height": 768,
+      "edge_alpha": 0,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    }
+  ],
+  "browser_checked": true,
+  "checks": {
+    "typescript_tests": 195,
+    "test_files": 26,
+    "build_with_typecheck": true
+  },
+  "browser_checks": {
+    "port": 5180,
+    "original_user_tab_5178_preserved": true,
+    "valley_camera_and_layers": true,
+    "hive_and_flower_selection": true,
+    "selection_after_zoom_pan": true,
+    "object_shadow_toggles": true,
+    "water_fall_foam_toggle": true,
+    "production_and_sale": true,
+    "environment_switch_preserves_resources": {
+      "coins": 168,
+      "honey": 0,
+      "bees": 2
+    },
+    "console_errors": 0,
+    "console_warnings": 0
+  },
+  "known_limits": [
+    "Upper stream baked in ground texture; river/fall/foam are static separate layers",
+    "Flower bed occupies part of the path in the source layout; not fixed by integration",
+    "Occlusion cutouts bind layers to original positions",
+    "Board purchase/orders/keeper/buyer not connected"
+  ],
+  "render_optimization": {
+    "bee_shadows": false,
+    "static_layers_cached": true,
+    "background_repaint_only_on_view_or_layers_change": true,
+    "dynamic_dirty_rects": true,
+    "pause_raster_frames_per_second": 0,
+    "observed_active_fps_range": [
+      117,
+      120
+    ],
+    "original_image_resolution_preserved": true,
+    "pan_zoom_layer_toggles_checked": true,
+    "console_errors": 0,
+    "note": "Observed in IAB on this computer, not a controlled benchmark"
+  }
+}
