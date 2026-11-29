@@ -13,3 +13,15 @@ export function blenderGuide(game: GameState) {
     action: !hive ? 'Выбрать место' : bees < 2 ? 'Перейти к улью' : 'Цель выполнена',
   }
 }
+
+/** The board becomes the next goal after the family, or immediately if the player chose trade first. */
+export function blenderJourney(game: GameState, board: { owned: boolean; pending: boolean; phase: string }) {
+  const family = blenderGuide(game)
+  if (!family.complete && !board.owned && !board.pending && !game.stats.ordersShipped) return { ...family, stage: 'family' as const }
+  const shipped = game.stats.ordersShipped > 0, active = game.orders.active !== null
+  return { ...family, stage: 'orders' as const, title: 'Первый заказ', target: 3,
+    progress: shipped ? 3 : active ? 2 : board.owned ? 1 : 0, complete: shipped,
+    text: shipped ? 'Первый заказ выполнен и оплачен' : board.pending ? 'Доска готовится к установке' : !board.owned ? 'Поставьте доску объявлений у входа' : !active ? 'Выберите выгодный заказ на доске' : board.phase === 'gathering' ? 'Мёд для заказа зарезервирован' : 'Заказ готовится к передаче покупателю',
+    action: shipped ? 'Готово' : board.owned || board.pending ? 'К доске объявлений' : 'Выбрать место для доски',
+  }
+}

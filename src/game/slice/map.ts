@@ -33,14 +33,18 @@ const edges: [number, number][] = [
   [8, 31], [25, 32], [32, 33], [33, 26],
 ]
 export const WALKWAYS = edges.map(([a, b]) => [nodes[a]!, nodes[b]!] as const)
-function nearest(p: Point) {
+function nearest(p: Point, nodes: readonly Point[]) {
   let index = 0
   for (let i = 1; i < nodes.length; i++) if (distance(p, nodes[i]!) < distance(p, nodes[index]!)) index = i
   return index
 }
-export function route(from: Point, to: Point): Point[] {
+export interface HomesteadMap { sites: Record<string, Point>; landmarks: typeof LANDMARKS; nodes: Point[]; edges: [number, number][]; approachOffset: number }
+export const DEFAULT_HOMESTEAD_MAP: HomesteadMap = { sites: SITES, landmarks: LANDMARKS, nodes, edges, approachOffset: 12 }
+
+export function route(from: Point, to: Point, world = DEFAULT_HOMESTEAD_MAP): Point[] {
+  const { nodes, edges } = world
   if (distance(from, to) < 1) return []
-  const start = nearest(from), end = nearest(to), costs = nodes.map(() => Infinity), previous = nodes.map(() => -1), visited = new Set<number>()
+  const start = nearest(from, nodes), end = nearest(to, nodes), costs = nodes.map(() => Infinity), previous = nodes.map(() => -1), visited = new Set<number>()
   costs[start] = 0
   while (!visited.has(end)) {
     let u = -1
@@ -59,8 +63,8 @@ export function route(from: Point, to: Point): Point[] {
   const path = [...indices.map(i => ({ ...nodes[i]! })), { ...to }]
   return path.filter((p, i) => distance(i ? path[i - 1]! : from, p) > 1)
 }
-export const sitePoint = (id: string): Point => {
-  const p = SITES[id]
+export const sitePoint = (id: string, world = DEFAULT_HOMESTEAD_MAP): Point => {
+  const p = world.sites[id]
   if (!p) throw new Error(`No valley site: ${id}`)
   return { ...p }
 }

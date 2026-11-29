@@ -192,7 +192,8 @@
     "Current exported grass still contains mowing bands; removed in generator only, re-render required",
     "Only chapter one and second hive exported; future object metadata does not unlock buildings",
     "Hive level models inspected, not installed; layout for maximum height and visual mapping remain proposals",
-    "No keeper navigation or order cycle in this interface"
+    "Board uses a freely rendered garden-pilot sprite/shadow until farm re-export; lighting is temporary",
+    "Keeper/buyer tasks and movement run in the model, but there are no compatible rendered character assets"
   ],
   "selection_overlay_fix": {
     "selection_ellipses_removed": true,
@@ -200,5 +201,42 @@
     "browser_checked": true,
     "build": "passed",
     "console_errors": 0
+  },
+  "orders_integration": {
+    "date": "2026-11-29",
+    "tests": 215,
+    "test_files": 31,
+    "build": "passed",
+    "source": "Existing homestead queue parameterized with farm road/access points and clover",
+    "board_price": 45,
+    "offers": [
+      {
+        "honey": 3,
+        "reward": 14
+      },
+      {
+        "honey": 6,
+        "reward": 27
+      },
+      {
+        "honey": 9,
+        "reward": 41
+      }
+    ],
+    "browser_checked": [
+      "hive purchase entirely through map controls",
+      "board purchase entirely through map controls",
+      "first site click does not charge",
+      "insufficient funds disables confirmation on map and sidebar",
+      "installation reserves coins and charges once",
+      "immediate order inspection/acceptance",
+      "reserved honey goes to the order, surplus is sold normally",
+      "packing then buyer arrival then handover",
+      "first order paid once and receipt displayed, observed cycle 33 seconds",
+      "390px viewport: no horizontal overflow or overlapping map controls; viewport reset",
+      "no console errors/warnings",
+      "60 FPS during play; zero FPS rasterization while paused; static builds remained 2"
+    ],
+    "preview": "http://127.0.0.1:5180/blender.html?orders=play"
   }
 }

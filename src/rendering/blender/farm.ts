@@ -61,7 +61,7 @@ export function farmGeometry(manifest: FarmManifest) {
   const pickingPoints: Point3[] = [[-.42, -.25], [0, -.25], [.42, -.25], [-.3, .25], [.3, .25]].map(([x, y], i) => ({ x: flower.x + x!, y: flower.y + y!, z: flower.z + .43 + i * .02 }))
   // The rear hive's arc passes in front of the entire hive group, outside the first footprint.
   const departure = (hive: FarmObject) => { const p = point3(hive.entrance!.world); return { x: p.x + .25, y: p.y - (hive.id === 'hive_2' ? 7 : 1.5), z: p.z + .65 } }
-  return { first: point3(first.anchor.world), second: point3(second.anchor.world), flower,
+  return { board: point3(get('board').anchor.world), first: point3(first.anchor.world), second: point3(second.anchor.world), flower,
     entrances: [point3(first.entrance!.world), point3(second.entrance!.world)], departures: [departure(first), departure(second)],
     pickingPoints, target: { ...flower, z: flower.z + .47 }, startRect: manifest.views.start.rect_px }
 }

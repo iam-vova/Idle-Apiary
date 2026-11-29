@@ -25,3 +25,14 @@ describe('map construction onboarding', () => {
     expect(blenderGuide(session.game)).toMatchObject({ progress: 1, bees: 0, complete: false })
   })
 })
+
+import { blenderJourney } from './blender-guide'
+it('switches from the family to a board/order objective and completes only after actual payment', () => {
+  const { game } = createBlenderProduction()
+  expect(blenderJourney(game, { owned: false, pending: false, phase: 'idle' }).stage).toBe('family')
+  const before = structuredClone(game)
+  expect(blenderJourney(game, { owned: true, pending: false, phase: 'idle' })).toMatchObject({ stage: 'orders', complete: false, progress: 1 })
+  expect(game).toEqual(before)
+  game.stats.ordersShipped = 1
+  expect(blenderJourney(game, { owned: true, pending: false, phase: 'idle' })).toMatchObject({ complete: true, progress: 3 })
+})
