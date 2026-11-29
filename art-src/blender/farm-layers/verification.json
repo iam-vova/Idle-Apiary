@@ -4,17 +4,15 @@
   "files": [
     {
       "kind": "environment-s1",
-      "file": "environment-s1-209900c05bb8.png",
-      "received_file": "environment-s1-a57f29086bb9.png",
-      "sha256": "209900c05bb823e28e47719e39b3e74fb0cfa17f3da56ac881013433639d704d",
+      "file": "environment-s1-30895c282d12.png",
+      "received_file": "environment-s1-30895c282d12.png",
+      "sha256": "30895c282d1263a1e86dbb6fdc25cb7996e7c2790d7b94f2d815af63e0f38a75",
       "width": 2560,
       "height": 1440,
       "edge_alpha": 255,
       "source_idat_identical": true,
       "source_rgba_identical": true,
-      "differing_metadata_chunks": [
-        "caBX"
-      ]
+      "differing_metadata_chunks": []
     },
     {
       "kind": "water-s1",
@@ -189,7 +187,6 @@
     "generator_syntax": "passed"
   },
   "known_limits": [
-    "Current exported grass still contains mowing bands; removed in generator only, re-render required",
     "Only chapter one and second hive exported; future object metadata does not unlock buildings",
     "Hive level models inspected, not installed; layout for maximum height and visual mapping remain proposals",
     "Board uses a freely rendered garden-pilot sprite/shadow until farm re-export; lighting is temporary",
@@ -238,5 +235,54 @@
       "60 FPS during play; zero FPS rasterization while paused; static builds remained 2"
     ],
     "preview": "http://127.0.0.1:5180/blender.html?orders=play"
+  },
+  "ground_refresh": {
+    "date": "2026-11-29",
+    "file": "environment-s1-30895c282d12.png",
+    "sha256": "30895c282d1263a1e86dbb6fdc25cb7996e7c2790d7b94f2d815af63e0f38a75",
+    "opaque": true,
+    "source_idat_identical": true,
+    "other_ten_runtime_files_unchanged": true,
+    "previous_ground": {
+      "kind": "environment-s1",
+      "file": "environment-s1-209900c05bb8.png",
+      "received_file": "environment-s1-a57f29086bb9.png",
+      "sha256": "209900c05bb823e28e47719e39b3e74fb0cfa17f3da56ac881013433639d704d",
+      "width": 2560,
+      "height": 1440,
+      "edge_alpha": 255,
+      "source_idat_identical": true,
+      "source_rgba_identical": true,
+      "differing_metadata_chunks": [
+        "caBX"
+      ]
+    },
+    "previous_ground_archive": "art-src/blender/farm-layers/previous-runtime/environment-s1-209900c05bb8.png",
+    "browser_checked": true,
+    "browser_note": "New background visually checked in current built scene; no periodic mowing stripes observed."
+  },
+  "map_overlay_fix": {
+    "date": "2026-11-29",
+    "viewport": [
+      1182,
+      1345
+    ],
+    "map_right": 856,
+    "badge_bounds_when_panned": {
+      "left": 933.65,
+      "right": 965.88,
+      "top": 743.31,
+      "bottom": 779.26
+    },
+    "panel_hit_test": "panel-content, not board-alert",
+    "overflow": "hidden",
+    "isolation": "isolate",
+    "browser_checked": true,
+    "console_errors": 0,
+    "build": "passed",
+    "targeted_tests": 19,
+    "old_background_in_build": false,
+    "archived_bytes": 5518881,
+    "preview": "http://127.0.0.1:5180/blender.html?check=map-overlays"
   }
 }

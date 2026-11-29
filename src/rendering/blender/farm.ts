@@ -1,15 +1,21 @@
-import { project, type Point3 } from './flight'
-import { point3, valleyCamera, type ValleyManifest } from './valley'
-import type { LayerKind } from './layers'
+import { project, type CameraFrame, type Point3 } from './flight'
 
-type Landmark = { world: [number, number, number]; pixel: [number, number] }
+type Vector = [number, number, number]
+type Landmark = { world: Vector; pixel: [number, number] }
+export type LayerKind = 'hive' | 'flower' | 'board'
 export interface FarmObject {
   id: string; kind: string; variety: string | null; chapter_hint: number; exported: boolean
   anchor: Landmark; access: Landmark; footprint_half_m: [number, number]
   image?: string; shadow?: string; entrance?: Landmark; landing?: Landmark
 }
-export interface FarmManifest extends Pick<ValleyManifest, 'camera' | 'light' | 'width' | 'height' | 'ground' | 'water' | 'bee' | 'points'> {
-  version: 3; chapter: number; source: string
+export interface FarmManifest {
+  version: 3; chapter: number; source: string; width: number; height: number
+  camera: { type: 'orthographic'; ortho_scale: number; pixels_per_meter: number; elevation: number; azimuth: number; center: Vector; right: Vector; up: Vector }
+  light: { sun_energy: number; sun_color: Vector; sun_direction: Vector }
+  ground: string
+  water: { water: string; fall: string; foam: string }
+  points: Record<string, Landmark>
+  bee: { image: string; frame: [number, number]; pivot: [number, number]; pixels_per_meter: number; scale_to_scene: number; rows: string[] }
   views: { start: { rect_px: [number, number, number, number] }; full: { rect_px: [number, number, number, number] } }
   objects: FarmObject[]
 }
@@ -20,6 +26,12 @@ const vector = (v: unknown, size: number): v is number[] => Array.isArray(v) && 
 const file = (v: unknown): v is string => typeof v === 'string' && /^[\w-]+\.png$/.test(v)
 const positive = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
 const landmark = (v: unknown) => record(v) && vector(v.world, 3) && vector(v.pixel, 2)
+export const point3 = ([x, y, z]: readonly number[]): Point3 => ({ x: x!, y: y!, z: z! })
+
+export function farmCamera(manifest: Pick<FarmManifest, 'camera' | 'width' | 'height'>): CameraFrame {
+  const c = manifest.camera
+  return { width: manifest.width, height: manifest.height, ortho: c.ortho_scale, elevation: c.elevation * Math.PI / 180, center: point3(c.center), right: point3(c.right), up: point3(c.up) }
+}
 
 /** Validate coordinates and exported layers; future chapter metadata does not create buildings. */
 export function parseFarmManifest(value: unknown): FarmManifest {
@@ -46,7 +58,7 @@ export function parseFarmManifest(value: unknown): FarmManifest {
   if (!record(value.points) || !Object.values(value.points).every(landmark)) return fail('неверные игровые точки.')
   const bee = value.bee
   if (!record(bee) || !file(bee.image) || !vector(bee.frame, 2) || bee.frame.some(n => n !== 96) || !vector(bee.pivot, 2) || bee.pivot.some(n => n !== 48) || !positive(bee.pixels_per_meter) || !positive(bee.scale_to_scene) || Math.abs(bee.scale_to_scene - c.pixels_per_meter / bee.pixels_per_meter) > 1e-4 || !Array.isArray(bee.rows) || bee.rows.join(',') !== 'E,SE,S,SW,W,NW,N,NE') return fail('несовместимый атлас пчелы.')
-  const manifest = value as unknown as FarmManifest, camera = valleyCamera(manifest)
+  const manifest = value as unknown as FarmManifest, camera = farmCamera(manifest)
   for (const p of [...Object.values(manifest.points), ...manifest.objects.flatMap(o => [o.anchor, o.access, ...(o.entrance ? [o.entrance] : []), ...(o.landing ? [o.landing] : [])])]) {
     const projected = project(point3(p.world), camera)
     if (Math.hypot(projected.x - p.pixel[0], projected.y - p.pixel[1]) > .2) return fail('проекция точки не совпадает с камерой.')

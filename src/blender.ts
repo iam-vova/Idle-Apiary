@@ -1,3 +1,4 @@
+import './styles/blender-fonts.scss'
 import '@fontsource/nunito/cyrillic-600.css'
 import '@fontsource/nunito/cyrillic-800.css'
 import '@fontsource/nunito/latin-600.css'

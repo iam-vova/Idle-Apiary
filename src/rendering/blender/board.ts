@@ -1,13 +1,9 @@
+import image from '../../assets/blender/buildings/board-pilot.png'
+import shadow from '../../assets/blender/buildings/board-shadow-pilot.png'
 import { CAMERA, project, type CameraFrame, type Point3 } from './flight'
-import { availableLayerPack } from './layers'
 
-/** Only the original garden board is movable: that export hid ALL surrounding meshes. */
-export function availableStandaloneBoard() {
-  const pack = availableLayerPack(), board = pack?.objects.find(o => o.kind === 'board')
-  if (!pack || !board) return null
-  const source = pack.manifest.objects.find(o => o.kind === 'board')!
-  return { image: board.image, shadow: board.shadow, anchor: source.position ?? [2.1, -1.9, 0] }
-}
+/** Свободный спрайт доски и его тень: кадр board-pilot (камера CAMERA), остальные меши в нём скрыты. */
+export const standaloneBoard = { image, shadow, anchor: [2.1, -1.9, 0] as const }
 export function boardPlacement(anchor: readonly number[], target: Point3, frame: CameraFrame, modelScale = 1.3) {
   const scale = (frame.width / frame.ortho) / (CAMERA.width / CAMERA.ortho) * modelScale
   const source = project({ x: anchor[0]!, y: anchor[1]!, z: anchor[2]! }), destination = project(target, frame)
