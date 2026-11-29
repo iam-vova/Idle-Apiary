@@ -112,8 +112,6 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
   const boardLayer = layers?.objects.find(o => o.kind === 'board')
   const boardImage = boardLayer?.image
   if (boardLayer) hitMasks.push(hitMask('board', boardLayer.image, boardLayer.offset.x, boardLayer.offset.y, frame.width, frame.height))
-  const firstWorld = farm?.first ?? { x: 0, y: 0, z: 0 }
-  const flowerWorld = farm?.flower ?? { x: 1.95, y: -.3, z: 0 }
   const siteWorld = farm?.second ?? (isValley ? HIVE_SITE.position : { x: -.75, y: -1.6, z: 0 })
   const site = projectPoint(siteWorld)
   const movableSize = 2.75 * frame.width / frame.ortho
@@ -130,11 +128,11 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
     else if (image === extraShadow) context.drawImage(image, 0, 0)
     else { const c = extraMask.crop; context.drawImage(image, c.x, c.y, c.width, c.height, c.x, c.y, c.width, c.height) }
   }
-  function drawSelection(position: Point3, building = false) {
-    const p = projectPoint(position), radius = frame.width / frame.ortho * .66
+  function drawConstructionSite() {
+    const p = site, radius = frame.width / frame.ortho * .66
     coverActor(p.x - radius, p.y - radius * .4, radius * 2, radius * .8)
-    ctx!.save(); ctx!.strokeStyle = building ? '#f4c566' : '#fff1b5'; ctx!.fillStyle = 'rgba(244,197,102,.12)'; ctx!.lineWidth = 2 / camera.scale
-    if (building) ctx!.setLineDash([6 / camera.scale, 5 / camera.scale])
+    ctx!.save(); ctx!.strokeStyle = '#f4c566'; ctx!.fillStyle = 'rgba(244,197,102,.12)'; ctx!.lineWidth = 2 / camera.scale
+    ctx!.setLineDash([6 / camera.scale, 5 / camera.scale])
     ctx!.beginPath(); ctx!.ellipse(p.x, p.y, radius, radius * .34, 0, 0, Math.PI * 2); ctx!.fill(); ctx!.stroke(); ctx!.restore()
   }
   const visible = (kind: LayerKind) => kind === 'board' ? options.showBoard === true : !layers || (kind === 'hive' ? options.showHive !== false : options.showFlower !== false)
@@ -283,14 +281,10 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
     }
     const extra = extraHive()
     if (interaction.building && !extra) {
-      drawSelection(siteWorld, true)
+      drawConstructionSite()
       if (farm) { const c = extraMask.crop; coverActor(c.x, c.y, c.width, c.height) }
       else coverActor(extraMask.x, extraMask.y, extraMask.renderWidth, extraMask.renderHeight)
       ctx!.save(); ctx!.globalAlpha = interaction.siteChosen ? .55 : .28; drawMovable(ctx!, extraImage); ctx!.restore()
-    } else if (interaction.selection && production) {
-      const selected = interaction.selection
-      const position = selected.kind === 'hive' ? selected.id === extra?.id ? siteWorld : firstWorld : selected.kind === 'flower' ? flowerWorld : null
-      if (position) drawSelection(position)
     }
     if (options.route) {
       ctx!.save(); ctx!.strokeStyle = '#fff4bc'; ctx!.lineWidth = 1.5 / camera.scale; ctx!.setLineDash([5 / camera.scale, 6 / camera.scale]); ctx!.beginPath()
