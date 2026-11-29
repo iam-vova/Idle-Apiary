@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BLENDER_QUESTS, blenderQuest, createQuestCard, advanceQuestCard } from './blender-quests'
+import { BLENDER_QUESTS, QUEST_CHAPTERS, blenderQuest, chapterStart, createQuestCard, advanceQuestCard, questGuide } from './blender-quests'
 import { createBlenderProduction, buildBlenderHive } from '../services/blender-production'
 import { purchaseBee, harvestHive, waterFlower } from '../game/commands/commands'
 
@@ -49,5 +49,20 @@ describe('quest card lifecycle', () => {
     const finished = advanceQuestCard({ index: 17, phase: 'gap', until: 10 }, true, 10)
     expect(finished.phase).toBe('finished'); expect(finished.index).toBe(18)
     expect(advanceQuestCard(finished, true, 10000)).toBe(finished)
+  })
+})
+describe('главы и свободные цели', () => {
+  it('главы покрывают все задания; свободная глава платит за каждую цель одинаково', () => {
+    expect(QUEST_CHAPTERS.reduce((n, c) => n + c.count, 0)).toBe(BLENDER_QUESTS.length)
+    QUEST_CHAPTERS.forEach((chapter, i) => { if (chapter.free) expect(new Set(BLENDER_QUESTS.slice(chapterStart(i), chapterStart(i) + chapter.count).map(q => q.reward)).size).toBe(1) })
+  })
+  it('в обучающих главах карточка ведёт по одному заданию, в свободной — показывает главу и засчитывает цели в любом порядке', () => {
+    const s = createBlenderProduction(), start = chapterStart(2)
+    expect(questGuide(s.game, false, 0)).toMatchObject({ id: 'harvest', action: 'hive' })
+    expect(questGuide(s.game, true, start)).toMatchObject({ title: 'Развитое хозяйство', action: 'journey', progress: 0, target: 8, complete: false })
+    s.game.stats.honeyProduced = 50 // шестая по списку цель выполнена первой
+    expect(questGuide(s.game, true, start)).toMatchObject({ progress: 1, complete: true })
+    expect(questGuide(s.game, true, start + 1)).toMatchObject({ progress: 1, complete: false }) // награда выдана — ждём следующую цель
+    expect(questGuide(s.game, true, BLENDER_QUESTS.length)).toBeNull()
   })
 })

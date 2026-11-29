@@ -10,7 +10,7 @@ import * as commands from '../../game/commands/commands'
 import { drainEvents } from '../../game/commands/events'
 import { ERROR_TEXT } from '../../view-models/errors'
 import { hiveProblem, hiveStatus, hiveThroughput } from '../../view-models/hive-status'
-import { BLENDER_QUESTS, QUEST_CHAPTERS, blenderQuest, createQuestCard, advanceQuestCard, type QuestCardState } from '../../view-models/blender-quests'
+import { BLENDER_QUESTS, QUEST_CHAPTERS, blenderQuest, chapterStart, createQuestCard, advanceQuestCard, questGuide, type QuestCardState } from '../../view-models/blender-quests'
 import { availableCoins, boardPending, buildBoard, inspectBoard, reservedInHive, takeOrder, declineOrder, SLICE_RULES, phaseText as orderPhaseText } from '../../game/slice/homestead'
 import { describeOrders } from '../../view-models/orders'
 import { sliceOrderInfo, formatDuration } from '../../view-models/slice-orders'
@@ -47,7 +47,7 @@ const trade = computed(() => {
 })
 const questCard = ref<QuestCardState>({ ...createQuestCard(), index: restored?.progress.questIndex ?? 0, phase: restored?.progress.questIndex === BLENDER_QUESTS.length ? 'finished' as const : 'active' as const }), questLog = ref(false), largestOrder = ref(restored?.progress.largestOrder ?? 0)
 watch(() => trade.value.receipt, receipt => { if (receipt) largestOrder.value = Math.max(largestOrder.value, receipt.amount) })
-const guide = computed(() => { revision.value; return blenderQuest(session.game, trade.value.owned, questCard.value.index, largestOrder.value) })
+const guide = computed(() => { revision.value; return questGuide(session.game, trade.value.owned, questCard.value.index, largestOrder.value) })
 const questsDone = computed(() => Math.min(BLENDER_QUESTS.length, questCard.value.index + Number(questCard.value.phase === 'done' || questCard.value.phase === 'gap')))
 const questList = computed(() => { revision.value; return BLENDER_QUESTS.map((_, i) => blenderQuest(session.game, trade.value.owned, i, largestOrder.value)!) })
 const buildMenu = ref(false), buildKind = ref<BuildKind>('hive'), boardMarker = ref({ x: 0, y: 0 })
@@ -86,14 +86,22 @@ const needsWater = computed(() => { revision.value; const game = session.game; r
 const waterEffect = `Сбор ×${1 / CONFIG.waterCollectFactor}, нектар растёт ×${String(CONFIG.waterRegenFactor).replace('.', ',')}`
 const orderStep = computed(() => trade.value.phase === 'gathering' ? 1 : trade.value.phase === 'packing' ? 2 : 3)
 const openChapter = ref<number | null>(null)
-const chapters = computed(() => {
-  let start = 0
-  return QUEST_CHAPTERS.map((chapter, index) => {
-    const quests = questList.value.slice(start, start + chapter.count).map((quest, i) => ({ ...quest, done: start + i < questsDone.value, current: start + i === questCard.value.index && questCard.value.phase !== 'finished' }))
-    const done = chapter.count > 0 && quests.every(q => q.done), current = quests.some(q => q.current)
-    start += chapter.count
-    return { index, name: chapter.name, quests, done, current, locked: !done && !current, doneCount: quests.filter(q => q.done).length }
+const chapters = computed(() => QUEST_CHAPTERS.map((chapter, index) => {
+  const start = chapterStart(index), finished = questCard.value.phase === 'finished'
+  const done = chapter.count > 0 && questsDone.value >= start + chapter.count, current = !finished && !done && chapter.count > 0 && questCard.value.index >= start
+  // В свободной главе цель засчитана, как только выполнена; в обучающей — по порядку.
+  const quests = questList.value.slice(start, start + chapter.count).map((quest, i) => {
+    const complete = done || (chapter.free ? current && quest.complete : start + i < questsDone.value)
+    return { ...quest, done: complete, current: current && !complete && (chapter.free || start + i === questCard.value.index) }
   })
+  return { index, name: chapter.name, free: !!chapter.free, quests, done, current, soon: chapter.count === 0, locked: !done && !current, doneCount: quests.filter(q => q.done).length }
+}))
+// Общий прогресс считается по всем пяти главам: 100 % — только конец игры, а не конец готовых заданий.
+const journey = computed(() => {
+  const list = chapters.value, current = list.find(c => c.current), passed = list.filter(c => c.done).length
+  const next = current ?? list[passed]
+  return { chapter: next ? next.index + 1 : list.length, share: (passed + (current ? current.doneCount / current.quests.length : 0)) / list.length,
+    label: current ? `Глава ${current.index + 1} · ${current.doneCount}/${current.quests.length}` : next ? `Глава ${next.index + 1} · скоро` : 'Путь пройден' }
 })
 const shownChapter = computed(() => openChapter.value ?? chapters.value.find(c => c.current)?.index ?? null)
 const missing = (price: number | null) => price !== null && farm.value.coins < price ? `Не хватает ${price - farm.value.coins} монет` : ''
@@ -152,6 +160,7 @@ function openBuild(kind?: BuildKind) {
 function closePanel() { building.value = false; buildMenu.value = false; siteChosen.value = false; selected.value = null }
 function guideAction() {
   const action = guide.value?.action
+  if (action === 'journey') { questLog.value = true; openChapter.value = null; return }
   questLog.value = false
   if (action === 'build-board') {
     if (trade.value.owned || trade.value.pending) { select({ kind: 'board' }); scene?.focusBoard() }
@@ -261,7 +270,7 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
       <span class="blender-pilot__plate" :aria-label="`Мёд: ${farm.totalHoney}`"><i class="game-icon game-icon--jar" aria-hidden="true"></i>{{ farm.totalHoney }}</span>
     </div>
     <div class="blender-pilot__tools">
-      <button v-if="!lab" class="game-button game-button--pill" aria-label="Открыть путь пасечника" @click="questLog = !questLog; guideHidden = false; openChapter = null"><i class="game-icon game-icon--star" aria-hidden="true"></i>Цели {{ questsDone }}/{{ BLENDER_QUESTS.length }}</button>
+      <button v-if="!lab" class="game-button game-button--pill" aria-label="Открыть путь пасечника" @click="questLog = !questLog; guideHidden = false; openChapter = null"><i class="game-icon game-icon--star" aria-hidden="true"></i>{{ journey.label }}</button>
       <button v-if="!lab" class="game-button game-button--round" :aria-label="playing ? 'Пауза' : 'Продолжить'" @click="playing = !playing"><i class="game-icon" :class="playing ? 'game-icon--pause' : 'game-icon--play'" aria-hidden="true"></i></button>
       <button class="game-button game-button--round" :class="{ 'game-button--off': !musicOn }" :aria-label="musicOn ? 'Выключить музыку' : 'Включить музыку'" :aria-pressed="musicOn" @click="toggleMusic"><i class="game-icon game-icon--music" aria-hidden="true"></i></button>
       <button class="game-button game-button--round" :class="{ 'game-button--off': !soundOn }" :aria-label="soundOn ? 'Выключить звуки' : 'Включить звуки'" :aria-pressed="soundOn" @click="toggleSound"><i class="game-icon game-icon--sound" aria-hidden="true"></i></button>
@@ -272,7 +281,7 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
     <div v-if="!lab" class="blender-pilot__goals">
       <Transition name="quest-pop">
         <section v-if="guide && !guideHidden && questCard.phase !== 'gap'" :key="guide.id" class="blender-pilot__quest" :class="{ 'blender-pilot__quest--done': questCard.phase === 'done' }" aria-label="Текущая цель">
-          <span class="blender-pilot__quest-ribbon">{{ questCard.phase === 'done' ? 'Выполнено' : `Задание ${questCard.index + 1}` }}</span>
+          <span class="blender-pilot__quest-ribbon">{{ questCard.phase === 'done' ? 'Выполнено' : guide.action === 'journey' ? `Глава ${journey.chapter}` : `Задание ${questCard.index + 1}` }}</span>
           <button class="blender-pilot__quest-close" aria-label="Скрыть цель" @click="guideHidden = true"><i class="game-icon game-icon--close" aria-hidden="true"></i></button>
           <h2>{{ guide.title }}</h2>
           <div class="blender-pilot__quest-row">
@@ -390,16 +399,17 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
 
     <div v-if="questLog && !lab" class="blender-pilot__shade" @click.self="questLog = false">
       <section class="blender-pilot__journey" role="dialog" aria-modal="true" aria-label="Путь пасечника">
-        <header class="blender-pilot__journey-head"><h2 class="blender-pilot__title">Путь пасечника</h2><div class="game-bar" role="progressbar" aria-label="Выполнено заданий" :aria-valuenow="questsDone" :aria-valuemax="BLENDER_QUESTS.length" aria-valuemin="0"><span class="game-bar__fill" :style="{ width: `${questsDone / BLENDER_QUESTS.length * 100}%` }"></span><span class="game-bar__text">{{ questsDone }} / {{ BLENDER_QUESTS.length }}</span></div><button class="game-button game-button--close" aria-label="Закрыть" @click="questLog = false"><i class="game-icon game-icon--close" aria-hidden="true"></i></button></header>
+        <header class="blender-pilot__journey-head"><h2 class="blender-pilot__title">Путь пасечника</h2><div class="game-bar" role="progressbar" aria-label="Пройдено пути" :aria-valuenow="Math.round(journey.share * 100)" aria-valuemax="100" aria-valuemin="0"><span class="game-bar__fill" :style="{ width: `${journey.share * 100}%` }"></span><span class="game-bar__text">Глава {{ journey.chapter }} из {{ chapters.length }}</span></div><button class="game-button game-button--close" aria-label="Закрыть" @click="questLog = false"><i class="game-icon game-icon--close" aria-hidden="true"></i></button></header>
         <article v-for="chapter in chapters" :key="chapter.index" class="blender-pilot__chapter" :class="{ 'blender-pilot__chapter--done': chapter.done, 'blender-pilot__chapter--current': chapter.current, 'blender-pilot__chapter--locked': chapter.locked }">
           <button class="blender-pilot__chapter-head" :disabled="chapter.locked" :aria-expanded="shownChapter === chapter.index" @click="openChapter = shownChapter === chapter.index ? -1 : chapter.index">
             <span class="blender-pilot__chapter-badge"><i v-if="chapter.done" class="game-icon game-icon--check" aria-hidden="true"></i><template v-else>{{ chapter.index + 1 }}</template></span>
             <span class="blender-pilot__chapter-name"><small>Глава {{ chapter.index + 1 }}</small>{{ chapter.name }}</span>
-            <span class="blender-pilot__chapter-note">{{ chapter.done ? 'Пройдена' : chapter.current ? `${chapter.doneCount} / ${chapter.quests.length}` : 'Закрыта' }}</span>
+            <span class="blender-pilot__chapter-note">{{ chapter.done ? 'Пройдена' : chapter.current ? `${chapter.doneCount} / ${chapter.quests.length}` : chapter.soon ? 'Скоро' : 'Закрыта' }}</span>
           </button>
+          <p v-if="shownChapter === chapter.index && chapter.current && chapter.free" class="blender-pilot__text blender-pilot__chapter-hint">Цели можно выполнять в любом порядке.</p>
           <ul v-if="shownChapter === chapter.index && !chapter.locked" class="blender-pilot__tasks"><li v-for="quest in chapter.quests" :key="quest.id" :class="{ 'is-done': quest.done, 'is-current': quest.current }"><span><i v-if="quest.done" class="game-icon game-icon--check" aria-hidden="true"></i></span>{{ quest.text }}<template v-if="quest.current"> · {{ quest.progress }}/{{ quest.target }}</template><b v-if="!quest.done">+{{ quest.reward }}<i class="game-icon game-icon--coin" aria-hidden="true"></i></b></li></ul>
         </article>
-        <footer v-if="guide"><button class="game-button game-button--build game-button--wide" @click="guideAction">К цели: {{ guide.text.toLowerCase() }}</button></footer>
+        <footer v-if="guide && guide.action !== 'journey'"><button class="game-button game-button--build game-button--wide" @click="guideAction">К цели: {{ guide.text.toLowerCase() }}</button></footer>
       </section>
     </div>
   </div>
