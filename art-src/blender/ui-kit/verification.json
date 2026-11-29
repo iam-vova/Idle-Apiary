@@ -1,0 +1,90 @@
+{
+  "files": {
+    "quest_panel": {
+      "file": "quest_panel.png",
+      "size": [
+        384,
+        384
+      ],
+      "sha256": "c71cff3d1c1a9539737ca415c721ca8e30f87e6acfc0105504e602014e3083ab",
+      "edge_alpha": 0
+    },
+    "quest_ribbon": {
+      "file": "quest_ribbon.png",
+      "size": [
+        384,
+        72
+      ],
+      "sha256": "6550501850a6466019340f50b5fecd3c2e8047bc49036bb995817a24f81be34c",
+      "edge_alpha": 0
+    },
+    "progress_track": {
+      "file": "progress_track.png",
+      "size": [
+        256,
+        36
+      ],
+      "sha256": "7c5f9d68e54cf6e9ad984edd5b0655437e0cbea64163be4869143fd5bf713484",
+      "edge_alpha": 0
+    },
+    "progress_fill": {
+      "file": "progress_fill.png",
+      "size": [
+        240,
+        20
+      ],
+      "sha256": "61ff1f92c425b0f75081c7d03a99aa4f010428207a7cf377a98f9d385fabb37d",
+      "edge_alpha": 6
+    },
+    "button_close": {
+      "file": "button_close.png",
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "3c0f72b062909a6bc33efbce1cf1713c69d320355f432b8204d1800a738caac4",
+      "edge_alpha": 0
+    },
+    "badge_done": {
+      "file": "badge_done.png",
+      "size": [
+        64,
+        64
+      ],
+      "sha256": "29c13c5f4c632f62fc4207185bca4904f11a30440abc39f8a947005ab352d094",
+      "edge_alpha": 0
+    },
+    "button_wood": {
+      "file": "button_wood.png",
+      "size": [
+        192,
+        64
+      ],
+      "sha256": "493e32c2499d2834a54ad68c8568496a9f37dedf19124a4e63b4e3ab174a4ec2",
+      "edge_alpha": 0
+    }
+  },
+  "browser_checked": true,
+  "font": {
+    "family": "Underdog",
+    "sha256": "33f9aee5b2aaeb85e1f433fb21916d0c6dbae74e23b94d978b8131bdbddc40c6",
+    "cyrillic": true,
+    "license": "SIL OFL 1.1",
+    "source": "https://github.com/google/fonts/tree/main/ofl/underdog"
+  },
+  "browser_checks": [
+    "first three goals completed through UI",
+    "completed card disappears; next appears",
+    "closing current card does not hide next",
+    "journal contains 18 goals",
+    "Cyrillic Underdog loaded locally",
+    "no document horizontal overflow at 390 and 320 CSS px",
+    "no console errors or warnings"
+  ],
+  "validation": {
+    "tests": 178,
+    "test_files": 25,
+    "build": "passed with TypeScript",
+    "note": "Current suite after separate repository cleanup; historical pre-cleanup run was 219 tests."
+  }
+}

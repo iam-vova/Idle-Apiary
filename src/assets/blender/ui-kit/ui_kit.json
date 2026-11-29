@@ -1,0 +1,90 @@
+{
+ "quest_panel": {
+  "file": "quest_panel.png",
+  "size": [
+   384,
+   384
+  ],
+  "slice": [
+   96,
+   96,
+   96,
+   96
+  ],
+  "note": "9 частей: border-image-slice 96 fill"
+ },
+ "quest_ribbon": {
+  "file": "quest_ribbon.png",
+  "size": [
+   384,
+   72
+  ],
+  "slice": [
+   0,
+   48,
+   0,
+   48
+  ],
+  "note": "3 части по горизонтали: срез слева и справа 48"
+ },
+ "progress_track": {
+  "file": "progress_track.png",
+  "size": [
+   256,
+   36
+  ],
+  "slice": [
+   0,
+   18,
+   0,
+   18
+  ],
+  "note": "3 части: срез 18"
+ },
+ "progress_fill": {
+  "file": "progress_fill.png",
+  "size": [
+   240,
+   20
+  ],
+  "slice": [
+   0,
+   10,
+   0,
+   10
+  ],
+  "note": "3 части: срез 10; кладётся в жёлоб с отступом 9 px"
+ },
+ "button_close": {
+  "file": "button_close.png",
+  "size": [
+   64,
+   64
+  ],
+  "slice": null,
+  "note": "иконка 64×64"
+ },
+ "badge_done": {
+  "file": "badge_done.png",
+  "size": [
+   64,
+   64
+  ],
+  "slice": null,
+  "note": "иконка 64×64"
+ },
+ "button_wood": {
+  "file": "button_wood.png",
+  "size": [
+   192,
+   64
+  ],
+  "slice": [
+   0,
+   28,
+   0,
+   28
+  ],
+  "note": "3 части: срез 28"
+ }
+}

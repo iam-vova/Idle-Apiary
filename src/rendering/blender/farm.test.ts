@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import raw from '../../assets/blender/farm-layers/manifest.json'
-import { availableFarmPack, farmGeometry, farmStartView, parseFarmManifest } from './farm'
-import { point3, valleyCamera } from './valley'
+import { availableFarmPack, farmCamera, farmGeometry, farmStartView, parseFarmManifest, point3 } from './farm'
 import { flightLegPose, flightPose, project } from './flight'
 import { productionBeePose } from './production'
 import { createBlenderProduction, buildBlenderHive } from '../../services/blender-production'
@@ -17,7 +16,7 @@ describe('farm chapter one', () => {
     expect(pack.objects.every(o => o.offset.x === 0 && o.offset.y === 0)).toBe(true)
   })
   it('uses actual anchors, two entrances, a clover bed and the start camera rectangle', () => {
-    const m = parseFarmManifest(valid()), g = farmGeometry(m), camera = valleyCamera(m)
+    const m = parseFarmManifest(valid()), g = farmGeometry(m), camera = farmCamera(m)
     expect(g.startRect).toEqual([479, 0, 1574, 885])
     for (const object of m.objects) {
       const p = project(point3(object.anchor.world), camera)
