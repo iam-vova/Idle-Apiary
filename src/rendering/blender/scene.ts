@@ -4,7 +4,7 @@ import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './p
 import { availableFarmPack, farmCamera, farmGeometry, farmStartView, hiveModel, type LayerKind } from './farm'
 import { standaloneBoard, boardPlacement } from './board'
 import { FrameInvalidation } from './frame-cache'
-import { BOARD_SITE, HIVE_SITE, secondHive, type FarmInteraction, type SceneSelection } from './farm-layout'
+import { FIRST_HIVE_SLOT, buildSlot, secondHive, type FarmInteraction, type SceneSelection } from './farm-layout'
 
 /** Пчёлы крупнее настоящего масштаба: в кадре всего хозяйства иначе теряются. */
 const BEE_SCALE = 1.5
@@ -89,8 +89,11 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
     else { const c = maskOf(image).crop; context.drawImage(image, c.x, c.y, c.width, c.height, c.x, c.y, c.width, c.height) }
   }
   const boardMask = hitMasks.find(o => o.kind === 'board')
-  const constructionSite = () => interaction.buildKind === 'board' ? projectPoint(farm.board) : site
-  const constructionMask = () => interaction.buildKind === 'board' ? boardMask : extraMask
+  // Стройка: место и полупрозрачная модель зависят от вида постройки; первый улей и цветник тоже строит игрок.
+  const firstHiveSite = () => interaction.buildKind === 'hive' && buildSlot(production, 'hive') === FIRST_HIVE_SLOT
+  const constructionSite = () => interaction.buildKind === 'board' ? projectPoint(farm.board) : interaction.buildKind === 'flower' ? projectPoint(farm.flower) : firstHiveSite() ? projectPoint(farm.first) : site
+  const constructionMask = () => interaction.buildKind === 'board' ? boardMask : interaction.buildKind === 'flower' ? hitMasks[1]! : firstHiveSite() ? hitMasks[0]! : extraMask
+  const canBuildHere = () => interaction.building && !!interaction.buildKind && (interaction.buildKind === 'board' ? !interaction.boardOwned && !interaction.boardPending : buildSlot(production, interaction.buildKind) !== null)
   function drawGhost(context: CanvasRenderingContext2D, mask: typeof extraMask) {
     const c = mask.crop
     context.drawImage(mask.image, c.x, c.y, c.width, c.height, mask.x + c.x / mask.width * mask.renderWidth, mask.y + c.y / mask.height * mask.renderHeight, c.width / mask.width * mask.renderWidth, c.height / mask.height * mask.renderHeight)
@@ -142,7 +145,8 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
     ctx!.setLineDash([6 / camera.scale, 5 / camera.scale])
     ctx!.beginPath(); ctx!.ellipse(p.x, p.y, radius, radius * .34, 0, 0, Math.PI * 2); ctx!.fill(); ctx!.stroke(); ctx!.restore()
   }
-  const visible = (kind: LayerKind) => kind === 'board' ? (production ? interaction.boardOwned === true : options.showBoard === true) : kind === 'hive' ? options.showHive !== false : options.showFlower !== false
+  // В игре улей и цветник появляются только после постройки; в лаборатории их показом управляют галочки.
+  const visible = (kind: LayerKind) => kind === 'board' ? (production ? interaction.boardOwned === true : options.showBoard === true) : kind === 'hive' ? (production ? production.hives.length > 0 : options.showHive !== false) : production ? production.flowers.length > 0 : options.showFlower !== false
   let width = 1, height = 1, fit = 1, zoom = 1
   let paintedBounds: { x: number; y: number; width: number; height: number } | null = null
   function coverActor(x: number, y: number, w: number, h: number) {
@@ -213,10 +217,10 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
       const rect = canvas.getBoundingClientRect()
       const x = (event.clientX - rect.left - camera.x) / camera.scale, y = (event.clientY - rect.top - camera.y) / camera.scale
       const extra = extraHive()
-      if (interaction.building && (interaction.buildKind === 'board' ? !interaction.boardOwned && !interaction.boardPending : !extra)) {
+      if (canBuildHere()) {
         const site = constructionSite()
         const dx = (x - site.x) / (frame.width / frame.ortho * .8), dy = (y - site.y) / (frame.width / frame.ortho * .5)
-        if (dx * dx + dy * dy <= 1) { onSelect({ kind: 'site', slotId: interaction.buildKind === 'board' ? BOARD_SITE : HIVE_SITE.slotId }); pointer = null; return }
+        if (dx * dx + dy * dy <= 1) { onSelect({ kind: 'site', slotId: buildSlot(production, interaction.buildKind!)! }); pointer = null; return }
       }
       const extraNow = extra ? maskOf(extraSkin().image) : null
       for (const mask of [...(extraNow ? [extraNow] : []), ...hitMasks.map(m => m.kind === 'hive' ? maskOf(skin(layers.objects.find(o => o.kind === 'hive')!, production?.hives[0]?.level).image) : m)].reverse()) {
@@ -288,7 +292,7 @@ export async function createBlenderScene(host: HTMLElement, initial: PilotOption
       backgroundCtx.drawImage(staticCanvas, 0, 0); backgroundPaints++
     }
     const extra = extraHive()
-    const buildPreview = interaction.building && (interaction.buildKind === 'board' ? !interaction.boardOwned && !interaction.boardPending : !extra)
+    const buildPreview = canBuildHere()
     const previewMask = constructionMask()
     if (buildPreview && previewMask) {
       drawConstructionSite()

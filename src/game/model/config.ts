@@ -55,6 +55,7 @@ export const CONFIG = {
     beeBase: 15, // первая пчела ~0:50 (см. balance.test)
     beeGrowth: 1.22,
     hive: 160,
+    firstHive: 30, // самый первый улей: игра начинается с пустой поляны
     firstExtraHive: 100, // второй улей на карте: дешевле, чтобы рост не вставал на 7–12 мин (см. balance.test)
     flower: 35,
     extractor: 100,

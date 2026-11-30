@@ -2,16 +2,23 @@ import { advanceHomestead, createHomestead, demoOffers, availableCoins } from '.
 import { createBlenderWorld } from './blender-world'
 import { drainEvents } from '../game/commands/events'
 import { createSliceSession } from './slice-session'
-import { placeBuilding, setHiveVariety, beePrice, upgradePrice, purchaseBee, upgradeHive, upgradeBed, waterFlower, type CommandResult } from '../game/commands/commands'
-import { openVarieties } from '../game/systems/orders'
+import { placeBuilding, setHiveVariety, beePrice, buildingPrice, hivePrice, upgradePrice, purchaseBee, upgradeHive, upgradeBed, waterFlower, type CommandResult } from '../game/commands/commands'
 import { bedCapacity, bedUpgradePrice, CONFIG } from '../game/model/config'
 
-/** An independent copy of the existing demo start; no storage and no new economic rules. */
-export function createBlenderProduction() {
+/** Монеты на пустой поляне: хватает на первый улей, пчелу и цветник, дальше — заработанное. */
+export const FRESH_COINS = 100
+
+/**
+ * An independent copy of the existing demo start; no storage and no new economic rules.
+ * fresh — начало игры: пустая поляна, игрок сам строит первый улей, селит пчелу и разбивает цветник.
+ * Без fresh — обжитое хозяйство (улей, две пчёлы, цветник): на нём проверяется механика.
+ */
+export function createBlenderProduction(fresh = false) {
   const game = createSliceSession(0)
   // Farm chapter one contains clover. Keep this isolated from the older lavender demo.
   for (const hive of game.hives) hive.variety = 'clover'
   for (const bed of game.flowers) { bed.variety = 'clover'; bed.nectar = bedCapacity(CONFIG, bed) }
+  if (fresh) { game.hives.length = 0; game.bees.length = 0; game.flowers.length = 0; game.coins = FRESH_COINS }
   demoOffers(game, 'clover')
   return { game, trade: createHomestead(game, createBlenderWorld(), 'clover'), elapsedMs: 0 }
 }
@@ -27,13 +34,23 @@ export function advanceBlenderProduction(session: BlenderProduction, deltaMs: nu
   return ticks
 }
 
-/** Build through existing commands; every possible refusal is checked before charging. */
+/** Build through existing commands; every possible refusal is checked before charging. Первый улей встаёт на g0:h1, второй — на g0:h2. */
 export function buildBlenderHive(session: BlenderProduction): CommandResult {
-  const game = session.game, variety = game.flowers[0]!.variety
-  if (!openVarieties(game, CONFIG).includes(variety)) return { ok: false, error: 'varietyLocked' }
-  if (availableCoins(session.trade) < CONFIG.prices.firstExtraHive && game.hives.length === 1) return { ok: false, error: 'notEnoughCoins' }
-  const result = placeBuilding(game, 'hive', 'g0:h2')
-  if (result.ok) setHiveVariety(game, game.hives[game.hives.length - 1]!.id, variety)
+  const game = session.game
+  if (game.hives.length >= 2) return { ok: false, error: 'slotTaken' }
+  if (availableCoins(session.trade) < hivePrice(game)) return { ok: false, error: 'notEnoughCoins' }
+  const result = placeBuilding(game, 'hive', game.hives.length ? 'g0:h2' : 'g0:h1')
+  if (result.ok) setHiveVariety(game, game.hives[game.hives.length - 1]!.id, 'clover')
+  drainEvents(game)
+  return result
+}
+
+/** Первый цветник: клевер на g0:f1. */
+export function buildBlenderBed(session: BlenderProduction): CommandResult {
+  const game = session.game
+  if (game.flowers.length) return { ok: false, error: 'slotTaken' }
+  if (availableCoins(session.trade) < buildingPrice(game, 'flower', CONFIG, 'clover')) return { ok: false, error: 'notEnoughCoins' }
+  const result = placeBuilding(game, 'flower', 'g0:f1', CONFIG, 'clover')
   drainEvents(game)
   return result
 }
@@ -41,10 +58,14 @@ export function buildBlenderHive(session: BlenderProduction): CommandResult {
 /** Respect the coins already committed to a queued physical task. */
 export function purchaseBlenderUpgrade(session: BlenderProduction, kind: 'bee' | 'hive' | 'bed' | 'water', hiveId: number): CommandResult {
   const game = session.game, hive = game.hives.find(h => h.id === hiveId), bed = game.flowers[0]
-  if (!hive || !bed) return { ok: false, error: 'notFound' }
-  const price = kind === 'bee' ? beePrice(game) : kind === 'hive' ? upgradePrice(hive) ?? 0 : kind === 'bed' ? bedUpgradePrice(CONFIG, bed) ?? 0 : 0
-  if (availableCoins(session.trade) < price) return { ok: false, error: 'notEnoughCoins' }
-  return kind === 'bee' ? purchaseBee(game, hiveId) : kind === 'hive' ? upgradeHive(game, hiveId) : kind === 'bed' ? upgradeBed(game, bed.id) : waterFlower(game, bed.id)
+  if (kind === 'bed' || kind === 'water') {
+    if (!bed) return { ok: false, error: 'notFound' }
+    if (kind === 'bed' && availableCoins(session.trade) < (bedUpgradePrice(CONFIG, bed) ?? 0)) return { ok: false, error: 'notEnoughCoins' }
+    return kind === 'bed' ? upgradeBed(game, bed.id) : waterFlower(game, bed.id)
+  }
+  if (!hive) return { ok: false, error: 'notFound' }
+  if (availableCoins(session.trade) < (kind === 'bee' ? beePrice(game) : upgradePrice(hive) ?? 0)) return { ok: false, error: 'notEnoughCoins' }
+  return kind === 'bee' ? purchaseBee(game, hiveId) : upgradeHive(game, hiveId)
 }
 
 /** Награда за выполненное задание: монеты сразу на счёт. */

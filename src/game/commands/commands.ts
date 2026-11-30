@@ -37,9 +37,9 @@ const fail = (error: CommandError): CommandResult => ({ ok: false, error })
 export const beePrice = (state: GameState, cfg: Config = CONFIG) =>
   Math.ceil(cfg.prices.beeBase * cfg.prices.beeGrowth ** state.purchasedBeeCount)
 
-/** Второй улей (первый купленный) может стоить иначе, остальные — по базовой цене. */
+/** Первый и второй ульи стоят иначе, остальные — по базовой цене. */
 export const hivePrice = (state: GameState, cfg: Config = CONFIG) =>
-  state.hives.length === 1 ? cfg.prices.firstExtraHive : cfg.prices.hive
+  state.hives.length === 0 ? cfg.prices.firstHive : state.hives.length === 1 ? cfg.prices.firstExtraHive : cfg.prices.hive
 
 /** Цена постройки для магазина и команды — одна функция, чтобы они не разошлись. */
 export const buildingPrice = (state: GameState, type: BuildingType, cfg: Config = CONFIG, variety: Variety = 'clover') =>

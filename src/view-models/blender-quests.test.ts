@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { BLENDER_QUESTS, QUEST_CHAPTERS, blenderQuest, chapterStart, createQuestCard, advanceQuestCard, questGuide } from './blender-quests'
+import { BLENDER_QUESTS, QUEST_CHAPTERS, blenderQuest, chapterStart, createQuestCard, advanceQuestCard, questGuide, unclaimedReward } from './blender-quests'
 import { createBlenderProduction, buildBlenderHive } from '../services/blender-production'
 import { purchaseBee, harvestHive, waterFlower } from '../game/commands/commands'
 
 describe('chapter quest chain', () => {
-  it('has 18 finite goals using only available chapter actions', () => {
-    expect(BLENDER_QUESTS).toHaveLength(18)
-    expect(new Set(BLENDER_QUESTS.map(q => q.id)).size).toBe(18)
+  it('has 20 finite goals using only available chapter actions', () => {
+    expect(BLENDER_QUESTS).toHaveLength(20)
+    expect(new Set(BLENDER_QUESTS.map(q => q.id)).size).toBe(20)
     const { game } = createBlenderProduction()
-    expect(blenderQuest(game, false, 0)).toMatchObject({ id: 'harvest', progress: 0, complete: false })
-    expect(blenderQuest(game, false, 18)).toBeNull()
-    for (let i = 0; i < 18; i++) { const q = blenderQuest(game, false, i)!; expect(q.target).toBeGreaterThan(0); expect(q.progress).toBeGreaterThanOrEqual(0); expect(q.progress).toBeLessThanOrEqual(q.target) }
+    expect(blenderQuest(createBlenderProduction(true).game, false, 0)).toMatchObject({ id: 'first-hive', progress: 0, complete: false })
+    expect(blenderQuest(game, false, 0)).toMatchObject({ id: 'first-hive', complete: true }) // на обжитом хозяйстве улей уже стоит
+    expect(blenderQuest(game, false, 20)).toBeNull()
+    for (let i = 0; i < 20; i++) { const q = blenderQuest(game, false, i)!; expect(q.target).toBeGreaterThan(0); expect(q.progress).toBeGreaterThanOrEqual(0); expect(q.progress).toBeLessThanOrEqual(q.target) }
   })
   it('uses real commands/stats and preserves advance work without changing currency or the original mission chain', () => {
     const { game } = createBlenderProduction()
@@ -46,8 +47,8 @@ describe('quest card lifecycle', () => {
     expect(gap.phase).toBe('gap')
     const next = advanceQuestCard(gap, true, 1900)
     expect(next).toMatchObject({ index: 1, phase: 'active' })
-    const finished = advanceQuestCard({ index: 17, phase: 'gap', until: 10 }, true, 10)
-    expect(finished.phase).toBe('finished'); expect(finished.index).toBe(18)
+    const finished = advanceQuestCard({ index: 19, phase: 'gap', until: 10 }, true, 10)
+    expect(finished.phase).toBe('finished'); expect(finished.index).toBe(20)
     expect(advanceQuestCard(finished, true, 10000)).toBe(finished)
   })
 })
@@ -58,11 +59,17 @@ describe('главы и свободные цели', () => {
   })
   it('в обучающих главах карточка ведёт по одному заданию, в свободной — показывает главу и засчитывает цели в любом порядке', () => {
     const s = createBlenderProduction(), start = chapterStart(2)
-    expect(questGuide(s.game, false, 0)).toMatchObject({ id: 'harvest', action: 'hive' })
+    expect(questGuide(s.game, false, 0)).toMatchObject({ id: 'first-hive', action: 'build-hive' })
     expect(questGuide(s.game, true, start)).toMatchObject({ title: 'Развитое хозяйство', action: 'journey', progress: 0, target: 8, complete: false })
     s.game.stats.honeyProduced = 50 // шестая по списку цель выполнена первой
     expect(questGuide(s.game, true, start)).toMatchObject({ progress: 1, complete: true })
-    expect(questGuide(s.game, true, start + 1)).toMatchObject({ progress: 1, complete: false }) // награда выдана — ждём следующую цель
+    expect(questGuide(s.game, true, start + 1)).toMatchObject({ progress: 1, complete: false }) // цель засчитана — ждём следующую
     expect(questGuide(s.game, true, BLENDER_QUESTS.length)).toBeNull()
+  })
+  it('награды копятся, пока их не заберут: сумма — по заданиям между забранными и засчитанными', () => {
+    expect(unclaimedReward(0, 0)).toBe(0)
+    expect(unclaimedReward(0, 3)).toBe(BLENDER_QUESTS[0]!.reward + BLENDER_QUESTS[1]!.reward + BLENDER_QUESTS[2]!.reward)
+    expect(unclaimedReward(3, 3)).toBe(0)
+    expect(unclaimedReward(chapterStart(2), chapterStart(2) + 2)).toBe(2 * BLENDER_QUESTS[chapterStart(2)]!.reward)
   })
 })
