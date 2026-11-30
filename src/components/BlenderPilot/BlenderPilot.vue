@@ -72,7 +72,7 @@ const farm = computed(() => {
   const problem = hiveProblem(game, hive)
   const bedLimited = crew > 0 && hive.honey < honeyCapacity(CONFIG, hive) && (flow.limit === 'beds' || problem === 'fewBeds')
   return {
-    shortAdvice: bedLimited ? 'Мало нектара' : problem === 'honeyFull' ? 'Склад полон' : problem === 'noBees' ? 'Нужны пчёлы' : problem === 'nectarFull' ? 'Нужна надставка' : flow.limit === 'bees' ? '' : flow.limit === 'beds' ? 'Улучшите цветник' : 'Улучшите улей',
+    shortAdvice: bedLimited ? (game.flowers.length ? 'Мало нектара' : 'Нужен цветник') : problem === 'honeyFull' ? 'Склад полон' : problem === 'noBees' ? 'Нужны пчёлы' : problem === 'nectarFull' ? 'Нужна надставка' : flow.limit === 'bees' ? '' : flow.limit === 'beds' ? 'Улучшите цветник' : 'Улучшите улей',
     coins: availableCoins(session.trade), balance: game.coins, totalHoney: game.hives.reduce((n, h) => n + h.honey, 0), hiveId: hive.id, hiveNumber: game.hives.indexOf(hive) + 1,
     honey: hive.honey, honeyMax: honeyCapacity(CONFIG, hive), honeyReserved: reservedInHive(session.trade, hive.id), honeyValue: (hive.honey - reservedInHive(session.trade, hive.id)) * honeyPriceOf(CONFIG, hive.variety),
     nectar: hive.nectar, nectarMax: nectarCapacity(CONFIG, hive), reserved: hive.reservedNectar,
@@ -193,7 +193,7 @@ function openBuild(kind?: BuildKind) {
   const point = scene?.siteScreenPoint(); if (point) markerPosition.value = point
   scene?.focusSite()
 }
-function guideFlower() { const bed = session.game.flowers[0]; if (bed) select({ kind: 'flower', id: bed.id }) }
+function guideFlower() { const bed = session.game.flowers[0]; if (bed) { select({ kind: 'flower', id: bed.id }); scene?.zoomIn() } else openBuild('flower') }
 function closePanel() { building.value = false; buildMenu.value = false; siteChosen.value = false; selected.value = null }
 // Награды за засчитанные цели копятся; игрок забирает их в окне пути. Сюда же позже встанет удвоение за рекламу.
 const rewardsClaimed = ref(Math.min(restored?.progress.rewardsClaimed ?? restored?.progress.questIndex ?? 0, restored?.progress.questIndex ?? 0))
@@ -444,7 +444,7 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
           <div class="blender-pilot__meter"><i class="game-icon game-icon--jar" aria-hidden="true"></i><div class="game-bar game-bar--honey" role="progressbar" aria-label="Переработка нектара" :aria-valuenow="Math.round((farm.processing ?? 0) * 100)" aria-valuemax="100" aria-valuemin="0"><span class="game-bar__fill" :style="{ width: `${(farm.processing ?? 0) * 100}%` }"></span><span class="game-bar__text">{{ farm.processing === null ? 'Ждём нектар' : 'Переработка в мёд' }}</span></div></div>
           <button class="game-button game-button--primary game-button--wide" :class="{ 'game-button--hint': hint === 'harvest' }" :disabled="!ready || farm.honey === 0" @click="act('harvest')">{{ farm.honeyReserved ? 'Собрать мёд' : 'Продать мёд' }} <span v-if="farm.honeyValue > 0">+{{ farm.honeyValue }} <i class="game-icon game-icon--coin" aria-hidden="true"></i></span></button>
           <p v-if="farm.honeyReserved" class="blender-pilot__text">В заказ уйдёт: {{ farm.honeyReserved }}</p>
-          <p v-if="farm.shortAdvice" class="blender-pilot__advice" :title="farm.advice">{{ farm.shortAdvice }}<button v-if="farm.bedLimited" class="blender-pilot__link" @click="guideFlower">К цветнику →</button></p>
+          <p v-if="farm.shortAdvice" class="blender-pilot__advice" :title="farm.advice">{{ farm.shortAdvice }}<button v-if="farm.bedLimited" class="blender-pilot__link" @click="guideFlower">{{ bedBuilt ? 'К цветнику' : 'Построить' }} →</button></p>
           <h3 class="blender-pilot__label">Улучшения</h3>
           <button class="game-button game-button--row" :class="{ 'game-button--hint': hint === 'bee' }" :disabled="!ready || farm.coins < farm.beePrice || farm.crew >= farm.crewMax" @click="act('bee')"><i class="game-icon game-icon--bee" aria-hidden="true"></i><span class="game-button__text"><b>Добавить пчелу</b><small>{{ farm.crew >= farm.crewMax ? 'Улей полон' : `Сборщиц: ${farm.crew} → ${farm.crew + 1}` }}</small><em v-if="farm.crew < farm.crewMax && missing(farm.beePrice)">{{ missing(farm.beePrice) }}</em></span><span class="game-button__price"><i class="game-icon game-icon--coin" aria-hidden="true"></i>{{ farm.beePrice }}</span></button>
           <button class="game-button game-button--row" :class="{ 'game-button--hint': hint === 'upgrade' }" :disabled="!ready || farm.hiveUpgrade === null || farm.coins < farm.hiveUpgrade" @click="act('hive')"><i class="game-icon game-icon--box" aria-hidden="true"></i><span class="game-button__text"><b>Надставка</b><small>{{ farm.nextCrewMax ? `Пчёл до ${farm.nextCrewMax}, мёда до ${farm.nextHoneyMax}` : 'Улей полностью улучшен' }}</small><em v-if="missing(farm.hiveUpgrade)">{{ missing(farm.hiveUpgrade) }}</em></span><span class="game-button__price"><template v-if="farm.hiveUpgrade !== null"><i class="game-icon game-icon--coin" aria-hidden="true"></i>{{ farm.hiveUpgrade }}</template><i v-else class="game-icon game-icon--check" aria-hidden="true"></i></span></button>
