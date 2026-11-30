@@ -6,7 +6,8 @@ import { BLENDER_QUESTS, type QuestCardState } from '../view-models/blender-ques
 import { createBlenderWorld } from './blender-world'
 import type { BlenderProduction } from './blender-production'
 
-export interface FarmProgress { questIndex: number; largestOrder: number; guideHidden: boolean; playing: boolean }
+/** rewardsClaimed — сколько наград за задания забрано (не больше questIndex); в старых сохранениях все выданы сразу. */
+export interface FarmProgress { questIndex: number; largestOrder: number; guideHidden: boolean; playing: boolean; rewardsClaimed?: number }
 export interface RestoredFarm { session: BlenderProduction; progress: FarmProgress }
 type Runtime = Omit<Homestead, 'game' | 'world' | 'variety'>
 const runtime = ({ game: _game, world: _world, variety: _variety, ...rest }: Homestead): Runtime => rest
@@ -26,8 +27,10 @@ export function savedQuestProgress(card: QuestCardState, progress: Omit<FarmProg
   const questIndex = savedQuestIndex(card)
   return { ...progress, questIndex, guideHidden: questIndex === card.index && progress.guideHidden }
 }
+/** v2: игра начинается с пустой поляны — в начало списка заданий добавлены «улей» и «цветник», номера старых сдвинулись на 2. */
+export const FARM_SAVE_VERSION = 2
 export function encodeFarm(session: BlenderProduction, progress: FarmProgress): string {
-  return JSON.stringify({ version: 1, core: JSON.parse(serialize({ state: session.game, hintsDone: [] })), elapsedMs: session.elapsedMs, homestead: runtime(session.trade), progress })
+  return JSON.stringify({ version: FARM_SAVE_VERSION, core: JSON.parse(serialize({ state: session.game, hintsDone: [] })), elapsedMs: session.elapsedMs, homestead: runtime(session.trade), progress })
 }
 export type FarmParse = { ok: true; data: RestoredFarm } | { ok: false; reason: string; future?: boolean }
 export function decodeFarm(raw: string | null): FarmParse {
@@ -35,18 +38,20 @@ export function decodeFarm(raw: string | null): FarmParse {
   try {
     const v: unknown = JSON.parse(raw)
     if (!object(v)) return { ok: false, reason: 'not an object' }
-    if (number(v.version) && v.version > 1 || object(v.core) && number(v.core.version) && v.core.version > CURRENT_VERSION) return { ok: false, reason: 'newer version', future: true }
-    if (v.version !== 1 || !object(v.core) || !number(v.elapsedMs)) return { ok: false, reason: 'bad envelope' }
+    if (number(v.version) && v.version > FARM_SAVE_VERSION || object(v.core) && number(v.core.version) && v.core.version > CURRENT_VERSION) return { ok: false, reason: 'newer version', future: true }
+    if (![1, FARM_SAVE_VERSION].includes(v.version) || !object(v.core) || !number(v.elapsedMs)) return { ok: false, reason: 'bad envelope' }
     const core = parse(JSON.stringify(v.core))
     if (!core.ok) return { ok: false, reason: core.reason }
     const game = core.data.state, p = v.progress, h = v.homestead
+    // v1 → v2: в старых сохранениях улей и цветник уже стоят, два новых первых задания считаются выполненными и оплаченными.
+    if (v.version === 1 && object(p) && integer(p.questIndex)) { if (integer(p.rewardsClaimed)) p.rewardsClaimed += 2; p.questIndex += 2 }
     // Only the two rendered hive sites and the first clover bed belong to this chapter.
-    if (game.hives.length < 1 || game.hives.length > 2 || game.flowers.length !== 1 || game.extractor || game.shop
-      || !game.hives.some(x => slotOf(x)?.id === 'g0:h1') || game.hives.some(x => !['g0:h1', 'g0:h2'].includes(slotOf(x)?.id ?? '') || x.variety !== 'clover')
-      || slotOf(game.flowers[0]!)?.id !== 'g0:f1' || game.flowers[0]!.variety !== 'clover') return { ok: false, reason: 'unsupported chapter layout' }
+    if (game.hives.length > 2 || game.flowers.length > 1 || game.extractor || game.shop
+      || (game.hives.length > 0 && !game.hives.some(x => slotOf(x)?.id === 'g0:h1')) || game.hives.some(x => !['g0:h1', 'g0:h2'].includes(slotOf(x)?.id ?? '') || x.variety !== 'clover')
+      || game.flowers.some(x => slotOf(x)?.id !== 'g0:f1' || x.variety !== 'clover')) return { ok: false, reason: 'unsupported chapter layout' }
     // Ядро шагает по simulationDtMs, очередь задач — по 50 мс: производство отстаёт от часов сессии меньше чем на их сумму.
     if (!integer(game.coins) || !number(game.time) || !number(game.lastUpdatedAt) || game.lastUpdatedAt > v.elapsedMs || v.elapsedMs - game.lastUpdatedAt >= CONFIG.simulationDtMs + 50) return { ok: false, reason: 'bad production clock' }
-    if (!object(p) || !integer(p.questIndex) || p.questIndex > BLENDER_QUESTS.length || !integer(p.largestOrder) || p.largestOrder > 9 || typeof p.guideHidden !== 'boolean' || typeof p.playing !== 'boolean') return { ok: false, reason: 'bad quest progress' }
+    if (!object(p) || !integer(p.questIndex) || p.questIndex > BLENDER_QUESTS.length || !integer(p.largestOrder) || p.largestOrder > 9 || typeof p.guideHidden !== 'boolean' || typeof p.playing !== 'boolean' || (p.rewardsClaimed !== undefined && (!integer(p.rewardsClaimed) || p.rewardsClaimed > p.questIndex))) return { ok: false, reason: 'bad quest progress' }
     if (!object(h) || typeof h.board !== 'boolean' || typeof h.unread !== 'boolean' || !actor(h.keeper) || !(h.buyer === null || actor(h.buyer)) || !phases.includes(h.phase)) return { ok: false, reason: 'bad homestead' }
     const active = game.orders.active
     const validOrder = (o: typeof active) => o && integer(o.id) && integer(o.reward) && o.reward > 0 && typeof o.customer === 'string'
@@ -76,6 +81,6 @@ export function decodeFarm(raw: string | null): FarmParse {
     const trade = createHomestead(game, createBlenderWorld(), 'clover')
     // Only known fields are restored. Map and game references always come from this build.
     for (const key of Object.keys(runtime(trade)) as (keyof Runtime)[]) (trade as any)[key] = h[key]
-    return { ok: true, data: { session: { game, trade, elapsedMs: v.elapsedMs }, progress: { questIndex: p.questIndex, largestOrder: Math.max(p.largestOrder, ...h.receipts.map((r: any) => r.amount)), guideHidden: p.guideHidden, playing: p.playing } } }
+    return { ok: true, data: { session: { game, trade, elapsedMs: v.elapsedMs }, progress: { questIndex: p.questIndex, largestOrder: Math.max(p.largestOrder, ...h.receipts.map((r: any) => r.amount)), guideHidden: p.guideHidden, playing: p.playing, rewardsClaimed: p.rewardsClaimed ?? p.questIndex } } }
   } catch { return { ok: false, reason: 'invalid JSON or state' } }
 }

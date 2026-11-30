@@ -2,15 +2,16 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createBlenderScene, type PilotOptions } from '../../rendering/blender/scene'
 import { FLIGHT_SECONDS, PHASE_LABELS } from '../../rendering/blender/flight'
-import { BOARD_SITE, HIVE_SITE, secondHive, type BuildKind, type SceneSelection } from '../../rendering/blender/farm-layout'
+import { buildSlot, secondHive, type BuildKind, type SceneSelection } from '../../rendering/blender/farm-layout'
 import type { PilotStatus } from '../../rendering/blender/scene'
-import { advanceBlenderProduction, buildBlenderHive, createBlenderProduction, grantQuestReward, purchaseBlenderUpgrade } from '../../services/blender-production'
+import type { FlowerBed, Hive } from '../../game/model/state'
+import { advanceBlenderProduction, buildBlenderBed, buildBlenderHive, createBlenderProduction, grantQuestReward, purchaseBlenderUpgrade } from '../../services/blender-production'
 import { bedCapacity, bedSlots, bedUpgradePrice, CONFIG, hiveBees, honeyCapacity, honeyPriceOf, maxBedLevel, maxHiveLevel, nectarCapacity, processDuration } from '../../game/model/config'
 import * as commands from '../../game/commands/commands'
 import { drainEvents } from '../../game/commands/events'
 import { ERROR_TEXT } from '../../view-models/errors'
 import { hiveProblem, hiveStatus, hiveThroughput } from '../../view-models/hive-status'
-import { BLENDER_QUESTS, QUEST_CHAPTERS, blenderQuest, chapterStart, createQuestCard, advanceQuestCard, questGuide, type QuestCardState } from '../../view-models/blender-quests'
+import { BLENDER_QUESTS, QUEST_CHAPTERS, blenderQuest, chapterStart, createQuestCard, advanceQuestCard, questGuide, unclaimedReward, type QuestCardState } from '../../view-models/blender-quests'
 import { availableCoins, boardPending, buildBoard, inspectBoard, reservedInHive, takeOrder, declineOrder, SLICE_RULES, phaseText as orderPhaseText } from '../../game/slice/homestead'
 import { describeOrders } from '../../view-models/orders'
 import { sliceOrderInfo, formatDuration } from '../../view-models/slice-orders'
@@ -33,8 +34,9 @@ const showHive = ref(true), showFlower = ref(true), showBoard = ref(true), showW
 const mode = ref<'production' | 'flight'>(lab ? 'flight' : 'production')
 const status = ref<PilotStatus>({ phase: 'outbound', seconds: 1.6 })
 const phaseText = computed(() => PHASE_LABELS[status.value.phase])
-const session = restored?.session ?? createBlenderProduction(), revision = ref(0), notice = ref('')
-const selected = ref<SceneSelection | null>({ kind: 'hive', id: session.game.hives[0]!.id })
+// Игра начинается с пустой поляны; лаборатория — с обжитого хозяйства, там проверяют сцену.
+const session = restored?.session ?? createBlenderProduction(!lab), revision = ref(0), notice = ref('')
+const selected = ref<SceneSelection | null>(session.game.hives[0] ? { kind: 'hive', id: session.game.hives[0].id } : null)
 const building = ref(false), siteChosen = ref(false), guideHidden = ref(restored?.progress.guideHidden ?? false), markerPosition = ref({ x: 0, y: 0 })
 const trade = computed(() => {
   revision.value
@@ -48,23 +50,29 @@ const trade = computed(() => {
 const questCard = ref<QuestCardState>({ ...createQuestCard(), index: restored?.progress.questIndex ?? 0, phase: restored?.progress.questIndex === BLENDER_QUESTS.length ? 'finished' as const : 'active' as const }), questLog = ref(false), largestOrder = ref(restored?.progress.largestOrder ?? 0)
 watch(() => trade.value.receipt, receipt => { if (receipt) largestOrder.value = Math.max(largestOrder.value, receipt.amount) })
 const guide = computed(() => { revision.value; return questGuide(session.game, trade.value.owned, questCard.value.index, largestOrder.value) })
+const tutorialQuest = computed(() => !lab && questCard.value.phase === 'active' && !guideHidden.value && guide.value && guide.value.action !== 'journey' ? guide.value.id : '')
 const questsDone = computed(() => Math.min(BLENDER_QUESTS.length, questCard.value.index + Number(questCard.value.phase === 'done' || questCard.value.phase === 'gap')))
 const questList = computed(() => { revision.value; return BLENDER_QUESTS.map((_, i) => blenderQuest(session.game, trade.value.owned, i, largestOrder.value)!) })
 const buildMenu = ref(false), buildKind = ref<BuildKind>('hive'), boardMarker = ref({ x: 0, y: 0 })
-const buildName = computed(() => buildKind.value === 'board' ? 'Доска объявлений' : 'Новый улей')
-const buildPrice = computed(() => buildKind.value === 'board' ? SLICE_RULES.boardPrice : farm.value.hivePrice)
-const buildUnavailable = computed(() => buildKind.value === 'board' ? trade.value.owned || trade.value.pending : !!extraHive.value)
+const buildName = computed(() => buildKind.value === 'board' ? 'Доска объявлений' : buildKind.value === 'flower' ? 'Цветник' : 'Улей')
+const buildPrice = computed(() => buildKind.value === 'board' ? SLICE_RULES.boardPrice : buildKind.value === 'flower' ? farm.value.bedPrice : farm.value.hivePrice)
+const hiveBuilt = computed(() => { revision.value; return buildSlot(session.game, 'hive') === null })
+const bedBuilt = computed(() => { revision.value; return session.game.flowers.length > 0 })
+const buildUnavailable = computed(() => buildKind.value === 'board' ? trade.value.owned || trade.value.pending : buildKind.value === 'flower' ? bedBuilt.value : hiveBuilt.value)
 const extraHive = computed(() => { revision.value; return secondHive(session.game) })
 const farm = computed(() => {
   revision.value
   const game = session.game, selection = selected.value
-  const hive = selection?.kind === 'hive' ? game.hives.find(h => h.id === selection.id) ?? game.hives[0]! : game.hives[0]!
-  const flower = game.flowers[0]!, flow = hiveThroughput(game, hive), upgrade = commands.upgradePrice(hive)
+  // До первой постройки показывать нечего: панели улья и цветника закрыты, расчёты идут по пустышкам.
+  const noHive: Hive = { id: -1, x: 0, y: 0, level: 1, variety: 'clover', nectar: 0, reservedNectar: 0, honey: 0, processingProgress: null }
+  const noBed: FlowerBed = { id: -1, x: 0, y: 0, level: 1, variety: 'clover', nectar: 0, reservedNectar: 0, reservedSlots: 0, water: 0 }
+  const hive = (selection?.kind === 'hive' ? game.hives.find(h => h.id === selection.id) : undefined) ?? game.hives[0] ?? noHive
+  const flower = game.flowers[0] ?? noBed, flow = hiveThroughput(game, hive), upgrade = commands.upgradePrice(hive)
   const crew = game.bees.filter(b => b.hiveId === hive.id).length
   const problem = hiveProblem(game, hive)
   const bedLimited = crew > 0 && hive.honey < honeyCapacity(CONFIG, hive) && (flow.limit === 'beds' || problem === 'fewBeds')
   return {
-    shortAdvice: bedLimited ? 'Мало нектара' : problem === 'honeyFull' ? 'Склад полон' : problem === 'noBees' ? 'Нужны пчёлы' : problem === 'nectarFull' ? 'Нужна надставка' : flow.limit === 'bees' ? 'Можно добавить пчёл' : flow.limit === 'beds' ? 'Улучшите цветник' : 'Улучшите улей',
+    shortAdvice: bedLimited ? 'Мало нектара' : problem === 'honeyFull' ? 'Склад полон' : problem === 'noBees' ? 'Нужны пчёлы' : problem === 'nectarFull' ? 'Нужна надставка' : flow.limit === 'bees' ? '' : flow.limit === 'beds' ? 'Улучшите цветник' : 'Улучшите улей',
     coins: availableCoins(session.trade), balance: game.coins, totalHoney: game.hives.reduce((n, h) => n + h.honey, 0), hiveId: hive.id, hiveNumber: game.hives.indexOf(hive) + 1,
     honey: hive.honey, honeyMax: honeyCapacity(CONFIG, hive), honeyReserved: reservedInHive(session.trade, hive.id), honeyValue: (hive.honey - reservedInHive(session.trade, hive.id)) * honeyPriceOf(CONFIG, hive.variety),
     nectar: hive.nectar, nectarMax: nectarCapacity(CONFIG, hive), reserved: hive.reservedNectar,
@@ -73,7 +81,7 @@ const farm = computed(() => {
     flowerLevel: flower.level, flowerLevelMax: maxBedLevel(CONFIG), nextFlowerMax: flower.level < maxBedLevel(CONFIG) ? bedCapacity(CONFIG, { variety: flower.variety, level: flower.level + 1 }) : null, nextFlowerSlots: flower.level < maxBedLevel(CONFIG) ? bedSlots(CONFIG, { level: flower.level + 1 }) : null,
     processing: hive.processingProgress === null ? null : Math.min(1, hive.processingProgress / processDuration(CONFIG, false, hive)),
     flowerNectar: flower.nectar, flowerMax: bedCapacity(CONFIG, flower), flowerSlots: bedSlots(CONFIG, flower), occupied: flower.reservedSlots, water: flower.water,
-    beePrice: commands.beePrice(game), hivePrice: commands.hivePrice(game), hiveUpgrade: upgrade, bedUpgrade: bedUpgradePrice(CONFIG, flower),
+    beePrice: commands.beePrice(game), hivePrice: commands.hivePrice(game), bedPrice: commands.buildingPrice(game, 'flower', CONFIG, 'clover'), hiveUpgrade: upgrade, bedUpgrade: bedUpgradePrice(CONFIG, flower),
     varietyName: CONFIG.varieties[flower.variety].name, honeyName: CONFIG.varieties[hive.variety].honey,
     rate: flow.honeyPerMin, advice: bedLimited ? 'Цветник ограничивает сбор. Улучшите уход за цветником: он даст больше нектара и мест для пчёл.' : problem === 'honeyFull' ? 'Склад заполнен. Продайте готовый мёд.' : problem === 'nectarFull' ? 'Улей не успевает перерабатывать нектар. Надставка ускорит производство.' : hiveStatus(game, hive) ?? (flow.limit === 'bees' ? 'Ещё одна пчела увеличит сбор нектара.' : flow.limit === 'beds' ? 'Цветник ограничивает сбор. Улучшите уход за цветником.' : 'Надставка ускорит переработку нектара.'),
   }
@@ -82,7 +90,20 @@ const panelOpen = computed(() => lab || buildMenu.value || building.value || (!!
 // Значки над постройками: только то, что требует внимания — готовый мёд и цветник, который сдерживает сбор.
 const markers = ref({ hives: [{ x: 0, y: 0 }, { x: 0, y: 0 }], flower: { x: 0, y: 0 } })
 const honeyBubbles = computed(() => { revision.value; return session.game.hives.filter(h => h.honey > 0).map(h => ({ id: h.id, honey: h.honey, point: markers.value.hives[h.id === extraHive.value?.id ? 1 : 0]! })) })
-const needsWater = computed(() => { revision.value; const game = session.game; return game.flowers[0]!.water <= 0 && game.hives.some(h => game.bees.some(b => b.hiveId === h.id) && hiveThroughput(game, h).limit === 'beds') })
+const needsWater = computed(() => { revision.value; const game = session.game; return !!game.flowers[0] && game.flowers[0].water <= 0 && (tutorialQuest.value === 'water' || game.hives.some(h => game.bees.some(b => b.hiveId === h.id) && hiveThroughput(game, h).limit === 'beds')) })
+// Подсказка обучения: какой элемент сейчас ведёт к цели. Только пока задания идут по порядку и карточка не скрыта.
+const hint = computed(() => {
+  const id = tutorialQuest.value, picked = selected.value?.kind
+  if (!id || !ready.value) return ''
+  const kind = ({ 'first-hive': 'hive', 'second-home': 'hive', 'first-bed': 'flower', board: 'board' } as Record<string, BuildKind>)[id]
+  if (kind) return building.value && buildKind.value === kind ? 'site' : buildMenu.value || building.value ? `row-${kind}` : 'build'
+  if (building.value || buildMenu.value) return ''
+  if (id === 'bee' || id === 'upgrade') return picked === 'hive' ? id : 'map-hive'
+  if (id === 'bed-care') return picked === 'flower' ? id : 'map-flower'
+  if (id === 'accept') return picked === 'board' ? id : trade.value.unread ? 'alert' : 'map-board'
+  return id === 'water' || id === 'harvest' ? id : ''
+})
+const pointer = computed(() => hint.value === 'map-hive' ? markers.value.hives[0] : hint.value === 'map-flower' ? markers.value.flower : hint.value === 'map-board' ? boardMarker.value : null)
 const waterEffect = `Сбор ×${1 / CONFIG.waterCollectFactor}, нектар растёт ×${String(CONFIG.waterRegenFactor).replace('.', ',')}`
 const orderStep = computed(() => trade.value.phase === 'gathering' ? 1 : trade.value.phase === 'packing' ? 2 : 3)
 const openChapter = ref<number | null>(null)
@@ -92,9 +113,15 @@ const chapters = computed(() => QUEST_CHAPTERS.map((chapter, index) => {
   // В свободной главе цель засчитана, как только выполнена; в обучающей — по порядку.
   const quests = questList.value.slice(start, start + chapter.count).map((quest, i) => {
     const complete = done || (chapter.free ? current && quest.complete : start + i < questsDone.value)
-    return { ...quest, done: complete, current: current && !complete && (chapter.free || start + i === questCard.value.index) }
+    // В обучающих главах награды забираются по порядку, поэтому известно, за какие задания они ждут.
+    return { ...quest, done: complete, current: current && !complete && (chapter.free || start + i === questCard.value.index), unpaid: !chapter.free && complete && start + i >= rewardsClaimed.value }
   })
-  return { index, name: chapter.name, free: !!chapter.free, quests, done, current, soon: chapter.count === 0, locked: !done && !current, doneCount: quests.filter(q => q.done).length }
+  // В свободной главе награды одинаковые и считаются счётчиком: ждущими показываем последние выполненные по списку.
+  if (chapter.free) {
+    let waiting = quests.filter(q => q.done).length - Math.max(0, Math.min(chapter.count, rewardsClaimed.value - start))
+    for (let i = quests.length - 1; i >= 0 && waiting > 0; i--) if (quests[i]!.done) { quests[i]!.unpaid = true; waiting-- }
+  }
+  return { index, name: chapter.name, free: !!chapter.free, quests, done, current, unpaid: quests.some(q => q.unpaid), soon: chapter.count === 0, locked: !done && !current, doneCount: quests.filter(q => q.done).length }
 }))
 // Общий прогресс считается по всем пяти главам: 100 % — только конец игры, а не конец готовых заданий.
 const journey = computed(() => {
@@ -103,7 +130,8 @@ const journey = computed(() => {
   return { chapter: next ? next.index + 1 : list.length, share: (passed + (current ? current.doneCount / current.quests.length : 0)) / list.length,
     label: current ? `Глава ${current.index + 1} · ${current.doneCount}/${current.quests.length}` : next ? `Глава ${next.index + 1} · скоро` : 'Путь пройден' }
 })
-const shownChapter = computed(() => openChapter.value ?? chapters.value.find(c => c.current)?.index ?? null)
+// Сама раскрывается глава, где ждёт награда, иначе — текущая.
+const shownChapter = computed(() => openChapter.value ?? (chapters.value.find(c => c.unpaid) ?? chapters.value.find(c => c.current))?.index ?? null)
 const missing = (price: number | null) => price !== null && farm.value.coins < price ? `Не хватает ${price - farm.value.coins} монет` : ''
 // Монеты летят от места, где заработаны, к счёту; вместо текстовых уведомлений.
 const coinPlate = ref<HTMLElement>(), coinPulse = ref(false)
@@ -133,9 +161,17 @@ function syncProduction() { scene?.setProduction(mode.value === 'production' ? s
 function syncInteraction() { scene?.setInteraction({ selection: mode.value === 'production' ? selected.value : null, building: building.value && mode.value === 'production', siteChosen: siteChosen.value, buildKind: buildKind.value, boardOwned: trade.value.owned, boardPending: trade.value.pending }) }
 watch([playing, fps, count, route, mode, showHive, showFlower, showBoard, showWater], () => { previous = null; scene?.setOptions(options()); syncProduction(); syncInteraction() })
 watch([selected, building, siteChosen, buildKind, revision], syncInteraction)
+// Временно, для плейтестов: стирает сохранение и начинает с пустой поляны.
+let resetting = false
+function resetProgress() {
+  if (!confirm('Сбросить прогресс и начать заново?')) return
+  resetting = true
+  for (const key of ['idle-apiary.farm.save', 'idle-apiary.farm.save.backup']) localStorage.removeItem(key)
+  location.reload()
+}
 function persist() {
-  if (!persistence) return
-  persistence.persist(encodeFarm(session, savedQuestProgress(questCard.value, { largestOrder: largestOrder.value, guideHidden: guideHidden.value, playing: playing.value })))
+  if (!persistence || resetting) return
+  persistence.persist(encodeFarm(session, savedQuestProgress(questCard.value, { largestOrder: largestOrder.value, guideHidden: guideHidden.value, playing: playing.value, rewardsClaimed: Math.min(rewardsClaimed.value, questsDone.value) })))
   saveStatus.value = persistence.status
 }
 watch([playing, guideHidden], persist)
@@ -157,7 +193,20 @@ function openBuild(kind?: BuildKind) {
   const point = scene?.siteScreenPoint(); if (point) markerPosition.value = point
   scene?.focusSite()
 }
+function guideFlower() { const bed = session.game.flowers[0]; if (bed) select({ kind: 'flower', id: bed.id }) }
 function closePanel() { building.value = false; buildMenu.value = false; siteChosen.value = false; selected.value = null }
+// Награды за засчитанные цели копятся; игрок забирает их в окне пути. Сюда же позже встанет удвоение за рекламу.
+const rewardsClaimed = ref(Math.min(restored?.progress.rewardsClaimed ?? restored?.progress.questIndex ?? 0, restored?.progress.questIndex ?? 0))
+const claimable = computed(() => Math.max(0, questsDone.value - rewardsClaimed.value))
+const claimTotal = computed(() => unclaimedReward(rewardsClaimed.value, questsDone.value))
+function claimRewards(event: MouseEvent) {
+  const total = claimTotal.value
+  if (!total) return
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect(), root = host.value!.getBoundingClientRect()
+  grantQuestReward(session, total); sfx.coins(total); rewardsClaimed.value = questsDone.value; revision.value++
+  flyCoins({ x: box.left - root.left + box.width / 2, y: box.top - root.top + box.height / 2 }, total)
+  persist()
+}
 function guideAction() {
   const action = guide.value?.action
   if (action === 'journey') { questLog.value = true; openChapter.value = null; return }
@@ -166,18 +215,23 @@ function guideAction() {
     if (trade.value.owned || trade.value.pending) { select({ kind: 'board' }); scene?.focusBoard() }
     else openBuild('board')
   } else if (action === 'build-hive') {
-    if (extraHive.value) { select({ kind: 'hive', id: extraHive.value.id }); scene?.focusSite() }
+    if (hiveBuilt.value) { const hive = extraHive.value ?? session.game.hives[0]!; select({ kind: 'hive', id: hive.id }) }
     else openBuild('hive')
+  } else if (action === 'build-bed' || action === 'flower') {
+    const bed = session.game.flowers[0]
+    if (bed) { select({ kind: 'flower', id: bed.id }); scene?.zoomIn() } else openBuild('flower')
   } else if (action === 'board') { select({ kind: 'board' }); scene?.focusBoard() }
-  else if (action === 'flower') select({ kind: 'flower', id: session.game.flowers[0]!.id })
   else {
     const hive = action === 'second-hive' ? extraHive.value : action === 'weaker-hive' ? [...session.game.hives].sort((a, b) => a.level - b.level)[0] : session.game.hives[0]
-    if (hive) { select({ kind: 'hive', id: hive.id }); if (hive === extraHive.value) scene?.focusSite(); else scene?.zoomIn() }
+    if (hive) { select({ kind: 'hive', id: hive.id }); if (hive !== extraHive.value) scene?.zoomIn() }
+    else openBuild('hive')
   }
 }
 /** Место на карте одно, поэтому выбор и подтверждение — одно нажатие. */
 function confirmBuild() {
-  if (!siteChosen.value) select({ kind: 'site', slotId: buildKind.value === 'board' ? BOARD_SITE : HIVE_SITE.slotId })
+  const slotId = buildSlot(session.game, buildKind.value)
+  if (!slotId) return
+  if (!siteChosen.value) select({ kind: 'site', slotId })
   build()
 }
 function build() {
@@ -185,9 +239,13 @@ function build() {
   if (buildKind.value === 'board') {
     if (buildBoard(session.trade)) { revision.value++; select({ kind: 'board' }) }
     else say('Не удалось заказать доску. Проверьте свободные монеты.')
+  } else if (buildKind.value === 'flower') {
+    const result = buildBlenderBed(session); revision.value++
+    if (result.ok) { select({ kind: 'flower', id: session.game.flowers[0]!.id }); sfx.build() }
+    else say(ERROR_TEXT[result.error])
   } else {
     const result = buildBlenderHive(session); revision.value++
-    if (result.ok) { select({ kind: 'hive', id: secondHive(session.game)!.id }); sfx.build() }
+    if (result.ok) { select({ kind: 'hive', id: session.game.hives[session.game.hives.length - 1]!.id }); sfx.build() }
     else say(ERROR_TEXT[result.error])
   }
   syncProduction(); syncInteraction(); persist()
@@ -224,7 +282,7 @@ function step(now: number) {
   if (nextCard !== questCard.value) {
     if (nextCard.index !== questCard.value.index) guideHidden.value = false
     questCard.value = nextCard
-    if (nextCard.phase === 'done') { sfx.quest(); const reward = guide.value?.reward ?? 0; grantQuestReward(session, reward); revision.value++; flyCoins({ x: 170, y: 150 }, reward) }
+    if (nextCard.phase === 'done') sfx.quest() // награда не выдаётся сама: она ждёт в окне пути
     persist()
   }
   if (checkpoint() !== beforeCheckpoint) {
@@ -270,18 +328,19 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
       <span class="blender-pilot__plate" :aria-label="`Мёд: ${farm.totalHoney}`"><i class="game-icon game-icon--jar" aria-hidden="true"></i>{{ farm.totalHoney }}</span>
     </div>
     <div class="blender-pilot__tools">
-      <button v-if="!lab" class="game-button game-button--pill" aria-label="Открыть путь пасечника" @click="questLog = !questLog; guideHidden = false; openChapter = null"><i class="game-icon game-icon--star" aria-hidden="true"></i>{{ journey.label }}</button>
+      <button v-if="!lab" class="game-button game-button--pill" :class="{ 'game-button--ready': claimable > 0 }" :aria-label="claimable ? `Открыть путь пасечника: наград ждёт ${claimable}` : 'Открыть путь пасечника'" @click="questLog = !questLog; guideHidden = false; openChapter = null"><i class="game-icon game-icon--star" aria-hidden="true"></i>{{ journey.label }}<span v-if="claimable" class="game-button__badge" aria-hidden="true">{{ claimable }}</span></button>
       <button v-if="!lab" class="game-button game-button--round" :aria-label="playing ? 'Пауза' : 'Продолжить'" @click="playing = !playing"><i class="game-icon" :class="playing ? 'game-icon--pause' : 'game-icon--play'" aria-hidden="true"></i></button>
       <button class="game-button game-button--round" :class="{ 'game-button--off': !musicOn }" :aria-label="musicOn ? 'Выключить музыку' : 'Включить музыку'" :aria-pressed="musicOn" @click="toggleMusic"><i class="game-icon game-icon--music" aria-hidden="true"></i></button>
       <button class="game-button game-button--round" :class="{ 'game-button--off': !soundOn }" :aria-label="soundOn ? 'Выключить звуки' : 'Включить звуки'" :aria-pressed="soundOn" @click="toggleSound"><i class="game-icon game-icon--sound" aria-hidden="true"></i></button>
+      <button v-if="!lab" class="game-button game-button--plain game-button--danger" title="Временная кнопка для плейтестов" @click="resetProgress">Сброс</button>
       <a v-if="lab" class="game-button game-button--pill" href="/">К пасеке</a>
       <a v-else class="game-button game-button--round" href="/?lab=1" target="_blank" aria-label="Открыть лабораторию в новой вкладке"><i class="game-icon game-icon--gear" aria-hidden="true"></i></a>
     </div>
 
     <div v-if="!lab" class="blender-pilot__goals">
       <Transition name="quest-pop">
-        <section v-if="guide && !guideHidden && questCard.phase !== 'gap'" :key="guide.id" class="blender-pilot__quest" :class="{ 'blender-pilot__quest--done': questCard.phase === 'done' }" aria-label="Текущая цель">
-          <span class="blender-pilot__quest-ribbon">{{ questCard.phase === 'done' ? 'Выполнено' : guide.action === 'journey' ? `Глава ${journey.chapter}` : `Задание ${questCard.index + 1}` }}</span>
+        <section v-if="guide && guide.action !== 'journey' && !guideHidden && questCard.phase !== 'gap'" :key="guide.id" class="blender-pilot__quest" :class="{ 'blender-pilot__quest--done': questCard.phase === 'done' }" aria-label="Текущая цель">
+          <span class="blender-pilot__quest-ribbon">{{ questCard.phase === 'done' ? 'Выполнено' : `Задание ${questCard.index + 1}` }}</span>
           <button class="blender-pilot__quest-close" aria-label="Скрыть цель" @click="guideHidden = true"><i class="game-icon game-icon--close" aria-hidden="true"></i></button>
           <h2>{{ guide.title }}</h2>
           <div class="blender-pilot__quest-row">
@@ -299,18 +358,19 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
     </div>
 
     <template v-if="!lab && ready && !building">
-      <button v-for="bubble in honeyBubbles" :key="bubble.id" class="blender-pilot__bubble" :style="{ left: `${bubble.point.x}px`, top: `${bubble.point.y}px` }" :aria-label="`Собрать мёд: ${bubble.honey}`" @click="act('harvest', bubble.id)"><i class="game-icon game-icon--jar" aria-hidden="true"></i>{{ bubble.honey }}</button>
-      <button v-if="needsWater" class="blender-pilot__bubble blender-pilot__bubble--icon" :style="{ left: `${markers.flower.x}px`, top: `${markers.flower.y}px` }" aria-label="Полить цветник: сбор идёт медленно" @click="act('water')"><i class="game-icon game-icon--water" aria-hidden="true"></i></button>
-      <button v-if="trade.owned && trade.unread && !trade.active" class="blender-pilot__bubble blender-pilot__bubble--alert" :style="{ left: `${boardMarker.x}px`, top: `${boardMarker.y}px` }" aria-label="Доска объявлений: новые заказы" @click="select({ kind: 'board' })">!</button>
+      <button v-for="bubble in honeyBubbles" :key="bubble.id" class="blender-pilot__bubble" :class="{ 'blender-pilot__bubble--hint': hint === 'harvest' }" :style="{ left: `${bubble.point.x}px`, top: `${bubble.point.y}px` }" :aria-label="`Собрать мёд: ${bubble.honey}`" @click="act('harvest', bubble.id)"><i class="game-icon game-icon--jar" aria-hidden="true"></i>{{ bubble.honey }}</button>
+      <button v-if="needsWater" class="blender-pilot__bubble blender-pilot__bubble--icon" :class="{ 'blender-pilot__bubble--hint': hint === 'water' }" :style="{ left: `${markers.flower.x}px`, top: `${markers.flower.y}px` }" aria-label="Полить цветник: сбор идёт медленно" @click="act('water')"><i class="game-icon game-icon--water" aria-hidden="true"></i></button>
+      <button v-if="trade.owned && trade.unread && !trade.active" class="blender-pilot__bubble blender-pilot__bubble--alert" :class="{ 'blender-pilot__bubble--hint': hint === 'alert' }" :style="{ left: `${boardMarker.x}px`, top: `${boardMarker.y}px` }" aria-label="Доска объявлений: новые заказы" @click="select({ kind: 'board' })">!</button>
     </template>
-    <button v-if="building && !buildUnavailable && ready" class="game-button game-button--build blender-pilot__site" :style="{ left: `${markerPosition.x}px`, top: `${markerPosition.y}px` }" :disabled="farm.coins < buildPrice" :aria-label="`Построить здесь: ${buildName} за ${buildPrice} монет`" @click="confirmBuild"><i class="game-icon game-icon--check" aria-hidden="true"></i>Построить · {{ buildPrice }}</button>
+    <i v-if="pointer" class="blender-pilot__pointer" :style="{ left: `${pointer.x}px`, top: `${pointer.y}px` }" aria-hidden="true"></i>
+    <button v-if="building && !buildUnavailable && ready" class="game-button game-button--build blender-pilot__site" :class="{ 'game-button--hint': hint === 'site' }" :style="{ left: `${markerPosition.x}px`, top: `${markerPosition.y}px` }" :disabled="farm.coins < buildPrice" :aria-label="`Построить здесь: ${buildName} за ${buildPrice} монет`" @click="confirmBuild"><i class="game-icon game-icon--check" aria-hidden="true"></i>Построить · {{ buildPrice }}</button>
 
     <span v-for="gain in coinGains" :key="gain.id" class="blender-pilot__gain" :style="{ left: `${gain.x}px`, top: `${gain.y}px` }" aria-hidden="true">+{{ gain.amount }}</span>
     <i v-for="coin in coinFlights" :key="coin.id" class="game-icon game-icon--coin blender-pilot__coin-fly" :style="{ left: `${coin.x}px`, top: `${coin.y}px`, '--dx': `${coin.dx}px`, '--dy': `${coin.dy}px`, animationDelay: `${coin.delay}ms` }" aria-hidden="true" @animationend="coinFlights = coinFlights.filter(c => c.id !== coin.id)"></i>
     <p v-if="notice" class="blender-pilot__notice" role="alert">{{ notice }}</p>
 
     <div class="blender-pilot__dock">
-      <button v-if="!lab" class="game-button game-button--build blender-pilot__build" :disabled="!ready" @click="openBuild()"><i class="game-icon game-icon--hammer" aria-hidden="true"></i>Строить</button>
+      <button v-if="!lab" class="game-button game-button--build blender-pilot__build" :class="{ 'game-button--hint': hint === 'build' }" :disabled="!ready" @click="openBuild()"><i class="game-icon game-icon--hammer" aria-hidden="true"></i>Строить</button>
       <template v-if="ready">
         <button class="game-button game-button--round" aria-label="К дому" title="К дому" @click="scene?.startCamera()"><i class="game-icon game-icon--home" aria-hidden="true"></i></button>
         <button class="game-button game-button--round" aria-label="Вся пасека" title="Вся пасека" @click="scene?.resetCamera()"><i class="game-icon game-icon--expand" aria-hidden="true"></i></button>
@@ -328,14 +388,15 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
       <template v-if="mode === 'production'">
         <template v-if="buildMenu || building">
           <header class="blender-pilot__head"><span class="blender-pilot__avatar"><i class="game-icon game-icon--hammer-dark" aria-hidden="true"></i></span><div><h2 class="blender-pilot__title">Стройка</h2><p class="blender-pilot__sub">Выберите постройку</p></div><button class="game-button game-button--close" aria-label="Закрыть панель" @click="closePanel"><i class="game-icon game-icon--close" aria-hidden="true"></i></button></header>
-          <button class="game-button game-button--row" :class="{ 'game-button--picked': building && buildKind === 'hive' }" :aria-pressed="building && buildKind === 'hive'" :disabled="!!extraHive" @click="openBuild('hive')"><img class="game-button__picture" :src="hiveIcon" alt=""><span class="game-button__text"><b>Новый улей</b><small>{{ extraHive ? 'Уже построен' : `Ещё одна семья, до ${hiveBees(CONFIG, { level: 1 })} пчёл` }}</small></span><span class="game-button__price"><i class="game-icon game-icon--coin" aria-hidden="true"></i>{{ farm.hivePrice }}</span></button>
-          <button class="game-button game-button--row" :class="{ 'game-button--picked': building && buildKind === 'board' }" :aria-pressed="building && buildKind === 'board'" :disabled="trade.owned || trade.pending" @click="openBuild('board')"><i class="game-icon game-icon--board" aria-hidden="true"></i><span class="game-button__text"><b>Доска объявлений</b><small>{{ trade.owned ? 'Уже построена' : trade.pending ? 'Устанавливается' : 'Заказы жителей долины' }}</small></span><span class="game-button__price"><i class="game-icon game-icon--coin" aria-hidden="true"></i>{{ SLICE_RULES.boardPrice }}</span></button>
+          <button class="game-button game-button--row" :class="{ 'game-button--picked': building && buildKind === 'hive', 'game-button--hint': hint === 'row-hive' }" :aria-pressed="building && buildKind === 'hive'" :disabled="hiveBuilt" @click="openBuild('hive')"><img class="game-button__picture" :src="hiveIcon" alt=""><span class="game-button__text"><b>{{ session.game.hives.length ? 'Второй улей' : 'Улей' }}</b><small>{{ hiveBuilt ? 'Оба улья построены' : `Дом для пчёл, до ${hiveBees(CONFIG, { level: 1 })} пчёл` }}</small></span><span class="game-button__price"><template v-if="!hiveBuilt"><i class="game-icon game-icon--coin" aria-hidden="true"></i>{{ farm.hivePrice }}</template><i v-else class="game-icon game-icon--check" aria-hidden="true"></i></span></button>
+          <button class="game-button game-button--row" :class="{ 'game-button--picked': building && buildKind === 'flower', 'game-button--hint': hint === 'row-flower' }" :aria-pressed="building && buildKind === 'flower'" :disabled="bedBuilt" @click="openBuild('flower')"><i class="game-icon game-icon--flower" aria-hidden="true"></i><span class="game-button__text"><b>Цветник</b><small>{{ bedBuilt ? 'Уже разбит' : 'Клевер: нектар для пчёл' }}</small></span><span class="game-button__price"><template v-if="!bedBuilt"><i class="game-icon game-icon--coin" aria-hidden="true"></i>{{ farm.bedPrice }}</template><i v-else class="game-icon game-icon--check" aria-hidden="true"></i></span></button>
+          <button class="game-button game-button--row" :class="{ 'game-button--picked': building && buildKind === 'board', 'game-button--hint': hint === 'row-board' }" :aria-pressed="building && buildKind === 'board'" :disabled="trade.owned || trade.pending" @click="openBuild('board')"><i class="game-icon game-icon--board" aria-hidden="true"></i><span class="game-button__text"><b>Доска объявлений</b><small>{{ trade.owned ? 'Уже построена' : trade.pending ? 'Устанавливается' : 'Заказы жителей долины' }}</small></span><span class="game-button__price"><i class="game-icon game-icon--coin" aria-hidden="true"></i>{{ SLICE_RULES.boardPrice }}</span></button>
           <template v-if="building">
             <p class="blender-pilot__text">Место показано на карте. Нажмите на него или на кнопку ниже.</p>
             <button class="game-button game-button--build game-button--wide" :disabled="!ready || buildUnavailable || farm.coins < buildPrice" @click="confirmBuild">Построить · {{ buildPrice }} <i class="game-icon game-icon--coin" aria-hidden="true"></i></button>
             <p v-if="farm.coins < buildPrice" class="blender-pilot__warning">Не хватает {{ buildPrice - farm.coins }} монет</p>
           </template>
-          <p v-if="!building && extraHive && (trade.owned || trade.pending)" class="blender-pilot__text">В этой главе всё построено.</p>
+          <p v-if="!building && hiveBuilt && bedBuilt && (trade.owned || trade.pending)" class="blender-pilot__text">В этой главе всё построено.</p>
           <button class="game-button game-button--plain" @click="closePanel">{{ building ? 'Отмена' : 'Закрыть' }}</button>
         </template>
 
@@ -361,7 +422,7 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
                 <p v-for="row in offer.rows" :key="row.variety" class="blender-pilot__want"><i class="game-icon game-icon--jar" aria-hidden="true"></i>{{ row.want }} мёда · есть {{ Math.min(row.want, offer.stock) }}</p>
                 <p class="blender-pilot__pay">Оплата {{ offer.reward }}<i class="game-icon game-icon--coin" aria-hidden="true"></i><span class="blender-pilot__tag blender-pilot__tag--bonus">+{{ offer.premium }} к продаже</span></p>
               </div>
-              <button class="game-button game-button--primary game-button--small" :aria-label="`Взять заказ: ${offer.customer}`" @click="accept(offer.id)">Взять</button>
+              <button class="game-button game-button--primary game-button--small" :class="{ 'game-button--hint': hint === 'accept' && offer === trade.offers[0] }" :aria-label="`Взять заказ: ${offer.customer}`" @click="accept(offer.id)">Взять</button>
             </article>
           </template>
         </template>
@@ -371,9 +432,9 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
           <div class="blender-pilot__chips"><div><i class="game-icon game-icon--drop" aria-hidden="true"></i><b>{{ Math.floor(farm.flowerNectar) }}</b><small>/ {{ farm.flowerMax }}</small></div><div><i class="game-icon game-icon--bee" aria-hidden="true"></i><b>{{ farm.occupied }}</b><small>/ {{ farm.flowerSlots }} мест</small></div></div>
           <div v-if="farm.water > 0" class="blender-pilot__card blender-pilot__card--water"><h3>Полито: {{ waterEffect.toLowerCase() }}</h3><div class="game-bar game-bar--water" role="progressbar" aria-label="Действие полива" :aria-valuenow="Math.ceil(farm.water)" :aria-valuemax="CONFIG.waterDuration" aria-valuemin="0"><span class="game-bar__fill" :style="{ width: `${farm.water / CONFIG.waterDuration * 100}%` }"></span><span class="game-bar__text">Осталось {{ formatDuration(farm.water) }}</span></div></div>
           <p v-else class="blender-pilot__text">Полив: {{ waterEffect.toLowerCase() }} на {{ CONFIG.waterDuration }} с.</p>
-          <button class="game-button game-button--primary game-button--wide" :disabled="!ready || farm.water > 0" @click="act('water')">{{ farm.water > 0 ? 'Полито' : 'Полить цветник' }} <i v-if="farm.water <= 0" class="game-icon game-icon--water" aria-hidden="true"></i></button>
+          <button class="game-button game-button--primary game-button--wide" :class="{ 'game-button--hint': hint === 'water' }" :disabled="!ready || farm.water > 0" @click="act('water')">{{ farm.water > 0 ? 'Полито' : 'Полить цветник' }} <i v-if="farm.water <= 0" class="game-icon game-icon--water" aria-hidden="true"></i></button>
           <h3 class="blender-pilot__label">Улучшения</h3>
-          <button class="game-button game-button--row" :disabled="!ready || farm.bedUpgrade === null || farm.coins < farm.bedUpgrade" @click="act('bed')"><i class="game-icon game-icon--flower" aria-hidden="true"></i><span class="game-button__text"><b>Улучшить уход</b><small>{{ farm.nextFlowerMax ? `Нектар до ${farm.nextFlowerMax}, мест до ${farm.nextFlowerSlots}` : 'Уход на максимуме' }}</small><em v-if="missing(farm.bedUpgrade)">{{ missing(farm.bedUpgrade) }}</em></span><span class="game-button__price"><template v-if="farm.bedUpgrade !== null"><i class="game-icon game-icon--coin" aria-hidden="true"></i>{{ farm.bedUpgrade }}</template><i v-else class="game-icon game-icon--check" aria-hidden="true"></i></span></button>
+          <button class="game-button game-button--row" :class="{ 'game-button--hint': hint === 'bed-care' }" :disabled="!ready || farm.bedUpgrade === null || farm.coins < farm.bedUpgrade" @click="act('bed')"><i class="game-icon game-icon--flower" aria-hidden="true"></i><span class="game-button__text"><b>Улучшить уход</b><small>{{ farm.nextFlowerMax ? `Нектар до ${farm.nextFlowerMax}, мест до ${farm.nextFlowerSlots}` : 'Уход на максимуме' }}</small><em v-if="missing(farm.bedUpgrade)">{{ missing(farm.bedUpgrade) }}</em></span><span class="game-button__price"><template v-if="farm.bedUpgrade !== null"><i class="game-icon game-icon--coin" aria-hidden="true"></i>{{ farm.bedUpgrade }}</template><i v-else class="game-icon game-icon--check" aria-hidden="true"></i></span></button>
         </template>
 
         <template v-else-if="selected?.kind === 'hive' || lab">
@@ -381,12 +442,12 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
           <div class="blender-pilot__chips"><div><i class="game-icon game-icon--bee" aria-hidden="true"></i><b>{{ farm.crew }}</b><small>/ {{ farm.crewMax }} пчёл</small></div><div><i class="game-icon game-icon--jar" aria-hidden="true"></i><b>{{ farm.honey }}</b><small>/ {{ farm.honeyMax }} мёда</small></div></div>
           <div class="blender-pilot__meter"><i class="game-icon game-icon--drop" aria-hidden="true"></i><div class="game-bar game-bar--nectar" role="progressbar" aria-label="Нектар" :aria-valuenow="farm.nectar" :aria-valuemax="farm.nectarMax" aria-valuemin="0"><span class="game-bar__fill" :style="{ width: `${farm.nectar / farm.nectarMax * 100}%` }"></span><span class="game-bar__text">Нектар {{ farm.nectar }}/{{ farm.nectarMax }}<template v-if="farm.reserved"> · ещё {{ farm.reserved }} в пути</template></span></div></div>
           <div class="blender-pilot__meter"><i class="game-icon game-icon--jar" aria-hidden="true"></i><div class="game-bar game-bar--honey" role="progressbar" aria-label="Переработка нектара" :aria-valuenow="Math.round((farm.processing ?? 0) * 100)" aria-valuemax="100" aria-valuemin="0"><span class="game-bar__fill" :style="{ width: `${(farm.processing ?? 0) * 100}%` }"></span><span class="game-bar__text">{{ farm.processing === null ? 'Ждём нектар' : 'Переработка в мёд' }}</span></div></div>
-          <button class="game-button game-button--primary game-button--wide" :disabled="!ready || farm.honey === 0" @click="act('harvest')">{{ farm.honeyReserved ? 'Собрать мёд' : 'Продать мёд' }} <span v-if="farm.honeyValue > 0">+{{ farm.honeyValue }} <i class="game-icon game-icon--coin" aria-hidden="true"></i></span></button>
+          <button class="game-button game-button--primary game-button--wide" :class="{ 'game-button--hint': hint === 'harvest' }" :disabled="!ready || farm.honey === 0" @click="act('harvest')">{{ farm.honeyReserved ? 'Собрать мёд' : 'Продать мёд' }} <span v-if="farm.honeyValue > 0">+{{ farm.honeyValue }} <i class="game-icon game-icon--coin" aria-hidden="true"></i></span></button>
           <p v-if="farm.honeyReserved" class="blender-pilot__text">В заказ уйдёт: {{ farm.honeyReserved }}</p>
-          <p class="blender-pilot__advice" :title="farm.advice">{{ farm.shortAdvice }}<button v-if="farm.bedLimited" class="blender-pilot__link" @click="select({ kind: 'flower', id: session.game.flowers[0]!.id })">К цветнику →</button></p>
+          <p v-if="farm.shortAdvice" class="blender-pilot__advice" :title="farm.advice">{{ farm.shortAdvice }}<button v-if="farm.bedLimited" class="blender-pilot__link" @click="guideFlower">К цветнику →</button></p>
           <h3 class="blender-pilot__label">Улучшения</h3>
-          <button class="game-button game-button--row" :disabled="!ready || farm.coins < farm.beePrice || farm.crew >= farm.crewMax" @click="act('bee')"><i class="game-icon game-icon--bee" aria-hidden="true"></i><span class="game-button__text"><b>Добавить пчелу</b><small>{{ farm.crew >= farm.crewMax ? 'Улей полон' : `Сборщиц: ${farm.crew} → ${farm.crew + 1}` }}</small><em v-if="farm.crew < farm.crewMax && missing(farm.beePrice)">{{ missing(farm.beePrice) }}</em></span><span class="game-button__price"><i class="game-icon game-icon--coin" aria-hidden="true"></i>{{ farm.beePrice }}</span></button>
-          <button class="game-button game-button--row" :disabled="!ready || farm.hiveUpgrade === null || farm.coins < farm.hiveUpgrade" @click="act('hive')"><i class="game-icon game-icon--box" aria-hidden="true"></i><span class="game-button__text"><b>Надставка</b><small>{{ farm.nextCrewMax ? `Пчёл до ${farm.nextCrewMax}, мёда до ${farm.nextHoneyMax}` : 'Улей полностью улучшен' }}</small><em v-if="missing(farm.hiveUpgrade)">{{ missing(farm.hiveUpgrade) }}</em></span><span class="game-button__price"><template v-if="farm.hiveUpgrade !== null"><i class="game-icon game-icon--coin" aria-hidden="true"></i>{{ farm.hiveUpgrade }}</template><i v-else class="game-icon game-icon--check" aria-hidden="true"></i></span></button>
+          <button class="game-button game-button--row" :class="{ 'game-button--hint': hint === 'bee' }" :disabled="!ready || farm.coins < farm.beePrice || farm.crew >= farm.crewMax" @click="act('bee')"><i class="game-icon game-icon--bee" aria-hidden="true"></i><span class="game-button__text"><b>Добавить пчелу</b><small>{{ farm.crew >= farm.crewMax ? 'Улей полон' : `Сборщиц: ${farm.crew} → ${farm.crew + 1}` }}</small><em v-if="farm.crew < farm.crewMax && missing(farm.beePrice)">{{ missing(farm.beePrice) }}</em></span><span class="game-button__price"><i class="game-icon game-icon--coin" aria-hidden="true"></i>{{ farm.beePrice }}</span></button>
+          <button class="game-button game-button--row" :class="{ 'game-button--hint': hint === 'upgrade' }" :disabled="!ready || farm.hiveUpgrade === null || farm.coins < farm.hiveUpgrade" @click="act('hive')"><i class="game-icon game-icon--box" aria-hidden="true"></i><span class="game-button__text"><b>Надставка</b><small>{{ farm.nextCrewMax ? `Пчёл до ${farm.nextCrewMax}, мёда до ${farm.nextHoneyMax}` : 'Улей полностью улучшен' }}</small><em v-if="missing(farm.hiveUpgrade)">{{ missing(farm.hiveUpgrade) }}</em></span><span class="game-button__price"><template v-if="farm.hiveUpgrade !== null"><i class="game-icon game-icon--coin" aria-hidden="true"></i>{{ farm.hiveUpgrade }}</template><i v-else class="game-icon game-icon--check" aria-hidden="true"></i></span></button>
         </template>
         <p v-if="trade.reservedCoins" class="blender-pilot__text">На установку отложено: {{ trade.reservedCoins }} монет</p>
       </template>
@@ -407,9 +468,10 @@ onBeforeUnmount(() => { persist(); clearInterval(saveTimer); window.removeEventL
             <span class="blender-pilot__chapter-note">{{ chapter.done ? 'Пройдена' : chapter.current ? `${chapter.doneCount} / ${chapter.quests.length}` : chapter.soon ? 'Скоро' : 'Закрыта' }}</span>
           </button>
           <p v-if="shownChapter === chapter.index && chapter.current && chapter.free" class="blender-pilot__text blender-pilot__chapter-hint">Цели можно выполнять в любом порядке.</p>
-          <ul v-if="shownChapter === chapter.index && !chapter.locked" class="blender-pilot__tasks"><li v-for="quest in chapter.quests" :key="quest.id" :class="{ 'is-done': quest.done, 'is-current': quest.current }"><span><i v-if="quest.done" class="game-icon game-icon--check" aria-hidden="true"></i></span>{{ quest.text }}<template v-if="quest.current"> · {{ quest.progress }}/{{ quest.target }}</template><b v-if="!quest.done">+{{ quest.reward }}<i class="game-icon game-icon--coin" aria-hidden="true"></i></b></li></ul>
+          <ul v-if="shownChapter === chapter.index && !chapter.locked" class="blender-pilot__tasks"><li v-for="quest in chapter.quests" :key="quest.id" :class="{ 'is-done': quest.done, 'is-current': quest.current, 'is-ready': quest.unpaid }"><span><i v-if="quest.done" class="game-icon game-icon--check" aria-hidden="true"></i></span>{{ quest.text }}<template v-if="quest.current"> · {{ quest.progress }}/{{ quest.target }}</template><template v-if="quest.unpaid"> · награда ждёт</template><b v-if="!quest.done || quest.unpaid">+{{ quest.reward }}<i class="game-icon game-icon--coin" aria-hidden="true"></i></b></li></ul>
         </article>
-        <footer v-if="guide && guide.action !== 'journey'"><button class="game-button game-button--build game-button--wide" @click="guideAction">К цели: {{ guide.text.toLowerCase() }}</button></footer>
+        <footer v-if="claimable"><button class="game-button game-button--primary game-button--wide" @click="claimRewards">{{ claimable > 1 ? `Забрать награды (${claimable})` : 'Забрать награду' }} <span>+{{ claimTotal }} <i class="game-icon game-icon--coin" aria-hidden="true"></i></span></button></footer>
+        <footer v-else-if="guide && guide.action !== 'journey' && questCard.phase === 'active'"><button class="game-button game-button--build game-button--wide" @click="guideAction">К цели: {{ guide.text.toLowerCase() }}</button></footer>
       </section>
     </div>
   </div>

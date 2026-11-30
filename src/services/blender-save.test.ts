@@ -27,7 +27,7 @@ describe('farm save and restore', () => {
     const loaded = restore(s)
     expect(loaded.session).toEqual(s)
     expect(loaded.session.trade.game).toBe(loaded.session.game)
-    expect(loaded.progress).toEqual(progress)
+    expect(loaded.progress).toEqual({ ...progress, rewardsClaimed: progress.questIndex }) // старое сохранение: все награды уже выданы
     advanceBlenderProduction(s, 17654.33); advanceBlenderProduction(loaded.session, 17654.33)
     expect(loaded.session).toEqual(s); expect(checkInvariants(loaded.session.game)).toEqual([])
   })
@@ -96,7 +96,7 @@ describe('farm save and restore', () => {
       (x: any) => { x.homestead.keeper.path = [null] },
     ]
     for (const mutate of bad) { const copy = structuredClone(raw); mutate(copy); expect(decodeFarm(JSON.stringify(copy)).ok).toBe(false) }
-    expect(decodeFarm(JSON.stringify({ ...raw, version: 2 }))).toMatchObject({ ok: false, future: true })
+    expect(decodeFarm(JSON.stringify({ ...raw, version: 3 }))).toMatchObject({ ok: false, future: true })
     expect(decodeFarm('[]').ok).toBe(false); expect(decodeFarm('{').ok).toBe(false)
   })
 })
@@ -160,3 +160,31 @@ describe('снимок на любом кадре', () => {
     expect([...refused]).toEqual([])
   })
 })
+
+describe('награды за задания', () => {
+  it('число забранных наград сохраняется и не может превышать число засчитанных заданий', () => {
+    const session = createBlenderProduction()
+    const saved = decodeFarm(encodeFarm(session, { questIndex: 4, largestOrder: 0, guideHidden: false, playing: true, rewardsClaimed: 1 }))
+    expect(saved.ok && saved.data.progress.rewardsClaimed).toBe(1)
+    expect(decodeFarm(encodeFarm(session, { questIndex: 4, largestOrder: 0, guideHidden: false, playing: true, rewardsClaimed: 5 }))).toMatchObject({ ok: false, reason: 'bad quest progress' })
+  })
+})
+
+describe('пустая поляна и старые сохранения', () => {
+  it('начало игры без построек сохраняется и восстанавливается; первый улей и цветник строит игрок', () => {
+    const fresh = createBlenderProduction(true)
+    expect([fresh.game.hives.length, fresh.game.bees.length, fresh.game.flowers.length]).toEqual([0, 0, 0])
+    const progress: FarmProgress = { questIndex: 0, largestOrder: 0, guideHidden: false, playing: true, rewardsClaimed: 0 }
+    expect(decodeFarm(encodeFarm(fresh, progress)).ok).toBe(true)
+    expect(buildBlenderHive(fresh).ok).toBe(true)
+    expect(decodeFarm(encodeFarm(fresh, progress)).ok).toBe(true)
+  })
+  it('сохранение прежнего формата: задания сдвигаются на два новых первых, награды за них считаются выданными', () => {
+    const settled = createBlenderProduction()
+    const old = JSON.parse(encodeFarm(settled, { questIndex: 4, largestOrder: 0, guideHidden: false, playing: true, rewardsClaimed: 3 }))
+    old.version = 1
+    const loaded = decodeFarm(JSON.stringify(old))
+    expect(loaded.ok && loaded.data.progress).toMatchObject({ questIndex: 6, rewardsClaimed: 5 })
+  })
+})
+
