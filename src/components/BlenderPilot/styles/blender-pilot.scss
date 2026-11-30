@@ -2,7 +2,8 @@
 .blender-pilot {
   position: fixed; inset: 0; overflow: hidden; font: 600 14px/1.3 'Nunito', sans-serif; color: #4a2f17; background: #354630;
   *, *::before, *::after { box-sizing: border-box; }
-  h2, h3, p, ol, ul { margin: 0; padding: 0; list-style: none; }
+  h2, h3, p { margin: 0; }
+  ol, ul { margin: 0; padding: 0; list-style: none; }
 
   &__canvas { position: absolute; inset: 0; canvas { display: block; touch-action: none; cursor: grab; &:active { cursor: grabbing; } } }
   &__loading { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; font-size: 18px; font-weight: 800; color: #fff3d6; }
@@ -87,7 +88,7 @@
   &__chapter-name { flex: 1; min-width: 0; font: 400 21px/1.1 'Underdog', 'Nunito', sans-serif; small { display: block; margin-bottom: 2px; font: 700 12px/1.2 'Nunito', sans-serif; letter-spacing: .06em; text-transform: uppercase; } }
   &__chapter-note { font-size: 14px; font-weight: 800; white-space: nowrap; }
   &__chapter-hint { padding: 0 6px; }
-  &__tasks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 6px;
+  &__tasks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 6px 8px 10px;
     li { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 10px; font-size: 14px; font-weight: 600; color: #4a2f17; background: #f6e9c8; border: 2px solid #d3b27c; border-radius: 12px; }
     span { display: grid; place-items: center; width: 24px; height: 24px; flex: none; background: #fff3d6; border: 3px solid #b89a66; border-radius: 50%; .game-icon { width: 12px; height: 12px; } }
     b { display: inline-flex; flex: none; align-items: center; gap: 3px; margin-left: auto; font-weight: 900; .game-icon { width: 18px; height: 18px; } }
