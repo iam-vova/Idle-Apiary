@@ -103,11 +103,25 @@ function legacySave(version: number, extraHives: number, openPlots: string[]) {
   run(state, 30)
   const raw = JSON.parse(JSON.stringify({ version, state, hintsDone: ['intro'] }))
   raw.state.saveVersion = version
-  raw.state.plots = ['center', 'north', 'east', 'south', 'west'].map((id, i) => ({ id, x: i, y: 0, unlocked: openPlots.includes(id) }))
+  raw.state.plots = ['center', 'north', 'east', 'south', 'west'].map((id, i) => ({
+    id,
+    x: i,
+    y: 0,
+    unlocked: openPlots.includes(id),
+  }))
   Object.assign(raw.state.hives[0], { x: 2, y: 3 })
   Object.assign(raw.state.flowers[0], { x: 4, y: 3 })
   for (let i = 0; i < extraHives; i++) {
-    raw.state.hives.push({ id: raw.state.nextId++, x: -7, y: i * 2, level: 1, nectar: 3, reservedNectar: 0, honey: 4, processingProgress: null })
+    raw.state.hives.push({
+      id: raw.state.nextId++,
+      x: -7,
+      y: i * 2,
+      level: 1,
+      nectar: 3,
+      reservedNectar: 0,
+      honey: 4,
+      processingProgress: null,
+    })
   }
   raw.state.extractor = { id: raw.state.nextId++, x: 6, y: 6 }
   return raw
@@ -258,7 +272,16 @@ describe('v8 → v9: компактный двор', () => {
     raw.state.saveVersion = 8
     raw.state.plots = ['g0', 'g1', 'g2', 'g3', 'g4'].map((id, i) => ({ id, unlocked: i < 4 }))
     for (const f of raw.state.flowers) delete f.level
-    const extra = (variety: string) => ({ id: raw.state.nextId++, x: 50, y: 50, variety, nectar: 5, reservedNectar: 0, reservedSlots: 0, water: 0 })
+    const extra = (variety: string) => ({
+      id: raw.state.nextId++,
+      x: 50,
+      y: 50,
+      variety,
+      nectar: 5,
+      reservedNectar: 0,
+      reservedSlots: 0,
+      water: 0,
+    })
     for (let i = 0; i < 9; i++) raw.state.flowers.push(extra('clover'))
     raw.state.flowers.push(extra('lavender'))
     const coins = raw.state.coins

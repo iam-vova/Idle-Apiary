@@ -23,10 +23,18 @@ export interface OrderView {
 
 const viewOrder = (state: GameState, o: Order): OrderView => ({
   hint: orderHint(state, o),
-  id: o.id, customer: o.customer, reward: o.reward, ready: orderReady(o),
+  id: o.id,
+  customer: o.customer,
+  reward: o.reward,
+  ready: orderReady(o),
   generous: o.reward >= GENEROUS * orderBaseValue(o.wants),
   market: VARIETIES.reduce((s, v) => s + (o.wants[v] ?? 0) * honeyPriceOf(CONFIG, v), 0),
-  rows: VARIETIES.filter((v) => o.wants[v]).map((v) => ({ variety: v, honey: CONFIG.varieties[v].honey, got: o.wants[v]! - orderNeed(o, v), want: o.wants[v]! })),
+  rows: VARIETIES.filter((v) => o.wants[v]).map((v) => ({
+    variety: v,
+    honey: CONFIG.varieties[v].honey,
+    got: o.wants[v]! - orderNeed(o, v),
+    want: o.wants[v]!,
+  })),
 })
 
 function orderHint(state: GameState, o: Order): string | null {
@@ -38,5 +46,8 @@ function orderHint(state: GameState, o: Order): string | null {
 
 /** Заказы для панели: принятый и предложения. */
 export function describeOrders(state: GameState): { active: OrderView | null; offers: OrderView[] } {
-  return { active: state.orders.active && viewOrder(state, state.orders.active), offers: state.orders.offers.map((o) => viewOrder(state, o)) }
+  return {
+    active: state.orders.active && viewOrder(state, state.orders.active),
+    offers: state.orders.offers.map((o) => viewOrder(state, o)),
+  }
 }

@@ -58,7 +58,8 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
   5: (raw) => {
     if (!isObject(raw.state)) return raw
     const state = raw.state
-    for (const key of ['hives', 'flowers']) if (Array.isArray(state[key])) for (const o of state[key]) if (isObject(o)) o.variety ??= 'clover'
+    for (const key of ['hives', 'flowers'])
+      if (Array.isArray(state[key])) for (const o of state[key]) if (isObject(o)) o.variety ??= 'clover'
     if (isObject(state.stats)) state.stats.ordersShipped ??= 0
     state.orders ??= { offers: [], active: null, seq: 0 }
     if (Array.isArray(state.plots)) fillOffers(state as unknown as GameState)
@@ -106,23 +107,33 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
     if (!isObject(raw.state)) return raw
     const state = raw.state
     const bees: any[] = Array.isArray(state.bees) ? state.bees.filter(isObject) : []
-    for (const bee of bees) if (bee.state === 'Returning' && typeof bee.carryingNectar === 'number' && bee.carryingNectar > 0) bee.carryingNectar = 3
+    for (const bee of bees)
+      if (bee.state === 'Returning' && typeof bee.carryingNectar === 'number' && bee.carryingNectar > 0)
+        bee.carryingNectar = 3
     const outbound = (bee: any) => bee.state === 'FlyingToFlower' || bee.state === 'Collecting'
-    if (Array.isArray(state.hives)) for (const hive of state.hives) {
-      if (!isObject(hive) || typeof hive.nectar !== 'number') continue
-      const own = bees.filter((b) => b.hiveId === hive.id)
-      const reserved: number = own.reduce((n, b) => n + (outbound(b) ? 3 : b.state === 'Returning' ? Number(b.carryingNectar) || 0 : 0), 0)
-      const cap = CONFIG.hiveLevels[Number(hive.level) - 1]?.nectar ?? CONFIG.hiveLevels[0]!.nectar
-      hive.reservedNectar = reserved
-      hive.nectar = Math.max(0, Math.min(hive.nectar * 2, cap - reserved))
-    }
-    if (Array.isArray(state.flowers)) for (const flower of state.flowers) {
-      if (!isObject(flower) || typeof flower.nectar !== 'number') continue
-      const reserved = bees.filter((b) => outbound(b) && b.targetFlowerId === flower.id).length * 3
-      flower.reservedNectar = reserved
-      const full = VARIETIES.includes(flower.variety as Variety) && CONFIG.bedLevels[Number(flower.level) - 1] ? bedCapacity(CONFIG, flower as any) : Infinity
-      flower.nectar = Math.max(Math.min(flower.nectar * 2, full), reserved)
-    }
+    if (Array.isArray(state.hives))
+      for (const hive of state.hives) {
+        if (!isObject(hive) || typeof hive.nectar !== 'number') continue
+        const own = bees.filter((b) => b.hiveId === hive.id)
+        const reserved: number = own.reduce(
+          (n, b) => n + (outbound(b) ? 3 : b.state === 'Returning' ? Number(b.carryingNectar) || 0 : 0),
+          0,
+        )
+        const cap = CONFIG.hiveLevels[Number(hive.level) - 1]?.nectar ?? CONFIG.hiveLevels[0]!.nectar
+        hive.reservedNectar = reserved
+        hive.nectar = Math.max(0, Math.min(hive.nectar * 2, cap - reserved))
+      }
+    if (Array.isArray(state.flowers))
+      for (const flower of state.flowers) {
+        if (!isObject(flower) || typeof flower.nectar !== 'number') continue
+        const reserved = bees.filter((b) => outbound(b) && b.targetFlowerId === flower.id).length * 3
+        flower.reservedNectar = reserved
+        const full =
+          VARIETIES.includes(flower.variety as Variety) && CONFIG.bedLevels[Number(flower.level) - 1]
+            ? bedCapacity(CONFIG, flower as any)
+            : Infinity
+        flower.nectar = Math.max(Math.min(flower.nectar * 2, full), reserved)
+      }
     if (isObject(state.stats) && typeof state.stats.nectarDelivered === 'number') state.stats.nectarDelivered *= 2
     state.saveVersion = 10
     return raw
@@ -140,7 +151,9 @@ function compactYard(state: Record<string, any>) {
 
   // поляны сверх трёх — деньгами
   const plots = list('plots')
-  plots.forEach((p, i) => { if (i >= CONFIG.glades.length && p.unlocked === true) refund += V8.gladePrices[i] ?? 0 })
+  plots.forEach((p, i) => {
+    if (i >= CONFIG.glades.length && p.unlocked === true) refund += V8.gladePrices[i] ?? 0
+  })
   state.plots = plots.slice(0, CONFIG.glades.length)
 
   // ульи: остаются самые развитые (уровень, затем пчёлы)
@@ -180,7 +193,9 @@ function compactYard(state: Record<string, any>) {
  * переехало, пчёлы возвращаются в улей без нектара: их перелёты считались от старых координат.
  */
 function snapToLayout(state: Record<string, any>) {
-  const open = new Set((Array.isArray(state.plots) ? state.plots : []).filter((p: any) => isObject(p) && p.unlocked).map((p: any) => p.id))
+  const open = new Set(
+    (Array.isArray(state.plots) ? state.plots : []).filter((p: any) => isObject(p) && p.unlocked).map((p: any) => p.id),
+  )
   const slots = allSlots(CONFIG).filter((s) => open.has(s.plot))
   const groups: [string, Record<string, any>[]][] = [
     ['hive', Array.isArray(state.hives) ? state.hives.filter(isObject) : []],
@@ -195,7 +210,8 @@ function snapToLayout(state: Record<string, any>) {
       if (slots.some((s) => s.kind === kind && s.x === o.x && s.y === o.y)) continue
       let best = -1
       free.forEach((s, i) => {
-        if (best < 0 || Math.hypot(s.x - o.x, s.y - o.y) < Math.hypot(free[best]!.x - o.x, free[best]!.y - o.y)) best = i
+        if (best < 0 || Math.hypot(s.x - o.x, s.y - o.y) < Math.hypot(free[best]!.x - o.x, free[best]!.y - o.y))
+          best = i
       })
       if (best < 0) continue
       const [slot] = free.splice(best, 1)
@@ -209,7 +225,15 @@ function snapToLayout(state: Record<string, any>) {
 
 function resetFlights(state: Record<string, any>) {
   const list = (key: string): Record<string, any>[] => (Array.isArray(state[key]) ? state[key].filter(isObject) : [])
-  for (const b of list('bees')) Object.assign(b, { state: 'Idle', targetFlowerId: null, progress: 0, carryingNectar: 0, legFrom: null, idleCarry: 0 })
+  for (const b of list('bees'))
+    Object.assign(b, {
+      state: 'Idle',
+      targetFlowerId: null,
+      progress: 0,
+      carryingNectar: 0,
+      legFrom: null,
+      idleCarry: 0,
+    })
   for (const h of list('hives')) h.reservedNectar = 0
   for (const f of list('flowers')) Object.assign(f, { reservedNectar: 0, reservedSlots: 0 })
 }
@@ -273,13 +297,13 @@ export function parse(raw: string | null): ParseResult {
   if (isObject(json.state)) snapToLayout(json.state)
   const problem = validateState(json.state)
   if (problem) return { ok: false, reason: problem }
-  const hintsDone = Array.isArray(json.hintsDone) ? json.hintsDone.filter((h): h is string => typeof h === 'string') : []
+  const hintsDone = Array.isArray(json.hintsDone)
+    ? json.hintsDone.filter((h): h is string => typeof h === 'string')
+    : []
   return { ok: true, data: { state: json.state as GameState, hintsDone } }
 }
 
-export type LoadResult =
-  | { source: 'main' | 'backup'; data: SaveData }
-  | { source: 'none'; corrupted: boolean }
+export type LoadResult = { source: 'main' | 'backup'; data: SaveData } | { source: 'none'; corrupted: boolean }
 
 /** Основная запись, при её порче — резервная. corrupted: были данные, но ни одна копия не прошла проверку. */
 export function load(store: KeyValueStore): LoadResult {
@@ -335,21 +359,74 @@ const BEE_STATES = new Set(['Idle', 'FlyingToFlower', 'Collecting', 'Returning']
 export function validateState(s: unknown): string | null {
   if (!isObject(s)) return 'state is not an object'
   if (s.saveVersion !== CURRENT_VERSION) return 'bad saveVersion'
-  if (!hasNums(s, ['lastUpdatedAt', 'time', 'nextId', 'coins', 'purchasedBeeCount', 'missionIndex'])) return 'bad counters'
-  if (!isObject(s.stats) || !hasNums(s.stats, ['nectarDelivered', 'honeyProduced', 'coinsEarned', 'flowersWatered', 'hivesHarvested', 'ordersShipped'])) return 'bad stats'
+  if (!hasNums(s, ['lastUpdatedAt', 'time', 'nextId', 'coins', 'purchasedBeeCount', 'missionIndex']))
+    return 'bad counters'
+  if (
+    !isObject(s.stats) ||
+    !hasNums(s.stats, [
+      'nectarDelivered',
+      'honeyProduced',
+      'coinsEarned',
+      'flowersWatered',
+      'hivesHarvested',
+      'ordersShipped',
+    ])
+  )
+    return 'bad stats'
 
   const { plots, hives, flowers, bees } = s
-  if (!Array.isArray(plots) || plots.length !== CONFIG.glades.length || !plots.every((p, i) => isObject(p) && p.id === CONFIG.glades[i]!.id && typeof p.unlocked === 'boolean')) return 'bad plots'
-  if (!Array.isArray(hives) || !hives.every((h) => isGridObject(h) && hasNums(h, ['level', 'nectar', 'reservedNectar', 'honey']) && (h.processingProgress === null || isNum(h.processingProgress)))) return 'bad hives'
-  if (!Array.isArray(flowers) || !flowers.every((f) => isGridObject(f) && hasNums(f, ['nectar', 'reservedNectar', 'reservedSlots', 'water', 'level']))) return 'bad flowers'
-  if (!Array.isArray(bees) || !bees.every((b) => isObject(b) && hasNums(b, ['id', 'hiveId', 'progress', 'carryingNectar', 'idleCarry']) && BEE_STATES.has(b.state as string))) return 'bad bees'
+  if (
+    !Array.isArray(plots) ||
+    plots.length !== CONFIG.glades.length ||
+    !plots.every((p, i) => isObject(p) && p.id === CONFIG.glades[i]!.id && typeof p.unlocked === 'boolean')
+  )
+    return 'bad plots'
+  if (
+    !Array.isArray(hives) ||
+    !hives.every(
+      (h) =>
+        isGridObject(h) &&
+        hasNums(h, ['level', 'nectar', 'reservedNectar', 'honey']) &&
+        (h.processingProgress === null || isNum(h.processingProgress)),
+    )
+  )
+    return 'bad hives'
+  if (
+    !Array.isArray(flowers) ||
+    !flowers.every(
+      (f) => isGridObject(f) && hasNums(f, ['nectar', 'reservedNectar', 'reservedSlots', 'water', 'level']),
+    )
+  )
+    return 'bad flowers'
+  if (
+    !Array.isArray(bees) ||
+    !bees.every(
+      (b) =>
+        isObject(b) &&
+        hasNums(b, ['id', 'hiveId', 'progress', 'carryingNectar', 'idleCarry']) &&
+        BEE_STATES.has(b.state as string),
+    )
+  )
+    return 'bad bees'
   for (const key of ['extractor', 'shop'] as const) {
     if (s[key] !== null && !isGridObject(s[key])) return `bad ${key}`
   }
   if (![...hives, ...flowers].every((o) => VARIETIES.includes(o.variety))) return 'bad variety'
-  const isOrder = (o: unknown) => isObject(o) && hasNums(o, ['id', 'reward']) && typeof o.customer === 'string' && isObject(o.wants) && isObject(o.got)
+  const isOrder = (o: unknown) =>
+    isObject(o) &&
+    hasNums(o, ['id', 'reward']) &&
+    typeof o.customer === 'string' &&
+    isObject(o.wants) &&
+    isObject(o.got)
   const orders = s.orders
-  if (!isObject(orders) || !isNum(orders.seq) || !Array.isArray(orders.offers) || !orders.offers.every(isOrder) || (orders.active !== null && !isOrder(orders.active))) return 'bad orders'
+  if (
+    !isObject(orders) ||
+    !isNum(orders.seq) ||
+    !Array.isArray(orders.offers) ||
+    !orders.offers.every(isOrder) ||
+    (orders.active !== null && !isOrder(orders.active))
+  )
+    return 'bad orders'
 
   const ids = [...hives, ...flowers, ...bees].map((o) => o.id as number)
   for (const key of ['extractor', 'shop'] as const) if (s[key]) ids.push((s[key] as { id: number }).id)

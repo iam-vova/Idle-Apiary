@@ -5,16 +5,34 @@ import type { HomesteadMap } from '../game/slice/map'
 /** Metres ×100, independent from screen projection; original keeper speeds become 1.25 m/s. */
 export function createBlenderWorld(): HomesteadMap {
   const point = (p: readonly number[]): Point => ({ x: p[0]! * 100, y: p[1]! * 100 })
-  const access = (id: string) => point(raw.objects.find(o => o.id === id)!.access.world)
-  const landmarks = { home: point(raw.points.cottage_door_ground.world), board: access('board'), entrance: point(raw.points.bridge_far.world), stall: access('shop') }
-  const sites = { 'g0:h1': access('hive_1'), 'g0:h2': access('hive_2'), 'g0:f1': access('bed_clover_1'), 'g0:s1': access('shop') }
-  const roads = raw.paths.filter(p => p.chapter === 1).map(p => p.world.map(point))
+  const access = (id: string) => point(raw.objects.find((o) => o.id === id)!.access.world)
+  const landmarks = {
+    home: point(raw.points.cottage_door_ground.world),
+    board: access('board'),
+    entrance: point(raw.points.bridge_far.world),
+    stall: access('shop'),
+  }
+  const sites = {
+    'g0:h1': access('hive_1'),
+    'g0:h2': access('hive_2'),
+    'g0:f1': access('bed_clover_1'),
+    'g0:s1': access('shop'),
+  }
+  const roads = raw.paths.filter((p) => p.chapter === 1).map((p) => p.world.map(point))
   // Grass approaches in chapter one: bypass the hive walls before entering the front aisle.
-  roads.push([point([-.6, .4]), point([-1.7, -2.7]), sites['g0:h1'], sites['g0:h2']])
-  roads.push([point([-.7, 2.6]), point([.3, 1.4]), sites['g0:f1']])
-  roads.push([point([5.4, .3]), point([6.2, -.25]), landmarks.board])
-  const nodes: Point[] = [], edges: [number, number][] = []
-  const index = (p: Point) => { let i = nodes.findIndex(n => Math.hypot(n.x - p.x, n.y - p.y) < .01); if (i < 0) { i = nodes.length; nodes.push(p) }; return i }
+  roads.push([point([-0.6, 0.4]), point([-1.7, -2.7]), sites['g0:h1'], sites['g0:h2']])
+  roads.push([point([-0.7, 2.6]), point([0.3, 1.4]), sites['g0:f1']])
+  roads.push([point([5.4, 0.3]), point([6.2, -0.25]), landmarks.board])
+  const nodes: Point[] = [],
+    edges: [number, number][] = []
+  const index = (p: Point) => {
+    let i = nodes.findIndex((n) => Math.hypot(n.x - p.x, n.y - p.y) < 0.01)
+    if (i < 0) {
+      i = nodes.length
+      nodes.push(p)
+    }
+    return i
+  }
   for (const road of roads) for (let i = 1; i < road.length; i++) edges.push([index(road[i - 1]!), index(road[i]!)])
   return { landmarks, sites, nodes, edges, approachOffset: 0 }
 }

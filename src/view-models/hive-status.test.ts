@@ -22,7 +22,10 @@ describe('во что упирается улей', () => {
     expect(hiveThroughput(state, hive).limit).toBe('beds')
     addFlower(state, 7, 4)
     addFlower(state, 3, 6)
-    expect(hiveThroughput(state, hive)).toMatchObject({ limit: 'processing', processing: (CONFIG.nectarPerHoney * 60) / CONFIG.processTime })
+    expect(hiveThroughput(state, hive)).toMatchObject({
+      limit: 'processing',
+      processing: (CONFIG.nectarPerHoney * 60) / CONFIG.processTime,
+    })
   })
 
   it('грядки другого сорта не считаются', () => {

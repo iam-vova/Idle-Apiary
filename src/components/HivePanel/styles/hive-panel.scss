@@ -1,0 +1,30 @@
+// Панель улья: пчёлы, нектар, мёд и улучшения.
+.hive-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  // Что сейчас сдерживает улей; полное объяснение — во всплывающей подсказке.
+  &__advice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #2c4a14;
+    background: #e3f0cf;
+    border-radius: 12px;
+  }
+  &__link {
+    min-height: 28px;
+    padding: 0;
+    font: inherit;
+    font-weight: 800;
+    color: #2c4a14;
+    text-decoration: underline;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+}

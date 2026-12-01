@@ -1,0 +1,68 @@
+import { onBeforeUnmount, ref, type Ref } from 'vue'
+
+interface Point {
+  x: number
+  y: number
+}
+export interface CoinFlight extends Point {
+  id: number
+  dx: number
+  dy: number
+  delay: number
+}
+export interface CoinGain extends Point {
+  id: number
+  amount: number
+}
+
+/**
+ * Монеты летят от места, где заработаны, к счёту — вместо текстовых уведомлений.
+ * Координаты считаются внутри `host`; `plate` — плашка счёта, куда прилетают монеты.
+ */
+export function useCoinFlights(host: Ref<HTMLElement | undefined>, plate: Ref<HTMLElement | undefined>) {
+  const flights = ref<CoinFlight[]>([])
+  const gains = ref<CoinGain[]>([])
+  const pulse = ref(false)
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let nextId = 0
+  let pulseTimer: ReturnType<typeof setTimeout> | undefined
+
+  function fly(from: Point, amount: number) {
+    if (amount <= 0) return
+    const gain = ++nextId
+    gains.value = [...gains.value, { id: gain, ...from, amount }]
+    setTimeout(() => {
+      gains.value = gains.value.filter((g) => g.id !== gain)
+    }, 1100)
+
+    const target = plate.value?.getBoundingClientRect()
+    const root = host.value?.getBoundingClientRect()
+    if (calm || !target || !root) return
+    const to = { x: target.left - root.left + 23, y: target.top - root.top + target.height / 2 }
+    const count = Math.min(8, Math.max(3, Math.ceil(amount / 3)))
+    const coins = Array.from({ length: count }, (_, i) => {
+      const x = from.x + ((i % 3) - 1) * 14
+      const y = from.y - Math.floor(i / 3) * 10
+      return { id: ++nextId, x, y, dx: to.x - x, dy: to.y - y, delay: i * 60 }
+    })
+    flights.value = [...flights.value, ...coins]
+
+    clearTimeout(pulseTimer)
+    pulseTimer = setTimeout(() => {
+      pulse.value = true
+      setTimeout(() => (pulse.value = false), 450)
+    }, 650)
+  }
+
+  /** Монеты из центра элемента, например от нажатой кнопки. */
+  function flyFrom(element: HTMLElement, amount: number) {
+    const box = element.getBoundingClientRect()
+    const root = host.value?.getBoundingClientRect()
+    if (root) fly({ x: box.left - root.left + box.width / 2, y: box.top - root.top + box.height / 2 }, amount)
+  }
+
+  const land = (id: number) => (flights.value = flights.value.filter((c) => c.id !== id))
+
+  onBeforeUnmount(() => clearTimeout(pulseTimer))
+  return { flights, gains, pulse, fly, flyFrom, land }
+}

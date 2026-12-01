@@ -1,4 +1,14 @@
-import { bedCapacity, bedRegen, bedSlots, collectTimeOf, CONFIG, honeyCapacity, nectarCapacity, processDuration, type Config } from '../model/config'
+import {
+  bedCapacity,
+  bedRegen,
+  bedSlots,
+  collectTimeOf,
+  CONFIG,
+  honeyCapacity,
+  nectarCapacity,
+  processDuration,
+  type Config,
+} from '../model/config'
 import { collectHoney } from './orders'
 import type { Bee, FlowerBed, GameState, Hive, Id } from '../model/state'
 import { centerOf, distance, objectDistance } from '../world/grid'
@@ -30,10 +40,14 @@ export function tick(state: GameState, dt = CONFIG.simulationDtMs / 1000, cfg: C
 /** Длительность текущего состояния пчелы. Перелёты — от legFrom до текущего центра цели. */
 export function beeStateDuration(bee: Bee, hive: Hive, flower: FlowerBed | undefined, cfg: Config = CONFIG): number {
   switch (bee.state) {
-    case 'Collecting': return collectTimeOf(cfg, flower!.variety) * (flower!.water > 0 ? cfg.waterCollectFactor : 1)
-    case 'FlyingToFlower': return distance(bee.legFrom!, centerOf(flower!)) / cfg.beeSpeed
-    case 'Returning': return distance(bee.legFrom!, centerOf(hive)) / cfg.beeSpeed
-    case 'Idle': return 0
+    case 'Collecting':
+      return collectTimeOf(cfg, flower!.variety) * (flower!.water > 0 ? cfg.waterCollectFactor : 1)
+    case 'FlyingToFlower':
+      return distance(bee.legFrom!, centerOf(flower!)) / cfg.beeSpeed
+    case 'Returning':
+      return distance(bee.legFrom!, centerOf(hive)) / cfg.beeSpeed
+    case 'Idle':
+      return 0
   }
 }
 
@@ -42,8 +56,12 @@ export function beeStateDuration(bee: Bee, hive: Hive, flower: FlowerBed | undef
  * Остаток времени после завершения состояния переходит в следующее — дробное время не теряется.
  */
 function advanceBee(
-  state: GameState, bee: Bee, dt: number,
-  hives: Map<Id, Hive>, flowers: Map<Id, FlowerBed>, cfg: Config,
+  state: GameState,
+  bee: Bee,
+  dt: number,
+  hives: Map<Id, Hive>,
+  flowers: Map<Id, FlowerBed>,
+  cfg: Config,
 ): void {
   bee.idleCarry = 0
   let t = dt
@@ -136,7 +154,8 @@ function assignBee(bee: Bee, hives: Map<Id, Hive>, flowers: FlowerBed[], cfg: Co
     if (flower.nectar - flower.reservedNectar < cfg.beeCapacity - EPS) continue
     if (flower.reservedSlots >= bedSlots(cfg, flower)) continue
     const d = objectDistance(hive, flower)
-    if (d < bestDistance) { // строгое «<»: при равенстве остаётся меньший id
+    if (d < bestDistance) {
+      // строгое «<»: при равенстве остаётся меньший id
       best = flower
       bestDistance = d
     }

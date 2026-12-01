@@ -10,7 +10,12 @@ const START = 1_790_000_000_000
 
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>()
-  return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) }
+  return {
+    data,
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => void data.set(k, v),
+    removeItem: (k) => void data.delete(k),
+  }
 }
 
 /** Игра «в процессе»: пчёлы в полёте, резервы заняты, есть постройки. */
@@ -46,11 +51,31 @@ describe('serialize / parse', () => {
       mutate(copy)
       return parse(serialize({ state: copy as never, hintsDone: [] }))
     }
-    expect(broken((s) => { s.coins = 'много' })).toMatchObject({ ok: false, reason: 'bad counters' })
-    expect(broken((s) => { delete s.hives })).toMatchObject({ ok: false, reason: 'bad hives' })
-    expect(broken((s) => { s.bees[0].state = 'Sleeping' })).toMatchObject({ ok: false, reason: 'bad bees' })
-    expect(broken((s) => { s.flowers[0].id = s.hives[0].id })).toMatchObject({ ok: false, reason: 'bad ids' })
-    expect(broken((s) => { s.hives[0].reservedNectar += 1 })).toMatchObject({ ok: false })
+    expect(
+      broken((s) => {
+        s.coins = 'много'
+      }),
+    ).toMatchObject({ ok: false, reason: 'bad counters' })
+    expect(
+      broken((s) => {
+        delete s.hives
+      }),
+    ).toMatchObject({ ok: false, reason: 'bad hives' })
+    expect(
+      broken((s) => {
+        s.bees[0].state = 'Sleeping'
+      }),
+    ).toMatchObject({ ok: false, reason: 'bad bees' })
+    expect(
+      broken((s) => {
+        s.flowers[0].id = s.hives[0].id
+      }),
+    ).toMatchObject({ ok: false, reason: 'bad ids' })
+    expect(
+      broken((s) => {
+        s.hives[0].reservedNectar += 1
+      }),
+    ).toMatchObject({ ok: false })
   })
 })
 
@@ -95,9 +120,15 @@ describe('load / write', () => {
 
   it('недоступное хранилище не роняет игру', () => {
     const failing: KeyValueStore = {
-      getItem: () => { throw new Error('SecurityError') },
-      setItem: () => { throw new Error('QuotaExceededError') },
-      removeItem: () => { throw new Error('SecurityError') },
+      getItem: () => {
+        throw new Error('SecurityError')
+      },
+      setItem: () => {
+        throw new Error('QuotaExceededError')
+      },
+      removeItem: () => {
+        throw new Error('SecurityError')
+      },
     }
     expect(write(failing, { state: midGame(), hintsDone: [] })).toBe(false)
     expect(load(failing)).toEqual({ source: 'none', corrupted: false })
@@ -165,7 +196,6 @@ describe('привязка к разметке мест', () => {
   })
 })
 
-
 describe('v7 → v8: цельный сад', () => {
   it('сохраняет постройки, уровни, сорта, запасы и заказ при переносе заполненной пасеки', () => {
     const state = initializeGame(START)
@@ -219,8 +249,10 @@ describe('v9 → v10: неспешные пчёлы', () => {
     const old = structuredClone(state) as any
     // Так выглядело сохранение v9: по 1 нектару за рейс, улей 30, цветник 18.
     old.saveVersion = 9
-    old.hives[0].nectar = 28; old.hives[0].reservedNectar = 2
-    old.flowers[0].nectar = 9; old.flowers[0].reservedNectar = 2
+    old.hives[0].nectar = 28
+    old.hives[0].reservedNectar = 2
+    old.flowers[0].nectar = 9
+    old.flowers[0].reservedNectar = 2
     old.stats.nectarDelivered = 40
     const parsed = parse(JSON.stringify({ version: 9, state: old }))
     expect(parsed.ok).toBe(true)

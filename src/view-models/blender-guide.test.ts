@@ -5,7 +5,8 @@ import { blenderGuide } from './blender-guide'
 
 describe('map construction onboarding', () => {
   it('tracks actual construction and two bees in the new hive, without a claim or reward mutation', () => {
-    const session = createBlenderProduction(), game = session.game
+    const session = createBlenderProduction(),
+      game = session.game
     expect(blenderGuide(game).progress).toBe(0)
     expect(buildBlenderHive(session).ok).toBe(true)
     const hiveId = blenderGuide(game).hiveId!
@@ -31,8 +32,15 @@ it('switches from the family to a board/order objective and completes only after
   const { game } = createBlenderProduction()
   expect(blenderJourney(game, { owned: false, pending: false, phase: 'idle' }).stage).toBe('family')
   const before = structuredClone(game)
-  expect(blenderJourney(game, { owned: true, pending: false, phase: 'idle' })).toMatchObject({ stage: 'orders', complete: false, progress: 1 })
+  expect(blenderJourney(game, { owned: true, pending: false, phase: 'idle' })).toMatchObject({
+    stage: 'orders',
+    complete: false,
+    progress: 1,
+  })
   expect(game).toEqual(before)
   game.stats.ordersShipped = 1
-  expect(blenderJourney(game, { owned: true, pending: false, phase: 'idle' })).toMatchObject({ complete: true, progress: 3 })
+  expect(blenderJourney(game, { owned: true, pending: false, phase: 'idle' })).toMatchObject({
+    complete: true,
+    progress: 3,
+  })
 })

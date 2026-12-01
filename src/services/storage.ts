@@ -10,7 +10,12 @@ export function safeStorage(): save.KeyValueStore & { volatile?: boolean } {
     return store
   } catch {
     const memory = new Map<string, string>()
-    return { volatile: true, getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => void memory.set(k, v), removeItem: (k) => void memory.delete(k) }
+    return {
+      volatile: true,
+      getItem: (k) => memory.get(k) ?? null,
+      setItem: (k, v) => void memory.set(k, v),
+      removeItem: (k) => void memory.delete(k),
+    }
   }
 }
 
@@ -45,24 +50,57 @@ export interface SnapshotCodec<T> {
 }
 export type PersistenceStatus = 'ready' | 'saved' | 'memory' | 'blocked' | 'conflict' | 'error'
 /** Versioned sidecar saves share the storage gateway, without overwriting legacy v9 keys. */
-export function createSnapshotPersistence<T>(keys: { main: string; backup: string }, codec: SnapshotCodec<T>, store: save.KeyValueStore & { volatile?: boolean } = safeStorage()) {
+export function createSnapshotPersistence<T>(
+  keys: { main: string; backup: string },
+  codec: SnapshotCodec<T>,
+  store: save.KeyValueStore & { volatile?: boolean } = safeStorage(),
+) {
   let status: PersistenceStatus = store.volatile ? 'memory' : 'ready'
-  let seen: string | null = null, backup: string | null = null
-  try { seen = store.getItem(keys.main); backup = store.getItem(keys.backup) } catch { status = 'error' }
-  const main = codec.decode(seen), reserve = codec.decode(backup)
-  const future = !main.ok && main.future || !reserve.ok && reserve.future
-  const loaded = !future && main.ok ? { source: 'main' as const, data: main.data } : !future && reserve.ok ? { source: 'backup' as const, data: reserve.data } : null
+  let seen: string | null = null,
+    backup: string | null = null
+  try {
+    seen = store.getItem(keys.main)
+    backup = store.getItem(keys.backup)
+  } catch {
+    status = 'error'
+  }
+  const main = codec.decode(seen),
+    reserve = codec.decode(backup)
+  const future = (!main.ok && main.future) || (!reserve.ok && reserve.future)
+  const loaded =
+    !future && main.ok
+      ? { source: 'main' as const, data: main.data }
+      : !future && reserve.ok
+        ? { source: 'backup' as const, data: reserve.data }
+        : null
   if (future || (!loaded && (seen !== null || backup !== null))) status = 'blocked'
   function persist(raw: string): boolean {
     if (['blocked', 'conflict'].includes(status)) return false
     // Never rotate an invalid snapshot over a recoverable backup.
-    if (!codec.decode(raw).ok) { status = 'error'; return false }
+    if (!codec.decode(raw).ok) {
+      status = 'error'
+      return false
+    }
     try {
-      if (store.getItem(keys.main) !== seen) { status = 'conflict'; return false }
+      if (store.getItem(keys.main) !== seen) {
+        status = 'conflict'
+        return false
+      }
       if (seen && codec.decode(seen).ok) store.setItem(keys.backup, seen)
       store.setItem(keys.main, raw)
-      seen = raw; status = store.volatile ? 'memory' : 'saved'; return true
-    } catch { status = 'error'; return false }
+      seen = raw
+      status = store.volatile ? 'memory' : 'saved'
+      return true
+    } catch {
+      status = 'error'
+      return false
+    }
   }
-  return { loaded, persist, get status() { return status } }
+  return {
+    loaded,
+    persist,
+    get status() {
+      return status
+    },
+  }
 }

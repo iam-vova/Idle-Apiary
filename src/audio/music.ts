@@ -8,14 +8,57 @@ import { audioGraph } from './sfx'
 const BPM = 92
 const EIGHTH = 60 / BPM / 2
 type Chord = { root: number; tones: readonly [number, number, number] }
-const G: Chord = { root: 43, tones: [55, 59, 62] }, EM: Chord = { root: 40, tones: [52, 55, 59] }
-const C: Chord = { root: 36, tones: [48, 52, 55] }, D: Chord = { root: 38, tones: [50, 54, 57] }
+const G: Chord = { root: 43, tones: [55, 59, 62] },
+  EM: Chord = { root: 40, tones: [52, 55, 59] }
+const C: Chord = { root: 36, tones: [48, 52, 55] },
+  D: Chord = { root: 38, tones: [50, 54, 57] }
 /** Такт — один аккорд или два по полтакта. */
 const BARS: readonly (readonly [Chord, Chord?])[] = [[G], [EM], [C], [D], [G], [EM], [C, D], [G]]
 /** Мелодия по тактам: [нота MIDI, длительность в восьмых], 0 — пауза. */
 const MELODY: readonly (readonly (readonly [number, number])[])[] = [
-  [[71, 2], [74, 2], [79, 4]], [[78, 2], [76, 2], [71, 4]], [[72, 2], [76, 2], [79, 3], [76, 1]], [[74, 3], [72, 1], [69, 4]],
-  [[71, 2], [74, 2], [79, 2], [83, 2]], [[81, 3], [79, 1], [76, 4]], [[72, 1], [76, 1], [79, 2], [78, 2], [74, 2]], [[79, 6], [0, 2]],
+  [
+    [71, 2],
+    [74, 2],
+    [79, 4],
+  ],
+  [
+    [78, 2],
+    [76, 2],
+    [71, 4],
+  ],
+  [
+    [72, 2],
+    [76, 2],
+    [79, 3],
+    [76, 1],
+  ],
+  [
+    [74, 3],
+    [72, 1],
+    [69, 4],
+  ],
+  [
+    [71, 2],
+    [74, 2],
+    [79, 2],
+    [83, 2],
+  ],
+  [
+    [81, 3],
+    [79, 1],
+    [76, 4],
+  ],
+  [
+    [72, 1],
+    [76, 1],
+    [79, 2],
+    [78, 2],
+    [74, 2],
+  ],
+  [
+    [79, 6],
+    [0, 2],
+  ],
 ]
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
@@ -116,7 +159,9 @@ function bass(ctx: AudioContext, freq: number, t: number, eighths: number, volum
   g.gain.setValueAtTime(0.0001, t)
   g.gain.exponentialRampToValueAtTime(volume, t + 0.03)
   g.gain.exponentialRampToValueAtTime(0.0001, t + eighths * EIGHTH)
-  oscillator(ctx, 'sine', freq, t, t + eighths * EIGHTH + 0.05).connect(g).connect(fx!.dry)
+  oscillator(ctx, 'sine', freq, t, t + eighths * EIGHTH + 0.05)
+    .connect(g)
+    .connect(fx!.dry)
 }
 
 /** Флейта: синус с тихим обертоном, мягкой атакой и вибрато. */
@@ -127,7 +172,8 @@ function flute(ctx: AudioContext, freq: number, t: number, hold: number) {
   g.gain.exponentialRampToValueAtTime(0.085, t + 0.07)
   g.gain.setValueAtTime(0.085, t + Math.max(0.08, hold - 0.08))
   g.gain.exponentialRampToValueAtTime(0.0001, t + hold + 0.12)
-  const main = oscillator(ctx, 'sine', freq, t, end), over = oscillator(ctx, 'triangle', freq * 2, t, end)
+  const main = oscillator(ctx, 'sine', freq, t, end),
+    over = oscillator(ctx, 'triangle', freq * 2, t, end)
   const soft = ctx.createGain()
   soft.gain.value = 0.12
   const depth = ctx.createGain()
@@ -147,10 +193,16 @@ function bell(ctx: AudioContext, freq: number, t: number) {
   g.gain.setValueAtTime(0.0001, t)
   g.gain.exponentialRampToValueAtTime(0.05, t + 0.008)
   g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2)
-  for (const [mult, vol] of [[1, 1], [2, 0.25], [3, 0.08]] as const) {
+  for (const [mult, vol] of [
+    [1, 1],
+    [2, 0.25],
+    [3, 0.08],
+  ] as const) {
     const v = ctx.createGain()
     v.gain.value = vol
-    oscillator(ctx, 'sine', freq * mult, t, t + 1.3).connect(v).connect(g)
+    oscillator(ctx, 'sine', freq * mult, t, t + 1.3)
+      .connect(v)
+      .connect(g)
   }
   g.connect(fx!.dry)
   g.connect(fx!.echo)

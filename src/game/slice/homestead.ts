@@ -8,32 +8,102 @@ import { DEFAULT_HOMESTEAD_MAP, route, sitePoint, type HomesteadMap } from './ma
 
 export const SLICE_RULES = { boardPrice: 45, keeperSpeed: 125, buyerSpeed: 145, workTime: 1.4, packingTime: 2.5 }
 export type TaskKind = 'visit' | 'harvest' | 'water' | 'build' | 'board' | 'pack' | 'handover' | 'rest'
-export interface Task { kind: TaskKind; label: string; point: Point; id?: number; slot?: string; building?: BuildingType; cost: number; work: number; orderId?: number }
-export interface Actor { point: Point; path: Point[]; moving: boolean; facing: number }
+export interface Task {
+  kind: TaskKind
+  label: string
+  point: Point
+  id?: number
+  slot?: string
+  building?: BuildingType
+  cost: number
+  work: number
+  orderId?: number
+}
+export interface Actor {
+  point: Point
+  path: Point[]
+  moving: boolean
+  facing: number
+}
 export type OrderPhase = 'idle' | 'gathering' | 'packing' | 'arriving' | 'waiting' | 'handover' | 'leaving'
-export interface OrderRun { acceptedAt: number; phaseStartedAt: number; producedAt: number; durations: Partial<Record<OrderPhase, number>> }
-export interface Receipt { id: number; customer: string; amount: number; reward: number; seconds: number; produced: number; durations: Partial<Record<OrderPhase, number>> }
+export interface OrderRun {
+  acceptedAt: number
+  phaseStartedAt: number
+  producedAt: number
+  durations: Partial<Record<OrderPhase, number>>
+}
+export interface Receipt {
+  id: number
+  customer: string
+  amount: number
+  reward: number
+  seconds: number
+  produced: number
+  durations: Partial<Record<OrderPhase, number>>
+}
 export interface Homestead {
-  game: GameState; world: HomesteadMap; variety: Variety; board: boolean; unread: boolean; keeper: Actor; buyer: Actor | null
-  queue: Task[]; current: Task | null; working: number; phase: OrderPhase
-  lastAt: number; clockMs: number; accumulator: number; history: string[]; deliveryPoint: Point | null
-  departing: { id: number; actor: Actor }[]; run: OrderRun | null; receipts: Receipt[]
+  game: GameState
+  world: HomesteadMap
+  variety: Variety
+  board: boolean
+  unread: boolean
+  keeper: Actor
+  buyer: Actor | null
+  queue: Task[]
+  current: Task | null
+  working: number
+  phase: OrderPhase
+  lastAt: number
+  clockMs: number
+  accumulator: number
+  history: string[]
+  deliveryPoint: Point | null
+  departing: { id: number; actor: Actor }[]
+  run: OrderRun | null
+  receipts: Receipt[]
 }
 const actor = (p: Point): Actor => ({ point: { ...p }, path: [], moving: false, facing: 1 })
 export const objectPoint = (game: GameState, id: number, world = DEFAULT_HOMESTEAD_MAP): Point | null => {
-  const o = [...game.hives, ...game.flowers, ...(game.shop ? [game.shop] : [])].find(o => o.id === id)
+  const o = [...game.hives, ...game.flowers, ...(game.shop ? [game.shop] : [])].find((o) => o.id === id)
   const slot = o && slotOf(o)
   return slot ? sitePoint(slot.id, world) : null
 }
 const approach = (s: Homestead, p: Point): Point => ({ x: p.x, y: p.y + s.world.approachOffset })
 const tasks = (s: Homestead) => [...(s.current ? [s.current] : []), ...s.queue]
 export const availableCoins = (s: Homestead) => s.game.coins - tasks(s).reduce((n, t) => n + t.cost, 0)
-export const pendingSlot = (s: Homestead, id: string) => tasks(s).some(t => t.slot === id)
-export const boardPending = (s: Homestead) => tasks(s).some(t => t.kind === 'board')
-export const deliveryPoint = (s: Homestead) => s.game.shop ? s.world.landmarks.stall : s.world.landmarks.home
-const log = (s: Homestead, text: string) => { s.history.unshift(text); s.history.splice(5) }
-export function createHomestead(game: GameState, world = DEFAULT_HOMESTEAD_MAP, variety: Variety = 'lavender'): Homestead {
-  return { game, world, variety, board: false, unread: true, keeper: actor(world.landmarks.home), buyer: null, queue: [], current: null, working: 0, phase: 'idle', lastAt: game.lastUpdatedAt, clockMs: game.lastUpdatedAt, departing: [], run: null, receipts: [], accumulator: 0, history: [], deliveryPoint: null }
+export const pendingSlot = (s: Homestead, id: string) => tasks(s).some((t) => t.slot === id)
+export const boardPending = (s: Homestead) => tasks(s).some((t) => t.kind === 'board')
+export const deliveryPoint = (s: Homestead) => (s.game.shop ? s.world.landmarks.stall : s.world.landmarks.home)
+const log = (s: Homestead, text: string) => {
+  s.history.unshift(text)
+  s.history.splice(5)
+}
+export function createHomestead(
+  game: GameState,
+  world = DEFAULT_HOMESTEAD_MAP,
+  variety: Variety = 'lavender',
+): Homestead {
+  return {
+    game,
+    world,
+    variety,
+    board: false,
+    unread: true,
+    keeper: actor(world.landmarks.home),
+    buyer: null,
+    queue: [],
+    current: null,
+    working: 0,
+    phase: 'idle',
+    lastAt: game.lastUpdatedAt,
+    clockMs: game.lastUpdatedAt,
+    departing: [],
+    run: null,
+    receipts: [],
+    accumulator: 0,
+    history: [],
+    deliveryPoint: null,
+  }
 }
 function phaseTo(s: Homestead, phase: OrderPhase) {
   if (s.phase === phase) return
@@ -43,43 +113,85 @@ function phaseTo(s: Homestead, phase: OrderPhase) {
   }
   s.phase = phase
 }
-export const keeperStatus = (s: Homestead) => s.current
-  ? (s.keeper.path.length ? 'Идёт: ' : '') + s.current.label
-  : s.keeper.moving ? 'Возвращается к домику'
-  : ['arriving', 'waiting'].includes(s.phase) ? 'Ждёт покупателя' : 'Отдыхает у домика'
+export const keeperStatus = (s: Homestead) =>
+  s.current
+    ? (s.keeper.path.length ? 'Идёт: ' : '') + s.current.label
+    : s.keeper.moving
+      ? 'Возвращается к домику'
+      : ['arriving', 'waiting'].includes(s.phase)
+        ? 'Ждёт покупателя'
+        : 'Отдыхает у домика'
 export const canCancelTask = (t: Task) => t.kind !== 'pack' && t.kind !== 'handover' && t.orderId === undefined
 export function prioritizeTask(s: Homestead, index: number) {
   if (!Number.isInteger(index) || index <= 0 || index >= s.queue.length) return false
-  const task = s.queue.splice(index, 1)[0]!; s.queue.unshift(task); return true
+  const task = s.queue.splice(index, 1)[0]!
+  s.queue.unshift(task)
+  return true
 }
 function enqueue(s: Homestead, task: Task) {
-  if (tasks(s).some(t => t.kind === task.kind && t.id === task.id && t.slot === task.slot)) return false
-  s.queue.push(task); return true
+  if (tasks(s).some((t) => t.kind === task.kind && t.id === task.id && t.slot === task.slot)) return false
+  s.queue.push(task)
+  return true
 }
 export function orderTask(s: Homestead, kind: 'harvest' | 'water', id: number, orderId?: number) {
-  const exists = kind === 'harvest' ? s.game.hives.some(h => h.id === id) : s.game.flowers.some(f => f.id === id)
+  const exists = kind === 'harvest' ? s.game.hives.some((h) => h.id === id) : s.game.flowers.some((f) => f.id === id)
   const point = objectPoint(s.game, id, s.world)
   if (!exists || !point) return false
-  if (kind === 'water' && s.game.flowers.find(f => f.id === id)!.water > 0) return false
-  return enqueue(s, { kind, id, orderId, point: approach(s, point), label: kind === 'water' ? 'Полить цветник' : 'Собрать мёд', cost: 0, work: SLICE_RULES.workTime })
+  if (kind === 'water' && s.game.flowers.find((f) => f.id === id)!.water > 0) return false
+  return enqueue(s, {
+    kind,
+    id,
+    orderId,
+    point: approach(s, point),
+    label: kind === 'water' ? 'Полить цветник' : 'Собрать мёд',
+    cost: 0,
+    work: SLICE_RULES.workTime,
+  })
 }
 export function buildBoard(s: Homestead) {
   if (s.board || boardPending(s) || availableCoins(s) < SLICE_RULES.boardPrice) return false
-  return enqueue(s, { kind: 'board', label: 'Поставить доску', point: approach(s, s.world.landmarks.board), cost: SLICE_RULES.boardPrice, work: 2 })
+  return enqueue(s, {
+    kind: 'board',
+    label: 'Поставить доску',
+    point: approach(s, s.world.landmarks.board),
+    cost: SLICE_RULES.boardPrice,
+    work: 2,
+  })
 }
 export function inspectBoard(s: Homestead) {
   if (!s.board || !s.unread) return
   s.unread = false
-  enqueue(s, { kind: 'visit', label: 'Прочитать объявления', point: approach(s, s.world.landmarks.board), cost: 0, work: .5 })
+  enqueue(s, {
+    kind: 'visit',
+    label: 'Прочитать объявления',
+    point: approach(s, s.world.landmarks.board),
+    cost: 0,
+    work: 0.5,
+  })
 }
 export function requestBuild(s: Homestead, kind: BuildingType, slot: string) {
   const price = commands.buildingPrice(s.game, kind, CONFIG, s.variety)
-  if (tasks(s).some(t => t.building === kind) || !freeSlots(s.game, kind).some(p => p.id === slot) || pendingSlot(s, slot) || availableCoins(s) < price) return false
-  return enqueue(s, { kind: 'build', label: kind === 'hive' ? 'Построить улей' : kind === 'shop' ? 'Построить лавку' : 'Посадить лаванду', point: approach(s, sitePoint(slot, s.world)), slot, building: kind, cost: price, work: 2 })
+  if (
+    tasks(s).some((t) => t.building === kind) ||
+    !freeSlots(s.game, kind).some((p) => p.id === slot) ||
+    pendingSlot(s, slot) ||
+    availableCoins(s) < price
+  )
+    return false
+  return enqueue(s, {
+    kind: 'build',
+    label: kind === 'hive' ? 'Построить улей' : kind === 'shop' ? 'Построить лавку' : 'Посадить лаванду',
+    point: approach(s, sitePoint(slot, s.world)),
+    slot,
+    building: kind,
+    cost: price,
+    work: 2,
+  })
 }
 /** Часть мёда в ульях, уже обещанная активному заказу. Сбор и лавка сначала кладут её в order.got. */
 export function reservedInHive(s: Homestead, id: number) {
-  const order = s.game.orders.active, hive = s.game.hives.find(h => h.id === id)
+  const order = s.game.orders.active,
+    hive = s.game.hives.find((h) => h.id === id)
   if (!order || !hive) return 0
   let left = orderNeed(order, hive.variety)
   for (const h of s.game.hives) {
@@ -95,12 +207,19 @@ export function takeOrder(s: Homestead, id: number) {
   if (!commands.acceptOrder(s.game, id).ok) return false
   for (const offer of s.game.orders.offers) {
     const amount = offer.id > 103 ? [3, 6, 9][offer.id % 3]! : Object.values(offer.wants).reduce((a, b) => a + b, 0)
-    offer.wants = { [s.variety]: amount }; offer.reward = Math.round(orderBaseValue(offer.wants) * 1.5)
+    offer.wants = { [s.variety]: amount }
+    offer.reward = Math.round(orderBaseValue(offer.wants) * 1.5)
   }
   // Просмотр уже дал информацию; принятое решение заменяет ознакомительный поход.
-  s.queue = s.queue.filter(t => t.kind !== 'visit')
-  if (s.current?.kind === 'visit') { s.current = null; s.working = 0; s.keeper.path = []; s.keeper.moving = false }
-  s.phase = 'gathering'; s.deliveryPoint = null
+  s.queue = s.queue.filter((t) => t.kind !== 'visit')
+  if (s.current?.kind === 'visit') {
+    s.current = null
+    s.working = 0
+    s.keeper.path = []
+    s.keeper.moving = false
+  }
+  s.phase = 'gathering'
+  s.deliveryPoint = null
   s.run = { acceptedAt: s.clockMs, phaseStartedAt: s.clockMs, producedAt: s.game.stats.honeyProduced, durations: {} }
   log(s, 'Заказ принят. Нужный мёд зарезервирован.')
   return true
@@ -108,30 +227,62 @@ export function takeOrder(s: Homestead, id: number) {
 export function declineOrder(s: Homestead) {
   if (s.phase !== 'gathering' || !s.game.orders.active) return false
   const orderId = s.game.orders.active.id
-  commands.cancelOrder(s.game); s.queue = s.queue.filter(t => t.orderId !== orderId)
-  if (s.current?.orderId === orderId) { s.current = null; s.working = 0; s.keeper.path = []; s.keeper.moving = false }
-  s.phase = 'idle'; s.run = null; log(s, 'Заказ отменён, собранный мёд продан.'); return true
+  commands.cancelOrder(s.game)
+  s.queue = s.queue.filter((t) => t.orderId !== orderId)
+  if (s.current?.orderId === orderId) {
+    s.current = null
+    s.working = 0
+    s.keeper.path = []
+    s.keeper.moving = false
+  }
+  s.phase = 'idle'
+  s.run = null
+  log(s, 'Заказ отменён, собранный мёд продан.')
+  return true
 }
 export function cancelQueued(s: Homestead, index: number) {
   const t = s.queue[index]
   if (!Number.isInteger(index) || !t || !canCancelTask(t)) return false
-  s.queue.splice(index, 1); return true
+  s.queue.splice(index, 1)
+  return true
 }
 function move(a: Actor, dt: number, speed: number) {
-  let budget = dt * speed; a.moving = false
+  let budget = dt * speed
+  a.moving = false
   while (a.path.length) {
-    const p = a.path[0]!, dx = p.x - a.point.x, dy = p.y - a.point.y, d = Math.hypot(dx, dy)
-    if (d < .01) { a.path.shift(); continue }
-    a.moving = true; if (Math.abs(dx) > .1) a.facing = Math.sign(dx)
-    if (d <= budget) { a.point = { ...p }; a.path.shift(); budget -= d }
-    else { a.point.x += dx / d * budget; a.point.y += dy / d * budget; break }
+    const p = a.path[0]!,
+      dx = p.x - a.point.x,
+      dy = p.y - a.point.y,
+      d = Math.hypot(dx, dy)
+    if (d < 0.01) {
+      a.path.shift()
+      continue
+    }
+    a.moving = true
+    if (Math.abs(dx) > 0.1) a.facing = Math.sign(dx)
+    if (d <= budget) {
+      a.point = { ...p }
+      a.path.shift()
+      budget -= d
+    } else {
+      a.point.x += (dx / d) * budget
+      a.point.y += (dy / d) * budget
+      break
+    }
   }
 }
 function finish(s: Homestead, t: Task) {
   const g = s.game
-  if (t.kind === 'harvest' && t.id !== undefined) { commands.harvestHive(g, t.id); log(s, 'Пасечник собрал мёд.') }
+  if (t.kind === 'harvest' && t.id !== undefined) {
+    commands.harvestHive(g, t.id)
+    log(s, 'Пасечник собрал мёд.')
+  }
   if (t.kind === 'water' && t.id !== undefined && commands.waterFlower(g, t.id).ok) log(s, 'Цветник полит.')
-  if (t.kind === 'board') { g.coins -= t.cost; s.board = true; log(s, 'Доска готова. Есть новые объявления!') }
+  if (t.kind === 'board') {
+    g.coins -= t.cost
+    s.board = true
+    log(s, 'Доска готова. Есть новые объявления!')
+  }
   if (t.kind === 'build' && t.building && t.slot) {
     if (commands.placeBuilding(g, t.building, t.slot, CONFIG, s.variety).ok) {
       if (t.building === 'hive') commands.setHiveVariety(g, g.nextId - 1, s.variety)
@@ -139,7 +290,8 @@ function finish(s: Homestead, t: Task) {
     } else log(s, 'Строительство не удалось. Резерв монет освобождён.')
   }
   if (t.kind === 'pack') {
-    phaseTo(s, 'arriving'); s.buyer = actor(s.world.landmarks.entrance)
+    phaseTo(s, 'arriving')
+    s.buyer = actor(s.world.landmarks.entrance)
     s.buyer.path = route(s.buyer.point, s.deliveryPoint!, s.world)
     log(s, 'Заказ упакован. Покупатель идёт по дороге.')
   }
@@ -148,27 +300,46 @@ function finish(s: Homestead, t: Task) {
     if (commands.shipOrder(g).ok) {
       phaseTo(s, 'idle')
       if (s.run) {
-        s.receipts.unshift({ id: order.id, customer: order.customer, amount: Object.values(order.wants).reduce((a, b) => a + b, 0), reward: order.reward,
-          seconds: (s.clockMs - s.run.acceptedAt) / 1000, produced: g.stats.honeyProduced - s.run.producedAt, durations: { ...s.run.durations } })
+        s.receipts.unshift({
+          id: order.id,
+          customer: order.customer,
+          amount: Object.values(order.wants).reduce((a, b) => a + b, 0),
+          reward: order.reward,
+          seconds: (s.clockMs - s.run.acceptedAt) / 1000,
+          produced: g.stats.honeyProduced - s.run.producedAt,
+          durations: { ...s.run.durations },
+        })
         s.receipts.splice(5)
       }
-      s.run = null; s.unread = true
-      s.queue = s.queue.filter(task => task.orderId !== order.id)
+      s.run = null
+      s.unread = true
+      s.queue = s.queue.filter((task) => task.orderId !== order.id)
       s.buyer.path = route(s.buyer.point, s.world.landmarks.entrance, s.world)
-      s.departing.push({ id: order.id, actor: s.buyer }); s.buyer = null; s.deliveryPoint = null
+      s.departing.push({ id: order.id, actor: s.buyer })
+      s.buyer = null
+      s.deliveryPoint = null
       log(s, `${order.customer}: заказ передан, +${order.reward} монет.`)
     }
   }
 }
 function step(s: Homestead, at: number) {
-  const dt = .05
+  const dt = 0.05
   s.clockMs = at
   catchUp(s.game, at)
   if (s.phase === 'gathering' && s.game.orders.active) {
-    if (!s.game.shop) for (const h of s.game.hives) if (reservedInHive(s, h.id) > 0) orderTask(s, 'harvest', h.id, s.game.orders.active.id)
+    if (!s.game.shop)
+      for (const h of s.game.hives)
+        if (reservedInHive(s, h.id) > 0) orderTask(s, 'harvest', h.id, s.game.orders.active.id)
     if (orderReady(s.game.orders.active)) {
-      phaseTo(s, 'packing'); s.deliveryPoint = { ...deliveryPoint(s) }
-      enqueue(s, { kind: 'pack', label: 'Упаковать заказ', point: s.deliveryPoint, cost: 0, work: SLICE_RULES.packingTime })
+      phaseTo(s, 'packing')
+      s.deliveryPoint = { ...deliveryPoint(s) }
+      enqueue(s, {
+        kind: 'pack',
+        label: 'Упаковать заказ',
+        point: s.deliveryPoint,
+        cost: 0,
+        work: SLICE_RULES.packingTime,
+      })
     }
   }
   if (s.buyer) {
@@ -180,30 +351,60 @@ function step(s: Homestead, at: number) {
     }
   }
   for (const buyer of s.departing) move(buyer.actor, dt, SLICE_RULES.buyerSpeed)
-  s.departing = s.departing.filter(b => b.actor.path.length > 0)
+  s.departing = s.departing.filter((b) => b.actor.path.length > 0)
   if (!s.current && s.queue.length) {
-    s.current = s.queue.shift()!; s.working = 0
+    s.current = s.queue.shift()!
+    s.working = 0
     s.keeper.path = route(s.keeper.point, s.current.point, s.world)
   }
   move(s.keeper, dt, SLICE_RULES.keeperSpeed)
   if (s.current && !s.keeper.path.length) {
     if (s.current.kind === 'handover') phaseTo(s, 'handover')
     s.working += dt
-    if (s.working + 1e-8 >= s.current.work) { const t = s.current; s.current = null; s.working = 0; finish(s, t) }
+    if (s.working + 1e-8 >= s.current.work) {
+      const t = s.current
+      s.current = null
+      s.working = 0
+      finish(s, t)
+    }
   }
-  if (!s.current && !s.queue.length && !s.keeper.path.length && !['arriving', 'waiting'].includes(s.phase) && Math.hypot(s.keeper.point.x - s.world.landmarks.home.x, s.keeper.point.y - s.world.landmarks.home.y) > 2) s.keeper.path = route(s.keeper.point, s.world.landmarks.home, s.world)
+  if (
+    !s.current &&
+    !s.queue.length &&
+    !s.keeper.path.length &&
+    !['arriving', 'waiting'].includes(s.phase) &&
+    Math.hypot(s.keeper.point.x - s.world.landmarks.home.x, s.keeper.point.y - s.world.landmarks.home.y) > 2
+  )
+    s.keeper.path = route(s.keeper.point, s.world.landmarks.home, s.world)
 }
 /** Фиксированный шаг включает прежний catchUp. Одинаковый результат при разных частотах UI. */
 export function advanceHomestead(s: Homestead, now: number) {
-  const elapsed = Math.max(0, Math.min(120_000, now - s.lastAt)); s.lastAt = now; s.accumulator += elapsed
-  while (s.accumulator >= 50) { s.accumulator -= 50; step(s, now - s.accumulator) }
+  const elapsed = Math.max(0, Math.min(120_000, now - s.lastAt))
+  s.lastAt = now
+  s.accumulator += elapsed
+  while (s.accumulator >= 50) {
+    s.accumulator -= 50
+    step(s, now - s.accumulator)
+  }
 }
 export const phaseText: Record<OrderPhase, string> = {
-  idle: 'Выберите заказ на доске', gathering: 'Собираем мёд', packing: 'Упаковываем заказ',
-  arriving: 'Покупатель в пути', waiting: 'Покупатель ждёт', handover: 'Передаём заказ', leaving: 'Покупатель возвращается в деревню',
+  idle: 'Выберите заказ на доске',
+  gathering: 'Собираем мёд',
+  packing: 'Упаковываем заказ',
+  arriving: 'Покупатель в пути',
+  waiting: 'Покупатель ждёт',
+  handover: 'Передаём заказ',
+  leaving: 'Покупатель возвращается в деревню',
 }
 export function demoOffers(game: GameState, variety: Variety = 'lavender') {
-  const make = (id: number, customer: string, amount: number) => { const wants = { [variety]: amount }; return { id, customer, wants, got: {}, reward: Math.round(orderBaseValue(wants) * 1.5) } }
-  game.orders.offers = [make(101, 'Пекарня у моста', 3), make(102, 'Лесная чайная', 6), make(103, 'Гостевой дом «Тропа»', 9)]
+  const make = (id: number, customer: string, amount: number) => {
+    const wants = { [variety]: amount }
+    return { id, customer, wants, got: {}, reward: Math.round(orderBaseValue(wants) * 1.5) }
+  }
+  game.orders.offers = [
+    make(101, 'Пекарня у моста', 3),
+    make(102, 'Лесная чайная', 6),
+    make(103, 'Гостевой дом «Тропа»', 9),
+  ]
   game.orders.seq = 110
 }

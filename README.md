@@ -21,7 +21,7 @@ src/
   view-models/     чистые функции «состояние → что показать»
   services/        связка ядра со сценой и браузером
   audio/, composables/useAudioControls.ts   фоновая музыка, эффекты и переключатели звука
-  components/BlenderPilot/   интерфейс
+  components/<Имя>/          интерфейс: BlenderPilot собирает экран из панелей и карточек
   assets/blender/  слои из Blender: farm-layers (глава 1), buildings, ui-kit
 art-src/blender/   исходники Blender: модели, сцена farm-stages-v3, экспортёры
 tools/playtest-slice.mjs   воспроизводимая проверка цикла заказов

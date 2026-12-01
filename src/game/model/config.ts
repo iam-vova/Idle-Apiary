@@ -1,7 +1,15 @@
 // Стартовая конфигурация MVP (ТЗ 0.3). Все числа — параметры для плейтеста.
 
 /** Поляна на карте: прямоугольник в клетках мира и раскладка мест построек. */
-export interface Glade { id: string; name: string; price: number; x: number; y: number; w: number; h: number }
+export interface Glade {
+  id: string
+  name: string
+  price: number
+  x: number
+  y: number
+  w: number
+  h: number
+}
 
 export const CONFIG = {
   simulationDtMs: 200,
@@ -56,7 +64,7 @@ export const CONFIG = {
     beeGrowth: 1.22,
     hive: 160,
     firstHive: 30, // самый первый улей: игра начинается с пустой поляны
-    firstExtraHive: 100, // второй улей на карте: дешевле, чтобы рост не вставал на 7–12 мин (см. balance.test)
+    firstExtraHive: 80, // второй улей: ожидание ~3 мин вместо ~3,5 (проверка темпа трёх глав)
     flower: 35,
     extractor: 100,
     shop: 300,
@@ -84,8 +92,26 @@ export const CONFIG = {
    */
   varieties: {
     clover: { name: 'Клевер', honey: 'Луговой мёд', glade: 0, capacity: 1, regen: 1, collect: 1, price: 1, bed: 1 },
-    lavender: { name: 'Лаванда', honey: 'Лавандовый мёд', glade: 1, capacity: 0.67, regen: 0.62, collect: 1.3, price: 2.34, bed: 2 },
-    buckwheat: { name: 'Гречиха', honey: 'Гречишный мёд', glade: 2, capacity: 1.55, regen: 1.6, collect: 1.1, price: 1.67, bed: 2.6 },
+    lavender: {
+      name: 'Лаванда',
+      honey: 'Лавандовый мёд',
+      glade: 1,
+      capacity: 0.67,
+      regen: 0.62,
+      collect: 1.3,
+      price: 2.34,
+      bed: 2,
+    },
+    buckwheat: {
+      name: 'Гречиха',
+      honey: 'Гречишный мёд',
+      glade: 2,
+      capacity: 1.55,
+      regen: 1.6,
+      collect: 1.1,
+      price: 1.67,
+      bed: 2.6,
+    },
   },
 
   orders: {
@@ -119,8 +145,10 @@ export const hiveBees = (cfg: Config, hive: { level: number }) => levelOf(cfg, h
 const bedLevelOf = (cfg: Config, bed: { level: number }) => cfg.bedLevels[bed.level - 1]!
 export const maxBedLevel = (cfg: Config) => cfg.bedLevels.length
 /** Запас и восстановление нектара грядки с учётом сорта и ухода. */
-export const bedCapacity = (cfg: Config, bed: { variety: Variety; level: number }) => Math.round(flowerCapacityOf(cfg, bed.variety) * bedLevelOf(cfg, bed).capacity)
-export const bedRegen = (cfg: Config, bed: { variety: Variety; level: number }) => flowerRegenOf(cfg, bed.variety) * bedLevelOf(cfg, bed).regen
+export const bedCapacity = (cfg: Config, bed: { variety: Variety; level: number }) =>
+  Math.round(flowerCapacityOf(cfg, bed.variety) * bedLevelOf(cfg, bed).capacity)
+export const bedRegen = (cfg: Config, bed: { variety: Variety; level: number }) =>
+  flowerRegenOf(cfg, bed.variety) * bedLevelOf(cfg, bed).regen
 /** Сколько пчёл собирают на грядке одновременно. */
 export const bedSlots = (cfg: Config, bed: { level: number }) => bedLevelOf(cfg, bed).slots
 /** Цена ухода за грядкой до следующего уровня; null — уже максимум. */

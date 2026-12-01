@@ -1,0 +1,53 @@
+// Шапка панели: картинка объекта, название, подпись, уровень точками и кнопка закрытия.
+.panel-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  &__avatar {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    flex: none;
+    overflow: hidden;
+    background: #bfe0a0;
+    border: 3px solid #5a3a1e;
+    border-radius: 16px;
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.5);
+    }
+    .game-icon {
+      width: 40px;
+      height: 40px;
+    }
+  }
+  &__body {
+    flex: 1;
+    min-width: 0;
+  }
+  &__sub {
+    font-size: 13px;
+    font-weight: 700;
+    color: #6b4a2b;
+  }
+  &__pips {
+    display: flex;
+    gap: 3px;
+    margin-top: 5px;
+    cursor: help;
+    span {
+      width: 13px;
+      height: 9px;
+      background: #e6cf9c;
+      border: 2px solid #b89a66;
+      border-radius: 4px;
+      &.is-on {
+        background: #f6b93b;
+        border-color: #5a3a1e;
+      }
+    }
+  }
+}

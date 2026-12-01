@@ -1,4 +1,13 @@
-import { bedCapacity, bedPriceOf, bedUpgradePrice, CONFIG, gladePrice, hiveBees, type Config, type Variety } from '../model/config'
+import {
+  bedCapacity,
+  bedPriceOf,
+  bedUpgradePrice,
+  CONFIG,
+  gladePrice,
+  hiveBees,
+  type Config,
+  type Variety,
+} from '../model/config'
 import { currentMission } from '../systems/missions'
 import { emit } from './events'
 import { collectHoney, fillOffers, openVarieties, orderReady, orderBaseValue } from '../systems/orders'
@@ -39,11 +48,19 @@ export const beePrice = (state: GameState, cfg: Config = CONFIG) =>
 
 /** Первый и второй ульи стоят иначе, остальные — по базовой цене. */
 export const hivePrice = (state: GameState, cfg: Config = CONFIG) =>
-  state.hives.length === 0 ? cfg.prices.firstHive : state.hives.length === 1 ? cfg.prices.firstExtraHive : cfg.prices.hive
+  state.hives.length === 0
+    ? cfg.prices.firstHive
+    : state.hives.length === 1
+      ? cfg.prices.firstExtraHive
+      : cfg.prices.hive
 
 /** Цена постройки для магазина и команды — одна функция, чтобы они не разошлись. */
-export const buildingPrice = (state: GameState, type: BuildingType, cfg: Config = CONFIG, variety: Variety = 'clover') =>
-  type === 'hive' ? hivePrice(state, cfg) : type === 'flower' ? bedPriceOf(cfg, variety) : cfg.prices[type]
+export const buildingPrice = (
+  state: GameState,
+  type: BuildingType,
+  cfg: Config = CONFIG,
+  variety: Variety = 'clover',
+) => (type === 'hive' ? hivePrice(state, cfg) : type === 'flower' ? bedPriceOf(cfg, variety) : cfg.prices[type])
 
 export function purchaseBee(state: GameState, hiveId: Id, cfg: Config = CONFIG): CommandResult {
   const hive = state.hives.find((h) => h.id === hiveId)
@@ -63,7 +80,13 @@ export function purchaseBee(state: GameState, hiveId: Id, cfg: Config = CONFIG):
  * Постройка на заранее подготовленном месте: тип места должен совпадать, поляна — быть открытой.
  * variety — сорт грядки (семена открываются покупкой полян); новый улей настроен на клевер.
  */
-export function placeBuilding(state: GameState, type: BuildingType, slotId: string, cfg: Config = CONFIG, variety: Variety = 'clover'): CommandResult {
+export function placeBuilding(
+  state: GameState,
+  type: BuildingType,
+  slotId: string,
+  cfg: Config = CONFIG,
+  variety: Variety = 'clover',
+): CommandResult {
   const slot = findSlot(slotId, cfg)
   if (!slot) return fail('notFound')
   if (slot.kind !== type) return fail('wrongSlot')
@@ -75,7 +98,8 @@ export function placeBuilding(state: GameState, type: BuildingType, slotId: stri
   if (state.coins < price) return fail('notEnoughCoins')
 
   state.coins -= price
-  if (type === 'hive') addHive(state, slot.x, slot.y) // «Улей без пчёл»
+  if (type === 'hive')
+    addHive(state, slot.x, slot.y) // «Улей без пчёл»
   else if (type === 'flower') addFlower(state, slot.x, slot.y, cfg, variety)
   else state[type] = { id: state.nextId++, x: slot.x, y: slot.y }
   emit(state, { type: 'built', id: state.nextId - 1, kind: type })
@@ -103,7 +127,8 @@ export function unlockPlot(state: GameState, plotId: string, cfg: Config = CONFI
 }
 
 /** Цена следующей надставки улья; null — улей уже максимального уровня. */
-export const upgradePrice = (hive: { level: number }, cfg: Config = CONFIG) => cfg.prices.hiveUpgrade[hive.level - 1] ?? null
+export const upgradePrice = (hive: { level: number }, cfg: Config = CONFIG) =>
+  cfg.prices.hiveUpgrade[hive.level - 1] ?? null
 
 /** Надставка: новый корпус — больше нектара и мёда, переработка быстрее. */
 export function upgradeHive(state: GameState, hiveId: Id, cfg: Config = CONFIG): CommandResult {
@@ -220,4 +245,3 @@ export function shipOrder(state: GameState): CommandResult {
   emit(state, { type: 'orderShipped', reward: order.reward })
   return ok()
 }
-

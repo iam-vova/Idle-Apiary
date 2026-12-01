@@ -1,0 +1,143 @@
+// Значки над постройками: готовый мёд, полив, новые заказы, стрелка обучения и кнопка стройки на месте.
+// Слой лежит над картой и под интерфейсом; сам нажатия не ловит.
+.map-markers {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  &__bubble {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 46px;
+    margin: 0;
+    padding: 0 15px 0 8px;
+    transform: translate(-50%, calc(-100% - 16px));
+    font: inherit;
+    font-size: 22px;
+    font-weight: 900;
+    color: #4a2f17;
+    background: #fff8e6;
+    border: 3px solid #5a3a1e;
+    border-radius: 26px;
+    box-shadow:
+      0 3px 0 #5a3a1e,
+      0 8px 14px rgba(40, 24, 8, 0.35);
+    cursor: pointer;
+    pointer-events: auto;
+    animation: map-markers-bob 2.4s ease-in-out infinite;
+    transition: filter 0.12s ease;
+    .game-icon {
+      width: 30px;
+      height: 30px;
+    }
+    // Хвостик — два треугольника: тёмный контур и светлая заливка поверх, она же закрывает обводку пузырька в месте стыка.
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-color: transparent;
+      border-bottom-width: 0;
+    }
+    &::before {
+      top: 100%;
+      margin-left: -11px;
+      border-width: 14px 11px 0;
+      border-top-color: #5a3a1e;
+    }
+    &::after {
+      top: calc(100% - 1px);
+      margin-left: -7px;
+      border-width: 9px 7px 0;
+      border-top-color: var(--bubble-fill, #fff8e6);
+    }
+    &:hover {
+      filter: brightness(1.06);
+    }
+    &:active {
+      animation-play-state: paused;
+    }
+    &:focus-visible {
+      outline: 3px solid #fff3d6;
+      outline-offset: 2px;
+    }
+    &--icon {
+      padding: 0 8px;
+    }
+    &--alert {
+      --bubble-fill: #d9603f;
+      justify-content: center;
+      width: 46px;
+      padding: 0;
+      color: #fff;
+      background: #d9603f;
+    }
+    // Подсветка обучения.
+    &--hint {
+      outline: 4px solid #ffd84d;
+      outline-offset: 3px;
+    }
+  }
+  // Стрелка обучения над объектом на карте.
+  &__pointer {
+    position: absolute;
+    width: 0;
+    height: 0;
+    margin: 0;
+    transform: translate(-50%, calc(-100% - 14px));
+    border: 16px solid transparent;
+    border-top: 22px solid #ffd84d;
+    border-bottom: 0;
+    filter: drop-shadow(0 2px 0 #5a3a1e) drop-shadow(0 -2px 0 #5a3a1e) drop-shadow(2px 0 0 #5a3a1e)
+      drop-shadow(-2px 0 0 #5a3a1e);
+    animation: map-markers-point 0.9s ease-in-out infinite;
+  }
+  &__site {
+    position: absolute;
+    height: 48px;
+    min-height: 0;
+    padding: 0 16px 0 10px;
+    transform: translate(-50%, -190px);
+    font-size: 16px;
+    border-width: 3px;
+    border-radius: 26px;
+    white-space: nowrap;
+    box-shadow:
+      inset 0 3px 0 #93bd62,
+      0 4px 0 #2f4a1c,
+      0 8px 14px rgba(40, 24, 8, 0.35);
+    pointer-events: auto;
+    .game-icon {
+      width: 22px;
+      height: 22px;
+    }
+    &:active:not(:disabled) {
+      transform: translate(-50%, -187px);
+    }
+  }
+  @keyframes map-markers-bob {
+    0%,
+    100% {
+      margin-top: 0;
+    }
+    50% {
+      margin-top: -5px;
+    }
+  }
+  @keyframes map-markers-point {
+    50% {
+      margin-top: -12px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &__bubble,
+    &__pointer {
+      animation: none;
+    }
+  }
+}

@@ -1,0 +1,119 @@
+// Панель доски объявлений: предложения жителей и ход активного заказа.
+.board-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  &__offer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 8px 8px 10px;
+    background: #fff8e6;
+    border: 2px solid #8a6238;
+    border-radius: 16px;
+    h3 {
+      overflow: hidden;
+      font-size: 15px;
+      font-weight: 800;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .game-button {
+      flex: none;
+      padding: 0 12px;
+    }
+  }
+  &__offer-body {
+    display: grid;
+    flex: 1;
+    gap: 3px;
+    min-width: 0;
+  }
+  &__want {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    .game-icon {
+      width: 18px;
+      height: 18px;
+    }
+  }
+  &__pay {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    font-weight: 800;
+    b {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-left: auto;
+      font-size: 18px;
+      font-weight: 900;
+    }
+    .game-icon {
+      width: 18px;
+      height: 18px;
+    }
+  }
+  &__bonus {
+    padding: 3px 9px;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    color: #2c4a14;
+    background: #dcecc4;
+    border: 2px solid #7fa653;
+    border-radius: 13px;
+  }
+  &__steps {
+    display: flex;
+    gap: 4px;
+    padding: 10px 6px;
+    background: #f6e2b3;
+    border: 2px solid #d3b27c;
+    border-radius: 16px;
+    li {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      color: #6b5a44;
+    }
+    span {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      font-size: 14px;
+      font-weight: 900;
+      background: #e6d7b4;
+      border: 2px solid #b89a66;
+      border-radius: 50%;
+      .game-icon {
+        width: 14px;
+        height: 14px;
+      }
+    }
+    .is-current {
+      font-weight: 800;
+      color: #4a2f17;
+      span {
+        background: #f6b93b;
+        border-color: #5a3a1e;
+      }
+    }
+    .is-done span {
+      background: #6f9a45;
+      border-color: #2f4a1c;
+    }
+  }
+}
