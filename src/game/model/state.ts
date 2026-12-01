@@ -102,10 +102,13 @@ export interface Stats {
   /** Сколько раз игрок собрал мёд из улья вручную (задания). */
   hivesHarvested: number
   ordersShipped: number
+  /** Мёд и выполненные заказы по сортам — для целей поздних глав. */
+  honeyByVariety: Record<Variety, number>
+  ordersByVariety: Record<Variety, number>
 }
 
 export interface GameState {
-  saveVersion: 10
+  saveVersion: 11
   /** Wall-clock момент (мс), до которого симуляция уже досчитана. */
   lastUpdatedAt: number
   /** Сколько секунд игрового времени просчитано. */
@@ -124,5 +127,7 @@ export interface GameState {
   /** Уникальные постройки MVP; их наличие и есть флаг эффекта. */
   extractor: GridObject | null
   shop: GridObject | null
+  /** Уровень колодца: 0 — не построен, дальше — ступени CONFIG.wellLevels. */
+  wellLevel: number
   stats: Stats
 }

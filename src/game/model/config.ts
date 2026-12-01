@@ -55,6 +55,15 @@ export const CONFIG = {
   waterDuration: 60, // сек действия полива
   waterCollectFactor: 0.5, // политый цветник: сбор вдвое быстрее
   waterRegenFactor: 1.5, // и нектар восстанавливается быстрее
+  /**
+   * Колодец прокачивает полив по ступеням: дольше держится, потом одна лейка на все цветники, в конце — автополив.
+   * Без колодца полив держится waterDuration. price — цена ступени, duration — сколько секунд действует полив.
+   */
+  wellLevels: [
+    { price: 120, duration: 90, all: false, auto: false },
+    { price: 250, duration: 120, all: true, auto: false },
+    { price: 500, duration: 120, all: true, auto: true },
+  ],
   initialBees: 2,
   // Карта — один компактный двор 16×12 клеток (512×384 px): фон нарисован целиком одной картинкой.
   world: { w: 16, h: 12 },
@@ -132,6 +141,13 @@ export const flowerRegenOf = (cfg: Config, v: Variety) => cfg.flowerRegen * kind
 export const collectTimeOf = (cfg: Config, v: Variety) => cfg.collectTime * kind(cfg, v).collect
 export const honeyPriceOf = (cfg: Config, v: Variety) => Math.round(cfg.honeyPrice * kind(cfg, v).price)
 export const bedPriceOf = (cfg: Config, v: Variety) => Math.round(cfg.prices.flower * kind(cfg, v).bed)
+
+/** Ступень колодца по уровню; undefined — колодца нет. */
+export const wellOf = (cfg: Config, level: number) => cfg.wellLevels[level - 1]
+/** Сколько секунд держится полив при таком уровне колодца. */
+export const waterDurationOf = (cfg: Config, wellLevel: number) => wellOf(cfg, wellLevel)?.duration ?? cfg.waterDuration
+/** Цена колодца или его следующей ступени; null — колодец уже лучший. */
+export const wellPrice = (cfg: Config, wellLevel: number) => cfg.wellLevels[wellLevel]?.price ?? null
 
 export const gladePrice = (cfg: Config, id: string) => cfg.glades.find((g) => g.id === id)?.price ?? 0
 

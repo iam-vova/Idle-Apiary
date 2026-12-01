@@ -3,7 +3,7 @@ import { harvestHive, upgradeBed, upgradeHive, upgradePrice, waterFlower } from 
 import { bedCapacity, bedSlots, bedUpgradePrice, CONFIG, hiveBees } from '../model/config'
 import { addBee, addFlower, addHive, createEmptyState, initializeGame } from '../world/init'
 import { checkInvariants } from '../systems/invariants'
-import { parse } from '../save/save'
+import { CURRENT_VERSION, parse } from '../save/save'
 import { slotOf } from '../world/slots'
 import { tick } from '../systems/simulation'
 
@@ -140,7 +140,7 @@ describe('миграция сохранений', () => {
     const result = parse(JSON.stringify(v1))
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.data.state.saveVersion).toBe(10)
+    expect(result.data.state.saveVersion).toBe(CURRENT_VERSION)
     expect(result.data.state.flowers[0]!.level).toBe(1)
     expect(result.data.state.hives[0]!.variety).toBe('clover')
     expect(result.data.state.orders.offers).toHaveLength(3)

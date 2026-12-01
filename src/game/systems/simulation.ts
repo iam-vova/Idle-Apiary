@@ -8,6 +8,8 @@ import {
   nectarCapacity,
   processDuration,
   type Config,
+  waterDurationOf,
+  wellOf,
 } from '../model/config'
 import { collectHoney } from './orders'
 import type { Bee, FlowerBed, GameState, Hive, Id } from '../model/state'
@@ -31,6 +33,8 @@ export function tick(state: GameState, dt = CONFIG.simulationDtMs / 1000, cfg: C
     const regen = bedRegen(cfg, flower) * (flower.water > 0 ? cfg.waterRegenFactor : 1)
     flower.nectar = Math.min(bedCapacity(cfg, flower), flower.nectar + regen * dt)
     flower.water = Math.max(0, flower.water - dt)
+    // колодец с желобами поливает сам, как только цветник высох
+    if (flower.water <= 0 && wellOf(cfg, state.wellLevel)?.auto) flower.water = waterDurationOf(cfg, state.wellLevel)
   }
   for (const bee of state.bees) assignBee(bee, hives, state.flowers, cfg)
 
@@ -132,6 +136,7 @@ function processHive(state: GameState, hive: Hive, dt: number, cfg: Config): voi
     hive.processingProgress = null
     hive.honey += 1
     state.stats.honeyProduced += 1
+    state.stats.honeyByVariety[hive.variety] += 1
   }
 
   // лавка сама забирает мёд: сначала в активный заказ, остальное — в продажу

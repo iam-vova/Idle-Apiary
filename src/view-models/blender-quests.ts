@@ -208,6 +208,85 @@ export const BLENDER_QUESTS: readonly Quest[] = [
  * В свободной главе (free) все цели открыты сразу и выполняются в любом порядке; награда у них одинаковая,
  * поэтому в сохранении достаточно счётчика выданных наград. У глав 4 и 5 заданий пока нет.
  */
+/**
+ * Глава 4 «Цветущий сад»: лаванда, третий улей и колодец. Цели свободные — в любом порядке, награда одна на всех.
+ * Пока не подключены к игре: сначала проверяется темп, затем карта и интерфейс.
+ */
+export const GARDEN_QUESTS: readonly Quest[] = [
+  {
+    id: 'lavender-seeds',
+    reward: 25,
+    title: 'Новый сорт',
+    text: 'Купите семена лаванды',
+    target: 1,
+    action: 'journey',
+    progress: (s) => Number(s.plots.some((p) => p.id === 'g1' && p.unlocked)),
+  },
+  {
+    id: 'lavender-bed',
+    reward: 25,
+    title: 'Лиловая грядка',
+    text: 'Посадите лаванду',
+    target: 1,
+    action: 'journey',
+    progress: (s) => s.flowers.filter((f) => f.variety === 'lavender').length,
+  },
+  {
+    id: 'lavender-hive',
+    reward: 25,
+    title: 'Третий дом',
+    text: 'Постройте улей для лаванды',
+    target: 1,
+    action: 'journey',
+    progress: (s) => s.hives.filter((h) => h.variety === 'lavender').length,
+  },
+  {
+    id: 'lavender-honey',
+    reward: 25,
+    title: 'Лавандовый мёд',
+    text: 'Произведите 10 лавандового мёда',
+    target: 10,
+    action: 'journey',
+    progress: (s) => s.stats.honeyByVariety.lavender,
+  },
+  {
+    id: 'lavender-order',
+    reward: 25,
+    title: 'Особый заказ',
+    text: 'Выполните заказ на лавандовый мёд',
+    target: 1,
+    action: 'journey',
+    progress: (s) => s.stats.ordersByVariety.lavender,
+  },
+  {
+    id: 'second-bed',
+    reward: 25,
+    title: 'Больше клевера',
+    text: 'Разбейте вторую клумбу клевера',
+    target: 2,
+    action: 'journey',
+    progress: (s) => s.flowers.filter((f) => f.variety === 'clover').length,
+  },
+  {
+    id: 'well',
+    reward: 25,
+    title: 'Своя вода',
+    text: 'Постройте колодец',
+    target: 1,
+    action: 'journey',
+    progress: (s) => s.wellLevel,
+  },
+  {
+    id: 'deep-well',
+    reward: 25,
+    title: 'Глубокий колодец',
+    text: 'Улучшите колодец',
+    target: 2,
+    action: 'journey',
+    progress: (s) => s.wellLevel,
+  },
+]
+
 export const QUEST_CHAPTERS: readonly { name: string; count: number; free?: boolean }[] = [
   { name: 'Первые пчёлы', count: 7 },
   { name: 'Первые покупатели', count: 5 },

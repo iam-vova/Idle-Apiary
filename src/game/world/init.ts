@@ -60,7 +60,7 @@ export function addBee(state: GameState, hiveId: Id): Bee {
 
 export function createEmptyState(nowMs: number): GameState {
   return {
-    saveVersion: 10,
+    saveVersion: 11,
     lastUpdatedAt: nowMs,
     time: 0,
     nextId: 1,
@@ -74,6 +74,7 @@ export function createEmptyState(nowMs: number): GameState {
     bees: [],
     extractor: null,
     shop: null,
+    wellLevel: 0,
     stats: {
       nectarDelivered: 0,
       honeyProduced: 0,
@@ -81,6 +82,8 @@ export function createEmptyState(nowMs: number): GameState {
       flowersWatered: 0,
       hivesHarvested: 0,
       ordersShipped: 0,
+      honeyByVariety: { clover: 0, lavender: 0, buckwheat: 0 },
+      ordersByVariety: { clover: 0, lavender: 0, buckwheat: 0 },
     },
   }
 }

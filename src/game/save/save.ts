@@ -9,7 +9,7 @@ import { allSlots } from '../world/slots'
 
 export const SAVE_KEY = 'idle-apiary.save'
 export const BACKUP_KEY = 'idle-apiary.save.backup'
-export const CURRENT_VERSION = 10
+export const CURRENT_VERSION = 11
 
 /** Всё, что сохраняется: игра и прогресс подсказок первого входа. */
 export interface SaveData {
@@ -136,6 +136,18 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
       }
     if (isObject(state.stats) && typeof state.stats.nectarDelivered === 'number') state.stats.nectarDelivered *= 2
     state.saveVersion = 10
+    return raw
+  },
+  // v11: колодец (уровень 0 — не построен) и счётчики мёда и заказов по сортам. До этого весь мёд — клеверный.
+  10: (raw) => {
+    if (!isObject(raw.state)) return raw
+    const state = raw.state
+    state.wellLevel ??= 0
+    if (isObject(state.stats)) {
+      state.stats.honeyByVariety ??= { clover: Number(state.stats.honeyProduced) || 0, lavender: 0, buckwheat: 0 }
+      state.stats.ordersByVariety ??= { clover: Number(state.stats.ordersShipped) || 0, lavender: 0, buckwheat: 0 }
+    }
+    state.saveVersion = 11
     return raw
   },
 }
@@ -373,6 +385,14 @@ export function validateState(s: unknown): string | null {
     ])
   )
     return 'bad stats'
+  for (const key of ['honeyByVariety', 'ordersByVariety'])
+    if (!isObject(s.stats[key]) || !hasNums(s.stats[key], [...VARIETIES])) return 'bad stats'
+  if (
+    !Number.isInteger(s.wellLevel) ||
+    (s.wellLevel as number) < 0 ||
+    (s.wellLevel as number) > CONFIG.wellLevels.length
+  )
+    return 'bad well'
 
   const { plots, hives, flowers, bees } = s
   if (
