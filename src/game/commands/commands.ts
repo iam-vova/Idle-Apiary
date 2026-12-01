@@ -7,6 +7,10 @@ import {
   hiveBees,
   type Config,
   type Variety,
+  VARIETIES,
+  waterDurationOf,
+  wellOf,
+  wellPrice,
 } from '../model/config'
 import { currentMission } from '../systems/missions'
 import { emit } from './events'
@@ -176,10 +180,22 @@ export function harvestHive(state: GameState, hiveId: Id, cfg: Config = CONFIG):
 export function waterFlower(state: GameState, flowerId: Id, cfg: Config = CONFIG): CommandResult {
   const flower = state.flowers.find((f) => f.id === flowerId)
   if (!flower) return fail('notFound')
-  if (flower.water > 0) return fail('stillWet')
-  flower.water = cfg.waterDuration
+  // с глубоким колодцем одна лейка поливает все сухие цветники
+  const dry = (wellOf(cfg, state.wellLevel)?.all ? state.flowers : [flower]).filter((f) => f.water <= 0)
+  if (dry.length === 0) return fail('stillWet')
+  for (const bed of dry) bed.water = waterDurationOf(cfg, state.wellLevel)
   state.stats.flowersWatered += 1
   emit(state, { type: 'watered', flowerId })
+  return ok()
+}
+
+/** Построить колодец или улучшить его на ступень: полив держится дольше, затем поливает всё и сам. */
+export function upgradeWell(state: GameState, cfg: Config = CONFIG): CommandResult {
+  const price = wellPrice(cfg, state.wellLevel)
+  if (price === null) return fail('maxLevel')
+  if (state.coins < price) return fail('notEnoughCoins')
+  state.coins -= price
+  state.wellLevel += 1
   return ok()
 }
 
@@ -241,6 +257,7 @@ export function shipOrder(state: GameState): CommandResult {
   state.coins += order.reward
   state.stats.coinsEarned += order.reward
   state.stats.ordersShipped += 1
+  for (const variety of VARIETIES) if (order.wants[variety]) state.stats.ordersByVariety[variety] += 1
   state.orders.active = null
   emit(state, { type: 'orderShipped', reward: order.reward })
   return ok()

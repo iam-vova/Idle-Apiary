@@ -6,11 +6,15 @@ import {
   createBlenderProduction,
   grantQuestReward,
   purchaseBlenderUpgrade,
+  buyLavenderSeeds,
+  upgradeBlenderWell,
+  LAVENDER_SEEDS,
 } from './blender-production'
-import { BLENDER_QUESTS, blenderQuest, chapterStart } from '../view-models/blender-quests'
+import { BLENDER_QUESTS, GARDEN_QUESTS, blenderQuest, chapterStart } from '../view-models/blender-quests'
 import { buildBoard, boardPending, takeOrder, availableCoins, SLICE_RULES } from '../game/slice/homestead'
 import * as commands from '../game/commands/commands'
-import { bedUpgradePrice, CONFIG } from '../game/model/config'
+import { decodeFarm, encodeFarm } from './blender-save'
+import { bedPriceOf, bedUpgradePrice, CONFIG, wellPrice } from '../game/model/config'
 import { hiveThroughput } from '../view-models/hive-status'
 
 /**
@@ -186,7 +190,7 @@ export function playthrough(rewards: boolean, cadence: number) {
     }
     advanceBlenderProduction(s, 1000)
   }
-  return { done, seconds: last, coins: g.coins, income, steps }
+  return { done, seconds: last, coins: g.coins, income, steps, session: s }
 }
 const clock = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, '0')}`
 
@@ -216,5 +220,80 @@ describe('темп прохождения трёх глав с пустой по
   })
   it('невнимательный игрок (действие раз в 20 секунд) тоже доходит до конца', () => {
     expect(playthrough(true, 20).done).toHaveLength(BLENDER_QUESTS.length)
+  })
+})
+
+/**
+ * Глава 4 тем же ботом: продолжает хозяйство после трёх глав и идёт по свободным целям сада.
+ * Из нужных покупок берёт самую дешёвую, мёд собирает, заказы берёт подряд, цветники поливает.
+ */
+function gardenRun(cadence: number) {
+  const s = playthrough(true, cadence).session,
+    g = s.game
+  const done: { id: string; at: number }[] = []
+  const income = { sales: 0, orders: 0 }
+  let lastReceipt = s.trade.receipts[0]?.id ?? 0
+  const has = (id: string) => done.some((d) => d.id === id)
+  for (let t = 0; t <= 3600 && done.length < GARDEN_QUESTS.length; t++) {
+    const receipt = s.trade.receipts[0]
+    if (receipt && receipt.id !== lastReceipt) {
+      lastReceipt = receipt.id
+      income.orders += receipt.reward
+    }
+    for (const quest of GARDEN_QUESTS)
+      if (!has(quest.id) && quest.progress(g, s.trade.board, 0) >= quest.target) {
+        done.push({ id: quest.id, at: t })
+        grantQuestReward(s, quest.reward)
+      }
+    if (t % cadence === 0) {
+      for (const hive of g.hives)
+        if (hive.honey > 0) {
+          const before = g.coins
+          commands.harvestHive(g, hive.id)
+          income.sales += g.coins - before
+        }
+      for (const bed of g.flowers) if (bed.water <= 0) commands.waterFlower(g, bed.id)
+      if (s.trade.board && !g.orders.active && s.trade.phase === 'idle') {
+        const lavender = g.orders.offers.find((o) => o.wants.lavender)
+        const offer = (!has('lavender-order') && lavender) || g.orders.offers[0]
+        if (offer) takeOrder(s.trade, offer.id)
+      }
+      const lavenderHive = g.hives.find((h) => h.variety === 'lavender')
+      const crew = lavenderHive ? g.bees.filter((b) => b.hiveId === lavenderHive.id).length : 0
+      const options: { price: number | null; act: () => unknown }[] = []
+      if (!has('lavender-seeds')) options.push({ price: LAVENDER_SEEDS, act: () => buyLavenderSeeds(s) })
+      else {
+        if (!has('lavender-bed'))
+          options.push({ price: bedPriceOf(CONFIG, 'lavender'), act: () => buildBlenderBed(s, 'lavender') })
+        if (!has('lavender-hive'))
+          options.push({ price: commands.hivePrice(g), act: () => buildBlenderHive(s, 'lavender') })
+      }
+      if (lavenderHive && crew < 4)
+        options.push({ price: commands.beePrice(g), act: () => purchaseBlenderUpgrade(s, 'bee', lavenderHive.id) })
+      if (!has('second-bed')) options.push({ price: bedPriceOf(CONFIG, 'clover'), act: () => buildBlenderBed(s) })
+      if (!has('deep-well')) options.push({ price: wellPrice(CONFIG, g.wellLevel), act: () => upgradeBlenderWell(s) })
+      const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
+      if (pick && availableCoins(s.trade) >= pick.price!) pick.act()
+    }
+    advanceBlenderProduction(s, 1000)
+  }
+  return { done, seconds: done.at(-1)?.at ?? 0, income, coins: g.coins, session: s }
+}
+
+describe('темп главы 4 «Цветущий сад»', () => {
+  it('после трёх глав сад проходится за 6–14 минут, лавандовый заказ выполним', () => {
+    const run = gardenRun(5)
+    console.info(
+      `Сад: ${clock(run.seconds)}, доход ${JSON.stringify(run.income)}, монет ${run.coins}\n` +
+        run.done.map((d) => `${clock(d.at).padStart(6)} ${d.id}`).join('\n'),
+    )
+    expect(run.done).toHaveLength(GARDEN_QUESTS.length)
+    expect(run.seconds).toBeGreaterThan(6 * 60)
+    expect(run.seconds).toBeLessThan(14 * 60)
+    // Хозяйство с лавандой, третьим ульем и колодцем сохраняется и читается обратно.
+    const progress = { questIndex: BLENDER_QUESTS.length, largestOrder: 0, guideHidden: false, playing: true }
+    const restored = decodeFarm(encodeFarm(run.session, progress))
+    expect(restored).toMatchObject({ ok: true })
+    if (restored.ok) expect(restored.data.session.game.wellLevel).toBe(2)
   })
 })

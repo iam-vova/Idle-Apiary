@@ -1,5 +1,5 @@
 import type { BuildingType, GameState, Point } from '../model/state'
-import { CONFIG, type Variety } from '../model/config'
+import { CONFIG, VARIETIES, type Variety } from '../model/config'
 import * as commands from '../commands/commands'
 import { freeSlots, slotOf } from '../world/slots'
 import { orderBaseValue, orderNeed, orderReady } from '../systems/orders'
@@ -202,14 +202,23 @@ export function reservedInHive(s: Homestead, id: number) {
   }
   return 0
 }
+/**
+ * Предложения доски: 3, 6 или 9 мёда одного сорта. Сорт — из тех, что делают ульи: пока все ульи одного сорта,
+ * заказы только на него; появился второй — заказы чередуются по номеру.
+ */
+export function refreshOffers(s: Homestead) {
+  const made = VARIETIES.filter((v) => s.game.hives.some((h) => h.variety === v))
+  for (const offer of s.game.orders.offers) {
+    const amount = offer.id > 103 ? [3, 6, 9][offer.id % 3]! : Object.values(offer.wants).reduce((a, b) => a + b, 0)
+    const variety = made.length ? made[offer.id % made.length]! : s.variety
+    offer.wants = { [variety]: amount }
+    offer.reward = Math.round(orderBaseValue(offer.wants) * 1.5)
+  }
+}
 export function takeOrder(s: Homestead, id: number) {
   if (!s.board || s.phase !== 'idle') return false
   if (!commands.acceptOrder(s.game, id).ok) return false
-  for (const offer of s.game.orders.offers) {
-    const amount = offer.id > 103 ? [3, 6, 9][offer.id % 3]! : Object.values(offer.wants).reduce((a, b) => a + b, 0)
-    offer.wants = { [s.variety]: amount }
-    offer.reward = Math.round(orderBaseValue(offer.wants) * 1.5)
-  }
+  refreshOffers(s)
   // Просмотр уже дал информацию; принятое решение заменяет ознакомительный поход.
   s.queue = s.queue.filter((t) => t.kind !== 'visit')
   if (s.current?.kind === 'visit') {

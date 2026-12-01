@@ -45,6 +45,15 @@ export function savedQuestProgress(card: QuestCardState, progress: Omit<FarmProg
   return { ...progress, questIndex, guideHidden: questIndex === card.index && progress.guideHidden }
 }
 /** v2: игра начинается с пустой поляны — в начало списка заданий добавлены «улей» и «цветник», номера старых сдвинулись на 2. */
+/** Места хозяйства и сорт, который на них стоит. */
+const PLACES: Record<string, string> = {
+  'g0:h1': 'clover',
+  'g0:h2': 'clover',
+  'g0:f1': 'clover',
+  'g0:f2': 'clover',
+  'g1:h1': 'lavender',
+  'g1:f1': 'lavender',
+}
 export const FARM_SAVE_VERSION = 2
 export function encodeFarm(session: BlenderProduction, progress: FarmProgress): string {
   return JSON.stringify({
@@ -78,15 +87,15 @@ export function decodeFarm(raw: string | null): FarmParse {
       if (integer(p.rewardsClaimed)) p.rewardsClaimed += 2
       p.questIndex += 2
     }
-    // Only the two rendered hive sites and the first clover bed belong to this chapter.
+    // Только места, которые есть на карте: два клеверных улья и две клумбы, лавандовые улей и клумба.
     if (
-      game.hives.length > 2 ||
-      game.flowers.length > 1 ||
+      game.hives.length > 3 ||
+      game.flowers.length > 3 ||
       game.extractor ||
       game.shop ||
       (game.hives.length > 0 && !game.hives.some((x) => slotOf(x)?.id === 'g0:h1')) ||
-      game.hives.some((x) => !['g0:h1', 'g0:h2'].includes(slotOf(x)?.id ?? '') || x.variety !== 'clover') ||
-      game.flowers.some((x) => slotOf(x)?.id !== 'g0:f1' || x.variety !== 'clover')
+      game.hives.some((x) => PLACES[slotOf(x)?.id ?? ''] !== x.variety) ||
+      game.flowers.some((x) => PLACES[slotOf(x)?.id ?? ''] !== x.variety)
     )
       return { ok: false, reason: 'unsupported chapter layout' }
     // Ядро шагает по simulationDtMs, очередь задач — по 50 мс: производство отстаёт от часов сессии меньше чем на их сумму.
@@ -119,15 +128,18 @@ export function decodeFarm(raw: string | null): FarmParse {
     )
       return { ok: false, reason: 'bad homestead' }
     const active = game.orders.active
-    const validOrder = (o: typeof active) =>
-      o &&
-      integer(o.id) &&
-      integer(o.reward) &&
-      o.reward > 0 &&
-      typeof o.customer === 'string' &&
-      Object.entries(o.wants).length === 1 &&
-      [3, 6, 9].includes(o.wants.clover ?? 0) &&
-      Object.entries(o.got).every(([k, n]) => k === 'clover' && integer(n) && n <= o.wants.clover!)
+    // Заказ доски — 3, 6 или 9 мёда одного сорта: клевера или лаванды.
+    const validOrder = (o: typeof active) => {
+      if (!o || !integer(o.id) || !integer(o.reward) || o.reward <= 0 || typeof o.customer !== 'string') return false
+      const wants = Object.entries(o.wants)
+      if (wants.length !== 1) return false
+      const [variety, amount] = wants[0]!
+      return (
+        ['clover', 'lavender'].includes(variety) &&
+        [3, 6, 9].includes(amount) &&
+        Object.entries(o.got).every(([k, n]) => k === variety && integer(n) && n <= amount)
+      )
+    }
     if (
       !game.orders.offers.every(validOrder) ||
       (active && !validOrder(active)) ||

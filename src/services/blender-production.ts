@@ -1,4 +1,6 @@
-import { advanceHomestead, createHomestead, demoOffers, availableCoins } from '../game/slice/homestead'
+import { advanceHomestead, createHomestead, demoOffers, availableCoins, refreshOffers } from '../game/slice/homestead'
+import { findSlot, occupant } from '../game/world/slots'
+import type { GameState } from '../game/model/state'
 import { createBlenderWorld } from './blender-world'
 import { drainEvents } from '../game/commands/events'
 import { createSliceSession } from './slice-session'
@@ -13,9 +15,11 @@ import {
   upgradeHive,
   upgradeBed,
   waterFlower,
+  unlockPlot,
+  upgradeWell,
   type CommandResult,
 } from '../game/commands/commands'
-import { bedCapacity, bedUpgradePrice, CONFIG } from '../game/model/config'
+import { bedCapacity, bedUpgradePrice, CONFIG, gladePrice, wellPrice } from '../game/model/config'
 
 /** Монеты на пустой поляне: хватает на первый улей, пчелу и цветник, дальше — заработанное. */
 export const FRESH_COINS = 100
@@ -54,26 +58,61 @@ export function advanceBlenderProduction(session: BlenderProduction, deltaMs: nu
   return ticks
 }
 
-/** Build through existing commands; every possible refusal is checked before charging. Первый улей встаёт на g0:h1, второй — на g0:h2. */
-export function buildBlenderHive(session: BlenderProduction): CommandResult {
+/** Места хозяйства: клевер во дворе, лаванда и её улей открываются с семенами лаванды (поляна g1 в ядре). */
+const HIVE_SLOTS: Record<'clover' | 'lavender', readonly string[]> = { clover: ['g0:h1', 'g0:h2'], lavender: ['g1:h1'] }
+const BED_SLOTS: Record<'clover' | 'lavender', readonly string[]> = { clover: ['g0:f1', 'g0:f2'], lavender: ['g1:f1'] }
+const freeSlot = (game: GameState, slots: readonly string[]) =>
+  slots.find((id) => {
+    const slot = findSlot(id)!
+    return !occupant(game, slot)
+  })
+
+/** Build through existing commands; every possible refusal is checked before charging. Клеверные ульи — g0:h1 и g0:h2, лавандовый — g1:h1. */
+export function buildBlenderHive(session: BlenderProduction, variety: 'clover' | 'lavender' = 'clover'): CommandResult {
   const game = session.game
-  if (game.hives.length >= 2) return { ok: false, error: 'slotTaken' }
+  const slot = freeSlot(game, HIVE_SLOTS[variety])
+  if (!slot) return { ok: false, error: 'slotTaken' }
   if (availableCoins(session.trade) < hivePrice(game)) return { ok: false, error: 'notEnoughCoins' }
-  const result = placeBuilding(game, 'hive', game.hives.length ? 'g0:h2' : 'g0:h1')
-  if (result.ok) setHiveVariety(game, game.hives[game.hives.length - 1]!.id, 'clover')
+  const result = placeBuilding(game, 'hive', slot)
+  if (result.ok) {
+    setHiveVariety(game, game.nextId - 1, variety)
+    refreshOffers(session.trade)
+  }
   drainEvents(game)
   return result
 }
 
-/** Первый цветник: клевер на g0:f1. */
-export function buildBlenderBed(session: BlenderProduction): CommandResult {
+/** Цветник: клевер на g0:f1 и g0:f2, лаванда на g1:f1. */
+export function buildBlenderBed(session: BlenderProduction, variety: 'clover' | 'lavender' = 'clover'): CommandResult {
   const game = session.game
-  if (game.flowers.length) return { ok: false, error: 'slotTaken' }
-  if (availableCoins(session.trade) < buildingPrice(game, 'flower', CONFIG, 'clover'))
+  const slot = freeSlot(game, BED_SLOTS[variety])
+  if (!slot) return { ok: false, error: 'slotTaken' }
+  if (availableCoins(session.trade) < buildingPrice(game, 'flower', CONFIG, variety))
     return { ok: false, error: 'notEnoughCoins' }
-  const result = placeBuilding(game, 'flower', 'g0:f1', CONFIG, 'clover')
+  const result = placeBuilding(game, 'flower', slot, CONFIG, variety)
   drainEvents(game)
   return result
+}
+
+/** Цена семян лаванды: в ядре это открытие второй поляны. */
+export const LAVENDER_SEEDS = gladePrice(CONFIG, 'g1')
+/** Семена лаванды открывают сорт: после них можно сажать лаванду и ставить её улей. */
+export function buyLavenderSeeds(session: BlenderProduction): CommandResult {
+  const game = session.game
+  if (availableCoins(session.trade) < LAVENDER_SEEDS) return { ok: false, error: 'notEnoughCoins' }
+  // Ядро само выставляет новые предложения; доска возвращает им свой вид.
+  const offers = structuredClone(game.orders.offers)
+  const result = unlockPlot(game, 'g1')
+  if (result.ok) game.orders.offers = offers
+  drainEvents(game)
+  return result
+}
+
+/** Колодец и его ступени: полив держится дольше, потом одна лейка на все цветники, в конце — автополив. */
+export function upgradeBlenderWell(session: BlenderProduction): CommandResult {
+  const price = wellPrice(CONFIG, session.game.wellLevel)
+  if (price !== null && availableCoins(session.trade) < price) return { ok: false, error: 'notEnoughCoins' }
+  return upgradeWell(session.game)
 }
 
 /** Respect the coins already committed to a queued physical task. */
@@ -81,10 +120,11 @@ export function purchaseBlenderUpgrade(
   session: BlenderProduction,
   kind: 'bee' | 'hive' | 'bed' | 'water',
   hiveId: number,
+  bedId?: number,
 ): CommandResult {
   const game = session.game,
     hive = game.hives.find((h) => h.id === hiveId),
-    bed = game.flowers[0]
+    bed = game.flowers.find((f) => f.id === bedId) ?? game.flowers[0]
   if (kind === 'bed' || kind === 'water') {
     if (!bed) return { ok: false, error: 'notFound' }
     if (kind === 'bed' && availableCoins(session.trade) < (bedUpgradePrice(CONFIG, bed) ?? 0))
