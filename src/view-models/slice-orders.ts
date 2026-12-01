@@ -7,9 +7,26 @@ export function sliceOrderInfo(game: GameState, order: Order) {
   const wants = Object.entries(order.wants) as [keyof Order['wants'], number][]
   const amount = wants.reduce((n, [, count]) => n + count, 0)
   const collected = wants.reduce((n, [v, count]) => n + Math.min(count, order.got[v] ?? 0), 0)
-  const stock = wants.reduce((n, [v, count]) => n + Math.min(Math.max(0, count - (order.got[v] ?? 0)), game.hives.filter(h => h.variety === v).reduce((m, h) => m + h.honey, 0)), 0)
-  const rate = game.hives.filter(h => wants.some(([v]) => v === h.variety)).reduce((n, h) => n + hiveThroughput(game, h).honeyPerMin, 0)
-  return { amount, collected, stock, missing: Math.max(0, amount - collected - stock), rate, premium: order.reward - orderBaseValue(order.wants) }
+  const stock = wants.reduce(
+    (n, [v, count]) =>
+      n +
+      Math.min(
+        Math.max(0, count - (order.got[v] ?? 0)),
+        game.hives.filter((h) => h.variety === v).reduce((m, h) => m + h.honey, 0),
+      ),
+    0,
+  )
+  const rate = game.hives
+    .filter((h) => wants.some(([v]) => v === h.variety))
+    .reduce((n, h) => n + hiveThroughput(game, h).honeyPerMin, 0)
+  return {
+    amount,
+    collected,
+    stock,
+    missing: Math.max(0, amount - collected - stock),
+    rate,
+    premium: order.reward - orderBaseValue(order.wants),
+  }
 }
 export const formatDuration = (seconds: number) => {
   const s = Math.max(0, Math.round(seconds))

@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { catchUp } from '../systems/clock'
-import { acceptOrder, beePrice, buildingPrice, claimMission, placeBuilding, shipOrder, purchaseBee, sellHoney, unlockPlot, upgradeBed, upgradeHive, upgradePrice, waterFlower } from '../commands/commands'
+import {
+  acceptOrder,
+  beePrice,
+  buildingPrice,
+  claimMission,
+  placeBuilding,
+  shipOrder,
+  purchaseBee,
+  sellHoney,
+  unlockPlot,
+  upgradeBed,
+  upgradeHive,
+  upgradePrice,
+  waterFlower,
+} from '../commands/commands'
 import { bedSlots, bedUpgradePrice, CONFIG, gladePrice, hiveBees, nectarCapacity, type Config } from '../model/config'
 import { freeSlots, nextPlot } from '../world/slots'
 import { initializeGame } from '../world/init'
@@ -34,8 +48,11 @@ function buyOne(state: GameState, cfg: Config, strategy: Strategy): string | nul
   }
   if (beeRoom <= 0 && !noRoom('flower') && can('flower')) return place('flower')
   // улей упёрся в переработку (склад нектара полон) — надставка, если хватает
-  const choked = state.hives.find((h) => h.nectar + h.reservedNectar >= nectarCapacity(cfg, h) && upgradePrice(h, cfg) !== null)
-  if (choked && state.coins >= upgradePrice(choked, cfg)!) return upgradeHive(state, choked.id, cfg).ok ? 'upgrade' : null
+  const choked = state.hives.find(
+    (h) => h.nectar + h.reservedNectar >= nectarCapacity(cfg, h) && upgradePrice(h, cfg) !== null,
+  )
+  if (choked && state.coins >= upgradePrice(choked, cfg)!)
+    return upgradeHive(state, choked.id, cfg).ok ? 'upgrade' : null
   if (strategy === 'growth' && !roomyHive && !noRoom('hive')) return can('hive') ? place('hive') : null
   if (!state.extractor) return can('extractor') ? place('extractor') : null
   if (!state.shop) return can('shop') ? place('shop') : null
@@ -46,7 +63,9 @@ function buyOne(state: GameState, cfg: Config, strategy: Strategy): string | nul
     if (full && state.coins >= upgradePrice(full, cfg)!) return upgradeHive(state, full.id, cfg).ok ? 'upgrade' : null
   }
   if (beeRoom <= 0 && noRoom('flower')) {
-    const bed = state.flowers.filter((f) => bedUpgradePrice(cfg, f) !== null).sort((a, b) => bedUpgradePrice(cfg, a)! - bedUpgradePrice(cfg, b)!)[0]
+    const bed = state.flowers
+      .filter((f) => bedUpgradePrice(cfg, f) !== null)
+      .sort((a, b) => bedUpgradePrice(cfg, a)! - bedUpgradePrice(cfg, b)!)[0]
     if (bed && state.coins >= bedUpgradePrice(cfg, bed)!) return upgradeBed(state, bed.id, cfg).ok ? 'bed' : null
   }
   const plot = nextPlot(state)
@@ -66,13 +85,15 @@ export function play(cfg: Config, strategy: Strategy, water = true, orders = tru
     if (water) for (const f of state.flowers) waterFlower(state, f.id, cfg)
     while (claimMission(state).ok) events.push({ t: t / 1000, what: 'mission' }) // игрок забирает награду сразу
     // заказы: берёт первый, который может собрать (сорта его ульев), и отправляет, как только готов
-    if (orders && state.missionIndex >= 3) { // как игрок: заказы — с задания «Первый заказ»
+    if (orders && state.missionIndex >= 3) {
+      // как игрок: заказы — с задания «Первый заказ»
       if (state.orders.active && shipOrder(state).ok) events.push({ t: t / 1000, what: 'order' })
       const can = new Set(state.hives.map((h) => h.variety))
       const offer = state.orders.offers.find((o) => Object.keys(o.wants).every((v) => can.has(v as never)))
       if (!state.orders.active && offer) acceptOrder(state, offer.id, cfg)
     }
-    for (let what = buyOne(state, cfg, strategy); what; what = buyOne(state, cfg, strategy)) events.push({ t: t / 1000, what })
+    for (let what = buyOne(state, cfg, strategy); what; what = buyOne(state, cfg, strategy))
+      events.push({ t: t / 1000, what })
   }
   // «Заметный рост» — то, что игрок видит во дворе: новая пчела, улей, надставка, удобренная грядка, медогонка, лавка.
   // В компактном дворе мест мало, и после ~15 минут рост идёт вглубь — надставками и уходом за грядками.
@@ -93,13 +114,14 @@ export function play(cfg: Config, strategy: Strategy, water = true, orders = tru
 }
 
 const SCENARIOS: Record<string, Config> = {
-  'текущий': CONFIG,
+  текущий: CONFIG,
   'A  улей 160, 6 пчёл': { ...CONFIG, prices: { ...CONFIG.prices, firstExtraHive: 160 } },
   'B  первый улей 100': { ...CONFIG, prices: { ...CONFIG.prices, firstExtraHive: 100 } },
   'C  без скидки на 2-й улей': { ...CONFIG, prices: { ...CONFIG.prices, firstExtraHive: CONFIG.prices.hive } },
 }
 
-const fmt = (sec: number | null) => (sec === null ? '  —  ' : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`.padStart(5))
+const fmt = (sec: number | null) =>
+  sec === null ? '  —  ' : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`.padStart(5)
 
 describe('баланс: 30 минут активной игры', () => {
   it('сравнение сценариев', () => {
@@ -107,7 +129,9 @@ describe('баланс: 30 минут активной игры', () => {
     for (const [name, cfg] of Object.entries(SCENARIOS)) {
       for (const strategy of ['growth', 'comfort'] as const) {
         const r = play(cfg, strategy)
-        rows.push(`${name.padEnd(22)} ${strategy.padEnd(9)}  ${fmt(r.secondHive)}    ${fmt(r.shop)}  ${fmt(r.longestGap)}        ${r.bees}`)
+        rows.push(
+          `${name.padEnd(22)} ${strategy.padEnd(9)}  ${fmt(r.secondHive)}    ${fmt(r.shop)}  ${fmt(r.longestGap)}        ${r.bees}`,
+        )
       }
     }
     console.log(rows.join('\n'))

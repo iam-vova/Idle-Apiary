@@ -1,0 +1,92 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { missingCoins, WATER_EFFECT, type FarmView } from '../../view-models/blender-farm'
+import type { TutorialHint } from '../../view-models/blender-hint'
+import { formatDuration } from '../../view-models/slice-orders'
+import PanelHead from '../PanelHead/PanelHead.vue'
+import RowButton from '../RowButton/RowButton.vue'
+
+const props = defineProps<{
+  farm: FarmView
+  /** Сколько секунд действует полив. */
+  waterDuration: number
+  ready: boolean
+  hint: TutorialHint
+}>()
+defineEmits<{ water: []; upgrade: []; close: [] }>()
+
+const effect = WATER_EFFECT.toLowerCase()
+const pips = computed(() => ({
+  level: props.farm.flowerLevel,
+  max: props.farm.flowerLevelMax,
+  label: 'Уход',
+  hint: 'Улучшение даёт больше нектара и мест для сбора',
+}))
+const upgradeText = computed(() =>
+  props.farm.nextFlowerMax
+    ? `Нектар до ${props.farm.nextFlowerMax}, мест до ${props.farm.nextFlowerSlots}`
+    : 'Уход на максимуме',
+)
+</script>
+
+<template>
+  <div class="flower-panel">
+    <PanelHead :title="farm.varietyName" sub="Цветник" :pips="pips" @close="$emit('close')">
+      <i class="game-icon game-icon--flower" aria-hidden="true"></i>
+    </PanelHead>
+
+    <div class="game-panel__chips">
+      <div>
+        <i class="game-icon game-icon--drop" aria-hidden="true"></i>
+        <b>{{ Math.floor(farm.flowerNectar) }}</b>
+        <small>/ {{ farm.flowerMax }}</small>
+      </div>
+      <div>
+        <i class="game-icon game-icon--bee" aria-hidden="true"></i>
+        <b>{{ farm.occupied }}</b>
+        <small>/ {{ farm.flowerSlots }} мест</small>
+      </div>
+    </div>
+
+    <div v-if="farm.water > 0" class="game-panel__card game-panel__card--water">
+      <h3>Полито: {{ effect }}</h3>
+      <div
+        class="game-bar game-bar--water"
+        role="progressbar"
+        aria-label="Действие полива"
+        :aria-valuenow="Math.ceil(farm.water)"
+        :aria-valuemax="waterDuration"
+        aria-valuemin="0"
+      >
+        <span class="game-bar__fill" :style="{ width: `${(farm.water / waterDuration) * 100}%` }"></span>
+        <span class="game-bar__text">Осталось {{ formatDuration(farm.water) }}</span>
+      </div>
+    </div>
+    <p v-else class="game-panel__text">Полив: {{ effect }} на {{ waterDuration }} с.</p>
+
+    <button
+      class="game-button game-button--primary game-button--wide"
+      :class="{ 'game-button--hint': hint === 'water' }"
+      :disabled="!ready || farm.water > 0"
+      @click="$emit('water')"
+    >
+      {{ farm.water > 0 ? 'Полито' : 'Полить цветник' }}
+      <i v-if="farm.water <= 0" class="game-icon game-icon--water" aria-hidden="true"></i>
+    </button>
+
+    <h3 class="game-panel__label">Улучшения</h3>
+    <RowButton
+      title="Улучшить уход"
+      :text="upgradeText"
+      :price="farm.bedUpgrade"
+      :warning="missingCoins(farm.coins, farm.bedUpgrade)"
+      :hint="hint === 'bed-care'"
+      :disabled="!ready || farm.bedUpgrade === null || farm.coins < farm.bedUpgrade"
+      @click="$emit('upgrade')"
+    >
+      <i class="game-icon game-icon--flower" aria-hidden="true"></i>
+    </RowButton>
+  </div>
+</template>
+
+<style lang="scss" src="./styles/component.scss"></style>

@@ -7,8 +7,14 @@ import type { GameState, Hive, Order } from '../model/state'
 // Предложения детерминированы номером заказа — без Math.random, как вся симуляция.
 
 const CUSTOMERS = [
-  'Пекарня у моста', 'Лесная чайная', 'Кондитерская Лисы', 'Гостевой дом «Тропа»',
-  'Почтальон Сойка', 'Травница Эльза', 'Кафе у пруда', 'Ярмарка в деревне',
+  'Пекарня у моста',
+  'Лесная чайная',
+  'Кондитерская Лисы',
+  'Гостевой дом «Тропа»',
+  'Почтальон Сойка',
+  'Травница Эльза',
+  'Кафе у пруда',
+  'Ярмарка в деревне',
 ]
 
 /** Сорта, семена которых уже открыты: поляна сорта куплена. */
@@ -34,12 +40,19 @@ export function makeOrder(state: GameState, n: number, cfg: Config = CONFIG): Or
     wants[other] = Math.max(3, Math.round(amount * 0.5))
   }
   const premium = cfg.orders.premium[n % cfg.orders.premium.length]!
-  return { id: n + 1, customer: CUSTOMERS[n % CUSTOMERS.length]!, wants, got: {}, reward: Math.round(orderBaseValue(wants, cfg) * premium) }
+  return {
+    id: n + 1,
+    customer: CUSTOMERS[n % CUSTOMERS.length]!,
+    wants,
+    got: {},
+    reward: Math.round(orderBaseValue(wants, cfg) * premium),
+  }
 }
 
 /** Добирает предложения до cfg.orders.offers. */
 export function fillOffers(state: GameState, cfg: Config = CONFIG) {
-  while (state.orders.offers.length < cfg.orders.offers) state.orders.offers.push(makeOrder(state, state.orders.seq++, cfg))
+  while (state.orders.offers.length < cfg.orders.offers)
+    state.orders.offers.push(makeOrder(state, state.orders.seq++, cfg))
 }
 
 export const orderNeed = (order: Order, v: Variety) => Math.max(0, (order.wants[v] ?? 0) - (order.got[v] ?? 0))

@@ -1,0 +1,80 @@
+// Кнопка-строка: значок, название с пояснением и цена. Покупки, улучшения и выбор постройки.
+.row-button {
+  width: 100%;
+  min-height: 60px;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 8px 9px;
+  text-align: left;
+  background: #fff8e6;
+  border: 2px solid #8a6238;
+  border-radius: 16px;
+  > .game-icon {
+    width: 32px;
+    height: 32px;
+  }
+  > img {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    object-fit: cover;
+  }
+  &:disabled {
+    color: #6b5a44;
+    background: #efe4c8;
+    border-color: #c2a878;
+  }
+  &:disabled &__price {
+    background: #8a7658;
+  }
+  &--picked {
+    color: #2c3d18;
+    background: #e3f0cf;
+    border: 3px solid #2f4a1c;
+  }
+  &__text {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    b,
+    small,
+    em {
+      display: block;
+    }
+    b {
+      font-size: 15px;
+      font-weight: 800;
+    }
+    small {
+      font-size: 12px;
+      font-weight: 600;
+    }
+    em {
+      font-size: 12px;
+      font-weight: 800;
+      font-style: normal;
+      color: #8a3a22;
+    }
+  }
+  &__price {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    min-height: 26px;
+    padding: 2px 11px 2px 4px;
+    font-size: 16px;
+    font-weight: 900;
+    color: #fff3d6;
+    background: #5a3a1e;
+    border-radius: 14px;
+    .game-icon {
+      width: 20px;
+      height: 20px;
+    }
+    &:has(> .game-icon--check:only-child) {
+      padding: 2px 6px;
+      background: #6f9a45;
+    }
+  }
+}

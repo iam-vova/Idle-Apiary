@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { catchUp } from './clock'
-import { acceptOrder, claimMission, harvestHive, placeBuilding, purchaseBee, setHiveVariety, shipOrder, unlockPlot, upgradeHive, waterFlower } from '../commands/commands'
+import {
+  acceptOrder,
+  claimMission,
+  harvestHive,
+  placeBuilding,
+  purchaseBee,
+  setHiveVariety,
+  shipOrder,
+  unlockPlot,
+  upgradeHive,
+  waterFlower,
+} from '../commands/commands'
 import { initializeGame } from '../world/init'
 import { checkInvariants } from './invariants'
 import { currentMission, MISSIONS } from './missions'

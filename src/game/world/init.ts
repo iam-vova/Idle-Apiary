@@ -6,15 +6,38 @@ import { findSlot } from './slots'
 // Низкоуровневые фабрики: без проверок денег и клеток — это задача будущих команд.
 
 export function addHive(state: GameState, x: number, y: number): Hive {
-  const hive: Hive = { id: state.nextId++, x, y, variety: 'clover', level: 1, nectar: 0, reservedNectar: 0, honey: 0, processingProgress: null }
+  const hive: Hive = {
+    id: state.nextId++,
+    x,
+    y,
+    variety: 'clover',
+    level: 1,
+    nectar: 0,
+    reservedNectar: 0,
+    honey: 0,
+    processingProgress: null,
+  }
   state.hives.push(hive)
   return hive
 }
 
-export function addFlower(state: GameState, x: number, y: number, cfg: Config = CONFIG, variety: Variety = 'clover'): FlowerBed {
+export function addFlower(
+  state: GameState,
+  x: number,
+  y: number,
+  cfg: Config = CONFIG,
+  variety: Variety = 'clover',
+): FlowerBed {
   const flower: FlowerBed = {
-    id: state.nextId++, x, y, variety,
-    nectar: bedCapacity(cfg, { variety, level: 1 }), reservedNectar: 0, reservedSlots: 0, water: 0, level: 1,
+    id: state.nextId++,
+    x,
+    y,
+    variety,
+    nectar: bedCapacity(cfg, { variety, level: 1 }),
+    reservedNectar: 0,
+    reservedSlots: 0,
+    water: 0,
+    level: 1,
   }
   state.flowers.push(flower)
   return flower
@@ -22,8 +45,14 @@ export function addFlower(state: GameState, x: number, y: number, cfg: Config = 
 
 export function addBee(state: GameState, hiveId: Id): Bee {
   const bee: Bee = {
-    id: state.nextId++, hiveId,
-    state: 'Idle', targetFlowerId: null, progress: 0, carryingNectar: 0, legFrom: null, idleCarry: 0,
+    id: state.nextId++,
+    hiveId,
+    state: 'Idle',
+    targetFlowerId: null,
+    progress: 0,
+    carryingNectar: 0,
+    legFrom: null,
+    idleCarry: 0,
   }
   state.bees.push(bee)
   return bee
@@ -45,7 +74,14 @@ export function createEmptyState(nowMs: number): GameState {
     bees: [],
     extractor: null,
     shop: null,
-    stats: { nectarDelivered: 0, honeyProduced: 0, coinsEarned: 0, flowersWatered: 0, hivesHarvested: 0, ordersShipped: 0 },
+    stats: {
+      nectarDelivered: 0,
+      honeyProduced: 0,
+      coinsEarned: 0,
+      flowersWatered: 0,
+      hivesHarvested: 0,
+      ordersShipped: 0,
+    },
   }
 }
 

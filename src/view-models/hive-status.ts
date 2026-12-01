@@ -1,4 +1,12 @@
-import { bedRegen, bedSlots, collectTimeOf, CONFIG, honeyCapacity, nectarCapacity, processDuration } from '../game/model/config'
+import {
+  bedRegen,
+  bedSlots,
+  collectTimeOf,
+  CONFIG,
+  honeyCapacity,
+  nectarCapacity,
+  processDuration,
+} from '../game/model/config'
 import { centerOf, distance } from '../game/world/grid'
 import type { GameState, Hive } from '../game/model/state'
 
@@ -15,7 +23,9 @@ export function hiveProblem(state: GameState, hive: Hive): HiveProblem | null {
   // Пчела ждёт, а свободного цветника (слот + нектар) нет. Только что купленная пчела вылетит
   // в ближайший тик — без проверки цветников она мигала бы этим сообщением.
   const own = state.flowers.filter((f) => f.variety === hive.variety)
-  const flowerFree = own.some((f) => f.reservedSlots < bedSlots(CONFIG, f) && f.nectar - f.reservedNectar >= CONFIG.beeCapacity)
+  const flowerFree = own.some(
+    (f) => f.reservedSlots < bedSlots(CONFIG, f) && f.nectar - f.reservedNectar >= CONFIG.beeCapacity,
+  )
   if (bees.some((b) => b.state === 'Idle') && !flowerFree) return own.length === 0 ? 'noBeds' : 'fewBeds'
   return null
 }
@@ -24,12 +34,18 @@ export function hiveStatus(state: GameState, hive: Hive): string | null {
   const problem = hiveProblem(state, hive)
   const name = CONFIG.varieties[hive.variety].name.toLowerCase()
   switch (problem) {
-    case null: return null
-    case 'honeyFull': return 'Склад полон. Нажми на улей, чтобы собрать мёд'
-    case 'noBees': return 'Улей без пчёл. Купи пчелу'
-    case 'nectarFull': return 'Склад нектара полон: улей не успевает перерабатывать. Поставь надставку или медогонку'
-    case 'noBeds': return `Нет грядок: ${name}. Посади или смени сорт улья`
-    case 'fewBeds': return `Пчёлам не хватает нектара: ${name}. Посади ещё грядку`
+    case null:
+      return null
+    case 'honeyFull':
+      return 'Склад полон. Нажми на улей, чтобы собрать мёд'
+    case 'noBees':
+      return 'Улей без пчёл. Купи пчелу'
+    case 'nectarFull':
+      return 'Склад нектара полон: улей не успевает перерабатывать. Поставь надставку или медогонку'
+    case 'noBeds':
+      return `Нет грядок: ${name}. Посади или смени сорт улья`
+    case 'fewBeds':
+      return `Пчёлам не хватает нектара: ${name}. Посади ещё грядку`
   }
 }
 
@@ -58,22 +74,25 @@ export function hiveThroughput(state: GameState, hive: Hive): HiveThroughput {
   const own = state.flowers.filter((f) => f.variety === hive.variety)
   const center = centerOf(hive)
   const nearest = Math.min(...own.map((f) => distance(center, centerOf(f))))
-  const collect = (f: { water: number }) => collectTimeOf(CONFIG, hive.variety) * (f.water > 0 ? CONFIG.waterCollectFactor : 1)
+  const collect = (f: { water: number }) =>
+    collectTimeOf(CONFIG, hive.variety) * (f.water > 0 ? CONFIG.waterCollectFactor : 1)
   const crew = state.bees.filter((b) => b.hiveId === hive.id).length
   const trip = own.length ? collect(own[0]!) + (2 * nearest) / CONFIG.beeSpeed : Infinity
   const bees = (crew * CONFIG.beeCapacity * perMin) / trip
 
   const sharing = state.hives.filter((h) => h.variety === hive.variety).length
-  const beds = own.reduce((sum, f) => {
-    const regen = bedRegen(CONFIG, f) * (f.water > 0 ? CONFIG.waterRegenFactor : 1)
-    const picking = (bedSlots(CONFIG, f) * CONFIG.beeCapacity) / collect(f)
-    return sum + Math.min(regen, picking) * perMin
-  }, 0) / sharing
+  const beds =
+    own.reduce((sum, f) => {
+      const regen = bedRegen(CONFIG, f) * (f.water > 0 ? CONFIG.waterRegenFactor : 1)
+      const picking = (bedSlots(CONFIG, f) * CONFIG.beeCapacity) / collect(f)
+      return sum + Math.min(regen, picking) * perMin
+    }, 0) / sharing
 
   const processing = (CONFIG.nectarPerHoney * perMin) / processDuration(CONFIG, state.extractor !== null, hive)
   const nectar = Math.min(bees, beds, processing)
   // нет грядок своего сорта — пчёлам и лететь некуда: упирается в грядки
-  const limit: HiveLimit = own.length === 0 ? 'beds' : nectar === bees ? 'bees' : nectar === beds ? 'beds' : 'processing'
+  const limit: HiveLimit =
+    own.length === 0 ? 'beds' : nectar === bees ? 'bees' : nectar === beds ? 'beds' : 'processing'
   return { bees, beds, processing, limit, honeyPerMin: nectar / CONFIG.nectarPerHoney }
 }
 

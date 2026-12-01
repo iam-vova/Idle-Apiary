@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { acceptOrder, cancelOrder, harvestHive, placeBuilding, setHiveVariety, shipOrder, unlockPlot } from '../commands/commands'
+import {
+  acceptOrder,
+  cancelOrder,
+  harvestHive,
+  placeBuilding,
+  setHiveVariety,
+  shipOrder,
+  unlockPlot,
+} from '../commands/commands'
 import { CONFIG, flowerCapacityOf, honeyPriceOf } from '../model/config'
 import { addBee, addFlower, addHive, createEmptyState, initializeGame } from '../world/init'
 import { checkInvariants } from '../systems/invariants'
@@ -67,7 +75,8 @@ describe('сорта', () => {
 
 describe('заказы', () => {
   it('предложения детерминированы; при открытии лаванды приходят заказы с ней', () => {
-    const a = initializeGame(0), b = initializeGame(0)
+    const a = initializeGame(0),
+      b = initializeGame(0)
     expect(a.orders.offers).toEqual(b.orders.offers)
     expect(a.orders.offers).toHaveLength(3)
     expect(a.orders.offers.every((o) => Object.keys(o.wants).join() === 'clover')).toBe(true)

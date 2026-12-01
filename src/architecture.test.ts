@@ -5,30 +5,39 @@ import { describe, expect, it } from 'vitest'
 // game — чистая детерминированная симуляция: без браузера, Vue, Pixi, часов и случайности.
 // rendering только читает state и не знает об интерфейсе; view-models — чистые функции без Vue и Pixi.
 
-const sources = import.meta.glob<string>(['./**/*.ts', './**/*.vue', './**/*.scss', '!./**/*.test.ts'], { query: '?raw', import: 'default', eager: true })
+const sources = import.meta.glob<string>(['./**/*.ts', './**/*.vue', './**/*.scss', '!./**/*.test.ts'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+})
 const files = Object.entries(sources).map(([path, text]) => ({ path: path.slice(2), text }))
 const layer = (dir: string) => files.filter((f) => f.path.startsWith(dir + '/'))
 const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
 
 /** Импорты файла: относительные — как пути от src (game/model/config), пакеты — как есть (vue, pixi.js). */
 function importsOf(file: { path: string; text: string }): string[] {
-  return [...file.text.matchAll(/^(?:import|export)[^'"]*from\s*['"]([^'"]+)['"]|^import\s*['"]([^'"]+)['"]/gm)].map((m) => {
-    const spec = (m[1] ?? m[2])!
-    if (!spec.startsWith('.')) return spec
-    const parts = file.path.split('/').slice(0, -1)
-    for (const step of spec.split('/')) {
-      if (step === '..') parts.pop()
-      else if (step !== '.') parts.push(step)
-    }
-    return parts.join('/')
-  })
+  return [...file.text.matchAll(/^(?:import|export)[^'"]*from\s*['"]([^'"]+)['"]|^import\s*['"]([^'"]+)['"]/gm)].map(
+    (m) => {
+      const spec = (m[1] ?? m[2])!
+      if (!spec.startsWith('.')) return spec
+      const parts = file.path.split('/').slice(0, -1)
+      for (const step of spec.split('/')) {
+        if (step === '..') parts.pop()
+        else if (step !== '.') parts.push(step)
+      }
+      return parts.join('/')
+    },
+  )
 }
 
 /** Слой может зависеть только от перечисленных папок src и пакетов. */
 function onlyDependsOn(dir: string, allowed: string[]) {
   for (const f of layer(dir).filter((f) => !f.path.endsWith('.scss'))) {
     for (const target of importsOf(f)) {
-      expect(allowed.some((a) => target === a || target.startsWith(a + '/')), `${f.path} → ${target}`).toBe(true)
+      expect(
+        allowed.some((a) => target === a || target.startsWith(a + '/')),
+        `${f.path} → ${target}`,
+      ).toBe(true)
     }
   }
 }
@@ -38,12 +47,16 @@ describe('границы слоёв', () => {
   it('rendering — только game', () => onlyDependsOn('rendering', ['game', 'rendering', 'assets']))
   it('view-models — game, без Vue и Pixi', () => onlyDependsOn('view-models', ['game', 'view-models']))
   it('audio самостоятелен', () => onlyDependsOn('audio', ['audio']))
-  it('services не знают о компонентах', () => onlyDependsOn('services', ['game', 'rendering', 'view-models', 'audio', 'assets', 'services']))
-  it('composables не знают о компонентах', () => onlyDependsOn('composables', ['game', 'view-models', 'audio', 'services', 'composables', 'vue']))
+  it('services не знают о компонентах', () =>
+    onlyDependsOn('services', ['game', 'rendering', 'view-models', 'audio', 'assets', 'services']))
+  it('composables не знают о компонентах', () =>
+    onlyDependsOn('composables', ['game', 'view-models', 'audio', 'services', 'composables', 'vue']))
 
   it('game детерминирован: нет часов, случайности и браузера', () => {
     for (const f of layer('game')) {
-      expect(code(f.text), f.path).not.toMatch(/\b(Date\.now|Math\.random|performance\.now|window|document|localStorage)\b/)
+      expect(code(f.text), f.path).not.toMatch(
+        /\b(Date\.now|Math\.random|performance\.now|window|document|localStorage)\b/,
+      )
     }
   })
 })

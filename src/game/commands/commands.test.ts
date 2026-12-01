@@ -68,7 +68,10 @@ describe('места построек', () => {
     for (const g of CONFIG.glades) {
       expect(g.x >= 0 && g.y >= 0 && g.x + g.w <= CONFIG.world.w && g.y + g.h <= CONFIG.world.h, g.id).toBe(true)
       for (const o of CONFIG.glades) {
-        if (o !== g) expect(g.x < o.x + o.w && o.x < g.x + g.w && g.y < o.y + o.h && o.y < g.y + g.h, `${g.id}×${o.id}`).toBe(false)
+        if (o !== g)
+          expect(g.x < o.x + o.w && o.x < g.x + g.w && g.y < o.y + o.h && o.y < g.y + g.h, `${g.id}×${o.id}`).toBe(
+            false,
+          )
       }
     }
     for (const a of slots) {

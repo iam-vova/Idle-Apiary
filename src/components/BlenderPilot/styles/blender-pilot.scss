@@ -1,134 +1,297 @@
 // Игровой экран: карта на весь экран, поверх — плашки ресурсов, задание, значки над постройками и контекстная панель.
+// Слои: карта → значки над постройками (1) → интерфейс (2) → летящие монеты и сообщения (3) → окно пути (4).
 .blender-pilot {
-  position: fixed; inset: 0; overflow: hidden; font: 600 14px/1.3 'Nunito', sans-serif; color: #4a2f17; background: #354630;
-  *, *::before, *::after { box-sizing: border-box; }
-  h2, h3, p { margin: 0; }
-  ol, ul { margin: 0; padding: 0; list-style: none; }
-
-  &__canvas { position: absolute; inset: 0; canvas { display: block; touch-action: none; cursor: grab; &:active { cursor: grabbing; } } }
-  &__loading { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; font-size: 18px; font-weight: 800; color: #fff3d6; }
-
-  // Слои: карта → значки над постройками → интерфейс → летящие монеты и сообщения → окно целей.
-  &__bubble, &__site, &__pointer { z-index: 1; }
-  &__resources, &__tools, &__goals, &__dock, &__save, &__panel { z-index: 2; }
-  &__resources { position: absolute; left: 24px; top: 20px; display: flex; gap: 12px; }
-  &__plate { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px 0 8px; font-size: 23px; font-weight: 900; font-variant-numeric: tabular-nums; background: #fff3d6; border: 3px solid #5a3a1e; border-radius: 25px; box-shadow: 0 3px 0 #5a3a1e, 0 6px 10px rgba(40, 24, 8, .3); .game-icon { width: 34px; height: 34px; } &--pulse { animation: blender-pilot-pulse .45s ease; } }
-  &__tools { position: absolute; right: 24px; top: 20px; display: flex; align-items: center; gap: 10px; }
-  &__dock { position: absolute; left: 24px; bottom: 24px; display: flex; align-items: flex-end; gap: 10px; }
-  &__build { flex-direction: column; gap: 2px; width: 92px; height: 92px; padding: 0; border-radius: 26px; font-size: 15px; .game-icon { width: 38px; height: 38px; } }
-  &__save { position: absolute; left: 50%; bottom: 10px; margin: 0; padding: 3px 12px; transform: translateX(-50%); font-size: 12px; font-weight: 700; color: #fff3d6; background: rgba(40, 24, 8, .55); border-radius: 12px; pointer-events: none; &--warning { color: #4a2f17; background: #ffd45e; } }
-  &__notice { position: absolute; left: 50%; top: 78px; max-width: min(420px, calc(100% - 48px)); padding: 9px 18px; transform: translateX(-50%); font-size: 15px; font-weight: 800; text-align: center; background: #fff3d6; border: 3px solid #5a3a1e; border-radius: 22px; box-shadow: 0 3px 0 #5a3a1e, 0 8px 14px rgba(40, 24, 8, .35); z-index: 3; }
-
-  &__goals { position: absolute; left: 24px; top: 90px; display: flex; flex-direction: column; gap: 10px; width: 290px; }
-  &__quest { position: relative; padding: 20px 14px 12px; background: #fff3d6; border: 2px solid #8a6238; border-radius: 16px; box-shadow: 0 5px 12px rgba(40, 24, 8, .25); h2 { margin-bottom: 8px; padding-right: 26px; font: 400 22px/1.1 'Underdog', 'Nunito', sans-serif; } &--done { border-color: #2f4a1c; background: #e3f0cf; } }
-  &__quest-ribbon { position: absolute; left: 12px; top: -13px; padding: 2px 12px; font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 0 #2f4a1c; background: #6f9a45; border: 2px solid #2f4a1c; border-radius: 11px; }
-  &__quest-close { position: absolute; right: 2px; top: 2px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none; border: 0; cursor: pointer; .game-icon { width: 12px; height: 12px; opacity: .7; } &:hover .game-icon { opacity: 1; } &:focus-visible { outline: 3px solid #5a3a1e; outline-offset: -6px; border-radius: 50%; } }
-  &__quest-row { display: flex; align-items: center; gap: 8px; }
-  &__reward { display: flex; flex: none; align-items: center; gap: 3px; font-size: 15px; font-weight: 900; .game-icon { width: 20px; height: 20px; } }
-  &__order { display: flex; align-items: center; gap: 9px; min-height: 52px; padding: 6px 12px 6px 9px; font: inherit; color: #4a2f17; text-align: left; background: #fff3d6; border: 2px solid #8a6238; border-radius: 16px; box-shadow: 0 5px 12px rgba(40, 24, 8, .25); cursor: pointer; transition: filter .12s ease; .game-icon { width: 30px; height: 30px; } &:hover { filter: brightness(1.05); } &:focus-visible { outline: 3px solid #5a3a1e; outline-offset: 2px; } }
-  &__order-text { display: block; flex: 1; min-width: 0; b, small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } b { font-size: 14px; font-weight: 800; } small { font-size: 12px; font-weight: 700; color: #6b4a2b; } }
-  &__order-dots { display: flex; flex: none; gap: 4px; i { width: 12px; height: 12px; background: #e6d7b4; border: 2px solid #b89a66; border-radius: 50%; &.is-done { background: #6f9a45; border-color: #2f4a1c; } &.is-current { background: #f6b93b; border-color: #5a3a1e; } } }
-  &__gain { position: absolute; transform: translate(-50%, -50%); font-size: 22px; font-weight: 900; color: #fff3d6; text-shadow: 0 2px 0 #5a3a1e, 0 0 6px #5a3a1e; pointer-events: none; z-index: 3; animation: blender-pilot-gain 1.1s ease-out both; }
-  &__coin-fly { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; pointer-events: none; z-index: 3; animation: blender-pilot-fly .7s cubic-bezier(.45, 0, .75, 1) both; }
-  &__offer { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 10px; background: #fff8e6; border: 2px solid #8a6238; border-radius: 16px; > div { display: grid; flex: 1; gap: 3px; min-width: 0; } h3 { overflow: hidden; font-size: 15px; font-weight: 800; white-space: nowrap; text-overflow: ellipsis; } .game-button { flex: none; padding: 0 12px; } }
-
-  &__bubble { position: absolute; display: flex; align-items: center; gap: 6px; height: 46px; margin: 0; padding: 0 15px 0 8px; transform: translate(-50%, calc(-100% - 16px)); font: inherit; font-size: 22px; font-weight: 900; color: #4a2f17; background: #fff8e6; border: 3px solid #5a3a1e; border-radius: 26px; box-shadow: 0 3px 0 #5a3a1e, 0 8px 14px rgba(40, 24, 8, .35); cursor: pointer; animation: blender-pilot-bob 2.4s ease-in-out infinite; transition: filter .12s ease;
-    .game-icon { width: 30px; height: 30px; }
-    // Хвостик — два треугольника: тёмный контур и светлая заливка поверх, она же закрывает обводку пузырька в месте стыка.
-    &::before, &::after { content: ''; position: absolute; left: 50%; width: 0; height: 0; border-style: solid; border-color: transparent; border-bottom-width: 0; }
-    &::before { top: 100%; margin-left: -11px; border-width: 14px 11px 0; border-top-color: #5a3a1e; }
-    &::after { top: calc(100% - 1px); margin-left: -7px; border-width: 9px 7px 0; border-top-color: var(--bubble-fill, #fff8e6); }
-    &:hover { filter: brightness(1.06); } &:active { animation-play-state: paused; }
-    &:focus-visible { outline: 3px solid #fff3d6; outline-offset: 2px; }
-    &--icon { padding: 0 8px; }
-    &--alert { --bubble-fill: #d9603f; justify-content: center; width: 46px; padding: 0; color: #fff; background: #d9603f; }
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  font:
+    600 14px/1.3 'Nunito',
+    sans-serif;
+  color: #4a2f17;
+  background: #354630;
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
   }
-  &__site { position: absolute; height: 48px; min-height: 0; padding: 0 16px 0 10px; transform: translate(-50%, -190px); font-size: 16px; border-width: 3px; border-radius: 26px; white-space: nowrap; box-shadow: inset 0 3px 0 #93bd62, 0 4px 0 #2f4a1c, 0 8px 14px rgba(40, 24, 8, .35); .game-icon { width: 22px; height: 22px; } &:active:not(:disabled) { transform: translate(-50%, -187px); } }
-
-  &__panel { position: absolute; right: 16px; top: 82px; display: flex; flex-direction: column; gap: 10px; width: 308px; max-height: calc(100% - 98px); padding: 14px; overflow-y: auto; background: #fff3d6; border: 4px solid #5a3a1e; border-radius: 24px; box-shadow: inset 0 0 0 4px #f6dfa8, 0 5px 0 #5a3a1e, 0 14px 24px rgba(40, 24, 8, .4); scrollbar-width: thin; }
-  &__head { display: flex; align-items: flex-start; gap: 10px; > div { flex: 1; min-width: 0; } }
-  &__avatar { display: grid; place-items: center; width: 60px; height: 60px; flex: none; overflow: hidden; background: #bfe0a0; border: 3px solid #5a3a1e; border-radius: 16px; img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.5); } .game-icon { width: 40px; height: 40px; } }
-  &__title { font: 400 26px/1.1 'Underdog', 'Nunito', sans-serif; color: #4a2f17; }
-  &__sub { margin-top: 2px; font-size: 13px; font-weight: 700; color: #6b4a2b; }
-  &__pips { display: flex; gap: 3px; margin-top: 5px; cursor: help; span { width: 13px; height: 9px; background: #e6cf9c; border: 2px solid #b89a66; border-radius: 4px; &.is-on { background: #f6b93b; border-color: #5a3a1e; } } }
-  &__chips { display: flex; gap: 8px; > div { display: flex; flex: 1; align-items: baseline; gap: 5px; min-width: 0; height: 50px; padding: 12px 8px 0; white-space: nowrap; background: #f6e2b3; border: 2px solid #d3b27c; border-radius: 14px; } .game-icon { align-self: center; margin-top: -12px; width: 26px; height: 26px; } b { font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; } small { overflow: hidden; font-size: 12px; font-weight: 700; color: #6b4a2b; text-overflow: ellipsis; } }
-  &__meter { display: flex; align-items: center; gap: 8px; }
-  &__label { margin-top: 2px; font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #6b4a2b; }
-  &__text { font-size: 13px; font-weight: 600; color: #6b4a2b; }
-  &__warning { font-size: 13px; font-weight: 800; color: #8a3a22; }
-  &__advice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 10px; font-size: 13px; font-weight: 700; color: #2c4a14; background: #e3f0cf; border-radius: 12px; }
-  &__link { min-height: 28px; padding: 0; font: inherit; font-weight: 800; color: #2c4a14; text-decoration: underline; background: none; border: 0; cursor: pointer; }
-
-  &__card { display: flex; flex-direction: column; gap: 7px; padding: 10px; background: #fff8e6; border: 2px solid #8a6238; border-radius: 16px; h3 { font-size: 16px; font-weight: 800; } .game-bar { flex: none; }
-    &--done { background: #e3f0cf; border-color: #9bbd76; }
-    &--water { background: #e4f1f7; border-color: #8fb9cc; h3 { font-size: 14px; color: #24485a; } }
+  // Сброс отступов браузера — с нулевой специфичностью, чтобы блоки компонентов задавали свои без оглядки на порядок стилей.
+  @at-root :where(&) :where(h2, h3, p, ol, ul) {
+    margin: 0;
   }
-  &__want { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; .game-icon { width: 18px; height: 18px; } }
-  &__pay { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 14px; font-weight: 800; b { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; font-size: 18px; font-weight: 900; } .game-icon { width: 18px; height: 18px; } }
-  &__tags { display: flex; flex-wrap: wrap; gap: 6px; }
-  &__tag { padding: 3px 9px; font-size: 12px; font-weight: 800; white-space: nowrap; color: #5a3f22; background: #f6e2b3; border: 2px solid #d3b27c; border-radius: 13px; &--bonus { color: #2c4a14; background: #dcecc4; border-color: #7fa653; } }
-  &__steps { display: flex; gap: 4px; padding: 10px 6px; background: #f6e2b3; border: 2px solid #d3b27c; border-radius: 16px;
-    li { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; text-align: center; color: #6b5a44; }
-    span { display: grid; place-items: center; width: 30px; height: 30px; font-size: 14px; font-weight: 900; background: #e6d7b4; border: 2px solid #b89a66; border-radius: 50%; .game-icon { width: 14px; height: 14px; } }
-    .is-current { font-weight: 800; color: #4a2f17; span { background: #f6b93b; border-color: #5a3a1e; } }
-    .is-done span { background: #6f9a45; border-color: #2f4a1c; }
+  @at-root :where(&) :where(ol, ul) {
+    padding: 0;
+    list-style: none;
   }
 
-  &__shade { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; overflow-y: auto; background: rgba(40, 24, 8, .55); z-index: 4; }
-  &__journey { display: flex; flex-direction: column; gap: 10px; width: min(760px, 100%); padding: 20px 22px 22px; background: #fff3d6; border: 4px solid #5a3a1e; border-radius: 28px; box-shadow: inset 0 0 0 4px #f6dfa8, 0 6px 0 #5a3a1e, 0 20px 40px rgba(20, 12, 4, .5); footer { display: flex; justify-content: flex-end; margin-top: 4px; .game-button { width: auto; } } }
-  &__journey-head { display: flex; align-items: center; gap: 16px; margin-bottom: 4px; h2 { font-size: 32px; white-space: nowrap; } }
-  &__chapter { padding: 4px 6px; color: #6b5a44; background: #f4e8cb; border: 2px solid #d3b27c; border-radius: 18px;
-    &--done { color: #2c3d18; background: #e3f0cf; border-color: #9bbd76; }
-    &--current { color: #4a2f17; background: #fff8e6; border: 3px solid #5a3a1e; }
+  &__canvas {
+    position: absolute;
+    inset: 0;
+    canvas {
+      display: block;
+      touch-action: none;
+      cursor: grab;
+      &:active {
+        cursor: grabbing;
+      }
+    }
   }
-  &__chapter-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 6px; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: 12px; cursor: pointer; &:disabled { cursor: default; } &:focus-visible { outline: 3px solid #5a3a1e; } }
-  &__chapter-badge { display: grid; place-items: center; width: 34px; height: 34px; flex: none; font-size: 16px; font-weight: 900; background: #e6d7b4; border: 2px solid #b89a66; border-radius: 50%; .game-icon { width: 17px; height: 17px; } }
-  &__chapter--done &__chapter-badge { background: #6f9a45; border-color: #2f4a1c; }
-  &__chapter--current &__chapter-badge { background: #f6b93b; border-color: #5a3a1e; }
-  &__chapter-name { flex: 1; min-width: 0; font: 400 21px/1.1 'Underdog', 'Nunito', sans-serif; small { display: block; margin-bottom: 2px; font: 700 12px/1.2 'Nunito', sans-serif; letter-spacing: .06em; text-transform: uppercase; } }
-  &__chapter-note { font-size: 14px; font-weight: 800; white-space: nowrap; }
-  &__chapter-hint { padding: 0 6px; }
-  &__tasks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 6px 8px 10px;
-    li { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 10px; font-size: 14px; font-weight: 600; color: #4a2f17; background: #f6e9c8; border: 2px solid #d3b27c; border-radius: 12px; }
-    span { display: grid; place-items: center; width: 24px; height: 24px; flex: none; background: #fff3d6; border: 3px solid #b89a66; border-radius: 50%; .game-icon { width: 12px; height: 12px; } }
-    b { display: inline-flex; flex: none; align-items: center; gap: 3px; margin-left: auto; font-weight: 900; .game-icon { width: 18px; height: 18px; } }
-    .is-done span { background: #6f9a45; border: 2px solid #2f4a1c; }
-    .is-current { font-weight: 800; background: #ffe9ac; border-color: #5a3a1e; span { border-color: #5a3a1e; } }
-    .is-ready { font-weight: 800; background: #e3f0cf; border-color: #2f4a1c; span { background: #6f9a45; border: 2px solid #2f4a1c; } b { padding: 2px 8px 2px 10px; background: #f6b93b; border: 2px solid #5a3a1e; border-radius: 14px; } }
+  &__loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    font-size: 18px;
+    font-weight: 800;
+    color: #fff3d6;
   }
 
-  // Лаборатория: служебные элементы внутри той же панели
-  &__modes { display: flex; flex-wrap: wrap; gap: 8px; }
-  &__lab { display: flex; flex-direction: column; gap: 8px; }
-  &__field { display: grid; gap: 6px; font-size: 13px; font-weight: 700; input, select { width: 100%; min-height: 36px; font: inherit; accent-color: #6f9a45; } }
-  &__check { display: flex; align-items: center; gap: 8px; min-height: 30px; font-size: 13px; input { width: 17px; height: 17px; accent-color: #6f9a45; } }
+  &__resources,
+  &__goals,
+  &__dock,
+  &__save,
+  &__panel {
+    z-index: 2;
+  }
+  &__resources {
+    position: absolute;
+    left: 24px;
+    top: 20px;
+    display: flex;
+    gap: 12px;
+  }
+  &__plate {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 46px;
+    padding: 0 18px 0 8px;
+    font-size: 23px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    background: #fff3d6;
+    border: 3px solid #5a3a1e;
+    border-radius: 25px;
+    box-shadow:
+      0 3px 0 #5a3a1e,
+      0 6px 10px rgba(40, 24, 8, 0.3);
+    .game-icon {
+      width: 34px;
+      height: 34px;
+    }
+    &--pulse {
+      animation: blender-pilot-pulse 0.45s ease;
+    }
+  }
+  &__goals {
+    position: absolute;
+    left: 24px;
+    top: 90px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 320px;
+  }
+  &__dock {
+    position: absolute;
+    left: 24px;
+    bottom: 24px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  &__build {
+    flex-direction: column;
+    gap: 2px;
+    width: 92px;
+    height: 92px;
+    padding: 0;
+    border-radius: 26px;
+    font-size: 15px;
+    .game-icon {
+      width: 38px;
+      height: 38px;
+    }
+  }
+  &__panel {
+    position: absolute;
+    right: 16px;
+    top: 82px;
+    width: 308px;
+    max-height: calc(100% - 98px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
 
-  .quest-pop-enter-active, .quest-pop-leave-active { transition: opacity .25s ease, transform .25s ease; }
-  .quest-pop-enter-from, .quest-pop-leave-to { opacity: 0; transform: translateY(-8px); }
+  // Предупреждение о сохранении и сообщения об ошибках.
+  &__save {
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    padding: 3px 12px;
+    transform: translateX(-50%);
+    font-size: 12px;
+    font-weight: 700;
+    color: #4a2f17;
+    background: #ffd45e;
+    border-radius: 12px;
+    pointer-events: none;
+  }
+  &__notice {
+    position: absolute;
+    left: 50%;
+    top: 78px;
+    z-index: 3;
+    max-width: min(420px, calc(100% - 48px));
+    padding: 9px 18px;
+    transform: translateX(-50%);
+    font-size: 15px;
+    font-weight: 800;
+    text-align: center;
+    background: #fff3d6;
+    border: 3px solid #5a3a1e;
+    border-radius: 22px;
+    box-shadow:
+      0 3px 0 #5a3a1e,
+      0 8px 14px rgba(40, 24, 8, 0.35);
+  }
 
-  &__bubble--hint { outline: 4px solid #ffd84d; outline-offset: 3px; }
-  // Стрелка обучения над объектом на карте.
-  &__pointer { position: absolute; width: 0; height: 0; margin: 0; transform: translate(-50%, calc(-100% - 14px)); border: 16px solid transparent; border-top: 22px solid #ffd84d; border-bottom: 0; filter: drop-shadow(0 0 0 #5a3a1e) drop-shadow(0 2px 0 #5a3a1e) drop-shadow(0 -2px 0 #5a3a1e) drop-shadow(2px 0 0 #5a3a1e) drop-shadow(-2px 0 0 #5a3a1e); pointer-events: none; animation: blender-pilot-point .9s ease-in-out infinite; }
-  @keyframes blender-pilot-point { 50% { margin-top: -12px; } }
-  @keyframes blender-pilot-bob { 0%, 100% { margin-top: 0; } 50% { margin-top: -5px; } }
-  @keyframes blender-pilot-fly { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 15% { opacity: 1; transform: translate(0, -16px) scale(1.15); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.6); } }
-  @keyframes blender-pilot-gain { 0% { opacity: 0; margin-top: 0; } 15% { opacity: 1; } 100% { opacity: 0; margin-top: -46px; } }
-  @keyframes blender-pilot-pulse { 50% { transform: scale(1.12); } }
-  @media (prefers-reduced-motion: reduce) { &__bubble, &__pointer { animation: none; } .quest-pop-enter-active, .quest-pop-leave-active { transition: none; } }
+  // Заработанные монеты: число всплывает на месте, монетки летят к счёту.
+  &__gain {
+    position: absolute;
+    z-index: 3;
+    transform: translate(-50%, -50%);
+    font-size: 22px;
+    font-weight: 900;
+    color: #fff3d6;
+    text-shadow:
+      0 2px 0 #5a3a1e,
+      0 0 6px #5a3a1e;
+    pointer-events: none;
+    animation: blender-pilot-gain 1.1s ease-out both;
+  }
+  &__coin {
+    position: absolute;
+    z-index: 3;
+    width: 26px;
+    height: 26px;
+    margin: -13px 0 0 -13px;
+    pointer-events: none;
+    animation: blender-pilot-fly 0.7s cubic-bezier(0.45, 0, 0.75, 1) both;
+  }
+
+  // Смена карточки задания.
+  .blender-pilot-pop-enter-active,
+  .blender-pilot-pop-leave-active {
+    transition:
+      opacity 0.25s ease,
+      transform 0.25s ease;
+  }
+  .blender-pilot-pop-enter-from,
+  .blender-pilot-pop-leave-to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  @keyframes blender-pilot-fly {
+    0% {
+      opacity: 0;
+      transform: translate(0, 0) scale(0.6);
+    }
+    15% {
+      opacity: 1;
+      transform: translate(0, -16px) scale(1.15);
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(var(--dx), var(--dy)) scale(0.6);
+    }
+  }
+  @keyframes blender-pilot-gain {
+    0% {
+      opacity: 0;
+      margin-top: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      margin-top: -46px;
+    }
+  }
+  @keyframes blender-pilot-pulse {
+    50% {
+      transform: scale(1.12);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .blender-pilot-pop-enter-active,
+    .blender-pilot-pop-leave-active {
+      transition: none;
+    }
+  }
 
   @media (max-width: 760px) {
-    &__resources { left: 10px; top: 10px; gap: 6px; }
-    &__plate { height: 38px; padding: 0 12px 0 6px; font-size: 18px; .game-icon { width: 26px; height: 26px; } }
-    &__tools { right: 10px; top: 10px; flex-direction: column; align-items: flex-end; gap: 6px; .game-button--pill { height: 38px; padding: 0 10px; font-size: 13px; } .game-button--round { width: 38px; height: 38px; } }
-    &__goals { left: 10px; top: 62px; width: min(260px, calc(100% - 68px)); }
-    &__notice { top: 58px; }
-    &__dock { left: 10px; bottom: 10px; gap: 6px; }
-    &__build { width: 72px; height: 72px; border-radius: 20px; font-size: 13px; .game-icon { width: 28px; height: 28px; } }
-    &__save { display: none; }
-    &__panel { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 52%; border-width: 4px 0 0; border-radius: 24px 24px 0 0; box-shadow: inset 0 4px 0 #f6dfa8, 0 -8px 20px rgba(40, 24, 8, .4); }
-    &--panel &__dock { display: none; }
-    &__journey { padding: 14px; }
-    &__journey-head h2 { font-size: 24px; }
-    &__tasks { grid-template-columns: minmax(0, 1fr); }
+    &__resources {
+      left: 10px;
+      top: 10px;
+      gap: 6px;
+    }
+    &__plate {
+      height: 38px;
+      padding: 0 12px 0 6px;
+      font-size: 18px;
+      .game-icon {
+        width: 26px;
+        height: 26px;
+      }
+    }
+    &__goals {
+      left: 10px;
+      top: 62px;
+      width: min(260px, calc(100% - 68px));
+    }
+    &__notice {
+      top: 58px;
+    }
+    &__dock {
+      left: 10px;
+      bottom: 10px;
+      gap: 6px;
+    }
+    &__build {
+      width: 72px;
+      height: 72px;
+      border-radius: 20px;
+      font-size: 13px;
+      .game-icon {
+        width: 28px;
+        height: 28px;
+      }
+    }
+    &__save {
+      display: none;
+    }
+    // На телефоне панель выезжает снизу на всю ширину и закрывает нижние кнопки.
+    &__panel {
+      left: 0;
+      right: 0;
+      top: auto;
+      bottom: 0;
+      width: auto;
+      max-height: 52%;
+      border-width: 4px 0 0;
+      border-radius: 24px 24px 0 0;
+      box-shadow:
+        inset 0 4px 0 #f6dfa8,
+        0 -8px 20px rgba(40, 24, 8, 0.4);
+    }
+    &--panel &__dock {
+      display: none;
+    }
   }
 }

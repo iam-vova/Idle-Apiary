@@ -1,12 +1,24 @@
-import { bedCapacity, bedSlots, CONFIG, hiveBees, honeyCapacity, maxBedLevel, maxHiveLevel, nectarCapacity, type Config } from '../model/config'
+import {
+  bedCapacity,
+  bedSlots,
+  CONFIG,
+  hiveBees,
+  honeyCapacity,
+  maxBedLevel,
+  maxHiveLevel,
+  nectarCapacity,
+  type Config,
+} from '../model/config'
 import type { Bee, GameState } from '../model/state'
 
 const EPS = 1e-6
 
 /** Сколько места в улье держит пчела: весь рейс до сбора — beeCapacity, на возврате — несомое. */
 const hiveReservationOf = (bee: Bee, cfg: Config) =>
-  bee.state === 'FlyingToFlower' || bee.state === 'Collecting' ? cfg.beeCapacity
-    : bee.state === 'Returning' ? bee.carryingNectar
+  bee.state === 'FlyingToFlower' || bee.state === 'Collecting'
+    ? cfg.beeCapacity
+    : bee.state === 'Returning'
+      ? bee.carryingNectar
       : 0
 
 /**
@@ -25,7 +37,8 @@ export function checkInvariants(state: GameState, cfg: Config = CONFIG): string[
     if (bees.length > hiveBees(cfg, hive)) fail(`hive ${hive.id}: ${bees.length} bees`)
     if (hive.reservedNectar !== reserved) fail(`hive ${hive.id}: reserved ${hive.reservedNectar} ≠ ${reserved}`)
     if (hive.nectar < 0) fail(`hive ${hive.id}: nectar ${hive.nectar}`)
-    if (!Number.isInteger(hive.level) || hive.level < 1 || hive.level > maxHiveLevel(cfg)) fail(`hive ${hive.id}: level ${hive.level}`)
+    if (!Number.isInteger(hive.level) || hive.level < 1 || hive.level > maxHiveLevel(cfg))
+      fail(`hive ${hive.id}: level ${hive.level}`)
     else {
       if (hive.nectar + hive.reservedNectar > nectarCapacity(cfg, hive)) fail(`hive ${hive.id}: nectar overflow`)
       if (hive.honey < 0 || hive.honey > honeyCapacity(cfg, hive)) fail(`hive ${hive.id}: honey ${hive.honey}`)
@@ -38,8 +51,10 @@ export function checkInvariants(state: GameState, cfg: Config = CONFIG): string[
     if (flower.reservedNectar !== reserving * cfg.beeCapacity) fail(`flower ${flower.id}: reserved nectar mismatch`)
     if (flower.reservedSlots > bedSlots(cfg, flower)) fail(`flower ${flower.id}: slot overflow`)
     if (flower.reservedNectar > flower.nectar + EPS) fail(`flower ${flower.id}: reserved > nectar`)
-    if (flower.nectar < -EPS || flower.nectar > bedCapacity(cfg, flower) + EPS) fail(`flower ${flower.id}: nectar ${flower.nectar}`)
-    if (!Number.isInteger(flower.level) || flower.level < 1 || flower.level > maxBedLevel(cfg)) fail(`flower ${flower.id}: level ${flower.level}`)
+    if (flower.nectar < -EPS || flower.nectar > bedCapacity(cfg, flower) + EPS)
+      fail(`flower ${flower.id}: nectar ${flower.nectar}`)
+    if (!Number.isInteger(flower.level) || flower.level < 1 || flower.level > maxBedLevel(cfg))
+      fail(`flower ${flower.id}: level ${flower.level}`)
   }
 
   for (const bee of state.bees) {

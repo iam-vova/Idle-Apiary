@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { advanceBlenderProduction, buildBlenderBed, buildBlenderHive, createBlenderProduction, grantQuestReward, purchaseBlenderUpgrade } from './blender-production'
+import {
+  advanceBlenderProduction,
+  buildBlenderBed,
+  buildBlenderHive,
+  createBlenderProduction,
+  grantQuestReward,
+  purchaseBlenderUpgrade,
+} from './blender-production'
 import { BLENDER_QUESTS, blenderQuest, chapterStart } from '../view-models/blender-quests'
 import { buildBoard, boardPending, takeOrder, availableCoins, SLICE_RULES } from '../game/slice/homestead'
 import * as commands from '../game/commands/commands'
@@ -12,66 +19,169 @@ import { hiveThroughput } from '../view-models/hive-status'
  * Это замер экономики, а не ощущений: бот не читает текст и не думает над выбором.
  */
 export function playthrough(rewards: boolean, cadence: number) {
-  const s = createBlenderProduction(true), g = s.game, FREE = chapterStart(2)
-  const done: string[] = [], claimedFree = new Set<string>(), waits: Record<string, number> = {}
+  const s = createBlenderProduction(true),
+    g = s.game,
+    FREE = chapterStart(2)
+  const done: string[] = [],
+    claimedFree = new Set<string>(),
+    waits: Record<string, number> = {}
   const steps: { id: string; at: number; took: number; coins: number; waits: string }[] = []
-  let index = 0, largest = 0, last = 0, lastReceipt = 0
+  let index = 0,
+    largest = 0,
+    last = 0,
+    lastReceipt = 0
   const income = { sales: 0, orders: 0, quests: 0 }
   const coins = () => availableCoins(s.trade)
-  const wait = (why: string) => { waits[why] = (waits[why] ?? 0) + cadence }
+  const wait = (why: string) => {
+    waits[why] = (waits[why] ?? 0) + cadence
+  }
   const complete = (quest: { id: string; reward: number }, t: number) => {
-    if (rewards) { grantQuestReward(s, quest.reward); income.quests += quest.reward }
+    if (rewards) {
+      grantQuestReward(s, quest.reward)
+      income.quests += quest.reward
+    }
     done.push(quest.id)
-    steps.push({ id: quest.id, at: t, took: t - last, coins: g.coins, waits: Object.entries(waits).map(([k, v]) => `${k} ${v}с`).join('; ') })
+    steps.push({
+      id: quest.id,
+      at: t,
+      took: t - last,
+      coins: g.coins,
+      waits: Object.entries(waits)
+        .map(([k, v]) => `${k} ${v}с`)
+        .join('; '),
+    })
     last = t
     for (const key of Object.keys(waits)) delete waits[key]
   }
   // Копя на дорогую покупку, разумный игрок сначала добирает пчёл, пока их не хватает: они окупаются быстрее всего.
   const invest = (target: number) => {
-    const hive = g.hives.find(h => hiveThroughput(g, h).limit === 'bees' && g.bees.filter(b => b.hiveId === h.id).length < 6)
+    const hive = g.hives.find(
+      (h) => hiveThroughput(g, h).limit === 'bees' && g.bees.filter((b) => b.hiveId === h.id).length < 6,
+    )
     const price = commands.beePrice(g)
-    return !!hive && g.flowers.length > 0 && price * 2 <= target && coins() >= price && purchaseBlenderUpgrade(s, 'bee', hive.id).ok
+    return (
+      !!hive &&
+      g.flowers.length > 0 &&
+      price * 2 <= target &&
+      coins() >= price &&
+      purchaseBlenderUpgrade(s, 'bee', hive.id).ok
+    )
   }
-  const afford = (price: number | null, act: () => unknown, why: string) => { if (price === null) return; if (coins() >= price) act(); else if (!invest(price)) wait(why) }
+  const afford = (price: number | null, act: () => unknown, why: string) => {
+    if (price === null) return
+    if (coins() >= price) act()
+    else if (!invest(price)) wait(why)
+  }
   const order = (big = false) => {
     if (!s.trade.board) return
-    if (g.orders.active || s.trade.phase !== 'idle') { wait('заказ выполняется'); return }
-    const offer = big ? g.orders.offers.find(o => o.wants.clover === 9) : [...g.orders.offers].sort((a, b) => (a.wants.clover ?? 0) - (b.wants.clover ?? 0))[0]
-    if (offer) takeOrder(s.trade, offer.id); else wait('нет подходящего заказа')
+    if (g.orders.active || s.trade.phase !== 'idle') {
+      wait('заказ выполняется')
+      return
+    }
+    const offer = big
+      ? g.orders.offers.find((o) => o.wants.clover === 9)
+      : [...g.orders.offers].sort((a, b) => (a.wants.clover ?? 0) - (b.wants.clover ?? 0))[0]
+    if (offer) takeOrder(s.trade, offer.id)
+    else wait('нет подходящего заказа')
   }
   for (let t = 0; t <= 7200 && done.length < BLENDER_QUESTS.length; t++) {
-    largest = Math.max(largest, ...s.trade.receipts.map(r => r.amount))
+    largest = Math.max(largest, ...s.trade.receipts.map((r) => r.amount))
     const receipt = s.trade.receipts[0]
-    if (receipt && receipt.id !== lastReceipt) { lastReceipt = receipt.id; income.orders += receipt.reward }
-    if (index < FREE) { const quest = blenderQuest(g, s.trade.board, index, largest)!; if (quest.complete) { complete(quest, t); index++ } }
-    else for (let i = FREE; i < BLENDER_QUESTS.length; i++) { const quest = blenderQuest(g, s.trade.board, i, largest)!; if (quest.complete && !claimedFree.has(quest.id)) { claimedFree.add(quest.id); complete(quest, t) } }
+    if (receipt && receipt.id !== lastReceipt) {
+      lastReceipt = receipt.id
+      income.orders += receipt.reward
+    }
+    if (index < FREE) {
+      const quest = blenderQuest(g, s.trade.board, index, largest)!
+      if (quest.complete) {
+        complete(quest, t)
+        index++
+      }
+    } else
+      for (let i = FREE; i < BLENDER_QUESTS.length; i++) {
+        const quest = blenderQuest(g, s.trade.board, i, largest)!
+        if (quest.complete && !claimedFree.has(quest.id)) {
+          claimedFree.add(quest.id)
+          complete(quest, t)
+        }
+      }
     if (t % cadence === 0 && done.length < BLENDER_QUESTS.length) {
-      for (const hive of g.hives) if (hive.honey > 0) { const before = g.coins; commands.harvestHive(g, hive.id); income.sales += g.coins - before }
-      const first = g.hives[0], second = g.hives[1], bed = g.flowers[0]
-      const crew = (id: number) => g.bees.filter(b => b.hiveId === id).length
+      for (const hive of g.hives)
+        if (hive.honey > 0) {
+          const before = g.coins
+          commands.harvestHive(g, hive.id)
+          income.sales += g.coins - before
+        }
+      const first = g.hives[0],
+        second = g.hives[1],
+        bed = g.flowers[0]
+      const crew = (id: number) => g.bees.filter((b) => b.hiveId === id).length
       if (index < FREE) {
         const id = BLENDER_QUESTS[index]!.id
-        if (id === 'first-hive' || id === 'second-home') afford(commands.hivePrice(g), () => buildBlenderHive(s), 'монеты на улей')
-        else if (id === 'bee') afford(commands.beePrice(g), () => purchaseBlenderUpgrade(s, 'bee', first!.id), 'монеты на пчелу')
-        else if (id === 'first-bed') afford(commands.buildingPrice(g, 'flower', CONFIG, 'clover'), () => buildBlenderBed(s), 'монеты на цветник')
+        if (id === 'first-hive' || id === 'second-home')
+          afford(commands.hivePrice(g), () => buildBlenderHive(s), 'монеты на улей')
+        else if (id === 'bee')
+          afford(commands.beePrice(g), () => purchaseBlenderUpgrade(s, 'bee', first!.id), 'монеты на пчелу')
+        else if (id === 'first-bed')
+          afford(commands.buildingPrice(g, 'flower', CONFIG, 'clover'), () => buildBlenderBed(s), 'монеты на цветник')
         else if (id === 'harvest' || id === 'honey-five') wait('производство мёда')
         else if (id === 'water') purchaseBlenderUpgrade(s, 'water', first!.id)
-        else if (id === 'bed-care') afford(bedUpgradePrice(CONFIG, bed!), () => purchaseBlenderUpgrade(s, 'bed', first!.id), 'монеты на уход за цветником')
-        else if (id === 'board') { if (boardPending(s.trade)) wait('установка доски'); else afford(SLICE_RULES.boardPrice, () => buildBoard(s.trade), 'монеты на доску') }
-        else if (id === 'accept' || id === 'order') order()
-        else if (id === 'upgrade') afford(commands.upgradePrice(first!), () => purchaseBlenderUpgrade(s, 'hive', first!.id), 'монеты на надставку')
+        else if (id === 'bed-care')
+          afford(
+            bedUpgradePrice(CONFIG, bed!),
+            () => purchaseBlenderUpgrade(s, 'bed', first!.id),
+            'монеты на уход за цветником',
+          )
+        else if (id === 'board') {
+          if (boardPending(s.trade)) wait('установка доски')
+          else afford(SLICE_RULES.boardPrice, () => buildBoard(s.trade), 'монеты на доску')
+        } else if (id === 'accept' || id === 'order') order()
+        else if (id === 'upgrade')
+          afford(
+            commands.upgradePrice(first!),
+            () => purchaseBlenderUpgrade(s, 'hive', first!.id),
+            'монеты на надставку',
+          )
       } else {
         // Свободная глава: заказы идут всегда, из покупок берём самую дешёвую из нужных.
         order(claimedFree.has('regulars') && !claimedFree.has('big-order'))
         const options: { price: number | null; act: () => unknown; why: string }[] = []
-        if (second && !claimedFree.has('second-family')) options.push({ price: commands.beePrice(g), act: () => purchaseBlenderUpgrade(s, 'bee', second.id), why: 'монеты на пчёл' })
-        else if (!claimedFree.has('full-family') && crew(first!.id) < 6) options.push({ price: commands.beePrice(g), act: () => purchaseBlenderUpgrade(s, 'bee', first!.id), why: 'монеты на пчёл' })
-        if (!claimedFree.has('garden-three')) options.push({ price: bedUpgradePrice(CONFIG, bed!), act: () => purchaseBlenderUpgrade(s, 'bed', first!.id), why: 'монеты на уход за цветником' })
-        if (!claimedFree.has('two-upgrades')) { const weak = [...g.hives].sort((a, b) => a.level - b.level)[0]!; options.push({ price: commands.upgradePrice(weak), act: () => purchaseBlenderUpgrade(s, 'hive', weak.id), why: 'монеты на надставки' }) }
-        else if (!claimedFree.has('hive-three')) options.push({ price: commands.upgradePrice(first!), act: () => purchaseBlenderUpgrade(s, 'hive', first!.id), why: 'монеты на надставки' })
-        const pick = options.filter(o => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
-        if (pick) afford(pick.price, pick.act, pick.why); else wait('производство мёда')
-        if (bed && bed.water <= 0 && g.hives.some(h => hiveThroughput(g, h).limit === 'beds')) purchaseBlenderUpgrade(s, 'water', first!.id)
+        if (second && !claimedFree.has('second-family'))
+          options.push({
+            price: commands.beePrice(g),
+            act: () => purchaseBlenderUpgrade(s, 'bee', second.id),
+            why: 'монеты на пчёл',
+          })
+        else if (!claimedFree.has('full-family') && crew(first!.id) < 6)
+          options.push({
+            price: commands.beePrice(g),
+            act: () => purchaseBlenderUpgrade(s, 'bee', first!.id),
+            why: 'монеты на пчёл',
+          })
+        if (!claimedFree.has('garden-three'))
+          options.push({
+            price: bedUpgradePrice(CONFIG, bed!),
+            act: () => purchaseBlenderUpgrade(s, 'bed', first!.id),
+            why: 'монеты на уход за цветником',
+          })
+        if (!claimedFree.has('two-upgrades')) {
+          const weak = [...g.hives].sort((a, b) => a.level - b.level)[0]!
+          options.push({
+            price: commands.upgradePrice(weak),
+            act: () => purchaseBlenderUpgrade(s, 'hive', weak.id),
+            why: 'монеты на надставки',
+          })
+        } else if (!claimedFree.has('hive-three'))
+          options.push({
+            price: commands.upgradePrice(first!),
+            act: () => purchaseBlenderUpgrade(s, 'hive', first!.id),
+            why: 'монеты на надставки',
+          })
+        const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
+        if (pick) afford(pick.price, pick.act, pick.why)
+        else wait('производство мёда')
+        if (bed && bed.water <= 0 && g.hives.some((h) => hiveThroughput(g, h).limit === 'beds'))
+          purchaseBlenderUpgrade(s, 'water', first!.id)
       }
     }
     advanceBlenderProduction(s, 1000)
@@ -83,17 +193,26 @@ const clock = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60))
 describe('темп прохождения трёх глав с пустой поляны', () => {
   it('внимательный игрок проходит все цели за 12–20 минут, ни одной покупки не ждёт дольше четырёх минут, а мёд и заказы приносят втрое больше наград', () => {
     const run = playthrough(true, 5)
-    console.info(`Темп: ${clock(run.seconds)}, доход ${JSON.stringify(run.income)}\n` + run.steps.map(s => `${clock(s.at).padStart(6)} (+${clock(s.took)}) ${s.id.padEnd(14)} монет ${String(s.coins).padEnd(4)} ${s.waits}`).join('\n'))
+    console.info(
+      `Темп: ${clock(run.seconds)}, доход ${JSON.stringify(run.income)}\n` +
+        run.steps
+          .map(
+            (s) =>
+              `${clock(s.at).padStart(6)} (+${clock(s.took)}) ${s.id.padEnd(14)} монет ${String(s.coins).padEnd(4)} ${s.waits}`,
+          )
+          .join('\n'),
+    )
     expect(run.done).toHaveLength(BLENDER_QUESTS.length)
     expect(run.seconds).toBeGreaterThan(12 * 60)
     expect(run.seconds).toBeLessThan(20 * 60)
-    expect(Math.max(...run.steps.map(s => s.took))).toBeLessThan(4 * 60)
+    expect(Math.max(...run.steps.map((s) => s.took))).toBeLessThan(4 * 60)
     expect(run.income.quests).toBeLessThan((run.income.sales + run.income.orders) / 3)
   })
   it('без наград игра проходится, награды ускоряют её не больше чем на треть', () => {
-    const plain = playthrough(false, 5), rewarded = playthrough(true, 5)
+    const plain = playthrough(false, 5),
+      rewarded = playthrough(true, 5)
     expect(plain.done).toHaveLength(BLENDER_QUESTS.length)
-    expect(rewarded.seconds).toBeGreaterThan(plain.seconds * 2 / 3)
+    expect(rewarded.seconds).toBeGreaterThan((plain.seconds * 2) / 3)
   })
   it('невнимательный игрок (действие раз в 20 секунд) тоже доходит до конца', () => {
     expect(playthrough(true, 20).done).toHaveLength(BLENDER_QUESTS.length)

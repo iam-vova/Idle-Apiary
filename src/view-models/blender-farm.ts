@@ -1,0 +1,159 @@
+import * as commands from '../game/commands/commands'
+import {
+  bedCapacity,
+  bedSlots,
+  bedUpgradePrice,
+  CONFIG,
+  hiveBees,
+  honeyCapacity,
+  honeyPriceOf,
+  maxBedLevel,
+  maxHiveLevel,
+  nectarCapacity,
+  processDuration,
+} from '../game/model/config'
+import type { FlowerBed, Hive } from '../game/model/state'
+import { availableCoins, boardPending, phaseText, reservedInHive, type Homestead } from '../game/slice/homestead'
+import { hiveProblem, hiveStatus, hiveThroughput } from './hive-status'
+import { describeOrders } from './orders'
+import { sliceOrderInfo } from './slice-orders'
+
+// До первой постройки показывать нечего: панели улья и цветника закрыты, расчёты идут по пустышкам.
+const NO_HIVE: Hive = {
+  id: -1,
+  x: 0,
+  y: 0,
+  level: 1,
+  variety: 'clover',
+  nectar: 0,
+  reservedNectar: 0,
+  honey: 0,
+  processingProgress: null,
+}
+const NO_BED: FlowerBed = {
+  id: -1,
+  x: 0,
+  y: 0,
+  level: 1,
+  variety: 'clover',
+  nectar: 0,
+  reservedNectar: 0,
+  reservedSlots: 0,
+  water: 0,
+}
+
+/** Действие полива словами: множители берутся из баланса. */
+export const WATER_EFFECT = `Сбор ×${1 / CONFIG.waterCollectFactor}, нектар растёт ×${String(CONFIG.waterRegenFactor).replace('.', ',')}`
+
+/** Всё, что интерфейс показывает о хозяйстве: счёт, выбранный улей (или первый) и цветник. */
+export function farmView(trade: Homestead, hiveId: number | null) {
+  const game = trade.game
+  const hive = game.hives.find((h) => h.id === hiveId) ?? game.hives[0] ?? NO_HIVE
+  const flower = game.flowers[0] ?? NO_BED
+  const flow = hiveThroughput(game, hive)
+  const upgrade = commands.upgradePrice(hive)
+  const crew = game.bees.filter((b) => b.hiveId === hive.id).length
+  const problem = hiveProblem(game, hive)
+  const reserved = reservedInHive(trade, hive.id)
+  const bedLimited =
+    crew > 0 && hive.honey < honeyCapacity(CONFIG, hive) && (flow.limit === 'beds' || problem === 'fewBeds')
+  const bedMaxed = flower.level >= maxBedLevel(CONFIG)
+
+  let shortAdvice = flow.limit === 'bees' ? '' : flow.limit === 'beds' ? 'Улучшите цветник' : 'Улучшите улей'
+  if (bedLimited) shortAdvice = game.flowers.length ? 'Мало нектара' : 'Нужен цветник'
+  else if (problem === 'honeyFull') shortAdvice = 'Склад полон'
+  else if (problem === 'noBees') shortAdvice = 'Нужны пчёлы'
+  else if (problem === 'nectarFull') shortAdvice = 'Нужна надставка'
+
+  let advice =
+    hiveStatus(game, hive) ??
+    (flow.limit === 'bees'
+      ? 'Ещё одна пчела увеличит сбор нектара.'
+      : flow.limit === 'beds'
+        ? 'Цветник ограничивает сбор. Улучшите уход за цветником.'
+        : 'Надставка ускорит переработку нектара.')
+  if (bedLimited)
+    advice = 'Цветник ограничивает сбор. Улучшите уход за цветником: он даст больше нектара и мест для пчёл.'
+  else if (problem === 'honeyFull') advice = 'Склад заполнен. Продайте готовый мёд.'
+  else if (problem === 'nectarFull') advice = 'Улей не успевает перерабатывать нектар. Надставка ускорит производство.'
+
+  return {
+    coins: availableCoins(trade),
+    balance: game.coins,
+    totalHoney: game.hives.reduce((n, h) => n + h.honey, 0),
+    hiveCount: game.hives.length,
+
+    hiveId: hive.id,
+    hiveNumber: game.hives.indexOf(hive) + 1,
+    honeyName: CONFIG.varieties[hive.variety].honey,
+    level: hive.level,
+    levelMax: maxHiveLevel(CONFIG),
+    crew,
+    crewMax: hiveBees(CONFIG, hive),
+    honey: hive.honey,
+    honeyMax: honeyCapacity(CONFIG, hive),
+    honeyReserved: reserved,
+    honeyValue: (hive.honey - reserved) * honeyPriceOf(CONFIG, hive.variety),
+    nectar: hive.nectar,
+    nectarMax: nectarCapacity(CONFIG, hive),
+    reserved: hive.reservedNectar,
+    processing:
+      hive.processingProgress === null
+        ? null
+        : Math.min(1, hive.processingProgress / processDuration(CONFIG, false, hive)),
+    nextCrewMax: upgrade === null ? null : hiveBees(CONFIG, { level: hive.level + 1 }),
+    nextHoneyMax: upgrade === null ? null : honeyCapacity(CONFIG, { level: hive.level + 1 }),
+    bedLimited,
+    shortAdvice,
+    advice,
+
+    varietyName: CONFIG.varieties[flower.variety].name,
+    flowerLevel: flower.level,
+    flowerLevelMax: maxBedLevel(CONFIG),
+    flowerNectar: flower.nectar,
+    flowerMax: bedCapacity(CONFIG, flower),
+    flowerSlots: bedSlots(CONFIG, flower),
+    occupied: flower.reservedSlots,
+    water: flower.water,
+    nextFlowerMax: bedMaxed ? null : bedCapacity(CONFIG, { variety: flower.variety, level: flower.level + 1 }),
+    nextFlowerSlots: bedMaxed ? null : bedSlots(CONFIG, { level: flower.level + 1 }),
+
+    beePrice: commands.beePrice(game),
+    hivePrice: commands.hivePrice(game),
+    bedPrice: commands.buildingPrice(game, 'flower', CONFIG, 'clover'),
+    hiveUpgrade: upgrade,
+    bedUpgrade: bedUpgradePrice(CONFIG, flower),
+  }
+}
+export type FarmView = ReturnType<typeof farmView>
+
+/** Доска объявлений: предложения, активный заказ и его этап. */
+export function tradeView(trade: Homestead) {
+  const game = trade.game
+  const orders = describeOrders(game)
+  const step = trade.phase === 'gathering' ? 1 : trade.phase === 'packing' ? 2 : 3
+  return {
+    owned: trade.board,
+    pending: boardPending(trade),
+    unread: trade.unread,
+    phase: trade.phase,
+    phaseText: phaseText[trade.phase],
+    /** Этап заказа из трёх: сбор, упаковка, передача. */
+    step,
+    active: orders.active && { ...orders.active, ...sliceOrderInfo(game, game.orders.active!) },
+    offers: orders.offers.map((o) => ({
+      ...o,
+      ...sliceOrderInfo(
+        game,
+        game.orders.offers.find((v) => v.id === o.id)!,
+      ),
+    })),
+    receipt: trade.receipts[0],
+    reservedCoins: game.coins - availableCoins(trade),
+  }
+}
+export type TradeView = ReturnType<typeof tradeView>
+
+/** Подпись под ценой, когда монет не хватает; пусто, если хватает или покупать нечего. */
+export const missingCoins = (coins: number, price: number | null) =>
+  price !== null && coins < price ? `Не хватает ${price - coins} монет` : ''

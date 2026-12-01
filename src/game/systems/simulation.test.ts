@@ -8,7 +8,8 @@ import { tick } from './simulation'
 
 const DT = CONFIG.simulationDtMs / 1000
 /** Нектара за рейс и нектара на единицу мёда — тесты считают в этих единицах, а не в «штуках». */
-const LOAD = CONFIG.beeCapacity, BATCH = CONFIG.nectarPerHoney
+const LOAD = CONFIG.beeCapacity,
+  BATCH = CONFIG.nectarPerHoney
 
 function run(state: GameState, ticks: number, cfg: Config = CONFIG, onTick?: (i: number) => void) {
   for (let i = 1; i <= ticks; i++) {
@@ -91,8 +92,11 @@ describe('время рейса', () => {
   it('несколько фаз за один тик проходятся последовательно', () => {
     // полёт 0.1 с, сбор 0.05 с → рейс 0.25 с, почти весь рейс укладывается в тик
     const cfg: Config = {
-      ...CONFIG, beeSpeed: 20, collectTime: 0.05,
-      hiveLevels: [{ nectar: 10_000, honey: 25, speed: 1, bees: 6 }], flowerCapacity: 10_000,
+      ...CONFIG,
+      beeSpeed: 20,
+      collectTime: 0.05,
+      hiveLevels: [{ nectar: 10_000, honey: 25, speed: 1, bees: 6 }],
+      flowerCapacity: 10_000,
     }
     const { state, bee } = singleBeeSetup(4, 3, cfg)
     run(state, 2, cfg)
@@ -149,7 +153,9 @@ describe('резервирование', () => {
     for (const leftFirst of [true, false]) {
       const state = createEmptyState(0)
       const hive = addHive(state, 4, 3)
-      const [a, b] = leftFirst ? [addFlower(state, 2, 3), addFlower(state, 6, 3)] : [addFlower(state, 6, 3), addFlower(state, 2, 3)]
+      const [a, b] = leftFirst
+        ? [addFlower(state, 2, 3), addFlower(state, 6, 3)]
+        : [addFlower(state, 6, 3), addFlower(state, 2, 3)]
       expect(distance(hive, a)).toBe(distance(hive, b))
       const bee = addBee(state, hive.id)
       run(state, 1)
@@ -164,7 +170,10 @@ describe('резервирование', () => {
     addFlower(state, 4, 3)
     addFlower(state, 5, 6)
     addFlower(state, 10, 5)
-    for (let i = 0; i < 6; i++) { addBee(state, h1.id); addBee(state, h2.id) }
+    for (let i = 0; i < 6; i++) {
+      addBee(state, h1.id)
+      addBee(state, h2.id)
+    }
     state.shop = { id: 998, x: 22, y: 20 }
     run(state, 9000) // 30 минут
     expect(state.stats.nectarDelivered).toBeGreaterThan(0)

@@ -24,14 +24,27 @@ type Local = readonly [kind: BuildingType, x: number, y: number]
 const LAYOUTS: Record<string, readonly Local[]> = {
   // двор 11×9: домик слева вверху, ряд ульев и медогонка, грядки под ульями, за дорожкой — грядки и лавка
   g0: [
-    ['hive', 3.6, 1.5], ['hive', 6.4, 1.6],
-    ['flower', 3.6, 3.5], ['flower', 6.6, 3.7], ['flower', 0.8, 6.8], ['flower', 3.8, 6.8],
-    ['extractor', 9, 1.9], ['shop', 7.4, 6.7],
+    ['hive', 3.6, 1.5],
+    ['hive', 6.4, 1.6],
+    ['flower', 3.6, 3.5],
+    ['flower', 6.6, 3.7],
+    ['flower', 0.8, 6.8],
+    ['flower', 3.8, 6.8],
+    ['extractor', 9, 1.9],
+    ['shop', 7.4, 6.7],
   ],
   // лавандовый уголок 5×9 справа: улей, грядка под ним, вторая — за дорожкой
-  g1: [['hive', 12.4, 1.6], ['flower', 12, 3.8], ['flower', 13.2, 6.8]],
+  g1: [
+    ['hive', 12.4, 1.6],
+    ['flower', 12, 3.8],
+    ['flower', 13.2, 6.8],
+  ],
   // гречишное поле 16×3 внизу: улей и две грядки
-  g2: [['hive', 6, 9.5], ['flower', 2.4, 9.7], ['flower', 12.6, 9.6]],
+  g2: [
+    ['hive', 6, 9.5],
+    ['flower', 2.4, 9.7],
+    ['flower', 12.6, 9.6],
+  ],
 }
 
 const PREFIX: Record<BuildingType, string> = { hive: 'h', flower: 'f', extractor: 'x', shop: 's' }
@@ -52,7 +65,8 @@ const slotsOf = (cfg: Config) => (cache?.cfg === cfg ? cache.slots : (cache = { 
 
 export const findSlot = (id: string, cfg: Config = CONFIG) => slotsOf(cfg).find((s) => s.id === id)
 
-export const occupant = (state: GameState, slot: Slot) => allObjects(state).find((o) => o.x === slot.x && o.y === slot.y)
+export const occupant = (state: GameState, slot: Slot) =>
+  allObjects(state).find((o) => o.x === slot.x && o.y === slot.y)
 
 export const isPlotOpen = (state: GameState, plotId: string) => state.plots.some((p) => p.id === plotId && p.unlocked)
 
