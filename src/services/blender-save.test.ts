@@ -5,7 +5,14 @@ import {
   buildBlenderHive,
   purchaseBlenderUpgrade,
 } from './blender-production'
-import { decodeFarm, encodeFarm, savedQuestIndex, savedQuestProgress, type FarmProgress } from './blender-save'
+import {
+  FARM_SAVE_VERSION,
+  decodeFarm,
+  encodeFarm,
+  savedQuestIndex,
+  savedQuestProgress,
+  type FarmProgress,
+} from './blender-save'
 import {
   buildBoard,
   boardPending,
@@ -159,7 +166,10 @@ describe('farm save and restore', () => {
       mutate(copy)
       expect(decodeFarm(JSON.stringify(copy)).ok).toBe(false)
     }
-    expect(decodeFarm(JSON.stringify({ ...raw, version: 3 }))).toMatchObject({ ok: false, future: true })
+    expect(decodeFarm(JSON.stringify({ ...raw, version: FARM_SAVE_VERSION + 1 }))).toMatchObject({
+      ok: false,
+      future: true,
+    })
     expect(decodeFarm('[]').ok).toBe(false)
     expect(decodeFarm('{').ok).toBe(false)
   })

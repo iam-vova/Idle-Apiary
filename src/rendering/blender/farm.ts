@@ -2,7 +2,7 @@ import { project, type CameraFrame, type Point3 } from './flight'
 
 type Vector = [number, number, number]
 type Landmark = { world: Vector; pixel: [number, number] }
-export type LayerKind = 'hive' | 'flower' | 'board'
+export type LayerKind = 'hive' | 'flower' | 'board' | 'well'
 export interface FarmObject {
   id: string
   kind: string
@@ -141,7 +141,7 @@ export function parseFarmManifest(value: unknown): FarmManifest {
         landmark(o.access) &&
         vector(o.footprint_half_m, 2) &&
         o.footprint_half_m.every(positive) &&
-        (!o.exported || (['hive', 'flower', 'board'].includes(o.kind) && file(o.image) && file(o.shadow))) &&
+        (!o.exported || (['hive', 'flower', 'board', 'well'].includes(o.kind) && file(o.image) && file(o.shadow))) &&
         (o.wet === undefined || file(o.wet)) &&
         (o.levels === undefined ||
           (record(o.levels) && Object.values(o.levels).every((v) => record(v) && file(v.image) && file(v.shadow)))),
@@ -197,6 +197,15 @@ export function parseFarmManifest(value: unknown): FarmManifest {
   return manifest
 }
 
+/** Места сбора на клумбе относительно её центра. */
+const SPOTS = [
+  [-0.42, -0.25],
+  [0, -0.25],
+  [0.42, -0.25],
+  [-0.3, 0.25],
+  [0.3, 0.25],
+] as const
+
 export function farmGeometry(manifest: FarmManifest) {
   const get = (id: string) => manifest.objects.find((o) => o.id === id)!
   const first = get('hive_1'),
@@ -204,18 +213,40 @@ export function farmGeometry(manifest: FarmManifest) {
     bed = get('bed_clover_1'),
     flower = point3(bed.anchor.world)
   // Clover stems in farm_stages_v3.py reach .34 m; the bee hovers just above them.
-  const pickingPoints: Point3[] = [
-    [-0.42, -0.25],
-    [0, -0.25],
-    [0.42, -0.25],
-    [-0.3, 0.25],
-    [0.3, 0.25],
-  ].map(([x, y], i) => ({ x: flower.x + x!, y: flower.y + y!, z: flower.z + 0.43 + i * 0.02 }))
+  const pickingPoints: Point3[] = SPOTS.map(([x, y], i) => ({
+    x: flower.x + x!,
+    y: flower.y + y!,
+    z: flower.z + 0.43 + i * 0.02,
+  }))
   // The rear hive's arc passes in front of the entire hive group, outside the first footprint.
+  // Улей второго ряда летит к лаванде за домом: сначала вбок, мимо первого улья.
   const departure = (hive: FarmObject) => {
     const p = point3(hive.entrance!.world)
+    if (hive.id === 'hive_3') return { x: p.x + 1.4, y: p.y - 0.9, z: p.z + 0.9 }
     return { x: p.x + 0.25, y: p.y - (hive.id === 'hive_2' ? 7 : 1.5), z: p.z + 0.65 }
   }
+  // Каждая постройка: точка на земле; у ульев — леток и точка вылета, у клумб — цель и места сбора.
+  // Лаванда выше клевера, пчёлы зависают над её колосками.
+  const places = new Map(
+    manifest.objects.map((o) => {
+      const anchor = point3(o.anchor.world),
+        lift = o.variety === 'lavender' ? 0.2 : 0
+      return [
+        o.id,
+        {
+          anchor,
+          entrance: o.entrance ? point3(o.entrance.world) : undefined,
+          departure: o.entrance ? departure(o) : undefined,
+          target: { ...anchor, z: anchor.z + 0.47 + lift },
+          picking: SPOTS.map(([x, y], i) => ({
+            x: anchor.x + x!,
+            y: anchor.y + y!,
+            z: anchor.z + 0.43 + lift + i * 0.02,
+          })),
+        },
+      ] as const
+    }),
+  )
   return {
     board: point3(get('board').anchor.world),
     first: point3(first.anchor.world),
@@ -226,6 +257,7 @@ export function farmGeometry(manifest: FarmManifest) {
     pickingPoints,
     target: { ...flower, z: flower.z + 0.47 },
     startRect: manifest.views.start.rect_px,
+    places,
   }
 }
 

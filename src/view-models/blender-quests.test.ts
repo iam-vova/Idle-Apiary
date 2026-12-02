@@ -13,9 +13,9 @@ import { createBlenderProduction, buildBlenderHive } from '../services/blender-p
 import { purchaseBee, harvestHive, waterFlower } from '../game/commands/commands'
 
 describe('chapter quest chain', () => {
-  it('has 20 finite goals using only available chapter actions', () => {
-    expect(BLENDER_QUESTS).toHaveLength(20)
-    expect(new Set(BLENDER_QUESTS.map((q) => q.id)).size).toBe(20)
+  it('has 28 finite goals using only available chapter actions', () => {
+    expect(BLENDER_QUESTS).toHaveLength(28)
+    expect(new Set(BLENDER_QUESTS.map((q) => q.id)).size).toBe(28)
     const { game } = createBlenderProduction()
     expect(blenderQuest(createBlenderProduction(true).game, false, 0)).toMatchObject({
       id: 'first-hive',
@@ -23,8 +23,8 @@ describe('chapter quest chain', () => {
       complete: false,
     })
     expect(blenderQuest(game, false, 0)).toMatchObject({ id: 'first-hive', complete: true }) // на обжитом хозяйстве улей уже стоит
-    expect(blenderQuest(game, false, 20)).toBeNull()
-    for (let i = 0; i < 20; i++) {
+    expect(blenderQuest(game, false, 28)).toBeNull()
+    for (let i = 0; i < 28; i++) {
       const q = blenderQuest(game, false, i)!
       expect(q.target).toBeGreaterThan(0)
       expect(q.progress).toBeGreaterThanOrEqual(0)
@@ -68,9 +68,10 @@ describe('quest card lifecycle', () => {
     expect(gap.phase).toBe('gap')
     const next = advanceQuestCard(gap, true, 1900)
     expect(next).toMatchObject({ index: 1, phase: 'active' })
-    const finished = advanceQuestCard({ index: 19, phase: 'gap', until: 10 }, true, 10)
+    const last = BLENDER_QUESTS.length - 1
+    const finished = advanceQuestCard({ index: last, phase: 'gap', until: 10 }, true, 10)
     expect(finished.phase).toBe('finished')
-    expect(finished.index).toBe(20)
+    expect(finished.index).toBe(last + 1)
     expect(advanceQuestCard(finished, true, 10000)).toBe(finished)
   })
 })

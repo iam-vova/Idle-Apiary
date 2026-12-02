@@ -27,7 +27,7 @@ HIDDEN = [o for o in meshes if '_Cut' in o.name or o.name == 'Stage_Ground']
 WATER = [D.objects[n] for n in ('River_Water', 'Waterfall_Stream', 'Waterfall_Sheet', 'Waterfall_Foam')]
 cottage = set(D.collections['Cottage'].objects)
 STATIC = [o for o in meshes if o not in HIDDEN and o not in WATER and o['stage'] <= STAGE and (o['role'] != 'interactive' or o in cottage)]
-coll = D.collections['Bed_' + BED.split('_', 1)[1]]
+coll = D.collections['LavenderBed' if BED == 'bed_lavender_5' else 'Bed_' + BED.split('_', 1)[1]]
 bed = [o for o in coll.objects if o.type == 'MESH']
 
 soil = next(o for o in bed if o.name.startswith('Bed_Soil'))

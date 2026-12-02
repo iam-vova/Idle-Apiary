@@ -6,7 +6,10 @@ import {
   purchaseBlenderUpgrade,
 } from './blender-production'
 import { decodeFarm, encodeFarm } from './blender-save'
-import { BLENDER_QUESTS, blenderQuest } from '../view-models/blender-quests'
+import { BLENDER_QUESTS, blenderQuest, chapterStart } from '../view-models/blender-quests'
+
+/** Сад (глава 4) проверяется отдельным замером в blender-pacing. */
+const THREE_CHAPTERS = chapterStart(3)
 import { buildBoard, boardPending, takeOrder } from '../game/slice/homestead'
 import { harvestHive } from '../game/commands/commands'
 import { checkInvariants } from '../game/systems/invariants'
@@ -17,7 +20,7 @@ describe('first chapter with normal earnings and periodic reloads', () => {
       index = 0,
       largestOrder = 0
     const completed: { id: string; seconds: number }[] = []
-    for (let seconds = 0; seconds <= 3600 && index < BLENDER_QUESTS.length; seconds++) {
+    for (let seconds = 0; seconds <= 3600 && index < THREE_CHAPTERS; seconds++) {
       largestOrder = Math.max(largestOrder, ...s.trade.receipts.map((r) => r.amount))
       const goal = blenderQuest(s.game, s.trade.board, index, largestOrder)!
       if (goal.complete) {
@@ -81,7 +84,7 @@ describe('first chapter with normal earnings and periodic reloads', () => {
       }
     }
     console.info('Chapter progression (simulation seconds):', JSON.stringify(completed))
-    expect(completed.map((c) => c.id)).toEqual(BLENDER_QUESTS.map((q) => q.id))
+    expect(completed.map((c) => c.id)).toEqual(BLENDER_QUESTS.slice(0, THREE_CHAPTERS).map((q) => q.id))
     expect(s.game.stats.flowersWatered).toBe(1)
     expect(s.game.stats.ordersShipped).toBeGreaterThanOrEqual(3)
     expect(largestOrder).toBe(9)

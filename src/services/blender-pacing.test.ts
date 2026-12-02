@@ -22,10 +22,14 @@ import { hiveThroughput } from '../view-models/hive-status'
  * Действует раз в cadence секунд, награды забирает сразу (rewards) или не получает вовсе.
  * Это замер экономики, а не ощущений: бот не читает текст и не думает над выбором.
  */
+/** Сколько заданий в первых трёх главах: бот проходит их, сад — отдельным замером. */
+const THREE_CHAPTERS = chapterStart(3)
+
 export function playthrough(rewards: boolean, cadence: number) {
   const s = createBlenderProduction(true),
     g = s.game,
-    FREE = chapterStart(2)
+    FREE = chapterStart(2),
+    END = THREE_CHAPTERS
   const done: string[] = [],
     claimedFree = new Set<string>(),
     waits: Record<string, number> = {}
@@ -88,7 +92,7 @@ export function playthrough(rewards: boolean, cadence: number) {
     if (offer) takeOrder(s.trade, offer.id)
     else wait('нет подходящего заказа')
   }
-  for (let t = 0; t <= 7200 && done.length < BLENDER_QUESTS.length; t++) {
+  for (let t = 0; t <= 7200 && done.length < END; t++) {
     largest = Math.max(largest, ...s.trade.receipts.map((r) => r.amount))
     const receipt = s.trade.receipts[0]
     if (receipt && receipt.id !== lastReceipt) {
@@ -102,14 +106,14 @@ export function playthrough(rewards: boolean, cadence: number) {
         index++
       }
     } else
-      for (let i = FREE; i < BLENDER_QUESTS.length; i++) {
+      for (let i = FREE; i < END; i++) {
         const quest = blenderQuest(g, s.trade.board, i, largest)!
         if (quest.complete && !claimedFree.has(quest.id)) {
           claimedFree.add(quest.id)
           complete(quest, t)
         }
       }
-    if (t % cadence === 0 && done.length < BLENDER_QUESTS.length) {
+    if (t % cadence === 0 && done.length < END) {
       for (const hive of g.hives)
         if (hive.honey > 0) {
           const before = g.coins
@@ -206,7 +210,7 @@ describe('темп прохождения трёх глав с пустой по
           )
           .join('\n'),
     )
-    expect(run.done).toHaveLength(BLENDER_QUESTS.length)
+    expect(run.done).toHaveLength(THREE_CHAPTERS)
     expect(run.seconds).toBeGreaterThan(12 * 60)
     expect(run.seconds).toBeLessThan(20 * 60)
     expect(Math.max(...run.steps.map((s) => s.took))).toBeLessThan(4 * 60)
@@ -215,11 +219,11 @@ describe('темп прохождения трёх глав с пустой по
   it('без наград игра проходится, награды ускоряют её не больше чем на треть', () => {
     const plain = playthrough(false, 5),
       rewarded = playthrough(true, 5)
-    expect(plain.done).toHaveLength(BLENDER_QUESTS.length)
+    expect(plain.done).toHaveLength(THREE_CHAPTERS)
     expect(rewarded.seconds).toBeGreaterThan((plain.seconds * 2) / 3)
   })
   it('невнимательный игрок (действие раз в 20 секунд) тоже доходит до конца', () => {
-    expect(playthrough(true, 20).done).toHaveLength(BLENDER_QUESTS.length)
+    expect(playthrough(true, 20).done).toHaveLength(THREE_CHAPTERS)
   })
 })
 
@@ -291,7 +295,7 @@ describe('темп главы 4 «Цветущий сад»', () => {
     expect(run.seconds).toBeGreaterThan(6 * 60)
     expect(run.seconds).toBeLessThan(14 * 60)
     // Хозяйство с лавандой, третьим ульем и колодцем сохраняется и читается обратно.
-    const progress = { questIndex: BLENDER_QUESTS.length, largestOrder: 0, guideHidden: false, playing: true }
+    const progress = { questIndex: THREE_CHAPTERS, largestOrder: 0, guideHidden: false, playing: true }
     const restored = decodeFarm(encodeFarm(run.session, progress))
     expect(restored).toMatchObject({ ok: true })
     if (restored.ok) expect(restored.data.session.game.wellLevel).toBe(2)

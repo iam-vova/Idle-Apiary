@@ -272,7 +272,9 @@
         0.48,
         0.48
       ],
-      "exported": false
+      "exported": true,
+      "image": "well-0018e2603191.png",
+      "shadow": "well-shadow-68b1190f070c.png"
     },
     {
       "id": "hive_1",
@@ -439,7 +441,7 @@
         0.6,
         0.67
       ],
-      "exported": false,
+      "exported": true,
       "entrance": {
         "world": [
           -2.9,
@@ -461,6 +463,18 @@
           875.8,
           740.3
         ]
+      },
+      "image": "hive_3-4bd0e512d053.png",
+      "shadow": "hive_3-shadow-0a1aa63872d9.png",
+      "levels": {
+        "2": {
+          "image": "hive_3-l2-e270f417c104.png",
+          "shadow": "hive_3-l2-shadow-ed2bfdc42d6f.png"
+        },
+        "3": {
+          "image": "hive_3-l3-e620f7340586.png",
+          "shadow": "hive_3-l3-shadow-b236e38706a9.png"
+        }
       }
     },
     {
@@ -585,7 +599,10 @@
         0.7,
         0.5
       ],
-      "exported": false
+      "exported": true,
+      "image": "bed_clover_2-8b8de21042d9.png",
+      "shadow": "bed_clover_2-shadow-4b254dc34894.png",
+      "wet": "bed_clover_2-wet-285247b96e7f.png"
     },
     {
       "id": "bed_clover_3",
@@ -684,7 +701,10 @@
         0.7,
         0.5
       ],
-      "exported": false
+      "exported": true,
+      "image": "bed_lavender_5-4414492a72b2.png",
+      "shadow": "bed_lavender_5-shadow-1c27b256685f.png",
+      "wet": "bed_lavender_5-wet-948528b2f6e6.png"
     },
     {
       "id": "bed_lavender_6",

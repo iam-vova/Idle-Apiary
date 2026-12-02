@@ -6,15 +6,8 @@ import { useLabSettings } from '../../composables/useLabSettings'
 import { useQuestJourney } from '../../composables/useQuestJourney'
 import * as commands from '../../game/commands/commands'
 import { drainEvents } from '../../game/commands/events'
-import { CONFIG, hiveBees } from '../../game/model/config'
-import {
-  boardPending,
-  buildBoard,
-  declineOrder,
-  inspectBoard,
-  SLICE_RULES,
-  takeOrder,
-} from '../../game/slice/homestead'
+import type { Variety } from '../../game/model/config'
+import { boardPending, buildBoard, declineOrder, inspectBoard, takeOrder } from '../../game/slice/homestead'
 import { buildSlot, secondHive, type BuildKind, type SceneSelection } from '../../rendering/blender/farm-layout'
 import { FLIGHT_SECONDS, PHASE_LABELS } from '../../rendering/blender/flight'
 import { createBlenderScene, type PilotOptions, type PilotStatus } from '../../rendering/blender/scene'
@@ -23,8 +16,11 @@ import {
   buildBlenderBed,
   buildBlenderHive,
   createBlenderProduction,
+  buyLavenderSeeds,
   purchaseBlenderUpgrade,
+  upgradeBlenderWell,
 } from '../../services/blender-production'
+import { buildOptions } from '../../services/blender-build'
 import { decodeFarm, encodeFarm, savedQuestProgress } from '../../services/blender-save'
 import { createSnapshotPersistence } from '../../services/storage'
 import { farmView, tradeView } from '../../view-models/blender-farm'
@@ -36,6 +32,7 @@ import BuildPanel from '../BuildPanel/BuildPanel.vue'
 import FlowerPanel from '../FlowerPanel/FlowerPanel.vue'
 import GameTools from '../GameTools/GameTools.vue'
 import HivePanel from '../HivePanel/HivePanel.vue'
+import WellPanel from '../WellPanel/WellPanel.vue'
 import JourneyModal from '../JourneyModal/JourneyModal.vue'
 import LabPanel from '../LabPanel/LabPanel.vue'
 import MapMarkers from '../MapMarkers/MapMarkers.vue'
@@ -52,7 +49,6 @@ const SAVE_WARNINGS: Record<string, string> = {
   conflict: 'Прогресс изменён в другой вкладке · обновите страницу',
   error: 'Не удалось сохранить прогресс',
 }
-const BUILD_NAMES: Record<BuildKind, string> = { hive: 'Улей', flower: 'Цветник', board: 'Доска объявлений' }
 
 // --- Сохранение и состояние игры ---
 const lab = new URLSearchParams(location.search).has('lab')
@@ -88,19 +84,22 @@ const buildKind = ref<BuildKind>('hive')
 const notice = ref('')
 
 const trade = live(() => tradeView(session.trade))
-const farm = live(() => farmView(session.trade, selected.value?.kind === 'hive' ? selected.value.id : null))
+const farm = live(() =>
+  farmView(
+    session.trade,
+    selected.value?.kind === 'hive' ? selected.value.id : null,
+    selected.value?.kind === 'flower' ? selected.value.id : null,
+  ),
+)
 const extraHive = live(() => secondHive(session.game))
 const hivesBuilt = live(() => buildSlot(session.game, 'hive') === null)
-const bedBuilt = live(() => session.game.flowers.length > 0)
+const bedBuilt = live(() => session.game.flowers.some((f) => f.variety === farm.value.hiveVariety))
 const boardState = computed(() => (trade.value.owned ? 'owned' : trade.value.pending ? 'pending' : 'none'))
-const buildPrices = computed(() => ({
-  hive: farm.value.hivePrice,
-  flower: farm.value.bedPrice,
-  board: SLICE_RULES.boardPrice,
-}))
+const buildMenuItems = live(() => buildOptions(session, garden.value))
+const buildChoice = computed(() => buildMenuItems.value.find((o) => o.kind === buildKind.value))
 const buildUnavailable = computed(() => {
   if (buildKind.value === 'board') return boardState.value !== 'none'
-  return buildKind.value === 'flower' ? bedBuilt.value : hivesBuilt.value
+  return buildSlot(session.game, buildKind.value) === null
 })
 const panelOpen = computed(
   () => lab || buildMenu.value || building.value || (!!selected.value && selected.value.kind !== 'site'),
@@ -110,18 +109,16 @@ const panelOpen = computed(
 const questLog = ref(false)
 const quests = useQuestJourney(session, saved, revision, () => trade.value.owned)
 const { card: questCard, hidden: guideHidden, guide, cardGuide, claimable, claimTotal, chapters, journey } = quests
+/** Глава 4 «Цветущий сад» началась: в стройке появляются лаванда, вторая клумба и колодец. */
+const garden = computed(() => chapters.value.some((c) => c.index >= 3 && (c.current || c.done)))
 
 // --- Значки над постройками ---
-const markers = ref({
-  hives: [
-    { x: 0, y: 0 },
-    { x: 0, y: 0 },
-  ] as Point[],
-  flower: { x: 0, y: 0 },
-})
+const markers = ref<{ hives: Record<number, Point>; flowers: Record<number, Point> }>({ hives: {}, flowers: {} })
 const boardMarker = ref<Point>({ x: 0, y: 0 })
 const sitePoint = ref<Point>({ x: 0, y: 0 })
-const hivePoint = (hiveId: number) => markers.value.hives[hiveId === extraHive.value?.id ? 1 : 0]!
+const NOWHERE: Point = { x: -999, y: -999 }
+const hivePoint = (hiveId: number) => markers.value.hives[hiveId] ?? NOWHERE
+const flowerPoint = (bedId: number) => markers.value.flowers[bedId] ?? NOWHERE
 
 /** Задание, по которому сейчас ведёт обучение; пусто, если карточка скрыта или задания идут не по порядку. */
 const tutorialQuest = computed(() => {
@@ -142,23 +139,29 @@ const hint = computed(() =>
 const honeyBubbles = live(() =>
   session.game.hives.filter((h) => h.honey > 0).map((h) => ({ id: h.id, honey: h.honey, point: hivePoint(h.id) })),
 )
-/** Лейка над цветником: он сдерживает сбор или обучение просит полить. */
-const needsWater = live(() => {
+/** Лейки над сухими цветниками, которые сдерживают сбор своего сорта; в обучении — над тем, что просят полить. */
+const waterBubbles = live(() => {
   const game = session.game
-  const bed = game.flowers[0]
-  if (!bed || bed.water > 0) return false
-  if (tutorialQuest.value === 'water') return true
-  return game.hives.some((h) => game.bees.some((b) => b.hiveId === h.id) && hiveThroughput(game, h).limit === 'beds')
+  const limited = (variety: string) =>
+    game.hives.some(
+      (h) =>
+        h.variety === variety && game.bees.some((b) => b.hiveId === h.id) && hiveThroughput(game, h).limit === 'beds',
+    )
+  return game.flowers
+    .filter((bed) => bed.water <= 0 && (tutorialQuest.value === 'water' || limited(bed.variety)))
+    .map((bed) => ({ id: bed.id, point: flowerPoint(bed.id) }))
 })
 const mapPointer = computed(() => {
-  if (hint.value === 'map-hive') return markers.value.hives[0]!
-  if (hint.value === 'map-flower') return markers.value.flower
+  const game = session.game
+  if (hint.value === 'map-hive') return game.hives[0] ? hivePoint(game.hives[0].id) : null
+  if (hint.value === 'map-flower') return game.flowers[0] ? flowerPoint(game.flowers[0].id) : null
   return hint.value === 'map-board' ? boardMarker.value : null
 })
 const site = computed(() => {
   if (!building.value || buildUnavailable.value || !ready.value) return null
-  const price = buildPrices.value[buildKind.value]
-  return { point: sitePoint.value, name: BUILD_NAMES[buildKind.value], price, affordable: farm.value.coins >= price }
+  const price = buildChoice.value?.price ?? 0
+  const name = buildChoice.value?.title ?? ''
+  return { point: sitePoint.value, name, price, affordable: farm.value.coins >= price }
 })
 const mapActive = computed(() => !lab && ready.value && !building.value)
 
@@ -272,12 +275,20 @@ function closePanel() {
   selected.value = null
 }
 /** Без `kind` открывает меню стройки, с ним — сразу показывает место на карте. */
-function openBuild(kind?: BuildKind) {
+function openBuild(kind?: BuildKind | 'seeds') {
   questLog.value = false
   closePanel()
   if (!kind) {
     buildMenu.value = true
     return
+  }
+  // Семена покупаются сразу, места на карте у них нет.
+  if (kind === 'seeds') {
+    const result = buyLavenderSeeds(session)
+    if (!result.ok) say(ERROR_TEXT[result.error])
+    else sfx.build()
+    buildMenu.value = true
+    return commit()
   }
   buildKind.value = kind
   building.value = true
@@ -290,9 +301,9 @@ function openBoard() {
   select({ kind: 'board' })
   scene?.focusBoard()
 }
-function openFlower() {
-  const bed = session.game.flowers[0]
-  if (!bed) return openBuild('flower')
+function openFlower(variety: Variety = 'clover') {
+  const bed = session.game.flowers.find((f) => f.variety === variety)
+  if (!bed) return openBuild(variety === 'lavender' ? 'lavenderBed' : 'flower')
   select({ kind: 'flower', id: bed.id })
   scene?.zoomIn()
 }
@@ -302,23 +313,35 @@ function confirmBuild() {
   if (!slotId || buildUnavailable.value) return
   select({ kind: 'site', slotId })
   const game = session.game
-  if (buildKind.value === 'board') {
+  const kind = buildKind.value
+  const newest = <T extends { id: number }>(list: T[]) => list.reduce((a, b) => (b.id > a.id ? b : a))
+  if (kind === 'board') {
     if (buildBoard(session.trade)) select({ kind: 'board' })
     else say('Не удалось заказать доску. Проверьте свободные монеты.')
   } else {
-    const flower = buildKind.value === 'flower'
-    const result = flower ? buildBlenderBed(session) : buildBlenderHive(session)
+    const result =
+      kind === 'well'
+        ? upgradeBlenderWell(session)
+        : kind === 'flower' || kind === 'lavenderBed'
+          ? buildBlenderBed(session, kind === 'flower' ? 'clover' : 'lavender')
+          : buildBlenderHive(session, kind === 'hive' ? 'clover' : 'lavender')
     if (!result.ok) say(ERROR_TEXT[result.error])
     else {
       sfx.build()
-      select(flower ? { kind: 'flower', id: game.flowers[0]!.id } : { kind: 'hive', id: game.hives.at(-1)!.id })
+      if (kind === 'well') select({ kind: 'well' })
+      else if (kind === 'flower' || kind === 'lavenderBed') select({ kind: 'flower', id: newest(game.flowers).id })
+      else select({ kind: 'hive', id: newest(game.hives).id })
     }
   }
   commit()
 }
 
 // --- Действия игрока ---
-function act(kind: 'bee' | 'hive' | 'bed' | 'water' | 'harvest', hiveId = farm.value.hiveId) {
+function act(
+  kind: 'bee' | 'hive' | 'bed' | 'water' | 'harvest' | 'well',
+  hiveId = farm.value.hiveId,
+  bedId = farm.value.flowerId,
+) {
   const game = session.game
   if (kind === 'harvest') {
     const before = game.coins
@@ -329,7 +352,7 @@ function act(kind: 'bee' | 'hive' | 'bed' | 'water' | 'harvest', hiveId = farm.v
       flyCoins(hivePoint(hiveId), earned)
     }
   } else {
-    const result = purchaseBlenderUpgrade(session, kind, hiveId)
+    const result = kind === 'well' ? upgradeBlenderWell(session) : purchaseBlenderUpgrade(session, kind, hiveId, bedId)
     if (!result.ok) {
       sfx.error()
       say(ERROR_TEXT[result.error])
@@ -397,7 +420,10 @@ function trackMarkers() {
   if (!scene) return
   const points = scene.markerPoints()
   const old = markers.value
-  if (moved(points.flower, old.flower) || points.hives.some((p, i) => moved(p, old.hives[i]!))) markers.value = points
+  const changed = (a: Record<number, Point>, b: Record<number, Point>) =>
+    Object.keys(a).length !== Object.keys(b).length ||
+    Object.entries(a).some(([id, p]) => !b[Number(id)] || moved(p, b[Number(id)]!))
+  if (changed(points.hives, old.hives) || changed(points.flowers, old.flowers)) markers.value = points
   if (building.value) {
     const point = scene.siteScreenPoint()
     if (moved(point, sitePoint.value)) sitePoint.value = point
@@ -565,14 +591,14 @@ onBeforeUnmount(() => {
     </div>
 
     <MapMarkers
-      :honey="mapActive ? honeyBubbles : []"
-      :water="mapActive && needsWater ? markers.flower : null"
+      :honey="!lab && ready ? honeyBubbles : []"
+      :water="mapActive ? waterBubbles : []"
       :alert="mapActive && trade.owned && trade.unread && !trade.active ? boardMarker : null"
       :pointer="mapPointer"
       :site="site"
       :hint="hint"
       @harvest="act('harvest', $event)"
-      @water="act('water')"
+      @water="act('water', undefined, $event)"
       @board="select({ kind: 'board' })"
       @build="confirmBuild"
     />
@@ -676,14 +702,9 @@ onBeforeUnmount(() => {
       <template v-else>
         <BuildPanel
           v-if="buildMenu || building"
+          :options="buildMenuItems"
           :coins="farm.coins"
-          :prices="buildPrices"
           :picked="building ? buildKind : null"
-          :hive-count="farm.hiveCount"
-          :hive-bees="hiveBees(CONFIG, { level: 1 })"
-          :hives-built="hivesBuilt"
-          :bed-built="bedBuilt"
-          :board="boardState"
           :ready="ready"
           :hint="hint"
           @pick="openBuild"
@@ -701,11 +722,22 @@ onBeforeUnmount(() => {
         <FlowerPanel
           v-else-if="selected?.kind === 'flower'"
           :farm="farm"
-          :water-duration="CONFIG.waterDuration"
+          :water-duration="farm.waterDuration"
           :ready="ready"
           :hint="hint"
           @water="act('water')"
           @upgrade="act('bed')"
+          @close="closePanel"
+        />
+        <WellPanel
+          v-else-if="selected?.kind === 'well'"
+          :level="farm.wellLevel"
+          :duration="farm.waterDuration"
+          :all="farm.wellLevel >= 2"
+          :coins="farm.coins"
+          :price="farm.wellPrice"
+          :ready="ready"
+          @upgrade="act('well')"
           @close="closePanel"
         />
         <HivePanel
@@ -718,7 +750,7 @@ onBeforeUnmount(() => {
           @harvest="act('harvest')"
           @bee="act('bee')"
           @upgrade="act('hive')"
-          @flower="openFlower"
+          @flower="openFlower(farm.hiveVariety)"
           @close="closePanel"
         />
         <p v-if="trade.reservedCoins" class="game-panel__text">

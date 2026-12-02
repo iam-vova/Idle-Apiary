@@ -96,6 +96,10 @@
     filter: drop-shadow(0 2px 0 #5a3a1e) drop-shadow(0 -2px 0 #5a3a1e) drop-shadow(2px 0 0 #5a3a1e)
       drop-shadow(-2px 0 0 #5a3a1e);
     animation: map-markers-point 0.9s ease-in-out infinite;
+    // над значком мёда, лейки или заказа: значок высотой 46 px плюс хвостик
+    &--high {
+      transform: translate(-50%, calc(-100% - 82px));
+    }
   }
   &__site {
     position: absolute;
