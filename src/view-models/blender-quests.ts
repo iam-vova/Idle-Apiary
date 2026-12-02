@@ -21,7 +21,7 @@ const secondCrew = (s: GameState) => {
 }
 
 /** Goals use only actions available in this chapter. Rewards/prices and the original missionIndex are untouched. */
-export const BLENDER_QUESTS: readonly Quest[] = [
+const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'first-hive',
     reward: 2,
@@ -210,7 +210,6 @@ export const BLENDER_QUESTS: readonly Quest[] = [
  */
 /**
  * Глава 4 «Цветущий сад»: лаванда, третий улей и колодец. Цели свободные — в любом порядке, награда одна на всех.
- * Пока не подключены к игре: сначала проверяется темп, затем карта и интерфейс.
  */
 export const GARDEN_QUESTS: readonly Quest[] = [
   {
@@ -244,8 +243,8 @@ export const GARDEN_QUESTS: readonly Quest[] = [
     id: 'lavender-honey',
     reward: 25,
     title: 'Лавандовый мёд',
-    text: 'Произведите 10 лавандового мёда',
-    target: 10,
+    text: 'Произведите 6 лавандового мёда',
+    target: 6,
     action: 'journey',
     progress: (s) => s.stats.honeyByVariety.lavender,
   },
@@ -287,11 +286,14 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   },
 ]
 
+/** Все задания по порядку глав. */
+export const BLENDER_QUESTS: readonly Quest[] = [...FIRST_QUESTS, ...GARDEN_QUESTS]
+
 export const QUEST_CHAPTERS: readonly { name: string; count: number; free?: boolean }[] = [
   { name: 'Первые пчёлы', count: 7 },
   { name: 'Первые покупатели', count: 5 },
   { name: 'Развитое хозяйство', count: 8, free: true },
-  { name: 'Цветущий сад', count: 0 },
+  { name: 'Цветущий сад', count: GARDEN_QUESTS.length, free: true },
   { name: 'Медовый фестиваль', count: 0 },
 ]
 /** Где глава начинается в общем списке заданий. */

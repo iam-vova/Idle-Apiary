@@ -4,7 +4,7 @@ import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './p
 import { availableFarmPack, farmCamera, farmGeometry, farmStartView, hiveModel, type LayerKind } from './farm'
 import { standaloneBoard, boardPlacement } from './board'
 import { FrameInvalidation } from './frame-cache'
-import { FIRST_HIVE_SLOT, buildSlot, secondHive, type FarmInteraction, type SceneSelection } from './farm-layout'
+import { SLOT_LAYER, buildSlot, layerOf, type FarmInteraction, type SceneSelection } from './farm-layout'
 
 /** Пчёлы крупнее настоящего масштаба: в кадре всего хозяйства иначе теряются. */
 const BEE_SCALE = 1.5
@@ -70,21 +70,17 @@ export async function createBlenderScene(
     ].some((image) => image.width !== frame.width || image.height !== frame.height)
   )
     throw new Error('Размеры PNG первой главы не совпадают с манифестом.')
-  const farm = farmGeometry(pack.manifest),
-    farmExtra = objects.find((o) => o.id === 'hive_2')!
-  const layers: {
-    ground: HTMLImageElement
-    objects: {
-      kind: LayerKind
-      image: HTMLImageElement
-      shadow: HTMLImageElement
-      offset: { x: number; y: number }
-      size?: { width: number; height: number }
-      id?: string
-      wet?: HTMLImageElement | null
-      levels?: { level: number; image: HTMLImageElement; shadow: HTMLImageElement }[]
-    }[]
-  } = { ground, objects: objects.filter((o) => o.id !== 'hive_2') }
+  const farm = farmGeometry(pack.manifest)
+  type Skin = { image: HTMLImageElement; shadow: HTMLImageElement }
+  type Layer = Skin & {
+    kind: LayerKind
+    offset: { x: number; y: number }
+    size?: { width: number; height: number }
+    id?: string
+    wet?: HTMLImageElement | null
+    levels?: (Skin & { level: number })[]
+  }
+  const layers: { ground: HTMLImageElement; objects: Layer[] } = { ground, objects }
   const entrance = farm.entrances[0]!
   // Доска пока не снята слоем хозяйства: свободный спрайт board-pilot переносится в её точку.
   if (!layers.objects.some((o) => o.kind === 'board'))
@@ -163,42 +159,57 @@ export async function createBlenderScene(
       crop: { x: minX, y: minY, width: Math.max(0, maxX - minX + 1), height: Math.max(0, maxY - minY + 1) },
     }
   }
-  const hitMasks = (['hive', 'flower'] as const).map((kind) =>
-    hitMask(kind, layers.objects.find((o) => o.kind === kind)!.image, 0, 0, frame.width, frame.height),
-  )
+  const layerById = new Map(layers.objects.filter((o) => o.id).map((o) => [o.id!, o]))
   const boardLayer = layers.objects.find((o) => o.kind === 'board')!
-  hitMasks.push(
-    hitMask(
-      'board',
-      boardLayer.image,
-      boardLayer.offset.x,
-      boardLayer.offset.y,
-      boardLayer.size?.width ?? frame.width,
-      boardLayer.size?.height ?? frame.height,
-    ),
-  )
-  const site = projectPoint(farm.second)
-  const extraMask = hitMask('hive', farmExtra.image, 0, 0, frame.width, frame.height)
-  // Улучшенный улей — другой слой того же кадра; маска нажатия строится при первом обращении.
-  type Skin = { image: HTMLImageElement; shadow: HTMLImageElement }
-  const levelMasks = new Map<HTMLImageElement, typeof extraMask>([
-    [farmExtra.image, extraMask],
-    [hitMasks[0]!.image, hitMasks[0]!],
-  ])
-  const maskOf = (image: HTMLImageElement) =>
-    levelMasks.get(image) ?? levelMasks.set(image, hitMask('hive', image, 0, 0, frame.width, frame.height)).get(image)!
-  const skin = (obj: Skin & { levels?: (Skin & { level: number })[] }, level?: number): Skin =>
-    obj.levels?.find((v) => v.level === hiveModel(level)) ?? obj
-  const watered = () => (production?.flowers[0]?.water ?? 0) > 0
-  const hiveSkin = (
-    obj: Skin & { id?: string; kind?: LayerKind; wet?: HTMLImageElement | null; levels?: (Skin & { level: number })[] },
-  ): Skin =>
-    obj.id === 'hive_1'
-      ? skin(obj, production?.hives[0]?.level)
-      : obj.kind === 'flower' && obj.wet && watered()
-        ? { image: obj.wet, shadow: obj.shadow }
-        : obj
-  const extraSkin = () => skin(farmExtra, extraHive()?.level)
+  // Маски нажатия строятся при первом обращении: у каждого вида постройки (уровень улья, мокрая клумба) своя.
+  const masks = new Map<HTMLImageElement, ReturnType<typeof hitMask>>()
+  const maskOf = (layer: Layer, image = layer.image) =>
+    masks.get(image) ??
+    masks
+      .set(
+        image,
+        hitMask(
+          layer.kind,
+          image,
+          layer.offset.x,
+          layer.offset.y,
+          layer.size?.width ?? frame.width,
+          layer.size?.height ?? frame.height,
+        ),
+      )
+      .get(image)!
+  const boardMask = maskOf(boardLayer)
+  const skin = (layer: Layer, level?: number): Skin => layer.levels?.find((v) => v.level === hiveModel(level)) ?? layer
+  const anchorOf = (id: string) => farm.places.get(id)!.anchor
+  /** Постройка на карте: слой, её вид (уровень улья, политая клумба) и объект игры. */
+  interface Placed {
+    layer: Layer
+    skin: Skin
+    gameId?: number
+    key: string
+  }
+  function placed(): Placed[] {
+    const list: Placed[] = []
+    const put = (id: string | undefined, gameId?: number, level?: number, wet = false) => {
+      const layer = id ? layerById.get(id) : undefined
+      if (!layer) return
+      const look = wet && layer.wet ? { image: layer.wet, shadow: layer.shadow } : skin(layer, level)
+      list.push({ layer, gameId, skin: look, key: `${id}:${hiveModel(level)}:${wet}` })
+    }
+    if (production) {
+      for (const hive of production.hives) put(layerOf(hive), hive.id, hive.level)
+      for (const bed of production.flowers) put(layerOf(bed), bed.id, undefined, bed.water > 0)
+      if (production.wellLevel > 0) put('well')
+    } else {
+      // Лаборатория без хозяйства: показом управляют галочки.
+      if (options.showHive !== false) put('hive_1')
+      if (options.showFlower !== false) put('bed_clover_1')
+    }
+    // Дальние постройки рисуются раньше ближних.
+    const depth = (p: Placed) => projectPoint(anchorOf(p.layer.id!)).y
+    return list.sort((a, b) => depth(a) - depth(b))
+  }
+  const boardVisible = () => (production ? interaction.boardOwned === true : options.showBoard === true)
   host.append(backgroundCanvas, canvas)
   let options = { ...initial },
     seconds = 1.6,
@@ -211,41 +222,29 @@ export async function createBlenderScene(
     productionRevision = -1
   const beeRoutes = new Map<number, BeeVisualRoute>()
   let interaction: FarmInteraction = { selection: null, building: false, siteChosen: false }
-  const extraHive = () => secondHive(production)
-  function drawMovable(context: CanvasRenderingContext2D, part: 'image' | 'shadow') {
-    const image = extraSkin()[part]
-    if (part === 'shadow') context.drawImage(image, 0, 0)
-    else {
-      const c = maskOf(image).crop
-      context.drawImage(image, c.x, c.y, c.width, c.height, c.x, c.y, c.width, c.height)
-    }
+  // Стройка: место и полупрозрачная модель зависят от вида постройки и свободного места.
+  const siteLayer = (): Layer | undefined => {
+    const kind = interaction.buildKind
+    if (!kind) return undefined
+    if (kind === 'board') return boardLayer
+    const slot = buildSlot(production, kind)
+    return slot ? layerById.get(SLOT_LAYER[slot]!) : undefined
   }
-  const boardMask = hitMasks.find((o) => o.kind === 'board')
-  // Стройка: место и полупрозрачная модель зависят от вида постройки; первый улей и цветник тоже строит игрок.
-  const firstHiveSite = () => interaction.buildKind === 'hive' && buildSlot(production, 'hive') === FIRST_HIVE_SLOT
-  const constructionSite = () =>
-    interaction.buildKind === 'board'
-      ? projectPoint(farm.board)
-      : interaction.buildKind === 'flower'
-        ? projectPoint(farm.flower)
-        : firstHiveSite()
-          ? projectPoint(farm.first)
-          : site
-  const constructionMask = () =>
-    interaction.buildKind === 'board'
-      ? boardMask
-      : interaction.buildKind === 'flower'
-        ? hitMasks[1]!
-        : firstHiveSite()
-          ? hitMasks[0]!
-          : extraMask
+  const constructionSite = () => {
+    const layer = siteLayer()
+    return projectPoint(!layer || layer.kind === 'board' ? farm.board : anchorOf(layer.id!))
+  }
+  const constructionMask = () => {
+    const layer = siteLayer()
+    return layer ? maskOf(layer) : undefined
+  }
   const canBuildHere = () =>
     interaction.building &&
     !!interaction.buildKind &&
     (interaction.buildKind === 'board'
       ? !interaction.boardOwned && !interaction.boardPending
       : buildSlot(production, interaction.buildKind) !== null)
-  function drawGhost(context: CanvasRenderingContext2D, mask: typeof extraMask) {
+  function drawGhost(context: CanvasRenderingContext2D, mask: ReturnType<typeof hitMask>) {
     const c = mask.crop
     context.drawImage(
       mask.image,
@@ -261,22 +260,26 @@ export async function createBlenderScene(
   }
   const selectionKey = () => {
     const s = interaction.selection
-    return !s || s.kind === 'site' ? '-' : s.kind === 'board' ? 'board' : `${s.kind}${s.id}`
+    if (!s || s.kind === 'site') return '-'
+    return s.kind === 'board' || s.kind === 'well' ? s.kind : `${s.kind}${s.id}`
+  }
+  /** Где лежит эллипс выделения и какого он размера (в метрах). */
+  function selectedPoint(): { point: Point3; radius: number } | null {
+    const s = interaction.selection
+    if (!s || s.kind === 'site' || !production) return null
+    if (s.kind === 'board') return { point: farm.board, radius: 0.95 }
+    if (s.kind === 'well') return { point: anchorOf('well'), radius: 0.75 }
+    const obj =
+      s.kind === 'hive' ? production.hives.find((h) => h.id === s.id) : production.flowers.find((f) => f.id === s.id)
+    const id = obj && layerOf(obj)
+    return id ? { point: anchorOf(id), radius: s.kind === 'flower' ? 1.2 : 1.05 } : null
   }
   /** Светящийся эллипс под выбранной постройкой: лежит на земле, сама постройка рисуется поверх. */
   function drawSelection(context: CanvasRenderingContext2D) {
-    const s = interaction.selection
-    if (!s || s.kind === 'site' || !production) return
-    const world =
-      s.kind === 'board'
-        ? farm.board
-        : s.kind === 'flower'
-          ? farm.flower
-          : s.id === extraHive()?.id
-            ? farm.second
-            : farm.first
-    const p = projectPoint(world),
-      rx = (frame.width / frame.ortho) * (s.kind === 'flower' ? 1.2 : s.kind === 'board' ? 0.95 : 1.05),
+    const selected = selectedPoint()
+    if (!selected) return
+    const p = projectPoint(selected.point),
+      rx = (frame.width / frame.ortho) * selected.radius,
       ry = rx * Math.sin(frame.elevation)
     context.save()
     context.beginPath()
@@ -291,8 +294,9 @@ export async function createBlenderScene(
     context.restore()
   }
   // Полив: капли падают на цветник в момент полива, пока он действует — над листьями мерцают блики.
-  let wasWatered: boolean | null = null,
-    wateredAt = -10
+  // Клумбы, которые были сухими: их полив показывается падающими каплями. Политые при загрузке — сразу блестят.
+  const dryBeds = new Set<number>()
+  const wateredAt = new Map<number, number>()
   const wetSpots = [
     [-0.5, -0.3, 0.5],
     [0, -0.36, 0.62],
@@ -304,49 +308,57 @@ export async function createBlenderScene(
     [0.58, 0.34, 0.5],
   ] as const
   function drawWatering() {
-    const now = watered()
-    if (wasWatered === false && now) wateredAt = seconds
-    wasWatered = production ? now : null
-    if (!now || !visible('flower')) return
+    if (!production) return
     const unit = frame.width / frame.ortho
     ctx!.save()
-    const fall = seconds - wateredAt
-    if (fall < 1.4)
-      for (let i = 0; i < 18; i++) {
-        const t = fall * 1.6 - i * 0.045
-        if (t < 0 || t > 1) continue
-        const spot = wetSpots[i % wetSpots.length]!,
-          p = projectPoint({
-            x: farm.flower.x + spot[0] + ((i % 3) - 1) * 0.08,
-            y: farm.flower.y + spot[1],
-            z: 1.7 - t * 1.25,
-          })
-        coverActor(p.x - 4, p.y - 8, 8, 16)
-        ctx!.globalAlpha = Math.min(1, (1 - t) * 3)
-        ctx!.fillStyle = '#bfe6ff'
-        ctx!.strokeStyle = '#4c8fb5'
-        ctx!.lineWidth = 1
-        ctx!.beginPath()
-        ctx!.ellipse(p.x, p.y, unit * 0.025, unit * 0.055, 0, 0, Math.PI * 2)
-        ctx!.fill()
-        ctx!.stroke()
+    for (const item of placed()) {
+      const bed = item.layer.kind === 'flower' ? production.flowers.find((f) => f.id === item.gameId) : undefined
+      if (!bed) continue
+      if (bed.water <= 0) {
+        dryBeds.add(bed.id)
+        wateredAt.delete(bed.id)
+        continue
       }
-    wetSpots.forEach((spot, i) => {
-      const glow = Math.max(0, Math.sin(seconds * 2.2 + i * 1.9)) ** 3
-      if (glow < 0.05) return
-      const p = projectPoint({ x: farm.flower.x + spot[0], y: farm.flower.y + spot[1], z: spot[2] }),
-        r = unit * 0.075 * (0.6 + glow * 0.4)
-      coverActor(p.x - r, p.y - r, r * 2, r * 2)
-      ctx!.globalAlpha = glow
-      ctx!.fillStyle = '#ffffff'
-      ctx!.beginPath()
-      ctx!.moveTo(p.x, p.y - r)
-      ctx!.quadraticCurveTo(p.x, p.y, p.x + r, p.y)
-      ctx!.quadraticCurveTo(p.x, p.y, p.x, p.y + r)
-      ctx!.quadraticCurveTo(p.x, p.y, p.x - r, p.y)
-      ctx!.quadraticCurveTo(p.x, p.y, p.x, p.y - r)
-      ctx!.fill()
-    })
+      if (!wateredAt.has(bed.id)) wateredAt.set(bed.id, dryBeds.delete(bed.id) ? seconds : -10)
+      const center = anchorOf(item.layer.id!)
+      const fall = seconds - wateredAt.get(bed.id)!
+      if (fall < 1.4)
+        for (let i = 0; i < 18; i++) {
+          const t = fall * 1.6 - i * 0.045
+          if (t < 0 || t > 1) continue
+          const spot = wetSpots[i % wetSpots.length]!,
+            p = projectPoint({
+              x: center.x + spot[0] + ((i % 3) - 1) * 0.08,
+              y: center.y + spot[1],
+              z: 1.7 - t * 1.25,
+            })
+          coverActor(p.x - 4, p.y - 8, 8, 16)
+          ctx!.globalAlpha = Math.min(1, (1 - t) * 3)
+          ctx!.fillStyle = '#bfe6ff'
+          ctx!.strokeStyle = '#4c8fb5'
+          ctx!.lineWidth = 1
+          ctx!.beginPath()
+          ctx!.ellipse(p.x, p.y, unit * 0.025, unit * 0.055, 0, 0, Math.PI * 2)
+          ctx!.fill()
+          ctx!.stroke()
+        }
+      wetSpots.forEach((spot, i) => {
+        const glow = Math.max(0, Math.sin(seconds * 2.2 + i * 1.9 + bed.id)) ** 3
+        if (glow < 0.05) return
+        const p = projectPoint({ x: center.x + spot[0], y: center.y + spot[1], z: spot[2] }),
+          r = unit * 0.075 * (0.6 + glow * 0.4)
+        coverActor(p.x - r, p.y - r, r * 2, r * 2)
+        ctx!.globalAlpha = glow
+        ctx!.fillStyle = '#ffffff'
+        ctx!.beginPath()
+        ctx!.moveTo(p.x, p.y - r)
+        ctx!.quadraticCurveTo(p.x, p.y, p.x + r, p.y)
+        ctx!.quadraticCurveTo(p.x, p.y, p.x, p.y + r)
+        ctx!.quadraticCurveTo(p.x, p.y, p.x - r, p.y)
+        ctx!.quadraticCurveTo(p.x, p.y, p.x, p.y - r)
+        ctx!.fill()
+      })
+    }
     ctx!.restore()
   }
   function drawConstructionSite() {
@@ -364,19 +376,6 @@ export async function createBlenderScene(
     ctx!.stroke()
     ctx!.restore()
   }
-  // В игре улей и цветник появляются только после постройки; в лаборатории их показом управляют галочки.
-  const visible = (kind: LayerKind) =>
-    kind === 'board'
-      ? production
-        ? interaction.boardOwned === true
-        : options.showBoard === true
-      : kind === 'hive'
-        ? production
-          ? production.hives.length > 0
-          : options.showHive !== false
-        : production
-          ? production.flowers.length > 0
-          : options.showFlower !== false
   let width = 1,
     height = 1,
     fit = 1,
@@ -476,7 +475,6 @@ export async function createBlenderScene(
       const rect = canvas.getBoundingClientRect()
       const x = (event.clientX - rect.left - camera.x) / camera.scale,
         y = (event.clientY - rect.top - camera.y) / camera.scale
-      const extra = extraHive()
       if (canBuildHere()) {
         const site = constructionSite()
         const dx = (x - site.x) / ((frame.width / frame.ortho) * 0.8),
@@ -487,30 +485,20 @@ export async function createBlenderScene(
           return
         }
       }
-      const extraNow = extra ? maskOf(extraSkin().image) : null
-      for (const mask of [
-        ...(extraNow ? [extraNow] : []),
-        ...hitMasks.map((m) =>
-          m.kind === 'hive'
-            ? maskOf(
-                skin(
-                  layers.objects.find((o) => o.kind === 'hive')!,
-                  production?.hives[0]?.level,
-                ).image,
-              )
-            : m,
-        ),
-      ].reverse()) {
-        if (!visible(mask.kind)) continue
+      // Сверху вниз: доска перед всеми, затем постройки от ближних к дальним.
+      const candidates: { mask: ReturnType<typeof hitMask>; selection: SceneSelection }[] = []
+      for (const item of placed()) {
+        const kind = item.layer.kind
+        if (kind === 'well') candidates.push({ mask: maskOf(item.layer, item.skin.image), selection: { kind: 'well' } })
+        else if ((kind === 'hive' || kind === 'flower') && item.gameId !== undefined)
+          candidates.push({ mask: maskOf(item.layer, item.skin.image), selection: { kind, id: item.gameId } })
+      }
+      if (boardVisible()) candidates.push({ mask: boardMask, selection: { kind: 'board' } })
+      for (const { mask, selection } of candidates.reverse()) {
         const px = Math.floor(((x - mask.x) / mask.renderWidth) * mask.width),
           py = Math.floor(((y - mask.y) / mask.renderHeight) * mask.height)
         if (px >= 0 && py >= 0 && px < mask.width && py < mask.height && mask.alpha[py * mask.width + px]! > 30) {
-          if (mask === extraNow && extra) onSelect({ kind: 'hive', id: extra.id })
-          else if (mask.kind === 'board') onSelect({ kind: 'board' })
-          else {
-            const id = mask.kind === 'hive' ? production?.hives[0]?.id : production?.flowers[0]?.id
-            if (id !== undefined) onSelect({ kind: mask.kind, id })
-          }
+          onSelect(selection)
           break
         }
       }
@@ -582,16 +570,12 @@ export async function createBlenderScene(
         camera[key] = Math.abs(gap) * weight < 0.01 ? target[key] : camera[key] + gap * blend
       }
     }
+    const scene = placed()
     const staticKey = [
-      visible('hive'),
-      visible('flower'),
-      visible('board'),
+      scene.map((p) => p.key).join(';'),
+      boardVisible(),
       options.showWater !== false,
-      extraHive()?.id ?? '-',
-      production?.hives[0]?.level ?? 1,
-      extraHive()?.level ?? 1,
       selectionKey(),
-      watered(),
     ].join(',')
     const plan = invalidation.plan(staticKey, cameraMoving, options.playing)
     if (!plan.actors) {
@@ -613,26 +597,16 @@ export async function createBlenderScene(
       if (options.showWater !== false)
         for (const image of water) staticCtx.drawImage(image, 0, 0, frame.width, frame.height)
       drawSelection(staticCtx)
-      if (extraHive()) drawMovable(staticCtx, 'shadow')
-      for (const obj of layers.objects)
-        if (visible(obj.kind))
-          staticCtx.drawImage(
-            hiveSkin(obj).shadow,
-            obj.offset.x,
-            obj.offset.y,
-            obj.size?.width ?? frame.width,
-            obj.size?.height ?? frame.height,
-          )
-      if (extraHive()) drawMovable(staticCtx, 'image')
-      for (const obj of layers.objects)
-        if (obj.kind !== 'board' && visible(obj.kind))
-          staticCtx.drawImage(
-            hiveSkin(obj).image,
-            obj.offset.x,
-            obj.offset.y,
-            obj.size?.width ?? frame.width,
-            obj.size?.height ?? frame.height,
-          )
+      for (const item of scene) staticCtx.drawImage(item.skin.shadow, 0, 0, frame.width, frame.height)
+      if (boardVisible())
+        staticCtx.drawImage(
+          boardLayer.shadow,
+          boardLayer.offset.x,
+          boardLayer.offset.y,
+          boardLayer.size?.width ?? frame.width,
+          boardLayer.size?.height ?? frame.height,
+        )
+      for (const item of scene) staticCtx.drawImage(item.skin.image, 0, 0, frame.width, frame.height)
       staticBuilds++
     }
     if (plan.background) {
@@ -645,7 +619,6 @@ export async function createBlenderScene(
       backgroundCtx.drawImage(staticCanvas, 0, 0)
       backgroundPaints++
     }
-    const extra = extraHive()
     const buildPreview = canBuildHere()
     const previewMask = constructionMask()
     if (buildPreview && previewMask) {
@@ -697,7 +670,9 @@ export async function createBlenderScene(
           const hive = production!.hives.find((h) => h.id === bee.hiveId)
           if (!hive) return []
           const flower = production!.flowers.find((f) => f.id === bee.targetFlowerId)
-          const hiveIndex = hive.id === extra?.id ? 1 : 0
+          const home = farm.places.get(layerOf(hive) ?? '')
+          const field = flower ? farm.places.get(layerOf(flower) ?? '') : undefined
+          if (!home?.entrance) return []
           return [
             {
               pose: productionBeePose(
@@ -706,10 +681,10 @@ export async function createBlenderScene(
                 flower,
                 interpolation,
                 beeRoutes.get(bee.id),
-                farm.entrances[hiveIndex]!,
-                farm.departures[hiveIndex],
-                farm.pickingPoints,
-                farm.target,
+                home.entrance,
+                home.departure,
+                field?.picking ?? farm.pickingPoints,
+                field?.target ?? farm.target,
               ),
               i: bee.id,
             },
@@ -742,8 +717,8 @@ export async function createBlenderScene(
     }
     // The pilot board stands in front of the demonstrated flight corridor, so its alpha
     // occludes passing bees. This is a fixed layout, not a general depth/navigation system.
-    const foreground = hitMasks.find((mask) => mask.kind === 'board')
-    if (foreground && visible('board') && foreground.crop.width > 0) {
+    const foreground = boardMask
+    if (boardVisible() && foreground.crop.width > 0) {
       const c = foreground.crop
       coverActor(
         foreground.x + (c.x / foreground.width) * foreground.renderWidth,
@@ -801,7 +776,7 @@ export async function createBlenderScene(
       return { x: camera.x + site.x * camera.scale, y: camera.y + site.y * camera.scale }
     },
     boardScreenPoint() {
-      const p = projectPoint({ ...farm.board, z: 2.15 })
+      const p = projectPoint({ ...farm.board, z: 1.75 })
       return { x: camera.x + p.x * camera.scale, y: camera.y + p.y * camera.scale }
     },
     /** Экранные точки для значков над постройками: верх каждого улья и цветник. */
@@ -811,13 +786,17 @@ export async function createBlenderScene(
         return { x: camera.x + q.x * camera.scale, y: camera.y + q.y * camera.scale }
       }
       const top = (level?: number) => [1.8, 2.25, 2.75][hiveModel(level) - 1]!
-      return {
-        hives: [
-          screen({ ...farm.first, z: top(production?.hives[0]?.level) }),
-          screen({ ...farm.second, z: top(extraHive()?.level) }),
-        ],
-        flower: screen({ ...farm.flower, z: 0.8 }),
+      const hives: Record<number, { x: number; y: number }> = {},
+        flowers: Record<number, { x: number; y: number }> = {}
+      for (const hive of production?.hives ?? []) {
+        const id = layerOf(hive)
+        if (id) hives[hive.id] = screen({ ...anchorOf(id), z: top(hive.level) })
       }
+      for (const bed of production?.flowers ?? []) {
+        const id = layerOf(bed)
+        if (id) flowers[bed.id] = screen({ ...anchorOf(id), z: bed.variety === 'lavender' ? 1 : 0.8 })
+      }
+      return { hives, flowers }
     },
     focusSite() {
       const site = constructionSite()

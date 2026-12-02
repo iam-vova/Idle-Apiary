@@ -21,17 +21,17 @@ export interface HintContext {
   /** Задание обучения; пусто, если подсказка не нужна. */
   quest: string
   /** Что выбрано на карте. */
-  picked: 'hive' | 'flower' | 'board' | 'site' | null
+  picked: 'hive' | 'flower' | 'board' | 'well' | 'site' | null
   buildMenu: boolean
   building: boolean
-  buildKind: 'hive' | 'flower' | 'board'
+  buildKind: string
   /** На доске есть непросмотренные заказы — над ней висит значок. */
   boardUnread: boolean
   /** Доска уже заказана или стоит: строить её больше не нужно. */
   boardOrdered: boolean
 }
 
-const BUILD_QUESTS: Record<string, HintContext['buildKind']> = {
+const BUILD_QUESTS: Record<string, 'hive' | 'flower' | 'board'> = {
   'first-hive': 'hive',
   'second-home': 'hive',
   'first-bed': 'flower',

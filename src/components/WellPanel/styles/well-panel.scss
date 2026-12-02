@@ -1,0 +1,6 @@
+// Панель колодца: сколько держится полив и следующая ступень.
+.well-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

@@ -1,3 +1,4 @@
+import type { Variety } from '../game/model/config'
 import { CURRENT_VERSION, parse, serialize } from '../game/save/save'
 import { CONFIG } from '../game/model/config'
 import { createHomestead, SLICE_RULES, type Homestead, type Task, type Actor } from '../game/slice/homestead'
@@ -54,7 +55,7 @@ const PLACES: Record<string, string> = {
   'g1:h1': 'lavender',
   'g1:f1': 'lavender',
 }
-export const FARM_SAVE_VERSION = 2
+export const FARM_SAVE_VERSION = 3
 export function encodeFarm(session: BlenderProduction, progress: FarmProgress): string {
   return JSON.stringify({
     version: FARM_SAVE_VERSION,
@@ -75,7 +76,7 @@ export function decodeFarm(raw: string | null): FarmParse {
       (object(v.core) && number(v.core.version) && v.core.version > CURRENT_VERSION)
     )
       return { ok: false, reason: 'newer version', future: true }
-    if (![1, FARM_SAVE_VERSION].includes(v.version) || !object(v.core) || !number(v.elapsedMs))
+    if (![1, 2, FARM_SAVE_VERSION].includes(v.version) || !object(v.core) || !number(v.elapsedMs))
       return { ok: false, reason: 'bad envelope' }
     const core = parse(JSON.stringify(v.core))
     if (!core.ok) return { ok: false, reason: core.reason }
@@ -87,6 +88,8 @@ export function decodeFarm(raw: string | null): FarmParse {
       if (integer(p.rewardsClaimed)) p.rewardsClaimed += 2
       p.questIndex += 2
     }
+    // v2 → v3: прежний старт открывал все поляны. Семян лаванды тогда не было — закрываем всё, кроме двора.
+    if (v.version < 3) for (const plot of game.plots) plot.unlocked = plot.id === 'g0'
     // Только места, которые есть на карте: два клеверных улья и две клумбы, лавандовые улей и клумба.
     if (
       game.hives.length > 3 ||
@@ -232,7 +235,7 @@ export function decodeFarm(raw: string | null): FarmParse {
         !durations(h.run.durations)
       )
         return { ok: false, reason: 'bad active delivery' }
-      const ready = (active.got.clover ?? 0) >= active.wants.clover!
+      const ready = Object.entries(active.wants).every(([v, n]) => (active.got[v as Variety] ?? 0) >= n!)
       if (
         (h.phase !== 'gathering' && !ready) ||
         ['arriving', 'waiting', 'handover'].includes(h.phase) !== !!h.buyer ||

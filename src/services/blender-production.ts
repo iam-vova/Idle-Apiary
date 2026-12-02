@@ -1,6 +1,5 @@
 import { advanceHomestead, createHomestead, demoOffers, availableCoins, refreshOffers } from '../game/slice/homestead'
-import { findSlot, occupant } from '../game/world/slots'
-import type { GameState } from '../game/model/state'
+import { buildSlot } from '../rendering/blender/farm-layout'
 import { createBlenderWorld } from './blender-world'
 import { drainEvents } from '../game/commands/events'
 import { createSliceSession } from './slice-session'
@@ -33,6 +32,8 @@ export function createBlenderProduction(fresh = false) {
   const game = createSliceSession(0)
   // Farm chapter one contains clover. Keep this isolated from the older lavender demo.
   for (const hive of game.hives) hive.variety = 'clover'
+  // Сорта открываются по ходу игры: лаванда — семенами в главе 4 (в ядре — вторая поляна).
+  for (const plot of game.plots) plot.unlocked = plot.id === 'g0'
   for (const bed of game.flowers) {
     bed.variety = 'clover'
     bed.nectar = bedCapacity(CONFIG, bed)
@@ -58,19 +59,10 @@ export function advanceBlenderProduction(session: BlenderProduction, deltaMs: nu
   return ticks
 }
 
-/** Места хозяйства: клевер во дворе, лаванда и её улей открываются с семенами лаванды (поляна g1 в ядре). */
-const HIVE_SLOTS: Record<'clover' | 'lavender', readonly string[]> = { clover: ['g0:h1', 'g0:h2'], lavender: ['g1:h1'] }
-const BED_SLOTS: Record<'clover' | 'lavender', readonly string[]> = { clover: ['g0:f1', 'g0:f2'], lavender: ['g1:f1'] }
-const freeSlot = (game: GameState, slots: readonly string[]) =>
-  slots.find((id) => {
-    const slot = findSlot(id)!
-    return !occupant(game, slot)
-  })
-
 /** Build through existing commands; every possible refusal is checked before charging. Клеверные ульи — g0:h1 и g0:h2, лавандовый — g1:h1. */
 export function buildBlenderHive(session: BlenderProduction, variety: 'clover' | 'lavender' = 'clover'): CommandResult {
   const game = session.game
-  const slot = freeSlot(game, HIVE_SLOTS[variety])
+  const slot = buildSlot(game, variety === 'lavender' ? 'lavenderHive' : 'hive')
   if (!slot) return { ok: false, error: 'slotTaken' }
   if (availableCoins(session.trade) < hivePrice(game)) return { ok: false, error: 'notEnoughCoins' }
   const result = placeBuilding(game, 'hive', slot)
@@ -85,7 +77,7 @@ export function buildBlenderHive(session: BlenderProduction, variety: 'clover' |
 /** Цветник: клевер на g0:f1 и g0:f2, лаванда на g1:f1. */
 export function buildBlenderBed(session: BlenderProduction, variety: 'clover' | 'lavender' = 'clover'): CommandResult {
   const game = session.game
-  const slot = freeSlot(game, BED_SLOTS[variety])
+  const slot = buildSlot(game, variety === 'lavender' ? 'lavenderBed' : 'flower')
   if (!slot) return { ok: false, error: 'slotTaken' }
   if (availableCoins(session.trade) < buildingPrice(game, 'flower', CONFIG, variety))
     return { ok: false, error: 'notEnoughCoins' }

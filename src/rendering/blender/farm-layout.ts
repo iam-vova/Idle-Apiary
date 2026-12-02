@@ -1,26 +1,43 @@
-import type { GameState, Hive } from '../../game/model/state'
-import { slotOf } from '../../game/world/slots'
+import type { GameState, GridObject, Hive } from '../../game/model/state'
+import { findSlot, occupant, slotOf } from '../../game/world/slots'
 import type { Point3 } from './flight'
 
 export const HIVE_SITE = { slotId: 'g0:h2', position: { x: 0.65, y: 1.65, z: 0 } } as const
-export type BuildKind = 'hive' | 'board' | 'flower'
-export const BOARD_SITE = 'board'
+/** Что строится: клеверные улей и клумба, лавандовые улей и грядка, доска, колодец. */
+export type BuildKind = 'hive' | 'flower' | 'board' | 'lavenderHive' | 'lavenderBed' | 'well'
+export const BOARD_SITE = 'board',
+  WELL_SITE = 'well'
 export const FIRST_HIVE_SLOT = 'g0:h1',
   FIRST_BED_SLOT = 'g0:f1'
-/** Что построит «улей» сейчас: первый, второй или уже ничего. */
-export const freeHiveSlot = (game: GameState | null) =>
-  !game ? null : game.hives.length === 0 ? FIRST_HIVE_SLOT : game.hives.length === 1 ? HIVE_SITE.slotId : null
-/** Место постройки по её виду; null — строить нечего. */
-export const buildSlot = (game: GameState | null, kind: BuildKind) =>
-  kind === 'board'
-    ? BOARD_SITE
-    : kind === 'flower'
-      ? game && !game.flowers.length
-        ? FIRST_BED_SLOT
-        : null
-      : freeHiveSlot(game)
+/** Места ядра по виду постройки: строится первое свободное. */
+const SLOTS: Record<Exclude<BuildKind, 'board' | 'well'>, readonly string[]> = {
+  hive: ['g0:h1', 'g0:h2'],
+  flower: ['g0:f1', 'g0:f2'],
+  lavenderHive: ['g1:h1'],
+  lavenderBed: ['g1:f1'],
+}
+/** Слой карты Blender для места ядра. */
+export const SLOT_LAYER: Readonly<Record<string, string>> = {
+  'g0:h1': 'hive_1',
+  'g0:h2': 'hive_2',
+  'g1:h1': 'hive_3',
+  'g0:f1': 'bed_clover_1',
+  'g0:f2': 'bed_clover_2',
+  'g1:f1': 'bed_lavender_5',
+  [BOARD_SITE]: 'board',
+  [WELL_SITE]: 'well',
+}
+/** Слой карты, на котором стоит улей или клумба. */
+export const layerOf = (obj: GridObject) => SLOT_LAYER[slotOf(obj)?.id ?? '']
+/** Что построится сейчас: свободное место по виду постройки; null — строить нечего. */
+export function buildSlot(game: GameState | null, kind: BuildKind): string | null {
+  if (kind === 'board') return BOARD_SITE
+  if (!game) return null
+  if (kind === 'well') return game.wellLevel === 0 ? WELL_SITE : null
+  return SLOTS[kind].find((id) => !occupant(game, findSlot(id)!)) ?? null
+}
 export type SceneSelection =
-  { kind: 'board' } | { kind: 'hive' | 'flower'; id: number } | { kind: 'site'; slotId: string }
+  { kind: 'board' } | { kind: 'well' } | { kind: 'hive' | 'flower'; id: number } | { kind: 'site'; slotId: string }
 export interface FarmInteraction {
   selection: SceneSelection | null
   building: boolean

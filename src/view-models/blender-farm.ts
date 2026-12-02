@@ -11,6 +11,8 @@ import {
   maxHiveLevel,
   nectarCapacity,
   processDuration,
+  waterDurationOf,
+  wellPrice,
 } from '../game/model/config'
 import type { FlowerBed, Hive } from '../game/model/state'
 import { availableCoins, boardPending, phaseText, reservedInHive, type Homestead } from '../game/slice/homestead'
@@ -45,11 +47,11 @@ const NO_BED: FlowerBed = {
 /** Действие полива словами: множители берутся из баланса. */
 export const WATER_EFFECT = `Сбор ×${1 / CONFIG.waterCollectFactor}, нектар растёт ×${String(CONFIG.waterRegenFactor).replace('.', ',')}`
 
-/** Всё, что интерфейс показывает о хозяйстве: счёт, выбранный улей (или первый) и цветник. */
-export function farmView(trade: Homestead, hiveId: number | null) {
+/** Всё, что интерфейс показывает о хозяйстве: счёт, выбранный улей и цветник (или первые), колодец. */
+export function farmView(trade: Homestead, hiveId: number | null, flowerId: number | null = null) {
   const game = trade.game
   const hive = game.hives.find((h) => h.id === hiveId) ?? game.hives[0] ?? NO_HIVE
-  const flower = game.flowers[0] ?? NO_BED
+  const flower = game.flowers.find((f) => f.id === flowerId) ?? game.flowers[0] ?? NO_BED
   const flow = hiveThroughput(game, hive)
   const upgrade = commands.upgradePrice(hive)
   const crew = game.bees.filter((b) => b.hiveId === hive.id).length
@@ -60,7 +62,7 @@ export function farmView(trade: Homestead, hiveId: number | null) {
   const bedMaxed = flower.level >= maxBedLevel(CONFIG)
 
   let shortAdvice = flow.limit === 'bees' ? '' : flow.limit === 'beds' ? 'Улучшите цветник' : 'Улучшите улей'
-  if (bedLimited) shortAdvice = game.flowers.length ? 'Мало нектара' : 'Нужен цветник'
+  if (bedLimited) shortAdvice = game.flowers.some((f) => f.variety === hive.variety) ? 'Мало нектара' : 'Нужен цветник'
   else if (problem === 'honeyFull') shortAdvice = 'Склад полон'
   else if (problem === 'noBees') shortAdvice = 'Нужны пчёлы'
   else if (problem === 'nectarFull') shortAdvice = 'Нужна надставка'
@@ -115,6 +117,12 @@ export function farmView(trade: Homestead, hiveId: number | null) {
     flowerSlots: bedSlots(CONFIG, flower),
     occupied: flower.reservedSlots,
     water: flower.water,
+    flowerId: flower.id,
+    hiveVariety: hive.variety,
+    /** Сколько держится полив: зависит от колодца. */
+    waterDuration: waterDurationOf(CONFIG, game.wellLevel),
+    wellLevel: game.wellLevel,
+    wellPrice: wellPrice(CONFIG, game.wellLevel),
     nextFlowerMax: bedMaxed ? null : bedCapacity(CONFIG, { variety: flower.variety, level: flower.level + 1 }),
     nextFlowerSlots: bedMaxed ? null : bedSlots(CONFIG, { level: flower.level + 1 }),
 

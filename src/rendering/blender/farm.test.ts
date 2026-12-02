@@ -15,14 +15,16 @@ import { createBlenderProduction, buildBlenderHive } from '../../services/blende
 
 const valid = () => structuredClone(raw)
 describe('farm chapter one', () => {
-  it('resolves only three exported objects and preserves future chapter metadata without displaying it', () => {
+  it('resolves the exported objects of the first four chapters and preserves future metadata without displaying it', () => {
     const value = valid(),
       before = structuredClone(value),
       m = parseFarmManifest(value),
       pack = availableFarmPack()!
     expect(value).toEqual(before)
     expect(m.objects).toHaveLength(18)
-    expect(pack.objects.map((o) => o.id)).toEqual(['hive_1', 'hive_2', 'bed_clover_1'])
+    expect(pack.objects.map((o) => o.id).sort()).toEqual(
+      ['bed_clover_1', 'bed_clover_2', 'bed_lavender_5', 'hive_1', 'hive_2', 'hive_3', 'well'].sort(),
+    )
     expect(
       [pack.ground, ...pack.water, pack.atlas, ...pack.objects.flatMap((o) => [o.image, o.shadow])].every(Boolean),
     ).toBe(true)

@@ -1,15 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { TutorialHint } from '../../view-models/blender-hint'
 
 interface Point {
   x: number
   y: number
 }
-defineProps<{
+const props = defineProps<{
   /** Готовый мёд над ульями. */
   honey: { id: number; honey: number; point: Point }[]
-  /** Лейка над цветником, когда его пора полить. */
-  water: Point | null
+  /** Лейки над цветниками, которые пора полить. */
+  water: { id: number; point: Point }[]
   /** Восклицательный знак над доской с новыми заказами. */
   alert: Point | null
   /** Стрелка обучения над постройкой. */
@@ -18,9 +19,16 @@ defineProps<{
   site: { point: Point; name: string; price: number; affordable: boolean } | null
   hint: TutorialHint
 }>()
-defineEmits<{ harvest: [hiveId: number]; water: []; board: []; build: [] }>()
+defineEmits<{ harvest: [hiveId: number]; water: [bedId: number]; board: []; build: [] }>()
 
 const at = (point: Point) => ({ left: `${point.x}px`, top: `${point.y}px` })
+// Над постройкой уже висит значок — стрелка встаёт выше него, а не поверх.
+const pointerHigh = computed(() => {
+  const p = props.pointer
+  if (!p) return false
+  const taken = [...props.honey.map((b) => b.point), ...props.water.map((w) => w.point), props.alert]
+  return taken.some((q) => q && Math.hypot(q.x - p.x, q.y - p.y) < 30)
+})
 </script>
 
 <template>
@@ -38,12 +46,13 @@ const at = (point: Point) => ({ left: `${point.x}px`, top: `${point.y}px` })
       {{ bubble.honey }}
     </button>
     <button
-      v-if="water"
+      v-for="bed in water"
+      :key="bed.id"
       class="map-markers__bubble map-markers__bubble--icon"
       :class="{ 'map-markers__bubble--hint': hint === 'water' }"
-      :style="at(water)"
+      :style="at(bed.point)"
       aria-label="Полить цветник"
-      @click="$emit('water')"
+      @click="$emit('water', bed.id)"
     >
       <i class="game-icon game-icon--water" aria-hidden="true"></i>
     </button>
@@ -57,7 +66,13 @@ const at = (point: Point) => ({ left: `${point.x}px`, top: `${point.y}px` })
     >
       !
     </button>
-    <i v-if="pointer" class="map-markers__pointer" :style="at(pointer)" aria-hidden="true"></i>
+    <i
+      v-if="pointer"
+      class="map-markers__pointer"
+      :class="{ 'map-markers__pointer--high': pointerHigh }"
+      :style="at(pointer)"
+      aria-hidden="true"
+    ></i>
     <button
       v-if="site"
       class="map-markers__site game-button game-button--build"
