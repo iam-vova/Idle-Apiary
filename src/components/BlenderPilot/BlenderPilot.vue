@@ -33,6 +33,7 @@ import FlowerPanel from '../FlowerPanel/FlowerPanel.vue'
 import GameTools from '../GameTools/GameTools.vue'
 import HivePanel from '../HivePanel/HivePanel.vue'
 import WellPanel from '../WellPanel/WellPanel.vue'
+import LoadingScreen from '../LoadingScreen/LoadingScreen.vue'
 import JourneyModal from '../JourneyModal/JourneyModal.vue'
 import LabPanel from '../LabPanel/LabPanel.vue'
 import MapMarkers from '../MapMarkers/MapMarkers.vue'
@@ -68,6 +69,7 @@ const playing = ref(saved?.playing ?? !matchMedia('(prefers-reduced-motion: redu
 // --- Сцена ---
 const host = ref<HTMLElement>()
 const ready = ref(false)
+const loadProgress = ref(0)
 const failure = ref('')
 const mode = ref<'production' | 'flight'>(lab ? 'flight' : 'production')
 const status = ref<PilotStatus>({ phase: 'outbound', seconds: 1.6 })
@@ -473,6 +475,7 @@ function step(now: number) {
 async function mountScene() {
   const request = ++sceneRequest
   ready.value = false
+  loadProgress.value = 0
   failure.value = ''
   scene?.destroy()
   scene = undefined
@@ -484,6 +487,9 @@ async function mountScene() {
         if (request === sceneRequest) status.value = value
       },
       select,
+      (share) => {
+        if (request === sceneRequest) loadProgress.value = share
+      },
     )
     if (disposed || request !== sceneRequest) return next.destroy()
     scene = next
@@ -532,9 +538,9 @@ onBeforeUnmount(() => {
 <template>
   <div class="blender-pilot" :class="{ 'blender-pilot--panel': panelOpen }">
     <div ref="host" class="blender-pilot__canvas"></div>
-    <div v-if="!ready" class="blender-pilot__loading" :role="failure ? 'alert' : 'status'">
-      {{ failure || 'Открываем пасеку…' }}
-    </div>
+    <Transition name="loading-screen">
+      <LoadingScreen v-if="!ready" :progress="loadProgress" :failure="failure" />
+    </Transition>
 
     <div class="blender-pilot__resources">
       <span

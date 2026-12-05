@@ -35,17 +35,6 @@
       }
     }
   }
-  &__loading {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    padding: 24px;
-    font-size: 18px;
-    font-weight: 800;
-    color: #fff3d6;
-  }
-
   &__resources,
   &__goals,
   &__dock,

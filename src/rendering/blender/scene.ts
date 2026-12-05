@@ -5,9 +5,12 @@ import { availableFarmPack, farmCamera, farmGeometry, farmStartView, hiveModel, 
 import { standaloneBoard, boardPlacement } from './board'
 import { FrameInvalidation } from './frame-cache'
 import { SLOT_LAYER, buildSlot, layerOf, type FarmInteraction, type SceneSelection } from './farm-layout'
+import { availableKeeperPack, createKeeper, pathGraph, type Ground, type KeeperAnim } from './keeper'
 
 /** Пчёлы крупнее настоящего масштаба: в кадре всего хозяйства иначе теряются. */
 const BEE_SCALE = 1.5
+/** Пасечник чуть крупнее масштаба домика, чтобы читался в общем кадре. */
+const KEEPER_SCALE = 1.25
 
 export interface PilotOptions {
   playing: boolean
@@ -36,25 +39,49 @@ export async function createBlenderScene(
   initial: PilotOptions,
   onStatus: (status: PilotStatus) => void,
   onSelect?: (selection: SceneSelection) => void,
+  onProgress?: (share: number) => void,
 ) {
   const pack = availableFarmPack()
   if (!pack) throw new Error('Комплект первой главы не установлен.')
+  // Доля для загрузочного экрана: сколько картинок карты уже пришло из ожидаемых.
+  const expected =
+    2 + pack.water.length + pack.objects.reduce((n, o) => n + 2 + (o.wet ? 1 : 0) + o.levels.length * 2, 0)
+  let loaded = 0
+  const fetchImage = (url: string) =>
+    load(url).then((image) => {
+      loaded += 1
+      onProgress?.(Math.min(1, loaded / expected))
+      return image
+    })
   const [ground, water, objects, atlas] = await Promise.all([
-    load(pack.ground),
-    Promise.all(pack.water.map(load)),
+    fetchImage(pack.ground),
+    Promise.all(pack.water.map(fetchImage)),
     Promise.all(
       pack.objects.map(async (obj) => ({
         ...obj,
-        image: await load(obj.image),
-        shadow: await load(obj.shadow),
-        wet: obj.wet ? await load(obj.wet) : null,
+        image: await fetchImage(obj.image),
+        shadow: await fetchImage(obj.shadow),
+        wet: obj.wet ? await fetchImage(obj.wet) : null,
         levels: await Promise.all(
-          obj.levels.map(async (v) => ({ level: v.level, image: await load(v.image), shadow: await load(v.shadow) })),
+          obj.levels.map(async (v) => ({
+            level: v.level,
+            image: await fetchImage(v.image),
+            shadow: await fetchImage(v.shadow),
+          })),
         ),
       })),
     ),
-    load(pack.atlas),
+    fetchImage(pack.atlas),
   ])
+  const keeperPack = availableKeeperPack()
+  // Атласы пасечника тяжелее остальных: сцена не ждёт их, пасечник появится, когда загрузятся.
+  let keeperSheets: Record<KeeperAnim, HTMLImageElement> | null = null
+  if (keeperPack)
+    void Promise.all(Object.entries(keeperPack.urls).map(async ([anim, url]) => [anim, await load(url)] as const))
+      .then((list) => {
+        keeperSheets = Object.fromEntries(list) as Record<KeeperAnim, HTMLImageElement>
+      })
+      .catch(() => undefined)
   const frame = farmCamera(pack.manifest),
     atlasInfo = pack.manifest.bee
   if (
@@ -221,6 +248,74 @@ export async function createBlenderScene(
     interpolation = 0,
     productionRevision = -1
   const beeRoutes = new Map<number, BeeVisualRoute>()
+  // Пасечник ждёт у крыльца на первой дорожке; к новой постройке и за мёдом идёт сам.
+  const paths = (pack.manifest.paths ?? []).filter((p) => p.chapter === 1).map((p) => p.world)
+  const porch = paths[0]?.[1]
+  const keeper =
+    keeperPack &&
+    createKeeper(
+      pathGraph(paths),
+      porch ? { x: porch[0], y: porch[1] } : farm.places.get('cottage')!.access,
+      keeperPack.meta,
+    )
+  let keeperSeen: { keys: Set<string>; honey: Map<number, number>; board: boolean } | null = null
+  const keeperJob = (kind: 'look' | 'carry', id: string) => {
+    const place = farm.places.get(id)
+    if (!keeper || !place) return
+    const ground = (p: Ground) => ({ x: p.x, y: p.y })
+    keeper.add({ kind, at: ground(place.access), face: ground(place.anchor) })
+  }
+  /** Новые постройки и улучшения — пасечник идёт посмотреть, убывший мёд в улье — пасечник относит ящик домой. */
+  function syncKeeper(dt: number) {
+    if (!keeper) return
+    if (production) {
+      const items = placed(),
+        keys = new Set(items.map((p) => p.key.replace(/:(true|false)$/, ''))),
+        honey = new Map(production.hives.map((h) => [h.id, h.honey])),
+        board = interaction.boardOwned === true
+      if (keeperSeen) {
+        for (const key of keys) if (!keeperSeen.keys.has(key)) keeperJob('look', key.split(':')[0]!)
+        if (board && !keeperSeen.board) keeperJob('look', 'board')
+        for (const hive of production.hives) {
+          const before = keeperSeen.honey.get(hive.id),
+            id = layerOf(hive)
+          if (before !== undefined && hive.honey < before && id) keeperJob('carry', id)
+        }
+      }
+      keeperSeen = { keys, honey, board }
+    } else keeperSeen = null
+    keeper.update(dt)
+  }
+  /** Рамка пасечника в кадре хозяйства; ближние постройки дорисовываются поверх него. */
+  function drawKeeper() {
+    if (!keeper || !keeperSheets || !keeperPack) return null
+    const pose = keeper.pose(),
+      meta = keeperPack.meta,
+      p = projectPoint({ ...pose.point, z: 0 }),
+      k = (frame.width / frame.ortho / meta.pixels_per_meter) * KEEPER_SCALE,
+      [fw, fh] = meta.frame
+    const box = { x: p.x - meta.pivot[0] * k, y: p.y - meta.pivot[1] * k, width: fw * k, height: fh * k }
+    coverActor(box.x, box.y, box.width, box.height)
+    ctx!.drawImage(
+      keeperSheets[pose.anim],
+      pose.frame * fw,
+      pose.direction * fh,
+      fw,
+      fh,
+      box.x,
+      box.y,
+      box.width,
+      box.height,
+    )
+    const x = Math.max(0, box.x),
+      y = Math.max(0, box.y),
+      w = Math.min(frame.width, box.x + box.width) - x,
+      h = Math.min(frame.height, box.y + box.height) - y
+    if (w > 0 && h > 0)
+      for (const item of placed())
+        if (projectPoint(anchorOf(item.layer.id!)).y > p.y) ctx!.drawImage(item.skin.image, x, y, w, h, x, y, w, h)
+    return p.y
+  }
   let interaction: FarmInteraction = { selection: null, building: false, siteChosen: false }
   // Стройка: место и полупрозрачная модель зависят от вида постройки и свободного места.
   const siteLayer = (): Layer | undefined => {
@@ -664,6 +759,8 @@ export async function createBlenderScene(
       ctx!.restore()
     }
     drawWatering()
+    syncKeeper(options.playing && !document.hidden ? dt : 0)
+    const keeperDepth = drawKeeper()
     if (production) syncBeeVisualRoutes(production, beeRoutes)
     const poses = production
       ? production.bees.flatMap((bee) => {
@@ -738,6 +835,8 @@ export async function createBlenderScene(
         (c.height / foreground.height) * foreground.renderHeight,
       )
     }
+    // Пасечник перед доской: доска его не закрывает.
+    if (boardVisible() && keeperDepth !== null && keeperDepth > projectPoint(farm.board).y) drawKeeper()
     metricCpu += performance.now() - cpuStarted
     metricFrames++
     paintedFrames++
