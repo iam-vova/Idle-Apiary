@@ -1,0 +1,48 @@
+{
+  "frame": [
+    146,
+    151
+  ],
+  "pivot": [
+    62.4,
+    127.4
+  ],
+  "pixels_per_meter": 130,
+  "height_m": 0.9,
+  "rows": [
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW",
+    "N",
+    "NE"
+  ],
+  "animations": {
+    "idle": {
+      "image": "keeper_idle-b937a9e5f783.webp",
+      "frames": 12,
+      "fps": 4.0,
+      "loop": true
+    },
+    "walk": {
+      "image": "keeper_walk-9de97cc9d79b.webp",
+      "frames": 12,
+      "fps": 12.0,
+      "loop": true
+    },
+    "carry": {
+      "image": "keeper_carry-00f44e686c8c.webp",
+      "frames": 12,
+      "fps": 12.0,
+      "loop": true
+    },
+    "wave": {
+      "image": "keeper_wave-ecdba9c70e9f.webp",
+      "frames": 18,
+      "fps": 6.0,
+      "loop": false
+    }
+  }
+}

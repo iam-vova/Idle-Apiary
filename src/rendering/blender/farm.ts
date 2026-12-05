@@ -41,6 +41,8 @@ export interface FarmManifest {
   ground: string
   water: { water: string; fall: string; foam: string }
   points: Record<string, Landmark>
+  /** Дорожки по главам: ломаные на земле. */
+  paths?: { chapter: number; world: [number, number][] }[]
   bee: {
     image: string
     frame: [number, number]
@@ -235,6 +237,7 @@ export function farmGeometry(manifest: FarmManifest) {
         o.id,
         {
           anchor,
+          access: point3(o.access.world),
           entrance: o.entrance ? point3(o.entrance.world) : undefined,
           departure: o.entrance ? departure(o) : undefined,
           target: { ...anchor, z: anchor.z + 0.47 + lift },
