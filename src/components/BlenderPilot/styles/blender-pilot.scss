@@ -89,7 +89,27 @@
     align-items: flex-end;
     gap: 10px;
   }
+  // Число на кнопке «Строить»: сколько построек по карману.
+  &__badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    display: grid;
+    place-items: center;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 6px;
+    font-size: 14px;
+    font-weight: 900;
+    line-height: 1;
+    color: #fff;
+    background: #e2563b;
+    border: 3px solid #fff6dc;
+    border-radius: 13px;
+    box-shadow: 0 2px 4px rgb(40 20 0 / 35%);
+  }
   &__build {
+    position: relative;
     flex-direction: column;
     gap: 2px;
     width: 92px;

@@ -15,7 +15,14 @@ import {
   wellPrice,
 } from '../game/model/config'
 import type { FlowerBed, Hive } from '../game/model/state'
-import { availableCoins, boardPending, phaseText, reservedInHive, type Homestead } from '../game/slice/homestead'
+import {
+  availableCoins,
+  boardPending,
+  offerKind,
+  phaseText,
+  reservedInHive,
+  type Homestead,
+} from '../game/slice/homestead'
 import { hiveProblem, hiveStatus, hiveThroughput } from './hive-status'
 import { describeOrders } from './orders'
 import { sliceOrderInfo } from './slice-orders'
@@ -151,6 +158,7 @@ export function tradeView(trade: Homestead) {
     active: orders.active && { ...orders.active, ...sliceOrderInfo(game, game.orders.active!) },
     offers: orders.offers.map((o) => ({
       ...o,
+      kind: offerKind(o.id).name,
       ...sliceOrderInfo(
         game,
         game.orders.offers.find((v) => v.id === o.id)!,

@@ -217,21 +217,44 @@ export function reservedInHive(s: Homestead, id: number) {
   return 0
 }
 /**
- * Предложения доски: 3, 6 или 9 мёда одного сорта. Сорт — из тех, что делают ульи: пока все ульи одного сорта,
- * заказы только на него; появился второй — заказы чередуются по номеру.
+ * Три вида заказов, на доске всегда по одному: выбор между быстрыми деньгами и большим кушем.
+ * Срочный — мало мёда, но дорого за банку; обычный — средний; крупный — долго собирать, зато выгоднее всего,
+ * а когда сортов больше одного, он просит два сорта сразу.
+ */
+export const OFFER_KINDS = [
+  { name: 'Срочный', amount: 3, premium: 1.6 },
+  { name: 'Обычный', amount: 6, premium: 1.4 },
+  { name: 'Крупный', amount: 9, premium: 1.9 },
+] as const
+/** Вид заказа по номеру: номера на доске идут так, что все три вида всегда разные. */
+export const offerKind = (id: number) => OFFER_KINDS[(((id - 101) % 3) + 3) % 3]!
+/**
+ * Предложения доски. Сорт — из тех, что делают ульи: пока все ульи одного сорта, заказы только на него;
+ * появился второй — сорта чередуются, крупный заказ берёт два сорта.
  */
 export function refreshOffers(s: Homestead) {
   const made = VARIETIES.filter((v) => s.game.hives.some((h) => h.variety === v))
   for (const offer of s.game.orders.offers) {
-    const amount = offer.id > 103 ? [3, 6, 9][offer.id % 3]! : Object.values(offer.wants).reduce((a, b) => a + b, 0)
-    const variety = made.length ? made[offer.id % made.length]! : s.variety
-    offer.wants = { [variety]: amount }
-    offer.reward = Math.round(orderBaseValue(offer.wants) * 1.5)
+    const kind = offerKind(offer.id),
+      turn = Math.floor((offer.id - 101) / 3)
+    const variety = made.length ? made[turn % made.length]! : s.variety
+    const second = made.length > 1 ? made[(turn + 1) % made.length]! : null
+    offer.wants = kind.name === 'Крупный' && second ? { [variety]: 5, [second]: 4 } : { [variety]: kind.amount }
+    offer.reward = Math.round(orderBaseValue(offer.wants) * kind.premium)
   }
 }
 export function takeOrder(s: Homestead, id: number) {
   if (!s.board || s.phase !== 'idle') return false
+  const before = new Set(s.game.orders.offers.map((o) => o.id))
   if (!commands.acceptOrder(s.game, id).ok) return false
+  // Новое предложение того же вида, что взятое: на доске остаются все три вида.
+  const fresh = s.game.orders.offers.find((o) => !before.has(o.id))
+  if (fresh) {
+    let next = Math.max(fresh.id, s.game.orders.seq - 1)
+    while (offerKind(next) !== offerKind(id)) next++
+    fresh.id = next
+    s.game.orders.seq = next + 1
+  }
   refreshOffers(s)
   // Просмотр уже дал информацию; принятое решение заменяет ознакомительный поход.
   s.queue = s.queue.filter((t) => t.kind !== 'visit')

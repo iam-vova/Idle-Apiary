@@ -14,6 +14,7 @@ import {
   declineOrder,
   inspectBoard,
   isFestivalOrder,
+  refreshOffers,
   startFestival,
   FESTIVAL,
   takeOrder,
@@ -38,7 +39,6 @@ import { createSnapshotPersistence } from '../../services/storage'
 import { farmView, tradeView } from '../../view-models/blender-farm'
 import { tutorialHint } from '../../view-models/blender-hint'
 import { ERROR_TEXT } from '../../view-models/errors'
-import { hiveThroughput } from '../../view-models/hive-status'
 import { FESTIVAL_QUESTS, blenderQuest, chapterStart } from '../../view-models/blender-quests'
 import BoardPanel from '../BoardPanel/BoardPanel.vue'
 import BuildPanel from '../BuildPanel/BuildPanel.vue'
@@ -75,6 +75,8 @@ const saveStatus = ref<string>(persistence?.status ?? 'memory')
 
 // Игра начинается с пустой поляны; лаборатория — с обжитого хозяйства, там проверяют сцену.
 const session = restored?.session ?? createBlenderProduction(!lab)
+// Предложения доски из сохранения — по нынешним видам заказов (срочный, обычный, крупный).
+if (restored) refreshOffers(session.trade)
 /** Состояние игры не реактивно: счётчик говорит Vue, что оно изменилось. */
 const revision = ref(0)
 /** Вычисление по состоянию игры: пересчитывается при каждом его изменении. */
@@ -130,6 +132,10 @@ const bedBuilt = live(() => session.game.flowers.some((f) => f.variety === farm.
 const boardState = computed(() => (trade.value.owned ? 'owned' : trade.value.pending ? 'pending' : 'none'))
 const buildMenuItems = live(() =>
   buildOptions(session, garden.value, { festival: festivalChapter.value, goalsDone: festivalGoalsDone.value }),
+)
+/** Сколько построек доступно и по карману прямо сейчас — число на кнопке «Строить». */
+const affordableBuilds = live(
+  () => buildMenuItems.value.filter((o) => o.price !== null && !o.locked && o.price <= farm.value.coins).length,
 )
 const buildChoice = computed(() => buildMenuItems.value.find((o) => o.kind === buildKind.value))
 const buildUnavailable = computed(() => {
@@ -232,18 +238,10 @@ const hint = computed(() =>
 const honeyBubbles = live(() =>
   session.game.hives.filter((h) => h.honey > 0).map((h) => ({ id: h.id, honey: h.honey, point: hivePoint(h.id) })),
 )
-/** Лейки над сухими цветниками, которые сдерживают сбор своего сорта; в обучении — над тем, что просят полить. */
-const waterBubbles = live(() => {
-  const game = session.game
-  const limited = (variety: string) =>
-    game.hives.some(
-      (h) =>
-        h.variety === variety && game.bees.some((b) => b.hiveId === h.id) && hiveThroughput(game, h).limit === 'beds',
-    )
-  return game.flowers
-    .filter((bed) => bed.water <= 0 && (tutorialQuest.value === 'water' || limited(bed.variety)))
-    .map((bed) => ({ id: bed.id, point: flowerPoint(bed.id) }))
-})
+/** Лейки над всеми сухими цветниками: полить можно прямо с карты. */
+const waterBubbles = live(() =>
+  session.game.flowers.filter((bed) => bed.water <= 0).map((bed) => ({ id: bed.id, point: flowerPoint(bed.id) })),
+)
 const mapPointer = computed(() => {
   const game = session.game
   if (hint.value === 'map-hive') return game.hives[0] ? hivePoint(game.hives[0].id) : null
@@ -779,6 +777,9 @@ onBeforeUnmount(() => {
       >
         <i class="game-icon game-icon--hammer" aria-hidden="true"></i>
         Строить
+        <span v-if="affordableBuilds" class="blender-pilot__badge" :aria-label="`Можно построить: ${affordableBuilds}`">
+          {{ affordableBuilds }}
+        </span>
       </button>
       <template v-if="ready">
         <button class="game-button game-button--round" aria-label="К дому" title="К дому" @click="scene?.startCamera()">
