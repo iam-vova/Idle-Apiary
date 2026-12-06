@@ -15,6 +15,8 @@ const KEEPER_SCALE = 2
 const MAX_DPR = 1.5
 /** Насколько пасечник отступает от входа постройки, метры. */
 const KEEPER_STEP_BACK = 0.8
+/** Сколько мёда лавка должна собрать, чтобы пасечник отнёс к ней ящик. */
+const KEEPER_SHOP_BATCH = 4
 /** Радиус обхода построек по виду слоя (cottage, hive_1 → hive …), метры. */
 const KEEPER_AVOID: Record<string, number> = {
   cottage: 3.2,
@@ -77,6 +79,7 @@ export async function createBlenderScene(
         image: await fetchImage(obj.image),
         shadow: await fetchImage(obj.shadow),
         wet: obj.wet ? await fetchImage(obj.wet) : null,
+        animation: obj.animation ? { ...obj.animation, image: await fetchImage(obj.animation.image) } : null,
         levels: await Promise.all(
           obj.levels.map(async (v) => ({
             level: v.level,
@@ -121,6 +124,15 @@ export async function createBlenderScene(
     id?: string
     wet?: HTMLImageElement | null
     levels?: (Skin & { level: number })[]
+    animation?: {
+      image: HTMLImageElement
+      x: number
+      y: number
+      width: number
+      height: number
+      frames: number
+      fps: number
+    } | null
   }
   const layers: { ground: HTMLImageElement; objects: Layer[] } = { ground, objects }
   const entrance = farm.entrances[0]!
@@ -323,7 +335,11 @@ export async function createBlenderScene(
     water: Map<number, number>
     orders: number
     board: boolean
+    made: number
   } | null = null
+  /** С лавкой мёд забирается сам: пасечник время от времени носит ящики от ульев к лавке. */
+  let shopHoney = 0,
+    shopTurn = 0
   const keeperJob = (kind: 'look' | 'carry', id: string, to?: Ground) => {
     const spot = spotOf(id)
     if (keeper && spot) keeper.add({ kind, ...spot, ...(to ? { to } : {}) })
@@ -337,7 +353,8 @@ export async function createBlenderScene(
         honey = new Map(production.hives.map((h) => [h.id, h.honey])),
         water = new Map(production.flowers.map((f) => [f.id, f.water])),
         orders = Object.values(production.stats.ordersByVariety).reduce((a, b) => a + b, 0),
-        board = interaction.boardOwned === true
+        board = interaction.boardOwned === true,
+        made = production.stats.honeyProduced
       if (keeperSeen) {
         for (const key of keys) if (!keeperSeen.keys.has(key)) keeperJob('look', key.split(':')[0]!)
         if (board && !keeperSeen.board) keeperJob('look', 'board')
@@ -354,8 +371,17 @@ export async function createBlenderScene(
         const boardSpot = spotOf('board')
         if (orders > keeperSeen.orders && boardSpot)
           keeper.add({ kind: 'carry', at: home, face: home, to: boardSpot.at })
+        const shopSpot = production.shop && spotOf('shop')
+        if (shopSpot) {
+          shopHoney += made - keeperSeen.made
+          const hives = production.hives.map(layerOf).filter((id): id is string => !!id)
+          if (shopHoney >= KEEPER_SHOP_BATCH && !keeper.busy && hives.length) {
+            shopHoney = 0
+            keeperJob('carry', hives[shopTurn++ % hives.length]!, shopSpot.at)
+          }
+        }
       }
-      keeperSeen = { keys, honey, water, orders, board }
+      keeperSeen = { keys, honey, water, orders, board, made }
     } else keeperSeen = null
     keeper.update(dt)
   }
@@ -510,25 +536,13 @@ export async function createBlenderScene(
     [-0.56, 0.3, 0.48],
     [0.58, 0.34, 0.5],
   ] as const
-  /** Медогонка работает, пока ульи перерабатывают нектар: из крана в ведёрко капает мёд. */
+  /** Медогонка работает, пока ульи перерабатывают нектар: крутится рукоятка, из крана течёт мёд. */
   function drawExtractor() {
-    if (!production?.extractor || !production.hives.some((h) => h.processingProgress !== null)) return
-    const base = projectPoint(anchorOf('extractor')),
-      spout = { x: base.x - 44, y: base.y - 17 }
-    coverActor(spout.x - 6, spout.y - 4, 12, 22)
-    ctx!.save()
-    ctx!.fillStyle = '#f2a62b'
-    for (let i = 0; i < 2; i++) {
-      const t = (seconds * 1.4 + i * 0.5) % 1
-      ctx!.globalAlpha = t < 0.85 ? 1 : (1 - t) / 0.15
-      ctx!.beginPath()
-      ctx!.ellipse(spout.x - t * 3, spout.y + t * t * 16, 2.2, 3 + t * 1.5, 0, 0, Math.PI * 2)
-      ctx!.fill()
-    }
-    // Тонкая струйка от крана.
-    ctx!.globalAlpha = 0.85
-    ctx!.fillRect(spout.x - 0.9, spout.y - 3, 1.8, 4)
-    ctx!.restore()
+    const anim = layerById.get('extractor')?.animation
+    if (!anim || !production?.extractor || !production.hives.some((h) => h.processingProgress !== null)) return
+    const f = Math.floor(seconds * anim.fps) % anim.frames
+    coverActor(anim.x, anim.y, anim.width, anim.height)
+    ctx!.drawImage(anim.image, f * anim.width, 0, anim.width, anim.height, anim.x, anim.y, anim.width, anim.height)
   }
   function drawWatering() {
     if (!production) return
