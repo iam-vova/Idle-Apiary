@@ -93,7 +93,7 @@ describe('главы и свободные цели', () => {
       title: 'Развитое хозяйство',
       action: 'journey',
       progress: 0,
-      target: 8,
+      target: 9,
       complete: false,
     })
     s.game.stats.honeyProduced = 50 // шестая по списку цель выполнена первой

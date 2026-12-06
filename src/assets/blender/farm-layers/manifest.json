@@ -764,7 +764,10 @@
         0.7,
         0.5
       ],
-      "exported": false
+      "exported": true,
+      "image": "bed_lavender_6-b1a401d5eed4.png",
+      "shadow": "bed_lavender_6-shadow-9dbd8005a534.png",
+      "wet": "bed_lavender_6-wet-d7f74922606a.png"
     },
     {
       "id": "bed_buckwheat_7",
@@ -2106,6 +2109,18 @@
     "bed_buckwheat_8-wet-665768c5f77c.png": [
       581,
       833
+    ],
+    "bed_lavender_6-b1a401d5eed4.png": [
+      1951,
+      372
+    ],
+    "bed_lavender_6-shadow-9dbd8005a534.png": [
+      1961,
+      335
+    ],
+    "bed_lavender_6-wet-d7f74922606a.png": [
+      1945,
+      372
     ]
   },
   "grounds": {

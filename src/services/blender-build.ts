@@ -19,26 +19,18 @@ export const lavenderOpen = (session: BlenderProduction) => session.game.plots.s
 
 export const buckwheatOpen = (session: BlenderProduction) => session.game.plots.some((p) => p.id === 'g2' && p.unlocked)
 
-/** Глава 5: festival — глава началась, goalsDone — все её цели выполнены (тогда открывается площадка). */
-export interface FestivalBuild {
-  festival: boolean
-  goalsDone: boolean
-}
-
 /**
- * Меню стройки. До сада — улей, цветник и доска; с главы 4 (garden) — вторая клумба клевера,
- * семена и постройки лаванды, колодец; с главы 5 — гречиха, медогонка, лавка и площадка фестиваля.
+ * Меню стройки по главе (индекс с нуля). Главы 1–2 — улей, цветник и доска; с главы 3 — медогонка;
+ * с главы 4 (сад) — лавка, вторая клумба клевера, лаванда и колодец; с главы 5 — гречиха и площадка фестиваля.
+ * festivalGoalsDone — все цели главы 5 выполнены (тогда открывается площадка).
  */
-export function buildOptions(
-  session: BlenderProduction,
-  garden: boolean,
-  chapter5: FestivalBuild = { festival: false, goalsDone: false },
-): BuildOption[] {
+export function buildOptions(session: BlenderProduction, chapter: number, festivalGoalsDone = false): BuildOption[] {
   const game = session.game
   const free = (kind: BuildKind) => buildSlot(game, kind) !== null
   const clover = game.flowers.filter((f) => f.variety === 'clover').length
   const board = session.trade.board ? 'owned' : boardPending(session.trade) ? 'pending' : 'none'
   const seeds = lavenderOpen(session)
+  const lavender = game.flowers.filter((f) => f.variety === 'lavender').length
   const options: BuildOption[] = [
     {
       kind: 'hive',
@@ -50,9 +42,9 @@ export function buildOptions(
     {
       kind: 'flower',
       icon: 'flower',
-      title: clover && garden ? 'Вторая клумба клевера' : 'Цветник',
-      text: !free('flower') || (clover && !garden) ? 'Уже разбит' : 'Клевер: нектар для пчёл',
-      price: free('flower') && (!clover || garden) ? bedPriceOf(CONFIG, 'clover') : null,
+      title: clover && chapter >= 3 ? 'Вторая клумба клевера' : 'Цветник',
+      text: !free('flower') || (clover && chapter < 3) ? 'Уже разбит' : 'Клевер: нектар для пчёл',
+      price: free('flower') && (!clover || chapter >= 3) ? bedPriceOf(CONFIG, 'clover') : null,
     },
     {
       kind: 'board',
@@ -62,7 +54,24 @@ export function buildOptions(
       price: board === 'owned' ? null : SLICE_RULES.boardPrice,
     },
   ]
-  if (!garden) return options
+  if (chapter < 2) return options
+  options.push({
+    kind: 'extractor',
+    icon: 'extractor',
+    title: 'Медогонка',
+    text: free('extractor')
+      ? `Переработка нектара ×${String(CONFIG.extractorLevels[0]!.speed).replace('.', ',')} быстрее`
+      : 'Уже построена',
+    price: free('extractor') ? CONFIG.prices.extractor : null,
+  })
+  if (chapter < 3) return options
+  options.push({
+    kind: 'shop',
+    icon: 'shop',
+    title: 'Лавка',
+    text: free('shop') ? 'Сама забирает мёд: в заказ, остальное продаёт' : 'Уже открыта',
+    price: free('shop') ? CONFIG.prices.shop : null,
+  })
   if (!seeds)
     options.push({
       kind: 'seeds',
@@ -75,8 +84,8 @@ export function buildOptions(
     {
       kind: 'lavenderBed',
       icon: 'lavender',
-      title: 'Лавандовая грядка',
-      text: free('lavenderBed') ? 'Нектар для лавандового мёда — он дороже' : 'Уже посажена',
+      title: lavender ? 'Вторая лавандовая грядка' : 'Лавандовая грядка',
+      text: free('lavenderBed') ? 'Нектар для лавандового мёда — он дороже' : 'Обе посажены',
       price: free('lavenderBed') ? bedPriceOf(CONFIG, 'lavender') : null,
       locked: seeds ? undefined : 'Нужны семена лаванды',
     },
@@ -98,7 +107,7 @@ export function buildOptions(
       price: free('well') ? wellPrice(CONFIG, 0) : null,
     },
   )
-  if (!chapter5.festival) return options
+  if (chapter < 4) return options
   const buckwheat = buckwheatOpen(session),
     beds = game.flowers.filter((f) => f.variety === 'buckwheat').length,
     stage = session.trade.festival
@@ -130,28 +139,12 @@ export function buildOptions(
       locked: needSeeds,
     },
     {
-      kind: 'extractor',
-      icon: 'extractor',
-      title: 'Медогонка',
-      text: free('extractor')
-        ? `Переработка нектара ×${String(CONFIG.extractorLevels[0]!.speed).replace('.', ',')} быстрее`
-        : 'Уже построена',
-      price: free('extractor') ? CONFIG.prices.extractor : null,
-    },
-    {
-      kind: 'shop',
-      icon: 'shop',
-      title: 'Лавка',
-      text: free('shop') ? 'Сама забирает мёд: в заказ, остальное продаёт' : 'Уже открыта',
-      price: free('shop') ? CONFIG.prices.shop : null,
-    },
-    {
       kind: 'festival',
       icon: 'festival',
       title: 'Площадка фестиваля',
       text: stage === 'none' ? 'Сцена, столы и флажки для праздника' : 'Уже построена',
       price: stage === 'none' ? FESTIVAL.price : null,
-      locked: stage === 'none' && !chapter5.goalsDone ? 'Сначала выполните цели главы' : undefined,
+      locked: stage === 'none' && !festivalGoalsDone ? 'Сначала выполните цели главы' : undefined,
     },
   )
   return options

@@ -87,7 +87,7 @@ export function buildBlenderHive(session: BlenderProduction, variety: Variety = 
   return result
 }
 
-/** Цветник: клевер на g0:f1 и g0:f2, лаванда на g1:f1, гречиха на g2:f1 и g2:f2. */
+/** Цветник: клевер на g0:f1 и g0:f2, лаванда на g1:f1 и g1:f2, гречиха на g2:f1 и g2:f2. */
 export function buildBlenderBed(session: BlenderProduction, variety: Variety = 'clover'): CommandResult {
   const game = session.game
   const slot = buildSlot(game, BED_KIND[variety])

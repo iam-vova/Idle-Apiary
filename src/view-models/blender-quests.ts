@@ -203,6 +203,15 @@ const FIRST_QUESTS: readonly Quest[] = [
     action: 'board',
     progress: (_s, _board, largestOrder) => largestOrder,
   },
+  {
+    id: 'extractor',
+    reward: 15,
+    title: 'Медогонка',
+    text: 'Постройте медогонку',
+    target: 1,
+    action: 'journey',
+    progress: (s) => Number(s.extractor !== null),
+  },
 ]
 /**
  * Главы пути пасечника: задания идут подряд. Первые две главы учат механикам — по одному заданию за раз.
@@ -210,7 +219,7 @@ const FIRST_QUESTS: readonly Quest[] = [
  * поэтому в сохранении достаточно счётчика выданных наград.
  */
 /**
- * Глава 4 «Цветущий сад»: лаванда, третий улей и колодец. Цели свободные — в любом порядке, награда одна на всех.
+ * Глава 4 «Цветущий сад»: лаванда, третий улей, лавка и колодец. Цели свободные — в любом порядке, награда одна на всех.
  */
 export const GARDEN_QUESTS: readonly Quest[] = [
   {
@@ -268,6 +277,15 @@ export const GARDEN_QUESTS: readonly Quest[] = [
     progress: (s) => s.flowers.filter((f) => f.variety === 'clover').length,
   },
   {
+    id: 'shop',
+    reward: 25,
+    title: 'Своя лавка',
+    text: 'Откройте лавку',
+    target: 1,
+    action: 'journey',
+    progress: (s) => Number(s.shop !== null),
+  },
+  {
     id: 'well',
     reward: 25,
     title: 'Своя вода',
@@ -288,7 +306,7 @@ export const GARDEN_QUESTS: readonly Quest[] = [
 ]
 
 /**
- * Глава 5 «Медовый фестиваль»: гречиха, медогонка, лавка и автополив. Цели свободные. Когда все выполнены,
+ * Глава 5 «Медовый фестиваль»: гречиха и автополив. Цели свободные. Когда все выполнены,
  * открывается площадка фестиваля, а с ней — праздничный набор, финал игры (см. FESTIVAL в slice/homestead).
  */
 export const FESTIVAL_QUESTS: readonly Quest[] = [
@@ -327,24 +345,6 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
     target: 6,
     action: 'journey',
     progress: (s) => s.stats.honeyByVariety.buckwheat,
-  },
-  {
-    id: 'extractor',
-    reward: 30,
-    title: 'Медогонка',
-    text: 'Постройте медогонку',
-    target: 1,
-    action: 'journey',
-    progress: (s) => Number(s.extractor !== null),
-  },
-  {
-    id: 'shop',
-    reward: 30,
-    title: 'Своя лавка',
-    text: 'Откройте лавку',
-    target: 1,
-    action: 'journey',
-    progress: (s) => Number(s.shop !== null),
   },
   {
     id: 'auto-water',
@@ -393,8 +393,8 @@ export const MASTER_QUESTS: readonly Quest[] = [
     id: 'max-beds',
     reward: 100,
     title: 'Цветущее хозяйство',
-    text: 'Лучший уход за всеми пятью клумбами',
-    target: 5,
+    text: 'Лучший уход за всеми шестью клумбами',
+    target: 6,
     action: 'journey',
     progress: (s) => s.flowers.filter((f) => f.level >= 3).length,
   },
@@ -447,7 +447,7 @@ export const BLENDER_QUESTS: readonly Quest[] = [
 export const QUEST_CHAPTERS: readonly { name: string; count: number; free?: boolean }[] = [
   { name: 'Первые пчёлы', count: 7 },
   { name: 'Первые покупатели', count: 5 },
-  { name: 'Развитое хозяйство', count: 8, free: true },
+  { name: 'Развитое хозяйство', count: 9, free: true },
   { name: 'Цветущий сад', count: GARDEN_QUESTS.length, free: true },
   { name: 'Медовый фестиваль', count: FESTIVAL_QUESTS.length, free: true },
   { name: 'Мастер-пасечник', count: MASTER_QUESTS.length, free: true },

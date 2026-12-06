@@ -19,6 +19,7 @@ export function createBlenderWorld(): HomesteadMap {
     // Глава 4: вторая клумба клевера, лаванда за домом и третий улей во втором ряду пасеки.
     'g0:f2': access('bed_clover_2'),
     'g1:f1': access('bed_lavender_5'),
+    'g1:f2': access('bed_lavender_6'),
     'g1:h1': access('hive_3'),
     'g0:s1': access('shop'),
   }
@@ -31,6 +32,7 @@ export function createBlenderWorld(): HomesteadMap {
   roads.push([point([2.5, 0.45]), sites['g0:f2']])
   roads.push([point([-0.7, 2.6]), point([-0.6, 5.0]), point([-0.6, 7.0]), sites['g1:f1']])
   roads.push([point([-0.6, 0.4]), point([-0.6, -2.5]), point([-0.7, -4.95]), sites['g1:h1']])
+  roads.push([point([-0.6, 7.0]), sites['g1:f2']])
   const nodes: Point[] = [],
     edges: [number, number][] = []
   const index = (p: Point) => {
