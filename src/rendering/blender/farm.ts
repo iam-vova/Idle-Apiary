@@ -20,6 +20,8 @@ export interface FarmObject {
   levels?: Record<string, { image: string; shadow: string }>
   /** Слой политого цветника: тёмная влажная земля и капли. Тень общая. */
   wet?: string
+  /** Покадровая анимация поверх слоя (рукоятка медогонки): кадры в ряд, x/y — место в кадре карты. */
+  animation?: { image: string; x: number; y: number; width: number; height: number; frames: number; fps: number }
 }
 export interface FarmManifest {
   version: 3
@@ -289,6 +291,7 @@ export function availableFarmPack() {
         image: url(o.image!),
         shadow: url(o.shadow!),
         wet: o.wet ? url(o.wet) : null,
+        animation: o.animation ? { ...o.animation, image: url(o.animation.image) } : null,
         offset: { x: 0, y: 0 },
         levels: Object.entries(o.levels ?? {}).map(([level, v]) => ({
           level: Number(level),

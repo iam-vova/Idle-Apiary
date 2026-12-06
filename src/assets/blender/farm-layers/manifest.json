@@ -177,7 +177,16 @@
       ],
       "exported": true,
       "image": "extractor-993fd9dc887f.png",
-      "shadow": "extractor-shadow-ade3afe228d4.png"
+      "shadow": "extractor-shadow-ade3afe228d4.png",
+      "animation": {
+        "image": "extractor-crank-468f03773420.png",
+        "x": 1392,
+        "y": 910,
+        "width": 48,
+        "height": 87,
+        "frames": 12,
+        "fps": 10
+      }
     },
     {
       "id": "board",
