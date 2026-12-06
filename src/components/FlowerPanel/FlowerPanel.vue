@@ -72,7 +72,7 @@ const upgradeText = computed(() =>
       :disabled="!ready || farm.water > 0"
       @click="$emit('water')"
     >
-      {{ farm.water > 0 ? 'Полито' : 'Полить цветник' }}
+      {{ farm.water > 0 ? 'Полито' : farm.waterAll ? 'Полить все цветники' : 'Полить цветник' }}
       <i v-if="farm.water <= 0" class="game-icon game-icon--water" aria-hidden="true"></i>
     </button>
 

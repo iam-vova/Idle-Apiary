@@ -627,9 +627,9 @@
         0.5
       ],
       "exported": true,
-      "image": "bed_clover_2-103986dbd603.png",
-      "shadow": "bed_clover_2-shadow-faaa863aa308.png",
-      "wet": "bed_clover_2-wet-1a49217eb190.png"
+      "image": "bed_clover_2-81adf86b055a.png",
+      "shadow": "bed_clover_2-shadow-fc6fb700622e.png",
+      "wet": "bed_clover_2-wet-cf1dc16a2f1a.png"
     },
     {
       "id": "bed_clover_3",
@@ -729,9 +729,9 @@
         0.5
       ],
       "exported": true,
-      "image": "bed_lavender_5-d8711f7a99a6.png",
-      "shadow": "bed_lavender_5-shadow-7f5a354a5c2d.png",
-      "wet": "bed_lavender_5-wet-1ce8b23add61.png"
+      "image": "bed_lavender_5-f24b7b9606c8.png",
+      "shadow": "bed_lavender_5-shadow-0d18d763466b.png",
+      "wet": "bed_lavender_5-wet-feb1f37ac366.png"
     },
     {
       "id": "bed_lavender_6",
@@ -2062,30 +2062,6 @@
       1526,
       597
     ],
-    "bed_clover_2-103986dbd603.png": [
-      1778,
-      735
-    ],
-    "bed_clover_2-shadow-faaa863aa308.png": [
-      1781,
-      710
-    ],
-    "bed_clover_2-wet-1a49217eb190.png": [
-      1766,
-      735
-    ],
-    "bed_lavender_5-d8711f7a99a6.png": [
-      1683,
-      218
-    ],
-    "bed_lavender_5-shadow-7f5a354a5c2d.png": [
-      1642,
-      143
-    ],
-    "bed_lavender_5-wet-1ce8b23add61.png": [
-      1671,
-      218
-    ],
     "bed_buckwheat_7-0547dc608eee.png": [
       466,
       760
@@ -2121,6 +2097,30 @@
     "bed_lavender_6-wet-d7f74922606a.png": [
       1945,
       372
+    ],
+    "bed_clover_2-81adf86b055a.png": [
+      1778,
+      735
+    ],
+    "bed_clover_2-shadow-fc6fb700622e.png": [
+      1781,
+      710
+    ],
+    "bed_clover_2-wet-cf1dc16a2f1a.png": [
+      1766,
+      735
+    ],
+    "bed_lavender_5-f24b7b9606c8.png": [
+      1683,
+      218
+    ],
+    "bed_lavender_5-shadow-0d18d763466b.png": [
+      1650,
+      125
+    ],
+    "bed_lavender_5-wet-feb1f37ac366.png": [
+      1671,
+      218
     ]
   },
   "grounds": {

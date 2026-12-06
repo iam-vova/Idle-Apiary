@@ -11,6 +11,8 @@ const props = defineProps<{
   honey: { id: number; honey: number; point: Point }[]
   /** Лейки над цветниками, которые пора полить. */
   water: { id: number; point: Point }[]
+  /** Одна лейка польёт все сухие цветники (колодец со второй ступени). */
+  waterAll?: boolean
   /** Восклицательный знак над доской с новыми заказами. */
   alert: Point | null
   /** Стрелка обучения над постройкой. */
@@ -51,7 +53,7 @@ const pointerHigh = computed(() => {
       class="map-markers__bubble map-markers__bubble--icon"
       :class="{ 'map-markers__bubble--hint': hint === 'water' }"
       :style="at(bed.point)"
-      aria-label="Полить цветник"
+      :aria-label="waterAll ? 'Полить все цветники' : 'Полить цветник'"
       @click="$emit('water', bed.id)"
     >
       <i class="game-icon game-icon--water" aria-hidden="true"></i>
