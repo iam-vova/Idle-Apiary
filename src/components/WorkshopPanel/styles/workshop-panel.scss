@@ -1,0 +1,6 @@
+// Панель медогонки и лавки: что делает постройка и что с ней сейчас.
+.workshop-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

@@ -11,6 +11,8 @@ import { availableKeeperPack, createKeeper, pathGraph, type Ground, type KeeperA
 const BEE_SCALE = 1.5
 /** Пасечник крупнее масштаба домика: рядом с ульями он должен читаться как человек. */
 const KEEPER_SCALE = 2
+/** Потолок плотности пикселей: на ретине 1,5 почти не отличим от 2, а рисовать вдвое меньше. */
+const MAX_DPR = 1.5
 /** Насколько пасечник отступает от входа постройки, метры. */
 const KEEPER_STEP_BACK = 0.8
 /** Радиус обхода построек по виду слоя (cottage, hive_1 → hive …), метры. */
@@ -203,6 +205,25 @@ export async function createBlenderScene(
   const boardLayer = layers.objects.find((o) => o.kind === 'board')!
   // Маски нажатия строятся при первом обращении: у каждого вида постройки (уровень улья, мокрая клумба) своя.
   const masks = new Map<HTMLImageElement, ReturnType<typeof hitMask>>()
+  /** Пересекает ли непрозрачная часть постройки прямоугольник кадра: лишние drawImage дороги. */
+  const touches = (
+    item: { layer: Layer; skin: { image: HTMLImageElement } },
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+  ) => {
+    const mask = maskOf(item.layer, item.skin.image),
+      c = mask.crop,
+      bx = mask.x + (c.x / mask.width) * mask.renderWidth,
+      by = mask.y + (c.y / mask.height) * mask.renderHeight
+    return (
+      bx < x + w &&
+      by < y + h &&
+      bx + (c.width / mask.width) * mask.renderWidth > x &&
+      by + (c.height / mask.height) * mask.renderHeight > y
+    )
+  }
   const maskOf = (layer: Layer, image = layer.image) =>
     masks.get(image) ??
     masks
@@ -364,6 +385,19 @@ export async function createBlenderScene(
       ctx!.arc(0, 0, 1, 0, Math.PI * 2)
       ctx!.fill()
       ctx!.restore()
+      // Тень лежит на земле: там, где её закрывают постройки, стираем.
+      const r = { x: sx - 0.45 * m, y: sy - 0.17 * m, w: 0.9 * m, h: 0.34 * m }
+      const cx = Math.max(0, r.x),
+        cy = Math.max(0, r.y),
+        cw = Math.min(frame.width, r.x + r.w) - cx,
+        ch = Math.min(frame.height, r.y + r.h) - cy
+      if (cw > 0 && ch > 0) {
+        ctx!.save()
+        ctx!.globalCompositeOperation = 'destination-out'
+        for (const item of placed())
+          if (touches(item, cx, cy, cw, ch)) ctx!.drawImage(item.skin.image, cx, cy, cw, ch, cx, cy, cw, ch)
+        ctx!.restore()
+      }
     }
     ctx!.drawImage(
       keeperSheets[pose.anim],
@@ -382,7 +416,8 @@ export async function createBlenderScene(
       h = Math.min(frame.height, box.y + box.height) - y
     if (w > 0 && h > 0)
       for (const item of placed())
-        if (projectPoint(anchorOf(item.layer.id!)).y > p.y) ctx!.drawImage(item.skin.image, x, y, w, h, x, y, w, h)
+        if (projectPoint(anchorOf(item.layer.id!)).y > p.y && touches(item, x, y, w, h))
+          ctx!.drawImage(item.skin.image, x, y, w, h, x, y, w, h)
     return p.y
   }
   let interaction: FarmInteraction = { selection: null, building: false, siteChosen: false }
@@ -427,7 +462,7 @@ export async function createBlenderScene(
   const selectionKey = () => {
     const s = interaction.selection
     if (!s || s.kind === 'site') return '-'
-    return s.kind === 'board' || s.kind === 'well' || s.kind === 'festival' ? s.kind : `${s.kind}${s.id}`
+    return 'id' in s ? `${s.kind}${s.id}` : s.kind
   }
   /** Где лежит эллипс выделения и какого он размера (в метрах). */
   function selectedPoint(): { point: Point3; radius: number } | null {
@@ -436,6 +471,7 @@ export async function createBlenderScene(
     if (s.kind === 'board') return { point: farm.board, radius: 0.95 }
     if (s.kind === 'well') return { point: anchorOf('well'), radius: 0.75 }
     if (s.kind === 'festival') return { point: anchorOf('festival'), radius: 2.2 }
+    if (s.kind === 'extractor' || s.kind === 'shop') return { point: anchorOf(s.kind), radius: 1.5 }
     const obj =
       s.kind === 'hive' ? production.hives.find((h) => h.id === s.id) : production.flowers.find((f) => f.id === s.id)
     const id = obj && layerOf(obj)
@@ -474,6 +510,26 @@ export async function createBlenderScene(
     [-0.56, 0.3, 0.48],
     [0.58, 0.34, 0.5],
   ] as const
+  /** Медогонка работает, пока ульи перерабатывают нектар: из крана в ведёрко капает мёд. */
+  function drawExtractor() {
+    if (!production?.extractor || !production.hives.some((h) => h.processingProgress !== null)) return
+    const base = projectPoint(anchorOf('extractor')),
+      spout = { x: base.x - 44, y: base.y - 17 }
+    coverActor(spout.x - 6, spout.y - 4, 12, 22)
+    ctx!.save()
+    ctx!.fillStyle = '#f2a62b'
+    for (let i = 0; i < 2; i++) {
+      const t = (seconds * 1.4 + i * 0.5) % 1
+      ctx!.globalAlpha = t < 0.85 ? 1 : (1 - t) / 0.15
+      ctx!.beginPath()
+      ctx!.ellipse(spout.x - t * 3, spout.y + t * t * 16, 2.2, 3 + t * 1.5, 0, 0, Math.PI * 2)
+      ctx!.fill()
+    }
+    // Тонкая струйка от крана.
+    ctx!.globalAlpha = 0.85
+    ctx!.fillRect(spout.x - 0.9, spout.y - 3, 1.8, 4)
+    ctx!.restore()
+  }
   function drawWatering() {
     if (!production) return
     const unit = frame.width / frame.ortho
@@ -588,7 +644,7 @@ export async function createBlenderScene(
   function resize() {
     width = host.clientWidth
     height = host.clientHeight
-    const dpr = Math.min(devicePixelRatio || 1, 2)
+    const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
     for (const surface of [backgroundCanvas, canvas]) {
       surface.width = Math.round(width * dpr)
       surface.height = Math.round(height * dpr)
@@ -652,7 +708,7 @@ export async function createBlenderScene(
       const candidates: { mask: ReturnType<typeof hitMask>; selection: SceneSelection }[] = []
       for (const item of placed()) {
         const kind = item.layer.kind
-        if (kind === 'well' || kind === 'festival')
+        if (kind === 'well' || kind === 'festival' || kind === 'extractor' || kind === 'shop')
           candidates.push({ mask: maskOf(item.layer, item.skin.image), selection: { kind } })
         else if ((kind === 'hive' || kind === 'flower') && item.gameId !== undefined)
           candidates.push({ mask: maskOf(item.layer, item.skin.image), selection: { kind, id: item.gameId } })
@@ -746,7 +802,7 @@ export async function createBlenderScene(
       metrics(now)
       return
     }
-    const dpr = Math.min(devicePixelRatio || 1, 2)
+    const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
     ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
     // Only clear pixels painted by the preceding actors frame, including antialiased edges.
     if (paintedBounds) ctx!.clearRect(paintedBounds.x, paintedBounds.y, paintedBounds.width, paintedBounds.height)
@@ -828,6 +884,7 @@ export async function createBlenderScene(
       ctx!.restore()
     }
     drawWatering()
+    drawExtractor()
     syncKeeper(options.playing && !document.hidden ? dt : 0)
     const keeperDepth = drawKeeper()
     if (production) syncBeeVisualRoutes(production, beeRoutes)

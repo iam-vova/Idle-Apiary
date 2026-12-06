@@ -47,6 +47,7 @@ import GameTools from '../GameTools/GameTools.vue'
 import HivePanel from '../HivePanel/HivePanel.vue'
 import WellPanel from '../WellPanel/WellPanel.vue'
 import FestivalPanel from '../FestivalPanel/FestivalPanel.vue'
+import WorkshopPanel from '../WorkshopPanel/WorkshopPanel.vue'
 import FestivalFinale, { type FinaleStats } from '../FestivalFinale/FestivalFinale.vue'
 import LoadingScreen from '../LoadingScreen/LoadingScreen.vue'
 import JourneyModal from '../JourneyModal/JourneyModal.vue'
@@ -439,7 +440,7 @@ function confirmBuild() {
     else {
       sfx.build()
       if (kind === 'well') select({ kind: 'well' })
-      else if (kind === 'extractor' || kind === 'shop') closePanel()
+      else if (kind === 'extractor' || kind === 'shop') select({ kind })
       else if (BED[kind]) select({ kind: 'flower', id: newest(game.flowers).id })
       else select({ kind: 'hive', id: newest(game.hives).id })
     }
@@ -881,6 +882,11 @@ onBeforeUnmount(() => {
           :ready="ready"
           :festival="festivalChapter"
           @upgrade="act('well')"
+          @close="closePanel"
+        />
+        <WorkshopPanel
+          v-else-if="selected?.kind === 'extractor' || selected?.kind === 'shop'"
+          :kind="selected.kind"
           @close="closePanel"
         />
         <FestivalPanel
