@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { ChapterView, JourneyView } from '../../view-models/blender-journey'
 
 const props = defineProps<{
@@ -14,14 +14,13 @@ const props = defineProps<{
 defineEmits<{ claim: [button: HTMLElement]; go: []; close: [] }>()
 
 // Главы листаются по одной: сначала открыта та, где ждёт награда, иначе текущая; после финала — последняя.
-const start = (props.chapters.find((c) => c.unpaid) ?? props.chapters.find((c) => c.current) ?? props.chapters.at(-1))
-  ?.index
-const page = ref(
-  Math.max(
-    0,
-    props.chapters.findIndex((c) => c.index === start),
-  ),
-)
+// Когда награды забраны или глава пройдена, слайдер сам переходит к новой главе.
+const start = computed(() => {
+  const c = props.chapters.find((c) => c.unpaid) ?? props.chapters.find((c) => c.current) ?? props.chapters.at(-1)
+  return Math.max(0, c ? props.chapters.indexOf(c) : 0)
+})
+const page = ref(start.value)
+watch(start, (next) => (page.value = next))
 const go = (step: number) => (page.value = Math.min(props.chapters.length - 1, Math.max(0, page.value + step)))
 // Свайп пальцем или мышью: сдвиг больше 50 px листает главу.
 let swipeX: number | null = null
