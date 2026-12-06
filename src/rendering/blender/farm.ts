@@ -312,8 +312,8 @@ export function availableFarmPack() {
   }
 }
 
-/** Модель улья по игровому уровню: моделей три, дальше внешний вид не меняется. */
-export const hiveModel = (level = 1) => Math.max(1, Math.min(3, level))
+/** Модель улья по игровому уровню: своя модель у каждого из пяти уровней. */
+export const hiveModel = (level = 1) => Math.max(1, Math.min(5, level))
 
 /** Frame the starting area without exposing blank margins on tall viewports. */
 export function farmStartView(

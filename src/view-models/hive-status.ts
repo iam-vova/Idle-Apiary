@@ -41,7 +41,7 @@ export function hiveStatus(state: GameState, hive: Hive): string | null {
     case 'noBees':
       return 'Улей без пчёл. Купи пчелу'
     case 'nectarFull':
-      return 'Склад нектара полон: улей не успевает перерабатывать. Поставь надставку или медогонку'
+      return 'Склад нектара полон: улей не успевает перерабатывать. Повысь уровень улья или поставь медогонку'
     case 'noBeds':
       return `Нет грядок: ${name}. Посади или смени сорт улья`
     case 'fewBeds':
@@ -100,5 +100,5 @@ export function hiveThroughput(state: GameState, hive: Hive): HiveThroughput {
 export const LIMIT_ADVICE: Record<HiveLimit, string> = {
   bees: 'Упирается в пчёл — купи ещё пчелу',
   beds: 'Упирается в грядки — посади ещё грядку этого сорта',
-  processing: 'Упирается в переработку — поставь надставку или медогонку',
+  processing: 'Упирается в переработку — повысь уровень улья или поставь медогонку',
 }

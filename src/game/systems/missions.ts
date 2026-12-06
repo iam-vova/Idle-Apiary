@@ -81,10 +81,10 @@ export const MISSIONS: readonly Mission[] = [
   {
     id: 'upgrade',
     title: 'Этажом выше',
-    goal: 'Поставь надставку на улей',
+    goal: 'Повысь уровень улья',
     target: 2,
     reward: 20,
-    how: 'Выбери улей — кнопка «Надставка»: больше места и переработка быстрее',
+    how: 'Выбери улей — кнопка «Уровень»: больше места и переработка быстрее',
     progress: (s) => Math.max(...s.hives.map((h) => h.level)),
   },
   {

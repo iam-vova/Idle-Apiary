@@ -5,7 +5,7 @@ import type { CommandError } from '../game/commands/commands'
 /** Тексты ТЗ 7.3 и недостающие к ним. */
 export const ERROR_TEXT: Record<CommandError, string> = {
   notEnoughCoins: 'Недостаточно монет',
-  hiveFull: 'Улей полон — поставь надставку, в ней больше места для пчёл',
+  hiveFull: 'Улей полон — повысь его уровень, будет больше места для пчёл',
   slotTaken: 'Это место уже занято',
   slotLocked: 'Сначала открой эту поляну',
   wrongSlot: 'Здесь место для другой постройки',

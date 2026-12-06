@@ -22,7 +22,7 @@ const pips = computed(() => ({
   level: props.farm.level,
   max: props.farm.levelMax,
   label: 'Уровень',
-  hint: 'Надставка добавляет места для пчёл и ускоряет переработку',
+  hint: 'Новый уровень добавляет места для пчёл и ускоряет переработку',
 }))
 const full = computed(() => props.farm.crew >= props.farm.crewMax)
 const nectarText = computed(() => {
@@ -127,7 +127,7 @@ const upgradeText = computed(() =>
       <i class="game-icon game-icon--bee" aria-hidden="true"></i>
     </RowButton>
     <RowButton
-      title="Надставка"
+      :title="farm.hiveUpgrade === null ? 'Уровень улья' : `Уровень ${farm.level + 1}`"
       :text="upgradeText"
       :price="farm.hiveUpgrade"
       :warning="missingCoins(farm.coins, farm.hiveUpgrade)"

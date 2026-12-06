@@ -77,7 +77,7 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
   if (bedLimited) shortAdvice = game.flowers.some((f) => f.variety === hive.variety) ? 'Мало нектара' : 'Нужен цветник'
   else if (problem === 'honeyFull') shortAdvice = 'Склад полон'
   else if (problem === 'noBees') shortAdvice = 'Нужны пчёлы'
-  else if (problem === 'nectarFull') shortAdvice = 'Нужна надставка'
+  else if (problem === 'nectarFull') shortAdvice = 'Повысьте уровень улья'
 
   let advice =
     hiveStatus(game, hive) ??
@@ -85,11 +85,12 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
       ? 'Ещё одна пчела увеличит сбор нектара.'
       : flow.limit === 'beds'
         ? 'Цветник ограничивает сбор. Улучшите уход за цветником.'
-        : 'Надставка ускорит переработку нектара.')
+        : 'Новый уровень улья ускорит переработку нектара.')
   if (bedLimited)
     advice = 'Цветник ограничивает сбор. Улучшите уход за цветником: он даст больше нектара и мест для пчёл.'
   else if (problem === 'honeyFull') advice = 'Склад заполнен. Продайте готовый мёд.'
-  else if (problem === 'nectarFull') advice = 'Улей не успевает перерабатывать нектар. Надставка ускорит производство.'
+  else if (problem === 'nectarFull')
+    advice = 'Улей не успевает перерабатывать нектар. Новый уровень улья ускорит производство.'
 
   return {
     coins: availableCoins(trade),

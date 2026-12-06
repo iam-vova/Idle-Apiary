@@ -169,11 +169,11 @@ describe('farm chapter one', () => {
       expect(() => parseFarmManifest(m)).toThrow()
     }
   })
-  it('gives both starting hives a layer for every upgraded model and keeps the last model for higher levels', () => {
+  it('gives every hive a layer for each upgraded level', () => {
     const pack = availableFarmPack()!
-    for (const id of ['hive_1', 'hive_2'])
-      expect(pack.objects.find((o) => o.id === id)!.levels.map((v) => v.level)).toEqual([2, 3])
-    expect([1, 2, 3, 4, 5].map(hiveModel)).toEqual([1, 2, 3, 3, 3])
+    for (const id of ['hive_1', 'hive_2', 'hive_3', 'hive_4'])
+      expect(pack.objects.find((o) => o.id === id)!.levels.map((v) => v.level)).toEqual([2, 3, 4, 5])
+    expect([1, 2, 3, 4, 5, 6].map(hiveModel)).toEqual([1, 2, 3, 4, 5, 5])
     expect(() =>
       parseFarmManifest({
         ...valid(),
