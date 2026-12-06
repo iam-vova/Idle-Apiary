@@ -162,15 +162,13 @@ export function orderTask(s: Homestead, kind: 'harvest' | 'water', id: number, o
     work: SLICE_RULES.workTime,
   })
 }
+/** Доска ставится сразу после покупки. Задача 'board' осталась для старых сохранений, где доску ещё несут. */
 export function buildBoard(s: Homestead) {
   if (s.board || boardPending(s) || availableCoins(s) < SLICE_RULES.boardPrice) return false
-  return enqueue(s, {
-    kind: 'board',
-    label: 'Поставить доску',
-    point: approach(s, s.world.landmarks.board),
-    cost: SLICE_RULES.boardPrice,
-    work: 2,
-  })
+  s.game.coins -= SLICE_RULES.boardPrice
+  s.board = true
+  log(s, 'Доска готова. Есть новые объявления!')
+  return true
 }
 export function inspectBoard(s: Homestead) {
   if (!s.board || !s.unread) return
