@@ -34,7 +34,7 @@ describe('события игры', () => {
 
   it('лавка собирает мёд с пометкой by: shop', () => {
     const state = initializeGame(0)
-    state.shop = { id: 999, x: 12, y: 5 }
+    state.shop = { id: 999, x: 12, y: 5, level: 1 }
     state.hives[0]!.nectar = CONFIG.nectarPerHoney
     for (let i = 0; i < 31; i++) tick(state)
     expect(drainEvents(state).filter((e) => e.type === 'honey')).toMatchObject([{ by: 'shop', coins: 3 }])

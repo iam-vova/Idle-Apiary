@@ -123,7 +123,7 @@ function legacySave(version: number, extraHives: number, openPlots: string[]) {
       processingProgress: null,
     })
   }
-  raw.state.extractor = { id: raw.state.nextId++, x: 6, y: 6 }
+  raw.state.extractor = { id: raw.state.nextId++, x: 6, y: 6, level: 1 }
   return raw
 }
 
@@ -236,7 +236,7 @@ describe('надставки улья', () => {
     expect(hive.honey).toBe(1)
 
     hive.nectar = CONFIG.nectarPerHoney
-    state.extractor = { id: 99, x: 10, y: 10 }
+    state.extractor = { id: 99, x: 10, y: 10, level: 1 }
     run(state, 1) // старт партии в конце тика
     run(state, 16) // 3.2 с
     expect(hive.honey).toBe(2)

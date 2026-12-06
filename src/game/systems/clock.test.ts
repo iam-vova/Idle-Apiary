@@ -100,7 +100,7 @@ describe('догоняющий расчёт времени', () => {
       addFlower(state, x, y + 2)
       for (let b = 0; b < 6; b++) addBee(state, hive.id)
     }
-    state.shop = { id: 998, x: 22, y: 20 }
+    state.shop = { id: 998, x: 22, y: 20, level: 1 }
 
     const t0 = performance.now()
     catchUp(state, START + TWO_HOURS)

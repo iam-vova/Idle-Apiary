@@ -6,13 +6,18 @@ import {
   CONFIG,
   hiveBees,
   honeyCapacity,
-  honeyPriceOf,
   maxBedLevel,
   maxHiveLevel,
+  maxWorkshopLevel,
+  extractorSpeedMultiplier,
+  marketHoneyPrice,
   nectarCapacity,
   processDuration,
+  shopPriceMultiplier,
   waterDurationOf,
+  wellOf,
   wellPrice,
+  workshopUpgradePrice,
 } from '../game/model/config'
 import type { FlowerBed, Hive } from '../game/model/state'
 import {
@@ -102,14 +107,14 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     honey: hive.honey,
     honeyMax: honeyCapacity(CONFIG, hive),
     honeyReserved: reserved,
-    honeyValue: (hive.honey - reserved) * honeyPriceOf(CONFIG, hive.variety),
+    honeyValue: Math.round((hive.honey - reserved) * marketHoneyPrice(CONFIG, hive.variety, game.shop?.level ?? 0)),
     nectar: hive.nectar,
     nectarMax: nectarCapacity(CONFIG, hive),
     reserved: hive.reservedNectar,
     processing:
       hive.processingProgress === null
         ? null
-        : Math.min(1, hive.processingProgress / processDuration(CONFIG, false, hive)),
+        : Math.min(1, hive.processingProgress / processDuration(CONFIG, game.extractor?.level ?? 0, hive)),
     nextCrewMax: upgrade === null ? null : hiveBees(CONFIG, { level: hive.level + 1 }),
     nextHoneyMax: upgrade === null ? null : honeyCapacity(CONFIG, { level: hive.level + 1 }),
     bedLimited,
@@ -129,7 +134,23 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     /** Сколько держится полив: зависит от колодца. */
     waterDuration: waterDurationOf(CONFIG, game.wellLevel),
     wellLevel: game.wellLevel,
+    autoWater: wellOf(CONFIG, game.wellLevel)?.auto ?? false,
     wellPrice: wellPrice(CONFIG, game.wellLevel),
+    shopOwned: game.shop !== null,
+    shopLevel: game.shop?.level ?? 0,
+    shopLevelMax: maxWorkshopLevel(CONFIG, 'shop'),
+    shopUpgrade: game.shop ? workshopUpgradePrice(CONFIG, 'shop', game.shop.level) : null,
+    shopPriceMultiplier: shopPriceMultiplier(CONFIG, game.shop?.level ?? 0),
+    shopNextPriceMultiplier: game.shop ? shopPriceMultiplier(CONFIG, game.shop.level + 1) : null,
+    extractorLevel: game.extractor?.level ?? 0,
+    extractorLevelMax: maxWorkshopLevel(CONFIG, 'extractor'),
+    extractorUpgrade: game.extractor
+      ? workshopUpgradePrice(CONFIG, 'extractor', game.extractor.level)
+      : null,
+    extractorSpeed: extractorSpeedMultiplier(CONFIG, game.extractor?.level ?? 0),
+    extractorNextSpeed: game.extractor
+      ? extractorSpeedMultiplier(CONFIG, game.extractor.level + 1)
+      : null,
     nextFlowerMax: bedMaxed ? null : bedCapacity(CONFIG, { variety: flower.variety, level: flower.level + 1 }),
     nextFlowerSlots: bedMaxed ? null : bedSlots(CONFIG, { level: flower.level + 1 }),
 

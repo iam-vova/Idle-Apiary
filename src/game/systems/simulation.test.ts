@@ -174,7 +174,7 @@ describe('резервирование', () => {
       addBee(state, h1.id)
       addBee(state, h2.id)
     }
-    state.shop = { id: 998, x: 22, y: 20 }
+    state.shop = { id: 998, x: 22, y: 20, level: 1 }
     run(state, 9000) // 30 минут
     expect(state.stats.nectarDelivered).toBeGreaterThan(0)
     // всё доставленное либо лежит в улье, либо ушло в мёд, либо в текущей партии
@@ -207,7 +207,7 @@ describe('переработка мёда', () => {
 
   it('медогонка: 4 секунды на мёд', () => {
     const { state, hive } = hiveWithNectar(BATCH)
-    state.extractor = { id: 999, x: 20, y: 20 } // в обход команд: позиция в ядре не важна
+    state.extractor = { id: 999, x: 20, y: 20, level: 1 } // в обход команд: позиция в ядре не важна
     run(state, 20)
     expect(hive.honey).toBe(0)
     run(state, 1)
@@ -241,7 +241,7 @@ describe('переработка мёда', () => {
 
   it('автопродажа продаёт каждую единицу мёда один раз', () => {
     const { state, hive } = hiveWithNectar(3 * BATCH)
-    state.shop = { id: 998, x: 22, y: 20 }
+    state.shop = { id: 998, x: 22, y: 20, level: 1 }
     run(state, 91)
     expect(hive.honey).toBe(0)
     expect(state.coins).toBe(3 * CONFIG.honeyPrice)
@@ -256,7 +256,7 @@ describe('детерминизм', () => {
     for (let i = 0; i < 4; i++) addBee(state, hive.id)
     addFlower(state, 4, 5) // диагональ
     addFlower(state, 0, 0)
-    state.shop = { id: 998, x: 22, y: 20 }
+    state.shop = { id: 998, x: 22, y: 20, level: 1 }
     return state
   }
 

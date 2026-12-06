@@ -121,7 +121,7 @@ describe('заказы', () => {
   it('лавка собирает мёд в заказ так же, как ручной сбор', () => {
     const state = initializeGame(0)
     acceptOrder(state, state.orders.offers[0]!.id)
-    state.shop = { id: 999, x: 12, y: 5 }
+    state.shop = { id: 999, x: 12, y: 5, level: 1 }
     state.hives[0]!.nectar = CONFIG.nectarPerHoney
     run(state, 31) // одна партия
     expect(state.orders.active!.got.clover).toBe(1)

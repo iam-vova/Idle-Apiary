@@ -17,6 +17,11 @@ export interface GridObject {
   y: number
 }
 
+/** Уровень общепасечных построек, которые развиваются после покупки. */
+export interface Workshop extends GridObject {
+  level: number
+}
+
 export interface Hive extends GridObject {
   /** Сорт, на который настроен улей: пчёлы летают только к грядкам этого сорта, мёд — этого сорта. */
   variety: Variety
@@ -108,7 +113,7 @@ export interface Stats {
 }
 
 export interface GameState {
-  saveVersion: 11
+  saveVersion: 12
   /** Wall-clock момент (мс), до которого симуляция уже досчитана. */
   lastUpdatedAt: number
   /** Сколько секунд игрового времени просчитано. */
@@ -125,8 +130,8 @@ export interface GameState {
   flowers: FlowerBed[]
   bees: Bee[]
   /** Уникальные постройки MVP; их наличие и есть флаг эффекта. */
-  extractor: GridObject | null
-  shop: GridObject | null
+  extractor: Workshop | null
+  shop: Workshop | null
   /** Уровень колодца: 0 — не построен, дальше — ступени CONFIG.wellLevels. */
   wellLevel: number
   stats: Stats

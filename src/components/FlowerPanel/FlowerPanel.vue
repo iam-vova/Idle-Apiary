@@ -62,9 +62,11 @@ const upgradeText = computed(() =>
         <span class="game-bar__text">Осталось {{ formatDuration(farm.water) }}</span>
       </div>
     </div>
+    <p v-else-if="farm.autoWater" class="game-panel__text">Автополив включён · {{ effect }}</p>
     <p v-else class="game-panel__text">Полив: {{ effect }} на {{ waterDuration }} с.</p>
 
     <button
+      v-if="!farm.autoWater"
       class="game-button game-button--primary game-button--wide"
       :class="{ 'game-button--hint': hint === 'water' }"
       :disabled="!ready || farm.water > 0"

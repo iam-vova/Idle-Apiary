@@ -32,6 +32,7 @@ import {
   buildBlenderWorkshop,
   purchaseBlenderUpgrade,
   upgradeBlenderWell,
+  upgradeBlenderWorkshop,
 } from '../../services/blender-production'
 import { buildOptions } from '../../services/blender-build'
 import { decodeFarm, encodeFarm, savedQuestProgress } from '../../services/blender-save'
@@ -379,6 +380,13 @@ function closePanel() {
   siteChosen.value = false
   selected.value = null
 }
+function dismissBuildMenuOutside(event: PointerEvent) {
+  if (!buildMenu.value || building.value) return
+  const target = event.target
+  if (!(target instanceof Element)) return
+  if (target.closest('.blender-pilot__panel, .blender-pilot__build')) return
+  closePanel()
+}
 /** Без `kind` открывает меню стройки, с ним — сразу показывает место на карте. */
 function openBuild(kind?: BuildKind | 'seeds' | 'buckwheatSeeds') {
   questLog.value = false
@@ -462,7 +470,7 @@ function confirmBuild() {
 
 // --- Действия игрока ---
 function act(
-  kind: 'bee' | 'hive' | 'bed' | 'water' | 'harvest' | 'well',
+  kind: 'bee' | 'hive' | 'bed' | 'water' | 'harvest' | 'well' | 'extractor' | 'shop',
   hiveId = farm.value.hiveId,
   bedId = farm.value.flowerId,
 ) {
@@ -476,7 +484,12 @@ function act(
       flyCoins(hivePoint(hiveId), earned)
     }
   } else {
-    const result = kind === 'well' ? upgradeBlenderWell(session) : purchaseBlenderUpgrade(session, kind, hiveId, bedId)
+    const result =
+      kind === 'well'
+        ? upgradeBlenderWell(session)
+        : kind === 'extractor' || kind === 'shop'
+          ? upgradeBlenderWorkshop(session, kind)
+          : purchaseBlenderUpgrade(session, kind, hiveId, bedId)
     if (!result.ok) {
       sfx.error()
       say(ERROR_TEXT[result.error])
@@ -668,7 +681,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="blender-pilot" :class="{ 'blender-pilot--panel': panelOpen }">
+  <div
+    class="blender-pilot"
+    :class="{ 'blender-pilot--panel': panelOpen }"
+    @pointerdown.capture="dismissBuildMenuOutside"
+  >
     <div ref="host" class="blender-pilot__canvas"></div>
     <Transition name="loading-screen">
       <LoadingScreen v-if="loadingShown" :progress="loadingBar" :failure="failure" />
@@ -744,7 +761,7 @@ onBeforeUnmount(() => {
     </div>
 
     <MapMarkers
-      :honey="!lab && ready ? honeyBubbles : []"
+      :honey="!lab && ready && !farm.shopOwned ? honeyBubbles : []"
       :water="mapActive ? waterBubbles : []"
       :alert="mapActive && trade.owned && trade.unread && !trade.active ? boardMarker : null"
       :pointer="mapPointer"
@@ -900,6 +917,9 @@ onBeforeUnmount(() => {
         <WorkshopPanel
           v-else-if="selected?.kind === 'extractor' || selected?.kind === 'shop'"
           :kind="selected.kind"
+          :farm="farm"
+          :ready="ready"
+          @upgrade="act(selected.kind)"
           @close="closePanel"
         />
         <FestivalPanel

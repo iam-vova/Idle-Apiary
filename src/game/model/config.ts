@@ -44,7 +44,20 @@ export const CONFIG = {
   ],
   nectarPerHoney: 10,
   processTime: 6, // сек на 1 мёд
-  extractorSpeedBonus: 0.5, // медогонка: +50% к скорости
+  /** Медогонка: скорость партии для каждого уровня. Первый уровень — уже построенная медогонка. */
+  extractorLevels: [
+    { speed: 1.5, upgradePrice: 220 },
+    { speed: 2, upgradePrice: 500 },
+    { speed: 2.5, upgradePrice: null },
+  ],
+  /** Лавка: множитель рыночной цены мёда; улучшения дороги, но работают сразу для всей пасеки. */
+  shopLevels: [
+    { priceMultiplier: 1, upgradePrice: 250 },
+    { priceMultiplier: 1.3, upgradePrice: 550 },
+    { priceMultiplier: 1.7, upgradePrice: 1000 },
+    { priceMultiplier: 2.2, upgradePrice: 1700 },
+    { priceMultiplier: 2.8, upgradePrice: null },
+  ],
 
   flowerCapacity: 36,
   flowerRegen: 1.6, // нектара/сек
@@ -149,6 +162,17 @@ export const waterDurationOf = (cfg: Config, wellLevel: number) => wellOf(cfg, w
 /** Цена колодца или его следующей ступени; null — колодец уже лучший. */
 export const wellPrice = (cfg: Config, wellLevel: number) => cfg.wellLevels[wellLevel]?.price ?? null
 
+export type WorkshopKind = 'extractor' | 'shop'
+export const maxWorkshopLevel = (cfg: Config, kind: WorkshopKind) => cfg[`${kind}Levels`].length
+export const workshopUpgradePrice = (cfg: Config, kind: WorkshopKind, level: number) =>
+  cfg[`${kind}Levels`][level - 1]?.upgradePrice ?? null
+export const extractorSpeedMultiplier = (cfg: Config, level: number) =>
+  level > 0 ? (cfg.extractorLevels[level - 1]?.speed ?? 1) : 1
+export const shopPriceMultiplier = (cfg: Config, level: number) =>
+  level > 0 ? (cfg.shopLevels[level - 1]?.priceMultiplier ?? 1) : 1
+export const marketHoneyPrice = (cfg: Config, variety: Variety, shopLevel = 0) =>
+  honeyPriceOf(cfg, variety) * shopPriceMultiplier(cfg, shopLevel)
+
 export const gladePrice = (cfg: Config, id: string) => cfg.glades.find((g) => g.id === id)?.price ?? 0
 
 export const levelOf = (cfg: Config, hive: { level: number }) => cfg.hiveLevels[hive.level - 1]!
@@ -173,6 +197,6 @@ export const bedUpgradePrice = (cfg: Config, bed: { variety: Variety; level: num
   return k === undefined ? null : Math.round(bedPriceOf(cfg, bed.variety) * k)
 }
 
-/** Длительность переработки 1 мёда: медогонка и уровень улья ускоряют. */
-export const processDuration = (cfg: Config, hasExtractor: boolean, hive: { level: number }) =>
-  cfg.processTime / ((hasExtractor ? 1 + cfg.extractorSpeedBonus : 1) * levelOf(cfg, hive).speed)
+/** Длительность переработки 1 мёда: уровень медогонки и уровень улья ускоряют. */
+export const processDuration = (cfg: Config, extractorLevel: number, hive: { level: number }) =>
+  cfg.processTime / (extractorSpeedMultiplier(cfg, extractorLevel) * levelOf(cfg, hive).speed)

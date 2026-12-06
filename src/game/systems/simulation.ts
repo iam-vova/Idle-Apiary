@@ -118,7 +118,7 @@ function advanceBee(
  * следующая партия сразу после завершённой стартует без потери остатка.
  */
 function processHive(state: GameState, hive: Hive, dt: number, cfg: Config): void {
-  const duration = processDuration(cfg, state.extractor !== null, hive)
+  const duration = processDuration(cfg, state.extractor?.level ?? 0, hive)
   let t = hive.processingProgress === null ? 0 : dt
 
   while (true) {

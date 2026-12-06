@@ -1,42 +1,63 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CONFIG } from '../../game/model/config'
+import { missingCoins, type FarmView } from '../../view-models/blender-farm'
 import PanelHead from '../PanelHead/PanelHead.vue'
+import RowButton from '../RowButton/RowButton.vue'
 
 const props = defineProps<{
   kind: 'extractor' | 'shop'
+  farm: FarmView
+  ready: boolean
 }>()
-defineEmits<{ close: [] }>()
+defineEmits<{ close: []; upgrade: [] }>()
 
-const INFO = {
-  extractor: {
-    title: 'Медогонка',
-    sub: 'Переработка мёда',
-    icon: 'jar',
-    lines: [
-      `Нектар в ульях превращается в мёд в ${String(1 + CONFIG.extractorSpeedBonus).replace('.', ',')} раза быстрее.`,
-      'Работает для всех ульев сразу, ничего нажимать не нужно.',
-    ],
-  },
-  shop: {
-    title: 'Лавка',
-    sub: 'Продажа без хлопот',
-    icon: 'box',
-    lines: [
-      'Сама забирает готовый мёд из ульев: сначала в принятый заказ, остальное продаёт по обычной цене.',
-      'Заказы с доски покупатели забирают у лавки.',
-    ],
-  },
-} as const
-const info = computed(() => INFO[props.kind])
+const extractor = computed(() => props.kind === 'extractor')
+const level = computed(() => (extractor.value ? props.farm.extractorLevel : props.farm.shopLevel))
+const maxLevel = computed(() => (extractor.value ? props.farm.extractorLevelMax : props.farm.shopLevelMax))
+const price = computed(() => (extractor.value ? props.farm.extractorUpgrade : props.farm.shopUpgrade))
+const currentEffect = computed(() =>
+  extractor.value
+    ? `Скорость переработки ×${String(props.farm.extractorSpeed).replace('.', ',')}`
+    : `Цена продажи мёда ×${String(props.farm.shopPriceMultiplier).replace('.', ',')}`,
+)
+const nextEffect = computed(() => {
+  if (price.value === null) return ''
+  return extractor.value
+    ? `Скорость: ×${String(props.farm.extractorSpeed).replace('.', ',')} → ×${String(props.farm.extractorNextSpeed).replace('.', ',')}`
+    : `Цена мёда: ×${String(props.farm.shopPriceMultiplier).replace('.', ',')} → ×${String(props.farm.shopNextPriceMultiplier).replace('.', ',')}`
+})
+const pips = computed(() => ({
+  level: level.value,
+  max: maxLevel.value,
+  label: 'Уровень',
+  hint: extractor.value ? 'Ускоряет переработку во всех ульях' : 'Повышает доход от продажи всего мёда',
+}))
 </script>
 
 <template>
   <div class="workshop-panel">
-    <PanelHead :title="info.title" :sub="info.sub" @close="$emit('close')">
-      <i class="game-icon" :class="`game-icon--${info.icon}`" aria-hidden="true"></i>
+    <PanelHead
+      :title="extractor ? 'Медогонка' : 'Лавка'"
+      :sub="`Уровень ${level}`"
+      :pips="pips"
+      @close="$emit('close')"
+    >
+      <i class="game-icon" :class="extractor ? 'game-icon--jar' : 'game-icon--box'" aria-hidden="true"></i>
     </PanelHead>
-    <p v-for="line in info.lines" :key="line" class="game-panel__text">{{ line }}</p>
+    <p class="game-panel__text">{{ currentEffect }} · работает на всю пасеку</p>
+    <RowButton
+      v-if="price !== null"
+      :title="extractor ? 'Улучшить медогонку' : 'Улучшить лавку'"
+      :text="nextEffect"
+      :price="price"
+      :warning="missingCoins(farm.coins, price)"
+      :disabled="!ready || farm.coins < price"
+      @click="$emit('upgrade')"
+    >
+      <i class="game-icon" :class="extractor ? 'game-icon--jar' : 'game-icon--box'" aria-hidden="true"></i>
+    </RowButton>
+    <p v-else class="game-panel__text">Максимальный уровень.</p>
+    <p v-if="!extractor" class="game-panel__text">Заказы с доски покупатели забирают здесь.</p>
   </div>
 </template>
 

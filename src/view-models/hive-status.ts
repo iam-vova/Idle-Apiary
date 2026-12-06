@@ -88,7 +88,7 @@ export function hiveThroughput(state: GameState, hive: Hive): HiveThroughput {
       return sum + Math.min(regen, picking) * perMin
     }, 0) / sharing
 
-  const processing = (CONFIG.nectarPerHoney * perMin) / processDuration(CONFIG, state.extractor !== null, hive)
+  const processing = (CONFIG.nectarPerHoney * perMin) / processDuration(CONFIG, state.extractor?.level ?? 0, hive)
   const nectar = Math.min(bees, beds, processing)
   // нет грядок своего сорта — пчёлам и лететь некуда: упирается в грядки
   const limit: HiveLimit =
