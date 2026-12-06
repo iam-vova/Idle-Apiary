@@ -1,0 +1,34 @@
+<script setup lang="ts">
+// Читы для локальной разработки: монеты, мёд, полив и скорость игрового времени.
+export type Cheat = 'coins100' | 'coins1000' | 'honey' | 'water'
+
+defineEmits<{ cheat: [kind: Cheat] }>()
+const speed = defineModel<number>('speed', { required: true })
+const SPEEDS = [1, 5, 20]
+</script>
+
+<template>
+  <div class="cheat-panel">
+    <h3 class="game-panel__label">Читы</h3>
+    <div class="cheat-panel__row">
+      <button class="game-button game-button--plain" @click="$emit('cheat', 'coins100')">+100 монет</button>
+      <button class="game-button game-button--plain" @click="$emit('cheat', 'coins1000')">+1000 монет</button>
+      <button class="game-button game-button--plain" @click="$emit('cheat', 'honey')">Ульи полны мёда</button>
+      <button class="game-button game-button--plain" @click="$emit('cheat', 'water')">Полить всё</button>
+    </div>
+    <div class="cheat-panel__row" role="group" aria-label="Скорость времени">
+      <span class="cheat-panel__caption">Скорость</span>
+      <button
+        v-for="value in SPEEDS"
+        :key="value"
+        class="game-button game-button--plain"
+        :aria-pressed="speed === value"
+        @click="speed = value"
+      >
+        ×{{ value }}
+      </button>
+    </div>
+  </div>
+</template>
+
+<style lang="scss" src="./styles/component.scss"></style>

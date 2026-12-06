@@ -1,14 +1,16 @@
 <script setup lang="ts">
+import { defineAsyncComponent } from 'vue'
 import { useAudioControls } from '../../composables/useAudioControls'
+import type { Cheat } from '../CheatPanel/CheatPanel.vue'
 
-export type Cheat = 'coins100' | 'coins1000' | 'honey' | 'water'
+/** Читы только при локальной разработке (vite dev): в сборку панель не попадает. */
+const CheatPanel = import.meta.env.DEV ? defineAsyncComponent(() => import('../CheatPanel/CheatPanel.vue')) : null
 
 defineEmits<{ close: []; reset: []; cheat: [kind: Cheat] }>()
-/** Множитель игрового времени: читы для плейтестов. */
+/** Множитель игрового времени из читов. */
 const speed = defineModel<number>('speed', { required: true })
 
 const { musicOn, toggleMusic, soundOn, toggleSound } = useAudioControls()
-const SPEEDS = [1, 5, 20]
 </script>
 
 <template>
@@ -33,26 +35,7 @@ const SPEEDS = [1, 5, 20]
         </button>
       </div>
 
-      <!-- Временно, для плейтестов. -->
-      <h3 class="game-panel__label">Читы</h3>
-      <div class="settings-modal__row">
-        <button class="game-button game-button--plain" @click="$emit('cheat', 'coins100')">+100 монет</button>
-        <button class="game-button game-button--plain" @click="$emit('cheat', 'coins1000')">+1000 монет</button>
-        <button class="game-button game-button--plain" @click="$emit('cheat', 'honey')">Ульи полны мёда</button>
-        <button class="game-button game-button--plain" @click="$emit('cheat', 'water')">Полить всё</button>
-      </div>
-      <div class="settings-modal__row" role="group" aria-label="Скорость времени">
-        <span class="settings-modal__caption">Скорость</span>
-        <button
-          v-for="value in SPEEDS"
-          :key="value"
-          class="game-button game-button--plain"
-          :aria-pressed="speed === value"
-          @click="speed = value"
-        >
-          ×{{ value }}
-        </button>
-      </div>
+      <CheatPanel v-if="CheatPanel" v-model:speed="speed" @cheat="$emit('cheat', $event)" />
 
       <footer class="settings-modal__foot">
         <button class="game-button game-button--plain game-button--danger" @click="$emit('reset')">

@@ -6,10 +6,11 @@ import { isMusicOn, isSoundOn, setMusic, setSound, suspendAudio, unlockAudio } f
  * Кнопки музыки и звуков. Браузер разрешает звук только после жеста игрока — первый клик в любом месте
  * включает звук и музыку. В скрытой вкладке звук на паузе.
  */
-export function useAudioControls() {
-  const soundOn = ref(isSoundOn())
-  const musicOn = ref(isMusicOn())
+// Общие для всех кнопок: на панели и в настройках переключатели должны совпадать.
+const soundOn = ref(isSoundOn())
+const musicOn = ref(isMusicOn())
 
+export function useAudioControls() {
   function start() {
     unlockAudio()
     startMusic()
