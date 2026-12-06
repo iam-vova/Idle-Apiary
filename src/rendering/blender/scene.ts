@@ -530,7 +530,8 @@ export async function createBlenderScene(
   function selectedPoint(): { point: Point3; radius: number } | null {
     const s = interaction.selection
     if (!s || s.kind === 'site' || !production) return null
-    if (s.kind === 'board') return { point: farm.board, radius: 0.95 }
+    // Чуть назад и уже: впереди слева от доски на земле нарисована тележка, круг не должен на неё заходить.
+    if (s.kind === 'board') return { point: { ...farm.board, y: farm.board.y + 0.25 }, radius: 0.8 }
     if (s.kind === 'well') return { point: anchorOf('well'), radius: 0.75 }
     if (s.kind === 'festival') return { point: anchorOf('festival'), radius: 2.2 }
     if (s.kind === 'extractor' || s.kind === 'shop') return { point: anchorOf(s.kind), radius: 1.5 }
@@ -722,12 +723,48 @@ export async function createBlenderScene(
     const rect = canvas.getBoundingClientRect()
     changeZoom(zoom * Math.exp(-event.deltaY * 0.0015), event.clientX - rect.left, event.clientY - rect.top)
   }
+  // Щипок двумя пальцами: масштаб от расстояния между пальцами, сдвиг — за их серединой.
+  const fingers = new Map<number, { x: number; y: number }>()
+  let pinch: { dist: number; zoom: number; x: number; y: number } | null = null
+  const pinchFrame = () => {
+    const [a, b] = [...fingers.values()]
+    const rect = canvas.getBoundingClientRect()
+    return {
+      dist: Math.hypot(a!.x - b!.x, a!.y - b!.y),
+      x: (a!.x + b!.x) / 2 - rect.left,
+      y: (a!.y + b!.y) / 2 - rect.top,
+    }
+  }
+  const lift = (event: PointerEvent) => {
+    fingers.delete(event.pointerId)
+    if (fingers.size < 2 && pinch) {
+      pinch = null
+      pointer = null // оставшийся палец не должен ни тапать, ни дёргать карту
+    }
+  }
   const down = (event: PointerEvent) => {
     if (event.button !== 0) return
+    if (event.pointerType === 'touch') fingers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (fingers.size === 2) {
+      pinch = { ...pinchFrame(), zoom }
+      if (pointer) pointer.moved = true
+      canvas.setPointerCapture(event.pointerId)
+      return
+    }
     pointer = { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false }
     canvas.setPointerCapture(event.pointerId)
   }
   const move = (event: PointerEvent) => {
+    if (fingers.has(event.pointerId)) fingers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (pinch && fingers.size >= 2) {
+      const now = pinchFrame()
+      target.x += now.x - pinch.x
+      target.y += now.y - pinch.y
+      changeZoom(pinch.zoom * (now.dist / Math.max(1, pinch.dist)), now.x, now.y)
+      pinch.x = now.x
+      pinch.y = now.y
+      return
+    }
     if (!pointer) return
     target.x += event.clientX - pointer.x
     target.y += event.clientY - pointer.y
@@ -736,10 +773,13 @@ export async function createBlenderScene(
     pointer.y = event.clientY
     clampCamera()
   }
-  const cancel = () => {
+  const cancel = (event: PointerEvent) => {
+    lift(event)
     pointer = null
   }
   const up = (event: PointerEvent) => {
+    if (pinch || fingers.size > 1) return lift(event)
+    lift(event)
     if (pointer && !pointer.moved && onSelect) {
       const rect = canvas.getBoundingClientRect()
       const x = (event.clientX - rect.left - camera.x) / camera.scale,
