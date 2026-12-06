@@ -582,9 +582,9 @@
         0.5
       ],
       "exported": true,
-      "image": "bed_clover_1-b60eed82216d.png",
-      "shadow": "bed_clover_1-shadow-47de039a11f2.png",
-      "wet": "bed_clover_1-wet-8e5e4af38406.png"
+      "image": "bed_clover_1-f541171de0d6.png",
+      "shadow": "bed_clover_1-shadow-7f6ef330600e.png",
+      "wet": "bed_clover_1-wet-af7b3412ffc5.png"
     },
     {
       "id": "bed_clover_2",
@@ -618,9 +618,9 @@
         0.5
       ],
       "exported": true,
-      "image": "bed_clover_2-8b8de21042d9.png",
-      "shadow": "bed_clover_2-shadow-4b254dc34894.png",
-      "wet": "bed_clover_2-wet-a3e5c5fe7c39.png"
+      "image": "bed_clover_2-9e1663a32818.png",
+      "shadow": "bed_clover_2-shadow-cc9870e834d4.png",
+      "wet": "bed_clover_2-wet-2654acbbb91f.png"
     },
     {
       "id": "bed_clover_3",
@@ -789,9 +789,9 @@
         0.5
       ],
       "exported": true,
-      "image": "bed_buckwheat_7-05504e5ebb17.png",
-      "shadow": "bed_buckwheat_7-shadow-5b864f849cc8.png",
-      "wet": "bed_buckwheat_7-wet-15f06d17d27e.png"
+      "image": "bed_buckwheat_7-a620ff8353b4.png",
+      "shadow": "bed_buckwheat_7-shadow-80356cf99d39.png",
+      "wet": "bed_buckwheat_7-wet-ab10c5e64fad.png"
     },
     {
       "id": "bed_buckwheat_8",
@@ -825,9 +825,9 @@
         0.5
       ],
       "exported": true,
-      "image": "bed_buckwheat_8-f9d7ee231c5c.png",
-      "shadow": "bed_buckwheat_8-shadow-3a567f5ed06d.png",
-      "wet": "bed_buckwheat_8-wet-db4d3a2121c0.png"
+      "image": "bed_buckwheat_8-a25b1ae8cd34.png",
+      "shadow": "bed_buckwheat_8-shadow-96cccfe3dc8e.png",
+      "wet": "bed_buckwheat_8-wet-a215ae91faca.png"
     }
   ],
   "points": {
