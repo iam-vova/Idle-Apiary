@@ -21,7 +21,7 @@ export interface HintContext {
   /** Задание обучения; пусто, если подсказка не нужна. */
   quest: string
   /** Что выбрано на карте. */
-  picked: 'hive' | 'flower' | 'board' | 'well' | 'festival' | 'site' | null
+  picked: 'hive' | 'flower' | 'board' | 'well' | 'festival' | 'extractor' | 'shop' | 'site' | null
   buildMenu: boolean
   building: boolean
   buildKind: string
