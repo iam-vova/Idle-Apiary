@@ -403,7 +403,17 @@ function step(s: Homestead, at: number) {
     if (!s.game.shop)
       for (const h of s.game.hives)
         if (reservedInHive(s, h.id) > 0) orderTask(s, 'harvest', h.id, s.game.orders.active.id)
-    if (orderReady(s.game.orders.active)) {
+    // Праздничный набор не упаковывают и никому не передают: собран — фестиваль начинается.
+    if (isFestivalOrder(s.game.orders.active) && orderReady(s.game.orders.active)) {
+      const orderId = s.game.orders.active.id
+      if (commands.shipOrder(s.game).ok) {
+        phaseTo(s, 'idle')
+        s.run = null
+        s.queue = s.queue.filter((task) => task.orderId !== orderId)
+        s.festival = 'done'
+        log(s, 'Праздничный набор собран. Фестиваль начинается!')
+      }
+    } else if (orderReady(s.game.orders.active)) {
       phaseTo(s, 'packing')
       s.deliveryPoint = { ...deliveryPoint(s) }
       enqueue(s, {

@@ -23,6 +23,7 @@ import type { FlowerBed, Hive } from '../game/model/state'
 import {
   availableCoins,
   boardPending,
+  isFestivalOrder,
   offerKind,
   phaseText,
   reservedInHive,
@@ -174,7 +175,12 @@ export function tradeView(trade: Homestead) {
     phaseText: phaseText[trade.phase],
     /** Этап заказа из трёх: сбор, упаковка, передача. */
     step,
-    active: orders.active && { ...orders.active, ...sliceOrderInfo(game, game.orders.active!) },
+    active: orders.active && {
+      ...orders.active,
+      ...sliceOrderInfo(game, game.orders.active!),
+      /** Праздничный набор: без оплаты, упаковки и передачи. */
+      festival: isFestivalOrder(orders.active),
+    },
     offers: orders.offers.map((o) => ({
       ...o,
       kind: offerKind(o.id).name,
