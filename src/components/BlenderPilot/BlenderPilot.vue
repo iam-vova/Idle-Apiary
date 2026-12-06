@@ -927,7 +927,6 @@ onBeforeUnmount(() => {
         :got="festivalOrder"
         :stock="honeyStock"
         :busy="!festivalOrder && (!!session.game.orders.active || trade.phase !== 'idle')"
-        :phase-text="trade.phaseText"
         :ready="ready"
         @start="beginFestival"
         @finale="finale = true"
