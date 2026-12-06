@@ -278,27 +278,30 @@ const {
   fly: flyHoney,
   land: landHoney,
 } = useCoinFlights(host, orderPlate, 26)
-/** Сколько мёда уже собрано в текущий заказ и сколько мёда в каждом улье — до шага, чтобы увидеть, откуда он ушёл. */
+/** Сколько мёда уже собрано в текущий заказ и что было в ульях — до шага, чтобы увидеть, откуда он ушёл. */
 function orderSnapshot() {
   const order = session.game.orders.active
   return {
     id: order?.id ?? null,
     got: order ? Object.values(order.got).reduce((n, v) => n + (v ?? 0), 0) : 0,
-    hives: new Map(session.game.hives.map((h) => [h.id, h.honey])),
+    hives: new Map(session.game.hives.map((h) => [h.id, { honey: h.honey, batch: h.processingProgress }])),
   }
 }
 function flyOrderHoney(before: ReturnType<typeof orderSnapshot>) {
+  const order = session.game.orders.active
   const after = orderSnapshot()
-  const added = after.id !== null && after.id === before.id ? after.got - before.got : 0
-  if (added <= 0) return
-  // Источник — улей, из которого убыло больше всего мёда.
-  let source: number | null = null,
-    most = 0
-  for (const [id, honey] of before.hives) {
-    const lost = honey - (after.hives.get(id) ?? honey)
-    if (lost > most) [source, most] = [id, lost]
+  const added = order && after.id === before.id ? after.got - before.got : 0
+  if (!order || added <= 0) return
+  // Источник — улей нужного сорта: из которого убыло больше мёда, иначе тот, что только что доварил партию
+  // (с лавкой мёд уходит в заказ в тот же шаг, когда сварен, и запас в улье не меняется).
+  const hives = session.game.hives.filter((h) => order.wants[h.variety])
+  const lost = (h: (typeof hives)[number]) => (before.hives.get(h.id)?.honey ?? 0) - h.honey
+  const brewed = (h: (typeof hives)[number]) => {
+    const was = before.hives.get(h.id)?.batch ?? null
+    return was !== null && (h.processingProgress === null || h.processingProgress < was)
   }
-  if (source !== null) flyHoney(hivePoint(source), added)
+  const source = [...hives].sort((a, b) => lost(b) - lost(a)).find((h) => lost(h) > 0) ?? hives.find(brewed) ?? hives[0]
+  if (source) flyHoney(hivePoint(source.id), added)
 }
 
 // --- Сцена: связь с игрой ---
