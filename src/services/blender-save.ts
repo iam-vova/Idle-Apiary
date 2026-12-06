@@ -73,7 +73,7 @@ function moveChapterProgress(index: number) {
   }
   return to
 }
-export const FARM_SAVE_VERSION = 4
+export const FARM_SAVE_VERSION = 5
 export function encodeFarm(session: BlenderProduction, progress: FarmProgress): string {
   return JSON.stringify({
     version: FARM_SAVE_VERSION,
@@ -94,7 +94,7 @@ export function decodeFarm(raw: string | null): FarmParse {
       (object(v.core) && number(v.core.version) && v.core.version > CURRENT_VERSION)
     )
       return { ok: false, reason: 'newer version', future: true }
-    if (![1, 2, 3, FARM_SAVE_VERSION].includes(v.version) || !object(v.core) || !number(v.elapsedMs))
+    if (![1, 2, 3, 4, FARM_SAVE_VERSION].includes(v.version) || !object(v.core) || !number(v.elapsedMs))
       return { ok: false, reason: 'bad envelope' }
     const core = parse(JSON.stringify(v.core))
     if (!core.ok) return { ok: false, reason: core.reason }
@@ -111,6 +111,11 @@ export function decodeFarm(raw: string | null): FarmParse {
     if (v.version < 4 && object(p) && integer(p.questIndex)) {
       p.questIndex = moveChapterProgress(p.questIndex)
       if (integer(p.rewardsClaimed)) p.rewardsClaimed = moveChapterProgress(p.rewardsClaimed)
+    }
+    // v4 → v5: «Полейте клевер» встало сразу после цветника, перед «Соберите мёд». Кто собрал мёд, но не поливал, — снова на поливе.
+    if (v.version < 5 && object(p) && integer(p.questIndex)) {
+      if (p.questIndex === 4) p.questIndex = 3
+      if (p.rewardsClaimed === 4) p.rewardsClaimed = 3
     }
     // v2 → v3: прежний старт открывал все поляны. Семян лаванды тогда не было — закрываем всё, кроме двора.
     if (v.version < 3) for (const plot of game.plots) plot.unlocked = plot.id === 'g0'

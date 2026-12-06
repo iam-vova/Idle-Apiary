@@ -51,15 +51,6 @@ const FIRST_QUESTS: readonly Quest[] = [
     progress: (s) => s.flowers.length,
   },
   {
-    id: 'harvest',
-    reward: 5,
-    title: 'Сладкое начало',
-    text: 'Соберите мёд',
-    target: 1,
-    action: 'hive',
-    progress: (s) => s.stats.hivesHarvested,
-  },
-  {
     id: 'water',
     reward: 5,
     title: 'Живая вода',
@@ -67,6 +58,15 @@ const FIRST_QUESTS: readonly Quest[] = [
     target: 1,
     action: 'flower',
     progress: (s) => s.stats.flowersWatered,
+  },
+  {
+    id: 'harvest',
+    reward: 5,
+    title: 'Сладкое начало',
+    text: 'Соберите мёд',
+    target: 1,
+    action: 'hive',
+    progress: (s) => s.stats.hivesHarvested,
   },
   {
     id: 'honey-five',
