@@ -94,8 +94,6 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
   return {
     coins: availableCoins(trade),
     balance: game.coins,
-    /** Мёда произведено за игру: с лавкой мёд сразу уходит из ульев, запас в них почти всегда 0. */
-    honeyMade: game.stats.honeyProduced,
     hiveCount: game.hives.length,
 
     hiveId: hive.id,
