@@ -25,7 +25,7 @@ const secondCrew = (s: GameState) => {
 const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'first-hive',
-    reward: 2,
+    reward: 5,
     title: 'Первый улей',
     text: 'Постройте улей',
     target: 1,
@@ -34,7 +34,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'bee',
-    reward: 2,
+    reward: 5,
     title: 'Первая жительница',
     text: 'Поселите пчелу',
     target: 1,
@@ -43,7 +43,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'first-bed',
-    reward: 2,
+    reward: 5,
     title: 'Клеверная грядка',
     text: 'Разбейте цветник',
     target: 1,
@@ -52,7 +52,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'harvest',
-    reward: 3,
+    reward: 5,
     title: 'Сладкое начало',
     text: 'Соберите мёд',
     target: 1,
@@ -61,7 +61,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'water',
-    reward: 3,
+    reward: 5,
     title: 'Живая вода',
     text: 'Полейте клевер',
     target: 1,
@@ -79,7 +79,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'bed-care',
-    reward: 8,
+    reward: 5,
     title: 'Цветущий сад',
     text: 'Улучшите клевер',
     target: 1,
@@ -124,7 +124,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'second-home',
-    reward: 15,
+    reward: 20,
     title: 'Второй домик',
     text: 'Постройте улей',
     target: 1,
@@ -133,7 +133,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'second-family',
-    reward: 15,
+    reward: 20,
     title: 'Новая семья',
     text: 'Заселите 2 пчелы',
     target: 2,
@@ -142,7 +142,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'garden-three',
-    reward: 15,
+    reward: 20,
     title: 'Пышное цветение',
     text: 'Клевер: уровень 3',
     target: 3,
@@ -151,7 +151,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'full-family',
-    reward: 15,
+    reward: 20,
     title: 'Дружная семья',
     text: '6 пчёл в одном улье',
     target: 6,
@@ -160,7 +160,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'regulars',
-    reward: 15,
+    reward: 20,
     title: 'Постоянные клиенты',
     text: 'Выполните 3 заказа',
     target: 3,
@@ -169,7 +169,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'two-upgrades',
-    reward: 15,
+    reward: 20,
     title: 'Два крепких дома',
     text: 'Улучшите оба улья',
     target: 2,
@@ -178,7 +178,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'honey-fifty',
-    reward: 15,
+    reward: 20,
     title: 'Медовые кладовые',
     text: 'Произведите 50 мёда',
     target: 50,
@@ -187,7 +187,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'hive-three',
-    reward: 15,
+    reward: 20,
     title: 'Крепкое хозяйство',
     text: 'Улей: уровень 3',
     target: 3,
@@ -196,7 +196,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'big-order',
-    reward: 15,
+    reward: 20,
     title: 'Большой заказ',
     text: 'Заказ на 9 мёда',
     target: 9,
@@ -205,7 +205,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'extractor',
-    reward: 15,
+    reward: 20,
     title: 'Медогонка',
     text: 'Постройте медогонку',
     target: 1,
@@ -224,7 +224,7 @@ const FIRST_QUESTS: readonly Quest[] = [
 export const GARDEN_QUESTS: readonly Quest[] = [
   {
     id: 'lavender-seeds',
-    reward: 25,
+    reward: 35,
     title: 'Новый сорт',
     text: 'Купите семена лаванды',
     target: 1,
@@ -233,7 +233,7 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   },
   {
     id: 'lavender-bed',
-    reward: 25,
+    reward: 35,
     title: 'Лиловая грядка',
     text: 'Посадите лаванду',
     target: 1,
@@ -242,7 +242,7 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   },
   {
     id: 'lavender-hive',
-    reward: 25,
+    reward: 35,
     title: 'Третий дом',
     text: 'Постройте улей для лаванды',
     target: 1,
@@ -251,7 +251,7 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   },
   {
     id: 'lavender-honey',
-    reward: 25,
+    reward: 35,
     title: 'Лавандовый мёд',
     text: 'Произведите 6 лавандового мёда',
     target: 6,
@@ -260,7 +260,7 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   },
   {
     id: 'lavender-order',
-    reward: 25,
+    reward: 35,
     title: 'Особый заказ',
     text: 'Выполните заказ на лавандовый мёд',
     target: 1,
@@ -269,7 +269,7 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   },
   {
     id: 'second-bed',
-    reward: 25,
+    reward: 35,
     title: 'Больше клевера',
     text: 'Разбейте вторую клумбу клевера',
     target: 2,
@@ -278,7 +278,7 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   },
   {
     id: 'shop',
-    reward: 25,
+    reward: 35,
     title: 'Своя лавка',
     text: 'Откройте лавку',
     target: 1,
@@ -287,7 +287,7 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   },
   {
     id: 'well',
-    reward: 25,
+    reward: 35,
     title: 'Своя вода',
     text: 'Постройте колодец',
     target: 1,
@@ -296,7 +296,7 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   },
   {
     id: 'deep-well',
-    reward: 25,
+    reward: 35,
     title: 'Глубокий колодец',
     text: 'Улучшите колодец',
     target: 2,
@@ -312,7 +312,7 @@ export const GARDEN_QUESTS: readonly Quest[] = [
 export const FESTIVAL_QUESTS: readonly Quest[] = [
   {
     id: 'buckwheat-seeds',
-    reward: 30,
+    reward: 50,
     title: 'Третий сорт',
     text: 'Купите семена гречихи',
     target: 1,
@@ -321,7 +321,7 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   },
   {
     id: 'buckwheat-bed',
-    reward: 30,
+    reward: 50,
     title: 'Гречишное поле',
     text: 'Посадите гречиху',
     target: 1,
@@ -330,7 +330,7 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   },
   {
     id: 'buckwheat-hive',
-    reward: 30,
+    reward: 50,
     title: 'Четвёртый дом',
     text: 'Постройте улей для гречихи',
     target: 1,
@@ -339,7 +339,7 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   },
   {
     id: 'buckwheat-honey',
-    reward: 30,
+    reward: 50,
     title: 'Тёмный мёд',
     text: 'Произведите 6 гречишного мёда',
     target: 6,
@@ -348,7 +348,7 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   },
   {
     id: 'auto-water',
-    reward: 30,
+    reward: 50,
     title: 'Сад сам себя польёт',
     text: 'Проведите автополив от колодца',
     target: CONFIG.wellLevels.length,
@@ -364,7 +364,7 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
 export const MASTER_QUESTS: readonly Quest[] = [
   {
     id: 'max-hive',
-    reward: 100,
+    reward: 150,
     title: 'Медовая башня',
     text: 'Улей пятого уровня',
     target: 5,
@@ -373,7 +373,7 @@ export const MASTER_QUESTS: readonly Quest[] = [
   },
   {
     id: 'max-family',
-    reward: 100,
+    reward: 150,
     title: 'Большая семья',
     text: '14 пчёл в одном улье',
     target: 14,
@@ -382,7 +382,7 @@ export const MASTER_QUESTS: readonly Quest[] = [
   },
   {
     id: 'all-hives',
-    reward: 100,
+    reward: 150,
     title: 'Крепкая пасека',
     text: 'Все четыре улья третьего уровня',
     target: 4,
@@ -391,7 +391,7 @@ export const MASTER_QUESTS: readonly Quest[] = [
   },
   {
     id: 'max-beds',
-    reward: 100,
+    reward: 150,
     title: 'Цветущее хозяйство',
     text: 'Лучший уход за всеми шестью клумбами',
     target: 6,
@@ -400,7 +400,7 @@ export const MASTER_QUESTS: readonly Quest[] = [
   },
   {
     id: 'bees-26',
-    reward: 100,
+    reward: 150,
     title: 'Пчелиный город',
     text: '26 пчёл на пасеке',
     target: 26,
@@ -409,7 +409,7 @@ export const MASTER_QUESTS: readonly Quest[] = [
   },
   {
     id: 'honey-3000',
-    reward: 100,
+    reward: 150,
     title: 'Три тысячи банок',
     text: 'Произведите 3000 мёда',
     target: 3000,
@@ -418,7 +418,7 @@ export const MASTER_QUESTS: readonly Quest[] = [
   },
   {
     id: 'max-shop',
-    reward: 100,
+    reward: 150,
     title: 'Медовый рынок',
     text: 'Прокачайте лавку до максимума',
     target: maxWorkshopLevel(CONFIG, 'shop'),
@@ -427,7 +427,7 @@ export const MASTER_QUESTS: readonly Quest[] = [
   },
   {
     id: 'max-extractor',
-    reward: 100,
+    reward: 150,
     title: 'Мастер переработки',
     text: 'Прокачайте медогонку до максимума',
     target: maxWorkshopLevel(CONFIG, 'extractor'),
