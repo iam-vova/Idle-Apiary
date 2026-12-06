@@ -351,7 +351,7 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
     reward: 30,
     title: 'Сад сам себя польёт',
     text: 'Проведите автополив от колодца',
-    target: 3,
+    target: CONFIG.wellLevels.length,
     action: 'journey',
     progress: (s) => s.wellLevel,
   },
