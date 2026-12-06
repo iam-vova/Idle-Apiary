@@ -1,7 +1,7 @@
 import type { Variety } from '../game/model/config'
 import { CURRENT_VERSION, parse, serialize } from '../game/save/save'
 import { CONFIG } from '../game/model/config'
-import { createHomestead, SLICE_RULES, type Homestead, type Task, type Actor } from '../game/slice/homestead'
+import { createHomestead, FESTIVAL, SLICE_RULES, type Homestead, type Task, type Actor } from '../game/slice/homestead'
 import { slotOf } from '../game/world/slots'
 import { BLENDER_QUESTS, type QuestCardState } from '../view-models/blender-quests'
 import { createBlenderWorld } from './blender-world'
@@ -54,7 +54,11 @@ const PLACES: Record<string, string> = {
   'g0:f2': 'clover',
   'g1:h1': 'lavender',
   'g1:f1': 'lavender',
+  'g2:h1': 'buckwheat',
+  'g2:f1': 'buckwheat',
+  'g2:f2': 'buckwheat',
 }
+const FESTIVAL_AMOUNT = Object.values(FESTIVAL.wants).reduce((a, b) => a + b, 0)
 export const FARM_SAVE_VERSION = 3
 export function encodeFarm(session: BlenderProduction, progress: FarmProgress): string {
   return JSON.stringify({
@@ -90,12 +94,12 @@ export function decodeFarm(raw: string | null): FarmParse {
     }
     // v2 → v3: прежний старт открывал все поляны. Семян лаванды тогда не было — закрываем всё, кроме двора.
     if (v.version < 3) for (const plot of game.plots) plot.unlocked = plot.id === 'g0'
-    // Только места, которые есть на карте: два клеверных улья и две клумбы, лавандовые улей и клумба.
+    // Только места, которые есть на карте: ульи и клумбы сортов, медогонка и лавка на своих местах.
     if (
-      game.hives.length > 3 ||
-      game.flowers.length > 3 ||
-      game.extractor ||
-      game.shop ||
+      game.hives.length > 4 ||
+      game.flowers.length > 5 ||
+      (game.extractor && slotOf(game.extractor)?.id !== 'g0:x1') ||
+      (game.shop && slotOf(game.shop)?.id !== 'g0:s1') ||
       (game.hives.length > 0 && !game.hives.some((x) => slotOf(x)?.id === 'g0:h1')) ||
       game.hives.some((x) => PLACES[slotOf(x)?.id ?? ''] !== x.variety) ||
       game.flowers.some((x) => PLACES[slotOf(x)?.id ?? ''] !== x.variety)
@@ -121,9 +125,12 @@ export function decodeFarm(raw: string | null): FarmParse {
       (p.rewardsClaimed !== undefined && (!integer(p.rewardsClaimed) || p.rewardsClaimed > p.questIndex))
     )
       return { ok: false, reason: 'bad quest progress' }
+    // До главы 5 площадки фестиваля в сохранении нет.
+    if (object(h) && h.festival === undefined) h.festival = 'none'
     if (
       !object(h) ||
       typeof h.board !== 'boolean' ||
+      !['none', 'built', 'done'].includes(h.festival) ||
       typeof h.unread !== 'boolean' ||
       !actor(h.keeper) ||
       !(h.buyer === null || actor(h.buyer)) ||
@@ -131,21 +138,31 @@ export function decodeFarm(raw: string | null): FarmParse {
     )
       return { ok: false, reason: 'bad homestead' }
     const active = game.orders.active
-    // Заказ доски — 3, 6 или 9 мёда одного сорта: клевера или лаванды.
+    // Праздничный набор — особый заказ: только принятый, на площадке, которая уже построена.
+    const festivalOrder = (o: typeof active) =>
+      !!o &&
+      o.id === FESTIVAL.orderId &&
+      o.reward === 0 &&
+      o.customer === FESTIVAL.customer &&
+      Object.entries(o.wants).length === Object.entries(FESTIVAL.wants).length &&
+      Object.entries(FESTIVAL.wants).every(([k, n]) => o.wants[k as Variety] === n) &&
+      Object.entries(o.got).every(([k, n]) => integer(n) && n <= (o.wants[k as Variety] ?? 0))
+    const festivalActive = festivalOrder(active) && h.festival === 'built'
+    // Заказ доски — 3, 6 или 9 мёда одного сорта.
     const validOrder = (o: typeof active) => {
       if (!o || !integer(o.id) || !integer(o.reward) || o.reward <= 0 || typeof o.customer !== 'string') return false
       const wants = Object.entries(o.wants)
       if (wants.length !== 1) return false
       const [variety, amount] = wants[0]!
       return (
-        ['clover', 'lavender'].includes(variety) &&
+        ['clover', 'lavender', 'buckwheat'].includes(variety) &&
         [3, 6, 9].includes(amount) &&
         Object.entries(o.got).every(([k, n]) => k === variety && integer(n) && n <= amount)
       )
     }
     if (
       !game.orders.offers.every(validOrder) ||
-      (active && !validOrder(active)) ||
+      (active && !validOrder(active) && !festivalActive) ||
       new Set(game.orders.offers.map((o) => o.id)).size !== game.orders.offers.length ||
       (active && game.orders.offers.some((o) => o.id === active.id))
     )
@@ -213,7 +230,7 @@ export function decodeFarm(raw: string | null): FarmParse {
           object(r) &&
           integer(r.id) &&
           typeof r.customer === 'string' &&
-          [3, 6, 9].includes(r.amount) &&
+          [3, 6, 9, FESTIVAL_AMOUNT].includes(r.amount) &&
           integer(r.reward) &&
           number(r.seconds) &&
           number(r.produced) &&
@@ -223,7 +240,7 @@ export function decodeFarm(raw: string | null): FarmParse {
       return { ok: false, reason: 'bad receipts' }
     if (active) {
       if (
-        !h.board ||
+        (!h.board && !festivalActive) ||
         !['gathering', 'packing', 'arriving', 'waiting', 'handover'].includes(h.phase) ||
         !object(h.run) ||
         !number(h.run.acceptedAt) ||
@@ -260,7 +277,7 @@ export function decodeFarm(raw: string | null): FarmParse {
         session: { game, trade, elapsedMs: v.elapsedMs },
         progress: {
           questIndex: p.questIndex,
-          largestOrder: Math.max(p.largestOrder, ...h.receipts.map((r: any) => r.amount)),
+          largestOrder: Math.max(p.largestOrder, ...h.receipts.map((r: any) => Math.min(9, r.amount))),
           guideHidden: p.guideHidden,
           playing: p.playing,
           rewardsClaimed: p.rewardsClaimed ?? p.questIndex,

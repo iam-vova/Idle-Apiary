@@ -18,7 +18,7 @@ import {
   upgradeWell,
   type CommandResult,
 } from '../game/commands/commands'
-import { bedCapacity, bedUpgradePrice, CONFIG, gladePrice, wellPrice } from '../game/model/config'
+import { bedCapacity, bedUpgradePrice, CONFIG, gladePrice, wellPrice, type Variety } from '../game/model/config'
 
 /** Монеты на пустой поляне: хватает на первый улей, пчелу и цветник, дальше — заработанное. */
 export const FRESH_COINS = 100
@@ -59,10 +59,13 @@ export function advanceBlenderProduction(session: BlenderProduction, deltaMs: nu
   return ticks
 }
 
-/** Build through existing commands; every possible refusal is checked before charging. Клеверные ульи — g0:h1 и g0:h2, лавандовый — g1:h1. */
-export function buildBlenderHive(session: BlenderProduction, variety: 'clover' | 'lavender' = 'clover'): CommandResult {
+const HIVE_KIND = { clover: 'hive', lavender: 'lavenderHive', buckwheat: 'buckwheatHive' } as const
+const BED_KIND = { clover: 'flower', lavender: 'lavenderBed', buckwheat: 'buckwheatBed' } as const
+
+/** Build through existing commands; every possible refusal is checked before charging. Клеверные ульи — g0:h1 и g0:h2, лавандовый — g1:h1, гречишный — g2:h1. */
+export function buildBlenderHive(session: BlenderProduction, variety: Variety = 'clover'): CommandResult {
   const game = session.game
-  const slot = buildSlot(game, variety === 'lavender' ? 'lavenderHive' : 'hive')
+  const slot = buildSlot(game, HIVE_KIND[variety])
   if (!slot) return { ok: false, error: 'slotTaken' }
   if (availableCoins(session.trade) < hivePrice(game)) return { ok: false, error: 'notEnoughCoins' }
   const result = placeBuilding(game, 'hive', slot)
@@ -74,10 +77,10 @@ export function buildBlenderHive(session: BlenderProduction, variety: 'clover' |
   return result
 }
 
-/** Цветник: клевер на g0:f1 и g0:f2, лаванда на g1:f1. */
-export function buildBlenderBed(session: BlenderProduction, variety: 'clover' | 'lavender' = 'clover'): CommandResult {
+/** Цветник: клевер на g0:f1 и g0:f2, лаванда на g1:f1, гречиха на g2:f1 и g2:f2. */
+export function buildBlenderBed(session: BlenderProduction, variety: Variety = 'clover'): CommandResult {
   const game = session.game
-  const slot = buildSlot(game, variety === 'lavender' ? 'lavenderBed' : 'flower')
+  const slot = buildSlot(game, BED_KIND[variety])
   if (!slot) return { ok: false, error: 'slotTaken' }
   if (availableCoins(session.trade) < buildingPrice(game, 'flower', CONFIG, variety))
     return { ok: false, error: 'notEnoughCoins' }
@@ -96,6 +99,29 @@ export function buyLavenderSeeds(session: BlenderProduction): CommandResult {
   const offers = structuredClone(game.orders.offers)
   const result = unlockPlot(game, 'g1')
   if (result.ok) game.orders.offers = offers
+  drainEvents(game)
+  return result
+}
+
+/** Цена семян гречихи: в ядре это открытие третьей поляны (после лаванды). */
+export const BUCKWHEAT_SEEDS = gladePrice(CONFIG, 'g2')
+export function buyBuckwheatSeeds(session: BlenderProduction): CommandResult {
+  const game = session.game
+  if (availableCoins(session.trade) < BUCKWHEAT_SEEDS) return { ok: false, error: 'notEnoughCoins' }
+  const offers = structuredClone(game.orders.offers)
+  const result = unlockPlot(game, 'g2')
+  if (result.ok) game.orders.offers = offers
+  drainEvents(game)
+  return result
+}
+
+/** Медогонка (переработка быстрее во всех ульях) и лавка (сама забирает мёд: в заказ, излишки — на продажу). */
+export function buildBlenderWorkshop(session: BlenderProduction, kind: 'extractor' | 'shop'): CommandResult {
+  const game = session.game
+  const slot = buildSlot(game, kind)
+  if (!slot) return { ok: false, error: 'slotTaken' }
+  if (availableCoins(session.trade) < buildingPrice(game, kind)) return { ok: false, error: 'notEnoughCoins' }
+  const result = placeBuilding(game, kind, slot)
   drainEvents(game)
   return result
 }

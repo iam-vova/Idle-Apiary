@@ -1,0 +1,104 @@
+// Финал: праздничное окно с итогами и титрами поверх карты, сверху падает конфетти.
+.festival-finale {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, rgb(255 220 140 / 25%), rgb(40 25 5 / 55%));
+  &__confetti {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    i {
+      position: absolute;
+      top: -20px;
+      width: 9px;
+      height: 14px;
+      border-radius: 2px;
+      animation: festival-finale-fall linear infinite;
+    }
+  }
+  &__card {
+    position: relative;
+    display: grid;
+    gap: 12px;
+    justify-items: center;
+    width: min(420px, 100%);
+    max-height: 100%;
+    padding: 28px 24px 22px;
+    overflow: auto;
+    color: #4a2a10;
+    text-align: center;
+    background: linear-gradient(#fff6dc, #f7e2b0);
+    border: 4px solid #8a5326;
+    border-radius: 24px;
+    outline: none;
+    box-shadow: 0 16px 40px rgb(40 20 0 / 45%);
+  }
+  &__star {
+    width: 56px;
+    height: 56px;
+    margin-top: -4px;
+  }
+  &__title {
+    margin: 0;
+    font-size: clamp(28px, 6vw, 38px);
+    line-height: 1.05;
+  }
+  &__lead {
+    margin: 0;
+  }
+  &__stats {
+    display: grid;
+    gap: 4px;
+    width: 100%;
+    margin: 0;
+  }
+  &__line {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 10px;
+    background: rgb(255 255 255 / 55%);
+    border-radius: 10px;
+    dt {
+      font-weight: 700;
+    }
+    dd {
+      margin: 0;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  &__credits {
+    display: grid;
+    gap: 8px;
+    padding: 8px 0;
+    p {
+      margin: 0;
+    }
+    p:first-child {
+      font-size: 26px;
+      font-weight: 900;
+    }
+  }
+  &__note {
+    margin: 0;
+    font-size: 13px;
+    opacity: 0.8;
+  }
+}
+
+@keyframes festival-finale-fall {
+  to {
+    transform: translateY(110vh) rotate(720deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .festival-finale__confetti {
+    display: none;
+  }
+}

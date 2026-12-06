@@ -206,7 +206,7 @@ const FIRST_QUESTS: readonly Quest[] = [
 /**
  * Главы пути пасечника: задания идут подряд. Первые две главы учат механикам — по одному заданию за раз.
  * В свободной главе (free) все цели открыты сразу и выполняются в любом порядке; награда у них одинаковая,
- * поэтому в сохранении достаточно счётчика выданных наград. У глав 4 и 5 заданий пока нет.
+ * поэтому в сохранении достаточно счётчика выданных наград.
  */
 /**
  * Глава 4 «Цветущий сад»: лаванда, третий улей и колодец. Цели свободные — в любом порядке, награда одна на всех.
@@ -286,15 +286,85 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   },
 ]
 
+/**
+ * Глава 5 «Медовый фестиваль»: гречиха, медогонка, лавка и автополив. Цели свободные. Когда все выполнены,
+ * открывается площадка фестиваля, а с ней — праздничный набор, финал игры (см. FESTIVAL в slice/homestead).
+ */
+export const FESTIVAL_QUESTS: readonly Quest[] = [
+  {
+    id: 'buckwheat-seeds',
+    reward: 30,
+    title: 'Третий сорт',
+    text: 'Купите семена гречихи',
+    target: 1,
+    action: 'journey',
+    progress: (s) => Number(s.plots.some((p) => p.id === 'g2' && p.unlocked)),
+  },
+  {
+    id: 'buckwheat-bed',
+    reward: 30,
+    title: 'Гречишное поле',
+    text: 'Посадите гречиху',
+    target: 1,
+    action: 'journey',
+    progress: (s) => s.flowers.filter((f) => f.variety === 'buckwheat').length,
+  },
+  {
+    id: 'buckwheat-hive',
+    reward: 30,
+    title: 'Четвёртый дом',
+    text: 'Постройте улей для гречихи',
+    target: 1,
+    action: 'journey',
+    progress: (s) => s.hives.filter((h) => h.variety === 'buckwheat').length,
+  },
+  {
+    id: 'buckwheat-honey',
+    reward: 30,
+    title: 'Тёмный мёд',
+    text: 'Произведите 6 гречишного мёда',
+    target: 6,
+    action: 'journey',
+    progress: (s) => s.stats.honeyByVariety.buckwheat,
+  },
+  {
+    id: 'extractor',
+    reward: 30,
+    title: 'Медогонка',
+    text: 'Постройте медогонку',
+    target: 1,
+    action: 'journey',
+    progress: (s) => Number(s.extractor !== null),
+  },
+  {
+    id: 'shop',
+    reward: 30,
+    title: 'Своя лавка',
+    text: 'Откройте лавку',
+    target: 1,
+    action: 'journey',
+    progress: (s) => Number(s.shop !== null),
+  },
+  {
+    id: 'auto-water',
+    reward: 30,
+    title: 'Сад сам себя польёт',
+    text: 'Проведите автополив от колодца',
+    target: 3,
+    action: 'journey',
+    progress: (s) => s.wellLevel,
+  },
+]
+
 /** Все задания по порядку глав. */
-export const BLENDER_QUESTS: readonly Quest[] = [...FIRST_QUESTS, ...GARDEN_QUESTS]
+export const BLENDER_QUESTS: readonly Quest[] = [...FIRST_QUESTS, ...GARDEN_QUESTS, ...FESTIVAL_QUESTS]
 
 export const QUEST_CHAPTERS: readonly { name: string; count: number; free?: boolean }[] = [
   { name: 'Первые пчёлы', count: 7 },
   { name: 'Первые покупатели', count: 5 },
   { name: 'Развитое хозяйство', count: 8, free: true },
   { name: 'Цветущий сад', count: GARDEN_QUESTS.length, free: true },
-  { name: 'Медовый фестиваль', count: 0 },
+  { name: 'Медовый фестиваль', count: FESTIVAL_QUESTS.length, free: true },
 ]
 /** Где глава начинается в общем списке заданий. */
 export const chapterStart = (chapter: number) => QUEST_CHAPTERS.slice(0, chapter).reduce((n, c) => n + c.count, 0)

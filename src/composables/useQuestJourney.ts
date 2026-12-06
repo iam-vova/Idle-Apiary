@@ -83,7 +83,7 @@ export function useQuestJourney(
   }
   /** Запоминает самый крупный выполненный заказ — по нему считается одна из целей. */
   function noteOrder(amount: number) {
-    largestOrder.value = Math.max(largestOrder.value, amount)
+    largestOrder.value = Math.max(largestOrder.value, Math.min(9, amount))
   }
   /** Прогресс заданий для сохранения. */
   const progress = () => ({

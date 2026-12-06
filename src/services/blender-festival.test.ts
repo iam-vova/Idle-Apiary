@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest'
+import { purchaseBee } from '../game/commands/commands'
+import { CONFIG } from '../game/model/config'
+import { checkInvariants } from '../game/systems/invariants'
+import { FESTIVAL, buildFestival, startFestival } from '../game/slice/homestead'
+import { slotOf } from '../game/world/slots'
+import { buildOptions } from './blender-build'
+import {
+  advanceBlenderProduction,
+  buildBlenderBed,
+  buildBlenderHive,
+  buildBlenderWorkshop,
+  buyBuckwheatSeeds,
+  buyLavenderSeeds,
+  createBlenderProduction,
+} from './blender-production'
+import { decodeFarm, encodeFarm } from './blender-save'
+
+const progress = { questIndex: 0, largestOrder: 0, guideHidden: false, playing: true }
+
+/** Хозяйство к началу главы 5: клевер, лаванда, монеты на стройку. */
+function chapterFive() {
+  const s = createBlenderProduction()
+  s.game.coins = 5000
+  s.trade.board = true
+  buyLavenderSeeds(s)
+  buildBlenderHive(s, 'clover')
+  buildBlenderBed(s, 'lavender')
+  buildBlenderHive(s, 'lavender')
+  return s
+}
+
+describe('глава 5 «Медовый фестиваль»', () => {
+  it('гречиха открывается семенами и стоит на своих местах, медогонка и лавка — на своих', () => {
+    const s = chapterFive()
+    expect(buildBlenderBed(s, 'buckwheat').ok).toBe(false)
+    expect(buyBuckwheatSeeds(s).ok).toBe(true)
+    expect(buildBlenderBed(s, 'buckwheat').ok).toBe(true)
+    expect(buildBlenderBed(s, 'buckwheat').ok).toBe(true)
+    expect(buildBlenderHive(s, 'buckwheat').ok).toBe(true)
+    expect(buildBlenderWorkshop(s, 'extractor').ok).toBe(true)
+    expect(buildBlenderWorkshop(s, 'shop').ok).toBe(true)
+    const g = s.game
+    expect(g.flowers.filter((f) => f.variety === 'buckwheat').map((f) => slotOf(f)?.id)).toEqual(['g2:f1', 'g2:f2'])
+    expect(slotOf(g.hives.find((h) => h.variety === 'buckwheat')!)?.id).toBe('g2:h1')
+    expect([slotOf(g.extractor!)?.id, slotOf(g.shop!)?.id]).toEqual(['g0:x1', 'g0:s1'])
+    const buckwheat = g.hives.find((h) => h.variety === 'buckwheat')!
+    for (let i = 0; i < 3; i++) purchaseBee(g, buckwheat.id)
+    advanceBlenderProduction(s, 120_000)
+    expect(g.stats.honeyByVariety.buckwheat).toBeGreaterThan(0)
+    expect(checkInvariants(g)).toEqual([])
+    expect(decodeFarm(encodeFarm(s, progress))).toMatchObject({ ok: true })
+  })
+  it('площадка открывается после целей главы, праздничный набор собирается и завершает игру', () => {
+    const s = chapterFive()
+    buyBuckwheatSeeds(s)
+    buildBlenderBed(s, 'buckwheat')
+    buildBlenderHive(s, 'buckwheat')
+    buildBlenderWorkshop(s, 'shop')
+    for (const hive of s.game.hives) for (let i = 0; i < 4; i++) purchaseBee(s.game, hive.id)
+    const festival = (goalsDone: boolean) =>
+      buildOptions(s, true, { festival: true, goalsDone }).find((o) => o.kind === 'festival')!
+    expect(festival(false).locked).toBeTruthy()
+    expect(festival(true)).toMatchObject({ price: FESTIVAL.price, locked: undefined })
+    expect(startFestival(s.trade)).toBe(false)
+    const coins = s.game.coins
+    expect(buildFestival(s.trade)).toBe(true)
+    expect(s.game.coins).toBe(coins - FESTIVAL.price)
+    expect(festival(true).price).toBeNull()
+    expect(startFestival(s.trade)).toBe(true)
+    expect(s.game.orders.active).toMatchObject({ id: FESTIVAL.orderId, wants: FESTIVAL.wants, reward: 0 })
+    // Сохранение посреди сбора набора читается обратно.
+    advanceBlenderProduction(s, 60_000)
+    const mid = decodeFarm(encodeFarm(s, progress))
+    expect(mid).toMatchObject({ ok: true })
+    if (mid.ok) expect(mid.data.session.trade.festival).toBe('built')
+    // Лавка сама кладёт мёд в набор; гости приходят и забирают его.
+    for (let i = 0; i < 60 && s.trade.festival !== 'done'; i++) {
+      for (const bed of s.game.flowers) bed.water = CONFIG.waterDuration
+      advanceBlenderProduction(s, 30_000)
+    }
+    expect(s.trade.festival).toBe('done')
+    expect(s.game.orders.active).toBeNull()
+    const done = decodeFarm(encodeFarm(s, progress))
+    expect(done).toMatchObject({ ok: true })
+    if (done.ok) expect(done.data.session.trade.festival).toBe('done')
+  })
+  it('старое сохранение без площадки читается: фестиваля ещё нет', () => {
+    const s = chapterFive()
+    const raw = JSON.parse(encodeFarm(s, progress))
+    delete raw.homestead.festival
+    const restored = decodeFarm(JSON.stringify(raw))
+    expect(restored).toMatchObject({ ok: true })
+    if (restored.ok) expect(restored.data.session.trade.festival).toBe('none')
+  })
+})

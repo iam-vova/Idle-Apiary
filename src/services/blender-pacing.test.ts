@@ -9,9 +9,27 @@ import {
   buyLavenderSeeds,
   upgradeBlenderWell,
   LAVENDER_SEEDS,
+  BUCKWHEAT_SEEDS,
+  buyBuckwheatSeeds,
+  buildBlenderWorkshop,
 } from './blender-production'
-import { BLENDER_QUESTS, GARDEN_QUESTS, blenderQuest, chapterStart } from '../view-models/blender-quests'
-import { buildBoard, boardPending, takeOrder, availableCoins, SLICE_RULES } from '../game/slice/homestead'
+import {
+  BLENDER_QUESTS,
+  FESTIVAL_QUESTS,
+  GARDEN_QUESTS,
+  blenderQuest,
+  chapterStart,
+} from '../view-models/blender-quests'
+import {
+  buildBoard,
+  boardPending,
+  takeOrder,
+  availableCoins,
+  SLICE_RULES,
+  FESTIVAL,
+  buildFestival,
+  startFestival,
+} from '../game/slice/homestead'
 import * as commands from '../game/commands/commands'
 import { decodeFarm, encodeFarm } from './blender-save'
 import { bedPriceOf, bedUpgradePrice, CONFIG, wellPrice } from '../game/model/config'
@@ -299,5 +317,81 @@ describe('темп главы 4 «Цветущий сад»', () => {
     const restored = decodeFarm(encodeFarm(run.session, progress))
     expect(restored).toMatchObject({ ok: true })
     if (restored.ok) expect(restored.data.session.game.wellLevel).toBe(2)
+  })
+})
+
+/**
+ * Глава 5 тем же ботом: гречиха, медогонка, лавка, автополив, затем площадка и праздничный набор.
+ * Отдельно меряем, сколько идёт сам набор: финал не должен превращаться в долгое ожидание.
+ */
+function festivalRun(cadence: number) {
+  const s = gardenRun(cadence).session,
+    g = s.game
+  const done: { id: string; at: number }[] = []
+  const has = (id: string) => done.some((d) => d.id === id)
+  let builtAt = 0,
+    startedAt = 0,
+    finishedAt = 0
+  for (let t = 0; t <= 3600 && !finishedAt; t++) {
+    for (const quest of FESTIVAL_QUESTS)
+      if (!has(quest.id) && quest.progress(g, s.trade.board, 0) >= quest.target) {
+        done.push({ id: quest.id, at: t })
+        grantQuestReward(s, quest.reward)
+      }
+    if (s.trade.festival === 'done') finishedAt = t
+    if (t % cadence === 0) {
+      if (!g.shop) for (const hive of g.hives) if (hive.honey > 0) commands.harvestHive(g, hive.id)
+      for (const bed of g.flowers) if (bed.water <= 0) commands.waterFlower(g, bed.id)
+      const all = done.length === FESTIVAL_QUESTS.length
+      if (s.trade.festival === 'built' && !g.orders.active && s.trade.phase === 'idle' && startFestival(s.trade))
+        startedAt = t
+      if (!all && s.trade.board && !g.orders.active && s.trade.phase === 'idle' && g.orders.offers[0])
+        takeOrder(s.trade, g.orders.offers[0].id)
+      const buckwheatHive = g.hives.find((h) => h.variety === 'buckwheat')
+      const crew = buckwheatHive ? g.bees.filter((b) => b.hiveId === buckwheatHive.id).length : 0
+      const options: { price: number | null; act: () => unknown }[] = []
+      if (!has('buckwheat-seeds')) options.push({ price: BUCKWHEAT_SEEDS, act: () => buyBuckwheatSeeds(s) })
+      else {
+        if (g.flowers.filter((f) => f.variety === 'buckwheat').length < 2)
+          options.push({ price: bedPriceOf(CONFIG, 'buckwheat'), act: () => buildBlenderBed(s, 'buckwheat') })
+        if (!buckwheatHive) options.push({ price: commands.hivePrice(g), act: () => buildBlenderHive(s, 'buckwheat') })
+      }
+      if (buckwheatHive && crew < 6)
+        options.push({ price: commands.beePrice(g), act: () => purchaseBlenderUpgrade(s, 'bee', buckwheatHive.id) })
+      if (!g.extractor)
+        options.push({ price: CONFIG.prices.extractor, act: () => buildBlenderWorkshop(s, 'extractor') })
+      if (!g.shop) options.push({ price: CONFIG.prices.shop, act: () => buildBlenderWorkshop(s, 'shop') })
+      if (g.wellLevel < 3) options.push({ price: wellPrice(CONFIG, g.wellLevel), act: () => upgradeBlenderWell(s) })
+      if (all && s.trade.festival === 'none')
+        options.push({
+          price: FESTIVAL.price,
+          act: () => {
+            if (buildFestival(s.trade)) builtAt = t
+          },
+        })
+      const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
+      if (pick && availableCoins(s.trade) >= pick.price!) pick.act()
+    }
+    advanceBlenderProduction(s, 1000)
+  }
+  return { done, builtAt, startedAt, finishedAt, coins: g.coins, session: s }
+}
+
+describe('темп главы 5 «Медовый фестиваль»', () => {
+  it('после сада цели фестиваля и праздничный набор проходятся за 8–18 минут, набор собирается не дольше 6 минут', () => {
+    const run = festivalRun(5)
+    console.info(
+      `Фестиваль: площадка ${clock(run.builtAt)}, набор ${clock(run.startedAt)} → ${clock(run.finishedAt)}, монет ${run.coins}\n` +
+        run.done.map((d) => `${clock(d.at).padStart(6)} ${d.id}`).join('\n'),
+    )
+    expect(run.done).toHaveLength(FESTIVAL_QUESTS.length)
+    expect(run.finishedAt).toBeGreaterThan(8 * 60)
+    expect(run.finishedAt).toBeLessThan(18 * 60)
+    expect(run.finishedAt - run.startedAt).toBeLessThan(6 * 60)
+    // Финальное хозяйство (четыре улья, пять клумб, медогонка, лавка) сохраняется и читается обратно.
+    const progress = { questIndex: chapterStart(4), largestOrder: 9, guideHidden: false, playing: true }
+    const restored = decodeFarm(encodeFarm(run.session, progress))
+    expect(restored).toMatchObject({ ok: true })
+    if (restored.ok) expect(restored.data.session.trade.festival).toBe('done')
   })
 })

@@ -9,8 +9,21 @@ import { availableKeeperPack, createKeeper, pathGraph, type Ground, type KeeperA
 
 /** Пчёлы крупнее настоящего масштаба: в кадре всего хозяйства иначе теряются. */
 const BEE_SCALE = 1.5
-/** Пасечник чуть крупнее масштаба домика, чтобы читался в общем кадре. */
-const KEEPER_SCALE = 1.25
+/** Пасечник крупнее масштаба домика: рядом с ульями он должен читаться как человек. */
+const KEEPER_SCALE = 2
+/** Насколько пасечник отступает от входа постройки, метры. */
+const KEEPER_STEP_BACK = 0.8
+/** Радиус обхода построек по виду слоя (cottage, hive_1 → hive …), метры. */
+const KEEPER_AVOID: Record<string, number> = {
+  cottage: 3.2,
+  hive: 1.0,
+  bed: 1.4,
+  well: 1.1,
+  board: 0.9,
+  extractor: 1.6,
+  shop: 1.8,
+  festival: 2.2,
+}
 
 export interface PilotOptions {
   playing: boolean
@@ -227,6 +240,9 @@ export async function createBlenderScene(
       for (const hive of production.hives) put(layerOf(hive), hive.id, hive.level)
       for (const bed of production.flowers) put(layerOf(bed), bed.id, undefined, bed.water > 0)
       if (production.wellLevel > 0) put('well')
+      if (production.extractor) put('extractor')
+      if (production.shop) put('shop')
+      if (interaction.festival && interaction.festival !== 'none') put('festival')
     } else {
       // Лаборатория без хозяйства: показом управляют галочки.
       if (options.showHive !== false) put('hive_1')
@@ -248,30 +264,58 @@ export async function createBlenderScene(
     interpolation = 0,
     productionRevision = -1
   const beeRoutes = new Map<number, BeeVisualRoute>()
-  // Пасечник ждёт у крыльца на первой дорожке; к новой постройке и за мёдом идёт сам.
+  // Пасечник: дом у крыльца на первой дорожке. Дела от игры — осмотреть новое, отнести мёд домой
+  // и ящик к доске заказов; без дел бродит между постройками.
   const paths = (pack.manifest.paths ?? []).filter((p) => p.chapter === 1).map((p) => p.world)
   const porch = paths[0]?.[1]
+  const home = porch ? { x: porch[0], y: porch[1] } : farm.places.get('cottage')!.access
+  /** Где стоять у постройки: перед входом, отступив от неё, чтобы не залезать в модель. */
+  const spotOf = (id: string) => {
+    const place = farm.places.get(id)
+    if (!place) return null
+    const dx = place.access.x - place.anchor.x,
+      dy = place.access.y - place.anchor.y,
+      d = Math.hypot(dx, dy) || 1
+    return {
+      at: { x: place.access.x + (dx / d) * KEEPER_STEP_BACK, y: place.access.y + (dy / d) * KEEPER_STEP_BACK },
+      face: { x: place.anchor.x, y: place.anchor.y },
+    }
+  }
   const keeper =
     keeperPack &&
-    createKeeper(
-      pathGraph(paths),
-      porch ? { x: porch[0], y: porch[1] } : farm.places.get('cottage')!.access,
-      keeperPack.meta,
-    )
-  let keeperSeen: { keys: Set<string>; honey: Map<number, number>; board: boolean } | null = null
-  const keeperJob = (kind: 'look' | 'carry', id: string) => {
-    const place = farm.places.get(id)
-    if (!keeper || !place) return
-    const ground = (p: Ground) => ({ x: p.x, y: p.y })
-    keeper.add({ kind, at: ground(place.access), face: ground(place.anchor) })
+    createKeeper(pathGraph(paths), home, keeperPack.meta, {
+      scale: KEEPER_SCALE,
+      obstacles: () =>
+        placed().map((p) => {
+          const id = p.layer.id!,
+            at = anchorOf(id)
+          return { at: { x: at.x, y: at.y }, r: KEEPER_AVOID[id.split('_')[0]!] ?? 1 }
+        }),
+      spots: () =>
+        [...placed().map((p) => p.layer.id!), ...(boardVisible() ? ['board'] : [])]
+          .map(spotOf)
+          .filter((s): s is NonNullable<typeof s> => s !== null),
+    })
+  let keeperSeen: {
+    keys: Set<string>
+    honey: Map<number, number>
+    water: Map<number, number>
+    orders: number
+    board: boolean
+  } | null = null
+  const keeperJob = (kind: 'look' | 'carry', id: string, to?: Ground) => {
+    const spot = spotOf(id)
+    if (keeper && spot) keeper.add({ kind, ...spot, ...(to ? { to } : {}) })
   }
-  /** Новые постройки и улучшения — пасечник идёт посмотреть, убывший мёд в улье — пасечник относит ящик домой. */
+  /** Что изменилось в игре — то пасечник и делает. */
   function syncKeeper(dt: number) {
     if (!keeper) return
     if (production) {
       const items = placed(),
         keys = new Set(items.map((p) => p.key.replace(/:(true|false)$/, ''))),
         honey = new Map(production.hives.map((h) => [h.id, h.honey])),
+        water = new Map(production.flowers.map((f) => [f.id, f.water])),
+        orders = Object.values(production.stats.ordersByVariety).reduce((a, b) => a + b, 0),
         board = interaction.boardOwned === true
       if (keeperSeen) {
         for (const key of keys) if (!keeperSeen.keys.has(key)) keeperJob('look', key.split(':')[0]!)
@@ -281,13 +325,21 @@ export async function createBlenderScene(
             id = layerOf(hive)
           if (before !== undefined && hive.honey < before && id) keeperJob('carry', id)
         }
+        for (const bed of production.flowers) {
+          const before = keeperSeen.water.get(bed.id),
+            id = layerOf(bed)
+          if (before !== undefined && before <= 0 && bed.water > 0 && id) keeperJob('look', id)
+        }
+        const boardSpot = spotOf('board')
+        if (orders > keeperSeen.orders && boardSpot)
+          keeper.add({ kind: 'carry', at: home, face: home, to: boardSpot.at })
       }
-      keeperSeen = { keys, honey, board }
+      keeperSeen = { keys, honey, water, orders, board }
     } else keeperSeen = null
     keeper.update(dt)
   }
   /** Рамка пасечника в кадре хозяйства; ближние постройки дорисовываются поверх него. */
-  function drawKeeper() {
+  function drawKeeper(withShadow = true) {
     if (!keeper || !keeperSheets || !keeperPack) return null
     const pose = keeper.pose(),
       meta = keeperPack.meta,
@@ -295,7 +347,24 @@ export async function createBlenderScene(
       k = (frame.width / frame.ortho / meta.pixels_per_meter) * KEEPER_SCALE,
       [fw, fh] = meta.frame
     const box = { x: p.x - meta.pivot[0] * k, y: p.y - meta.pivot[1] * k, width: fw * k, height: fh * k }
-    coverActor(box.x, box.y, box.width, box.height)
+    // Тень — мягкое пятно под ногами, чуть вправо-вниз, как от солнца сцены.
+    const m = (frame.width / frame.ortho) * KEEPER_SCALE,
+      sx = p.x + 0.1 * m,
+      sy = p.y + 0.03 * m
+    coverActor(Math.min(box.x, sx - 0.45 * m), box.y, box.width + 0.9 * m, box.height + 0.2 * m)
+    if (withShadow) {
+      const g = ctx!.createRadialGradient(0, 0, 0, 0, 0, 1)
+      g.addColorStop(0, 'rgb(30 40 10 / 50%)')
+      g.addColorStop(1, 'rgb(40 50 20 / 0%)')
+      ctx!.save()
+      ctx!.translate(sx, sy)
+      ctx!.scale(0.42 * m, 0.17 * m)
+      ctx!.fillStyle = g
+      ctx!.beginPath()
+      ctx!.arc(0, 0, 1, 0, Math.PI * 2)
+      ctx!.fill()
+      ctx!.restore()
+    }
     ctx!.drawImage(
       keeperSheets[pose.anim],
       pose.frame * fw,
@@ -338,7 +407,9 @@ export async function createBlenderScene(
     !!interaction.buildKind &&
     (interaction.buildKind === 'board'
       ? !interaction.boardOwned && !interaction.boardPending
-      : buildSlot(production, interaction.buildKind) !== null)
+      : interaction.buildKind === 'festival'
+        ? (interaction.festival ?? 'none') === 'none'
+        : buildSlot(production, interaction.buildKind) !== null)
   function drawGhost(context: CanvasRenderingContext2D, mask: ReturnType<typeof hitMask>) {
     const c = mask.crop
     context.drawImage(
@@ -356,7 +427,7 @@ export async function createBlenderScene(
   const selectionKey = () => {
     const s = interaction.selection
     if (!s || s.kind === 'site') return '-'
-    return s.kind === 'board' || s.kind === 'well' ? s.kind : `${s.kind}${s.id}`
+    return s.kind === 'board' || s.kind === 'well' || s.kind === 'festival' ? s.kind : `${s.kind}${s.id}`
   }
   /** Где лежит эллипс выделения и какого он размера (в метрах). */
   function selectedPoint(): { point: Point3; radius: number } | null {
@@ -364,6 +435,7 @@ export async function createBlenderScene(
     if (!s || s.kind === 'site' || !production) return null
     if (s.kind === 'board') return { point: farm.board, radius: 0.95 }
     if (s.kind === 'well') return { point: anchorOf('well'), radius: 0.75 }
+    if (s.kind === 'festival') return { point: anchorOf('festival'), radius: 2.2 }
     const obj =
       s.kind === 'hive' ? production.hives.find((h) => h.id === s.id) : production.flowers.find((f) => f.id === s.id)
     const id = obj && layerOf(obj)
@@ -461,14 +533,10 @@ export async function createBlenderScene(
       radius = (frame.width / frame.ortho) * 0.66
     coverActor(p.x - radius, p.y - radius * 0.4, radius * 2, radius * 0.8)
     ctx!.save()
-    ctx!.strokeStyle = '#f4c566'
     ctx!.fillStyle = 'rgba(244,197,102,.12)'
-    ctx!.lineWidth = 2 / camera.scale
-    ctx!.setLineDash([6 / camera.scale, 5 / camera.scale])
     ctx!.beginPath()
     ctx!.ellipse(p.x, p.y, radius, radius * 0.34, 0, 0, Math.PI * 2)
     ctx!.fill()
-    ctx!.stroke()
     ctx!.restore()
   }
   let width = 1,
@@ -584,7 +652,8 @@ export async function createBlenderScene(
       const candidates: { mask: ReturnType<typeof hitMask>; selection: SceneSelection }[] = []
       for (const item of placed()) {
         const kind = item.layer.kind
-        if (kind === 'well') candidates.push({ mask: maskOf(item.layer, item.skin.image), selection: { kind: 'well' } })
+        if (kind === 'well' || kind === 'festival')
+          candidates.push({ mask: maskOf(item.layer, item.skin.image), selection: { kind } })
         else if ((kind === 'hive' || kind === 'flower') && item.gameId !== undefined)
           candidates.push({ mask: maskOf(item.layer, item.skin.image), selection: { kind, id: item.gameId } })
       }
@@ -836,7 +905,7 @@ export async function createBlenderScene(
       )
     }
     // Пасечник перед доской: доска его не закрывает.
-    if (boardVisible() && keeperDepth !== null && keeperDepth > projectPoint(farm.board).y) drawKeeper()
+    if (boardVisible() && keeperDepth !== null && keeperDepth > projectPoint(farm.board).y) drawKeeper(false)
     metricCpu += performance.now() - cpuStarted
     metricFrames++
     paintedFrames++
@@ -893,7 +962,7 @@ export async function createBlenderScene(
       }
       for (const bed of production?.flowers ?? []) {
         const id = layerOf(bed)
-        if (id) flowers[bed.id] = screen({ ...anchorOf(id), z: bed.variety === 'lavender' ? 1 : 0.8 })
+        if (id) flowers[bed.id] = screen({ ...anchorOf(id), z: 0.8 })
       }
       return { hives, flowers }
     },
@@ -903,6 +972,17 @@ export async function createBlenderScene(
       target.scale = fit * zoom
       target.x = width / 2 - site.x * target.scale
       target.y = height / 2 - (site.y - ((2.75 * frame.width) / frame.ortho) * 0.25) * target.scale
+      clampCamera()
+    },
+    /** Камера к постройке по id слоя (площадка фестиваля, медогонка…). */
+    focusPlace(id: string, closeness = 2) {
+      const place = farm.places.get(id)
+      if (!place) return
+      const p = projectPoint({ ...place.anchor, z: 0.8 })
+      zoom = closeness
+      target.scale = fit * zoom
+      target.x = width / 2 - p.x * target.scale
+      target.y = height / 2 - p.y * target.scale
       clampCamera()
     },
     focusBoard() {

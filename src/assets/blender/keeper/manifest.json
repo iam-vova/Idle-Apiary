@@ -1,13 +1,14 @@
 {
   "frame": [
-    146,
-    151
+    130,
+    185
   ],
   "pivot": [
-    62.4,
-    127.4
+    65.7,
+    161.1
   ],
-  "pixels_per_meter": 130,
+  "pixels_per_meter": 180.0,
+  "walk_speed": 0.385,
   "height_m": 0.9,
   "rows": [
     "E",
@@ -21,25 +22,25 @@
   ],
   "animations": {
     "idle": {
-      "image": "keeper_idle-b937a9e5f783.webp",
+      "image": "keeper_idle-7c942af7dffd.webp",
       "frames": 12,
       "fps": 4.0,
       "loop": true
     },
     "walk": {
-      "image": "keeper_walk-9de97cc9d79b.webp",
-      "frames": 12,
-      "fps": 12.0,
+      "image": "keeper_walk-3d60de6adec0.webp",
+      "frames": 24,
+      "fps": 24.0,
       "loop": true
     },
     "carry": {
-      "image": "keeper_carry-00f44e686c8c.webp",
-      "frames": 12,
-      "fps": 12.0,
+      "image": "keeper_carry-7ffb20b3c070.webp",
+      "frames": 24,
+      "fps": 24.0,
       "loop": true
     },
     "wave": {
-      "image": "keeper_wave-ecdba9c70e9f.webp",
+      "image": "keeper_wave-5308de1aec3e.webp",
       "frames": 18,
       "fps": 6.0,
       "loop": false

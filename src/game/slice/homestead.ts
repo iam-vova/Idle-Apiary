@@ -7,6 +7,17 @@ import { catchUp } from '../systems/clock'
 import { DEFAULT_HOMESTEAD_MAP, route, sitePoint, type HomesteadMap } from './map'
 
 export const SLICE_RULES = { boardPrice: 45, keeperSpeed: 125, buyerSpeed: 145, workTime: 1.4, packingTime: 2.5 }
+/**
+ * Медовый фестиваль — финал. Площадка строится, затем праздничный набор собирается как особый заказ:
+ * мёд всех трёх сортов идёт в него так же, как в обычный заказ, гости приходят за ним по дороге.
+ */
+export const FESTIVAL = {
+  price: 300,
+  orderId: 1,
+  customer: 'Медовый фестиваль',
+  wants: { clover: 20, lavender: 10, buckwheat: 10 } as Partial<Record<Variety, number>>,
+}
+export type FestivalStage = 'none' | 'built' | 'done'
 export type TaskKind = 'visit' | 'harvest' | 'water' | 'build' | 'board' | 'pack' | 'handover' | 'rest'
 export interface Task {
   kind: TaskKind
@@ -46,6 +57,8 @@ export interface Homestead {
   world: HomesteadMap
   variety: Variety
   board: boolean
+  /** Площадка фестиваля: не построена, построена, праздник состоялся. */
+  festival: FestivalStage
   unread: boolean
   keeper: Actor
   buyer: Actor | null
@@ -88,6 +101,7 @@ export function createHomestead(
     world,
     variety,
     board: false,
+    festival: 'none',
     unread: true,
     keeper: actor(world.landmarks.home),
     buyer: null,
@@ -233,6 +247,32 @@ export function takeOrder(s: Homestead, id: number) {
   log(s, 'Заказ принят. Нужный мёд зарезервирован.')
   return true
 }
+/** Построить площадку фестиваля — сразу, как колодец. */
+export function buildFestival(s: Homestead) {
+  if (s.festival !== 'none' || availableCoins(s) < FESTIVAL.price) return false
+  s.game.coins -= FESTIVAL.price
+  s.festival = 'built'
+  log(s, 'Площадка фестиваля готова. Пора собирать праздничный набор!')
+  return true
+}
+export const isFestivalOrder = (order: { id: number } | null | undefined) => order?.id === FESTIVAL.orderId
+/** Начать сбор праздничного набора: особый заказ без награды, мёд трёх сортов. */
+export function startFestival(s: Homestead) {
+  if (s.festival !== 'built' || s.phase !== 'idle' || s.game.orders.active) return false
+  s.game.orders.active = {
+    id: FESTIVAL.orderId,
+    customer: FESTIVAL.customer,
+    wants: { ...FESTIVAL.wants },
+    got: {},
+    reward: 0,
+  }
+  s.queue = s.queue.filter((t) => t.kind !== 'visit')
+  s.phase = 'gathering'
+  s.deliveryPoint = null
+  s.run = { acceptedAt: s.clockMs, phaseStartedAt: s.clockMs, producedAt: s.game.stats.honeyProduced, durations: {} }
+  log(s, 'Собираем праздничный набор.')
+  return true
+}
 export function declineOrder(s: Homestead) {
   if (s.phase !== 'gathering' || !s.game.orders.active) return false
   const orderId = s.game.orders.active.id
@@ -327,7 +367,10 @@ function finish(s: Homestead, t: Task) {
       s.departing.push({ id: order.id, actor: s.buyer })
       s.buyer = null
       s.deliveryPoint = null
-      log(s, `${order.customer}: заказ передан, +${order.reward} монет.`)
+      if (isFestivalOrder(order)) {
+        s.festival = 'done'
+        log(s, 'Праздничный набор передан. Фестиваль начинается!')
+      } else log(s, `${order.customer}: заказ передан, +${order.reward} монет.`)
     }
   }
 }

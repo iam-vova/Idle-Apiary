@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createKeeper, pathGraph, route, screenDirection, type KeeperMeta } from './keeper'
+import { createKeeper, detour, pathGraph, route, screenDirection, type KeeperMeta } from './keeper'
 
 const clip = (frames: number, fps: number, loop = true) => ({ image: '', frames, fps, loop })
 const meta: KeeperMeta = {
@@ -38,17 +38,33 @@ describe('пасечник', () => {
   it('рядом — напрямую', () => {
     expect(route(graph, { x: 1, y: 1 }, { x: 2, y: 1 })).toEqual([{ x: 2, y: 1 }])
   })
-  it('осматривает постройку, относит мёд и возвращается домой', () => {
-    const keeper = createKeeper(graph, { x: 0, y: 0 }, meta)
+  it('осматривает постройку, относит мёд и без дел бродит', () => {
+    const spot = { at: { x: 10, y: 8 }, face: { x: 11, y: 8 } }
+    const keeper = createKeeper(graph, { x: 0, y: 0 }, meta, { spots: () => [spot], random: () => 0.5 })
     keeper.add({ kind: 'look', at: { x: 10, y: 5 }, face: { x: 11, y: 5 } })
     keeper.add({ kind: 'carry', at: { x: 10, y: 0 }, face: { x: 10, y: 0 } })
     const seen = new Set<string>()
-    for (let i = 0; i < 600; i++) {
+    let visited = false
+    for (let i = 0; i < 1200; i++) {
       keeper.update(0.1)
       seen.add(keeper.pose().anim)
+      if (!keeper.busy && Math.hypot(keeper.pose().point.x - 10, keeper.pose().point.y - 8) < 0.01) visited = true
     }
     expect([...seen]).toEqual(expect.arrayContaining(['walk', 'idle', 'carry']))
-    expect(keeper.busy).toBe(false)
-    expect(keeper.pose().point).toEqual({ x: 0, y: 0 })
+    expect(visited).toBe(true)
+  })
+  it('шаг клипа подогнан под скорость', () => {
+    const slow = { ...meta, walk_speed: 0.5 }
+    const keeper = createKeeper(graph, { x: 0, y: 0 }, slow, { scale: 2 })
+    keeper.add({ kind: 'look', at: { x: 10, y: 0 }, face: { x: 11, y: 0 } })
+    keeper.update(0.5) // 1 м/с при естественной 1 м/с → 0.5 с клипа = 6 кадров при 12 к/с
+    expect(keeper.pose()).toMatchObject({ anim: 'walk', frame: 6 })
+  })
+  it('обходит постройку, а не идёт сквозь неё', () => {
+    const way = detour({ x: 0, y: 0 }, [{ x: 10, y: 0 }], [{ at: { x: 5, y: 0.2 }, r: 1 }])
+    expect(way).toHaveLength(2)
+    const w = way[0]!
+    expect(Math.hypot(w.x - 5, w.y - 0.2)).toBeGreaterThan(1)
+    expect(way.at(-1)).toEqual({ x: 10, y: 0 })
   })
 })
