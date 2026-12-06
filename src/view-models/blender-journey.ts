@@ -62,7 +62,7 @@ export function journeySummary(chapters: ChapterView[]) {
   const part = current ? current.doneCount / current.quests.length : 0
   let label = 'Путь пройден'
   if (current) label = `Глава ${current.index + 1} · ${current.doneCount}/${current.quests.length}`
-  else if (next) label = `Глава ${next.index + 1} · скоро`
+  else if (next) label = `Глава ${next.index + 1}` // следующая ещё закрыта (глава 6 ждёт фестиваля)
   return {
     chapter: next ? next.index + 1 : chapters.length,
     total: chapters.length,

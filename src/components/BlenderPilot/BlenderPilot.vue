@@ -5,7 +5,7 @@ import { useCoinFlights } from '../../composables/useCoinFlights'
 import { useQuestJourney } from '../../composables/useQuestJourney'
 import * as commands from '../../game/commands/commands'
 import { drainEvents } from '../../game/commands/events'
-import { CONFIG, VARIETIES, type Variety } from '../../game/model/config'
+import { CONFIG, VARIETIES, honeyCapacity, waterDurationOf, type Variety } from '../../game/model/config'
 import {
   boardPending,
   buildBoard,
@@ -50,6 +50,7 @@ import WorkshopPanel from '../WorkshopPanel/WorkshopPanel.vue'
 import FestivalFinale, { type FinaleStats } from '../FestivalFinale/FestivalFinale.vue'
 import LoadingScreen from '../LoadingScreen/LoadingScreen.vue'
 import JourneyModal from '../JourneyModal/JourneyModal.vue'
+import SettingsModal, { type Cheat } from '../SettingsModal/SettingsModal.vue'
 import MapMarkers from '../MapMarkers/MapMarkers.vue'
 import OrderTracker from '../OrderTracker/OrderTracker.vue'
 import QuestCard from '../QuestCard/QuestCard.vue'
@@ -140,6 +141,9 @@ const panelOpen = computed(
 
 // --- Задания и награды ---
 const questLog = ref(false)
+const settings = ref(false)
+/** Множитель игрового времени из читов; не сохраняется. */
+const speed = ref(1)
 const quests = useQuestJourney(
   session,
   saved,
@@ -329,6 +333,14 @@ function resetProgress() {
   location.reload()
 }
 
+function cheat(kind: Cheat) {
+  const game = session.game
+  if (kind === 'coins100' || kind === 'coins1000') game.coins += kind === 'coins100' ? 100 : 1000
+  if (kind === 'honey') for (const hive of game.hives) hive.honey = honeyCapacity(CONFIG, hive)
+  if (kind === 'water') for (const bed of game.flowers) bed.water = waterDurationOf(CONFIG, game.wellLevel)
+  commit()
+}
+
 function say(text: string) {
   notice.value = text
   clearTimeout(noticeTimer)
@@ -363,6 +375,7 @@ function closePanel() {
 function onKey(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
   questLog.value = false
+  settings.value = false
   closePanel()
 }
 function dismissBuildMenuOutside(event: PointerEvent) {
@@ -567,7 +580,7 @@ function step(now: number) {
   const festivalBefore = session.trade.festival
   const receiptId = session.trade.receipts[0]?.id
   if (previous !== null && playing.value && !document.hidden) {
-    if (advanceBlenderProduction(session, now - previous)) revision.value++
+    if (advanceBlenderProduction(session, (now - previous) * speed.value)) revision.value++
   }
   previous = now
   syncProduction()
@@ -682,7 +695,7 @@ onBeforeUnmount(() => {
       :claimable="claimable"
       @journey="toggleJourney"
       @toggle-play="playing = !playing"
-      @reset="resetProgress"
+      @settings="settings = true"
     />
 
     <div class="blender-pilot__goals">
@@ -781,9 +794,6 @@ onBeforeUnmount(() => {
         </span>
       </button>
       <template v-if="ready">
-        <button class="game-button game-button--round" aria-label="К дому" title="К дому" @click="scene?.startCamera()">
-          <i class="game-icon game-icon--home" aria-hidden="true"></i>
-        </button>
         <button
           class="game-button game-button--round"
           aria-label="Вся пасека"
@@ -791,14 +801,6 @@ onBeforeUnmount(() => {
           @click="scene?.resetCamera()"
         >
           <i class="game-icon game-icon--expand" aria-hidden="true"></i>
-        </button>
-        <button
-          class="game-button game-button--round"
-          aria-label="Приблизить"
-          title="Приблизить"
-          @click="scene?.zoomIn()"
-        >
-          <i class="game-icon game-icon--zoom" aria-hidden="true"></i>
         </button>
       </template>
     </div>
@@ -893,6 +895,13 @@ onBeforeUnmount(() => {
       @claim="claimRewards"
       @go="guideAction"
       @close="questLog = false"
+    />
+    <SettingsModal
+      v-if="settings"
+      v-model:speed="speed"
+      @cheat="cheat"
+      @reset="resetProgress"
+      @close="settings = false"
     />
     <FestivalFinale v-if="finale" :stats="finaleStats" @close="finale = false" />
   </div>
