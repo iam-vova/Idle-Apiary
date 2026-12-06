@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import type { ChapterView, JourneyView } from '../../view-models/blender-journey'
 
 const props = defineProps<{
@@ -13,11 +13,22 @@ const props = defineProps<{
 }>()
 defineEmits<{ claim: [button: HTMLElement]; go: []; close: [] }>()
 
-// Сама раскрывается глава, где ждёт награда, иначе — текущая. −1 — игрок свернул всё.
-const picked = ref<number | null>(null)
-const shown = computed(
-  () => picked.value ?? (props.chapters.find((c) => c.unpaid) ?? props.chapters.find((c) => c.current))?.index ?? null,
+// Главы листаются по одной: сначала открыта та, где ждёт награда, иначе текущая; после финала — последняя.
+const start = (props.chapters.find((c) => c.unpaid) ?? props.chapters.find((c) => c.current) ?? props.chapters.at(-1))
+  ?.index
+const page = ref(
+  Math.max(
+    0,
+    props.chapters.findIndex((c) => c.index === start),
+  ),
 )
+const go = (step: number) => (page.value = Math.min(props.chapters.length - 1, Math.max(0, page.value + step)))
+// Свайп пальцем или мышью: сдвиг больше 50 px листает главу.
+let swipeX: number | null = null
+const swipeEnd = (x: number) => {
+  if (swipeX !== null && Math.abs(x - swipeX) > 50) go(x < swipeX ? 1 : -1)
+  swipeX = null
+}
 
 function note(chapter: ChapterView) {
   if (chapter.done) return 'Пройдена'
@@ -51,51 +62,77 @@ function label(quest: ChapterView['quests'][number]) {
         </button>
       </header>
 
-      <article
-        v-for="chapter in chapters"
-        :key="chapter.index"
-        class="journey-modal__chapter"
-        :class="{
-          'journey-modal__chapter--done': chapter.done,
-          'journey-modal__chapter--current': chapter.current,
-        }"
-      >
+      <div class="journey-modal__slider">
         <button
-          class="journey-modal__chapter-head"
-          :disabled="chapter.locked"
-          :aria-expanded="shown === chapter.index"
-          @click="picked = shown === chapter.index ? -1 : chapter.index"
+          class="game-button game-button--round journey-modal__arrow"
+          aria-label="Предыдущая глава"
+          :disabled="page === 0"
+          @click="go(-1)"
         >
-          <span class="journey-modal__badge">
-            <i v-if="chapter.done" class="game-icon game-icon--check" aria-hidden="true"></i>
-            <template v-else>{{ chapter.index + 1 }}</template>
-          </span>
-          <span class="journey-modal__name">
-            <small>Глава {{ chapter.index + 1 }}</small>
-            {{ chapter.name }}
-          </span>
-          <span class="journey-modal__note">{{ note(chapter) }}</span>
+          <i class="game-icon game-icon--arrow" aria-hidden="true"></i>
         </button>
-        <template v-if="shown === chapter.index && !chapter.locked">
-          <p v-if="chapter.current && chapter.free" class="journey-modal__hint">
-            Цели можно выполнять в любом порядке.
-          </p>
-          <ul class="journey-modal__tasks">
-            <li
-              v-for="quest in chapter.quests"
-              :key="quest.id"
-              :class="{ 'is-done': quest.done, 'is-current': quest.current, 'is-ready': quest.unpaid }"
+        <div
+          class="journey-modal__viewport"
+          @pointerdown="swipeX = $event.clientX"
+          @pointerup="swipeEnd($event.clientX)"
+          @pointercancel="swipeX = null"
+        >
+          <div class="journey-modal__track" :style="{ transform: `translateX(${-page * 100}%)` }">
+            <article
+              v-for="chapter in chapters"
+              :key="chapter.index"
+              class="journey-modal__chapter"
+              :class="{
+                'journey-modal__chapter--done': chapter.done,
+                'journey-modal__chapter--current': chapter.current,
+              }"
             >
-              <span><i v-if="quest.done" class="game-icon game-icon--check" aria-hidden="true"></i></span>
-              {{ label(quest) }}
-              <b v-if="!quest.done || quest.unpaid">
-                +{{ quest.reward }}
-                <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-              </b>
-            </li>
-          </ul>
-        </template>
-      </article>
+              <div class="journey-modal__chapter-head">
+                <span class="journey-modal__badge">
+                  <i v-if="chapter.done" class="game-icon game-icon--check" aria-hidden="true"></i>
+                  <template v-else>{{ chapter.index + 1 }}</template>
+                </span>
+                <span class="journey-modal__name">
+                  <small>Глава {{ chapter.index + 1 }}</small>
+                  {{ chapter.name }}
+                </span>
+                <span class="journey-modal__note">{{ note(chapter) }}</span>
+              </div>
+              <p v-if="chapter.locked" class="journey-modal__hint">Откроется после главы {{ chapter.index }}.</p>
+              <template v-else>
+                <p v-if="chapter.current && chapter.free" class="journey-modal__hint">
+                  Цели можно выполнять в любом порядке.
+                </p>
+                <ul class="journey-modal__tasks">
+                  <li
+                    v-for="quest in chapter.quests"
+                    :key="quest.id"
+                    :class="{ 'is-done': quest.done, 'is-current': quest.current, 'is-ready': quest.unpaid }"
+                  >
+                    <span><i v-if="quest.done" class="game-icon game-icon--check" aria-hidden="true"></i></span>
+                    {{ label(quest) }}
+                    <b v-if="!quest.done || quest.unpaid">
+                      +{{ quest.reward }}
+                      <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+                    </b>
+                  </li>
+                </ul>
+              </template>
+            </article>
+          </div>
+        </div>
+        <button
+          class="game-button game-button--round journey-modal__arrow journey-modal__arrow--next"
+          aria-label="Следующая глава"
+          :disabled="page === chapters.length - 1"
+          @click="go(1)"
+        >
+          <i class="game-icon game-icon--arrow" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="journey-modal__dots" aria-hidden="true">
+        <i v-for="(c, i) in chapters" :key="c.index" :class="{ 'is-shown': i === page, 'is-done': c.done }"></i>
+      </div>
 
       <footer v-if="claimable" class="journey-modal__foot">
         <button class="game-button game-button--primary" @click="$emit('claim', $event.currentTarget as HTMLElement)">

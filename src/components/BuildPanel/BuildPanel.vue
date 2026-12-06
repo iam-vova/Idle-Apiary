@@ -46,8 +46,8 @@ const TINT: Partial<Record<BuildOption['icon'], string>> = {
 
 <template>
   <div class="build-panel">
-    <PanelHead title="Стройка" sub="Выберите постройку" @close="$emit('close')">
-      <i class="game-icon game-icon--hammer-dark" aria-hidden="true"></i>
+    <PanelHead title="Магазин" sub="Постройки и семена" @close="$emit('close')">
+      <i class="game-icon game-icon--shop-dark" aria-hidden="true"></i>
     </PanelHead>
 
     <RowButton
