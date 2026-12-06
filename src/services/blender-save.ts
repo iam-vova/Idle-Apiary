@@ -148,16 +148,16 @@ export function decodeFarm(raw: string | null): FarmParse {
       Object.entries(FESTIVAL.wants).every(([k, n]) => o.wants[k as Variety] === n) &&
       Object.entries(o.got).every(([k, n]) => integer(n) && n <= (o.wants[k as Variety] ?? 0))
     const festivalActive = festivalOrder(active) && h.festival === 'built'
-    // Заказ доски — 3, 6 или 9 мёда одного сорта.
+    // Заказ доски — 3, 6 или 9 мёда одного сорта или крупный на два сорта (5 + 4).
     const validOrder = (o: typeof active) => {
       if (!o || !integer(o.id) || !integer(o.reward) || o.reward <= 0 || typeof o.customer !== 'string') return false
       const wants = Object.entries(o.wants)
-      if (wants.length !== 1) return false
-      const [variety, amount] = wants[0]!
+      const amounts = wants.map(([, n]) => n).sort()
       return (
-        ['clover', 'lavender', 'buckwheat'].includes(variety) &&
-        [3, 6, 9].includes(amount) &&
-        Object.entries(o.got).every(([k, n]) => k === variety && integer(n) && n <= amount)
+        wants.every(([v]) => ['clover', 'lavender', 'buckwheat'].includes(v)) &&
+        ((wants.length === 1 && [3, 6, 9].includes(amounts[0]!)) ||
+          (wants.length === 2 && amounts[0] === 4 && amounts[1] === 5)) &&
+        Object.entries(o.got).every(([k, n]) => integer(n) && n <= (o.wants[k as Variety] ?? -1))
       )
     }
     if (

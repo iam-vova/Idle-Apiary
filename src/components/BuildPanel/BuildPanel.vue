@@ -19,7 +19,11 @@ defineEmits<{ pick: [kind: BuildOption['kind']]; confirm: []; close: [] }>()
 
 const choice = computed(() => props.options.find((o) => o.kind === props.picked) ?? null)
 const price = computed(() => choice.value?.price ?? 0)
-const allBuilt = computed(() => props.options.every((o) => o.price === null))
+/** Уже построенное в списке не показываем: остаётся то, что можно или скоро можно будет построить. */
+const visible = computed(() => props.options.filter((o) => o.price !== null))
+const allBuilt = computed(() => visible.value.length === 0)
+/** Сколько монет не хватает; 0 — хватает. Пока не хватает, постройку не выбрать. */
+const short = (o: BuildOption) => Math.max(0, (o.price ?? 0) - props.coins)
 const ICONS: Record<BuildOption['icon'], string> = {
   hive: '',
   flower: 'flower',
@@ -47,15 +51,15 @@ const TINT: Partial<Record<BuildOption['icon'], string>> = {
     </PanelHead>
 
     <RowButton
-      v-for="option in options"
+      v-for="option in visible"
       :key="option.kind"
       :title="option.title"
-      :text="option.locked ?? option.text"
+      :text="option.locked ?? (short(option) ? `Не хватает ${short(option)} монет` : option.text)"
       :price="option.price"
       :picked="picked === option.kind"
       :hint="hint === `row-${option.kind}`"
       :aria-pressed="picked === option.kind"
-      :disabled="option.price === null || !!option.locked"
+      :disabled="option.price === null || !!option.locked || short(option) > 0"
       @click="$emit('pick', option.kind)"
     >
       <img v-if="option.icon === 'hive'" :src="hiveIcon" alt="" />
