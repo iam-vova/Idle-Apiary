@@ -12,7 +12,7 @@ UI-набор: семь PNG и `ui_kit.json` в `ui-kit/`, скопирован�
 
 Тени пчёл отключены решением пользователя; тени построек сохранены без изменения PNG. Runtime собирает неподвижные слои в кэш, исходное разрешение не уменьшалось.
 
-Прежний комплект для сравнения в лаборатории — `valley-layers/`: manifest v2, десять слоёв `art-src/blender/valley-layers/exported/` и атлас `art-src/blender/bee-pilot-v3/bee_atlas.png`. Рендер из `valley-pilot-v4/valley_pilot_v4.blend`, камера 1920×1080, 120 px/м. IDAT/IHDR исходных и установленных PNG идентичны, отличается только `caBX`; имена приведены к локальным SHA-256 без переписывания пикселей. Отчёт — `art-src/blender/valley-layers/verification.json`. Прорези по окружению и чёрные тени сохранены, все offset = 0. Вода пока статична; верхний ручей запечён в земле. Подробности — `docs/BLENDER_VALLEY.md`.
+Прежний комплект для сравнения — `valley-layers/`: manifest v2, десять слоёв `art-src/blender/valley-layers/exported/` и атлас `art-src/blender/bee-pilot-v3/bee_atlas.png`. Рендер из `valley-pilot-v4/valley_pilot_v4.blend`, камера 1920×1080, 120 px/м. IDAT/IHDR исходных и установленных PNG идентичны, отличается только `caBX`; имена приведены к локальным SHA-256 без переписывания пикселей. Отчёт — `art-src/blender/valley-layers/verification.json`. Прорези по окружению и чёрные тени сохранены, все offset = 0. Вода пока статична; верхний ручей запечён в земле. Подробности — `docs/BLENDER_VALLEY.md`.
 
 Прежние ассеты ниже сохранены для «Проверочной поляны» и резервной загрузки:
 

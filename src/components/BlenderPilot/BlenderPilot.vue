@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { sfx } from '../../audio/sfx'
 import { useCoinFlights } from '../../composables/useCoinFlights'
-import { useLabSettings } from '../../composables/useLabSettings'
 import { useQuestJourney } from '../../composables/useQuestJourney'
 import * as commands from '../../game/commands/commands'
 import { drainEvents } from '../../game/commands/events'
@@ -20,8 +19,7 @@ import {
   takeOrder,
 } from '../../game/slice/homestead'
 import { buildSlot, secondHive, type BuildKind, type SceneSelection } from '../../rendering/blender/farm-layout'
-import { FLIGHT_SECONDS, PHASE_LABELS } from '../../rendering/blender/flight'
-import { createBlenderScene, type PilotOptions, type PilotStatus } from '../../rendering/blender/scene'
+import { createBlenderScene, type SceneOptions } from '../../rendering/blender/scene'
 import {
   advanceBlenderProduction,
   buildBlenderBed,
@@ -52,7 +50,6 @@ import WorkshopPanel from '../WorkshopPanel/WorkshopPanel.vue'
 import FestivalFinale, { type FinaleStats } from '../FestivalFinale/FestivalFinale.vue'
 import LoadingScreen from '../LoadingScreen/LoadingScreen.vue'
 import JourneyModal from '../JourneyModal/JourneyModal.vue'
-import LabPanel from '../LabPanel/LabPanel.vue'
 import MapMarkers from '../MapMarkers/MapMarkers.vue'
 import OrderTracker from '../OrderTracker/OrderTracker.vue'
 import QuestCard from '../QuestCard/QuestCard.vue'
@@ -69,14 +66,12 @@ const SAVE_WARNINGS: Record<string, string> = {
 }
 
 // --- Сохранение и состояние игры ---
-const lab = new URLSearchParams(location.search).has('lab')
-const persistence = lab ? null : createSnapshotPersistence(SAVE_KEYS, { decode: decodeFarm })
+const persistence = createSnapshotPersistence(SAVE_KEYS, { decode: decodeFarm })
 const restored = persistence?.loaded?.data
 const saved = restored?.progress
 const saveStatus = ref<string>(persistence?.status ?? 'memory')
 
-// Игра начинается с пустой поляны; лаборатория — с обжитого хозяйства, там проверяют сцену.
-const session = restored?.session ?? createBlenderProduction(!lab)
+const session = restored?.session ?? createBlenderProduction(true)
 // Предложения доски из сохранения — по нынешним видам заказов (срочный, обычный, крупный).
 if (restored) refreshOffers(session.trade)
 /** Состояние игры не реактивно: счётчик говорит Vue, что оно изменилось. */
@@ -106,14 +101,9 @@ function startLoadingClock() {
 const loadingShown = computed(() => !ready.value || loadingClock.value < 1)
 const loadingBar = computed(() => Math.min(loadProgress.value, loadingClock.value))
 const failure = ref('')
-const mode = ref<'production' | 'flight'>(lab ? 'flight' : 'production')
-const status = ref<PilotStatus>({ phase: 'outbound', seconds: 1.6 })
-const { fps, count, route, showHive, showFlower, showBoard, showWater } = useLabSettings()
 
 // --- Выбор на карте и стройка ---
-// Игра открывается без панели; в лаборатории сразу выбран улей.
-const firstHive = lab ? session.game.hives[0] : undefined
-const selected = ref<SceneSelection | null>(firstHive ? { kind: 'hive', id: firstHive.id } : null)
+const selected = ref<SceneSelection | null>(null)
 const buildMenu = ref(false)
 const building = ref(false)
 const siteChosen = ref(false)
@@ -145,7 +135,7 @@ const buildUnavailable = computed(() => {
   return buildSlot(session.game, buildKind.value) === null
 })
 const panelOpen = computed(
-  () => lab || buildMenu.value || building.value || (!!selected.value && selected.value.kind !== 'site'),
+  () => buildMenu.value || building.value || (!!selected.value && selected.value.kind !== 'site'),
 )
 
 // --- Задания и награды ---
@@ -194,7 +184,7 @@ const finaleStats = live((): FinaleStats => {
 })
 /** Карточка финала: после целей главы 5 ведёт к площадке и праздничному набору. */
 const festivalCard = computed(() => {
-  if (lab || !festivalGoalsDone.value || festivalStage.value === 'done') return null
+  if (!festivalGoalsDone.value || festivalStage.value === 'done') return null
   if (festivalStage.value === 'none')
     return { title: 'Медовый фестиваль', text: 'Постройте площадку', progress: 0, target: 1, actionText: 'К месту' }
   const got = festivalOrder.value
@@ -229,7 +219,7 @@ const flowerPoint = (bedId: number) => markers.value.flowers[bedId] ?? NOWHERE
 
 /** Задание, по которому сейчас ведёт обучение; пусто, если карточка скрыта или задания идут не по порядку. */
 const tutorialQuest = computed(() => {
-  const active = !lab && ready.value && questCard.value.phase === 'active' && !guideHidden.value
+  const active = ready.value && questCard.value.phase === 'active' && !guideHidden.value
   return active && cardGuide.value ? cardGuide.value.id : ''
 })
 const hint = computed(() =>
@@ -262,7 +252,7 @@ const site = computed(() => {
   const name = buildChoice.value?.title ?? ''
   return { point: sitePoint.value, name, price, affordable: farm.value.coins >= price }
 })
-const mapActive = computed(() => !lab && ready.value && !building.value)
+const mapActive = computed(() => ready.value && !building.value)
 
 const coinPlate = ref<HTMLElement>()
 const {
@@ -283,18 +273,8 @@ let previous: number | null = null
 let saveTimer: ReturnType<typeof setInterval> | undefined
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
 
-function options(): PilotOptions {
-  const production = mode.value === 'production'
-  return {
-    playing: playing.value,
-    fps: fps.value,
-    count: count.value,
-    route: route.value,
-    showHive: production || showHive.value,
-    showFlower: production || showFlower.value,
-    showBoard: !production && showBoard.value,
-    showWater: production || showWater.value,
-  }
+function options(): SceneOptions {
+  return { playing: playing.value }
 }
 /** Глава для окружения карты: текущая (или последняя пройденная). */
 const mapStage = computed(() => {
@@ -304,13 +284,12 @@ const mapStage = computed(() => {
 watch(mapStage, (n) => scene?.setStage(n))
 function syncProduction() {
   const fraction = (session.elapsedMs - session.game.lastUpdatedAt) / 1000
-  scene?.setProduction(mode.value === 'production' ? session.game : null, fraction, revision.value)
+  scene?.setProduction(session.game, fraction, revision.value)
 }
 function syncInteraction() {
-  const production = mode.value === 'production'
   scene?.setInteraction({
-    selection: production ? selected.value : null,
-    building: building.value && production,
+    selection: selected.value,
+    building: building.value,
     siteChosen: siteChosen.value,
     buildKind: buildKind.value,
     boardOwned: trade.value.owned,
@@ -325,7 +304,7 @@ function commit() {
   syncInteraction()
   persist()
 }
-watch([playing, fps, count, route, mode, showHive, showFlower, showBoard, showWater], () => {
+watch(playing, () => {
   previous = null
   scene?.setOptions(options())
   syncProduction()
@@ -581,7 +560,7 @@ function step(now: number) {
   const hadBoard = session.trade.board
   const festivalBefore = session.trade.festival
   const receiptId = session.trade.receipts[0]?.id
-  if (previous !== null && mode.value === 'production' && playing.value && !document.hidden) {
+  if (previous !== null && playing.value && !document.hidden) {
     if (advanceBlenderProduction(session, now - previous)) revision.value++
   }
   previous = now
@@ -626,9 +605,6 @@ async function mountScene() {
     const next = await createBlenderScene(
       host.value!,
       options(),
-      (value) => {
-        if (request === sceneRequest) status.value = value
-      },
       select,
       (share) => {
         if (request === sceneRequest) loadProgress.value = share
@@ -649,15 +625,6 @@ function onVisibility() {
   previous = null
   if (document.hidden) persist()
 }
-function seek(seconds: number) {
-  playing.value = false
-  scene?.seek(seconds)
-}
-function restartFlight() {
-  scene?.seek(0)
-  playing.value = true
-}
-
 onMounted(() => {
   void mountScene()
   document.addEventListener('visibilitychange', onVisibility)
@@ -707,7 +674,6 @@ onBeforeUnmount(() => {
       </span>
     </div>
     <GameTools
-      :lab="lab"
       :playing="playing"
       :journey-label="journey.label"
       :claimable="claimable"
@@ -716,7 +682,7 @@ onBeforeUnmount(() => {
       @reset="resetProgress"
     />
 
-    <div v-if="!lab" class="blender-pilot__goals">
+    <div class="blender-pilot__goals">
       <Transition name="blender-pilot-pop">
         <QuestCard
           v-if="festivalCard && !guideHidden"
@@ -761,7 +727,7 @@ onBeforeUnmount(() => {
     </div>
 
     <MapMarkers
-      :honey="!lab && ready && !farm.shopOwned ? honeyBubbles : []"
+      :honey="ready && !farm.shopOwned ? honeyBubbles : []"
       :water="mapActive ? waterBubbles : []"
       :alert="mapActive && trade.owned && trade.unread && !trade.active ? boardMarker : null"
       :pointer="mapPointer"
@@ -800,7 +766,6 @@ onBeforeUnmount(() => {
 
     <div class="blender-pilot__dock">
       <button
-        v-if="!lab"
         class="game-button game-button--build blender-pilot__build"
         :class="{ 'game-button--hint': hint === 'build' }"
         :disabled="!ready"
@@ -834,127 +799,91 @@ onBeforeUnmount(() => {
         </button>
       </template>
     </div>
-    <p v-if="!lab && SAVE_WARNINGS[saveStatus]" class="blender-pilot__save" role="status">
+    <p v-if="SAVE_WARNINGS[saveStatus]" class="blender-pilot__save" role="status">
       {{ SAVE_WARNINGS[saveStatus] }}
     </p>
 
     <aside v-if="panelOpen" class="blender-pilot__panel game-panel" aria-label="Выбранный объект">
-      <template v-if="lab">
-        <h2 class="game-panel__title">Лаборатория</h2>
-        <nav class="game-panel__modes" aria-label="Режим сцены">
-          <button
-            class="game-button game-button--plain"
-            :aria-pressed="mode === 'production'"
-            @click="mode = 'production'"
-          >
-            Производство
-          </button>
-          <button class="game-button game-button--plain" :aria-pressed="mode === 'flight'" @click="mode = 'flight'">
-            Тест полёта
-          </button>
-        </nav>
-      </template>
-
-      <LabPanel
-        v-if="mode === 'flight'"
-        v-model:playing="playing"
-        v-model:fps="fps"
-        v-model:count="count"
-        v-model:route="route"
-        v-model:show-hive="showHive"
-        v-model:show-flower="showFlower"
-        v-model:show-board="showBoard"
-        v-model:show-water="showWater"
-        :phase-text="PHASE_LABELS[status.phase]"
-        :seconds="status.seconds"
-        :duration="FLIGHT_SECONDS"
+      <BuildPanel
+        v-if="buildMenu || building"
+        :options="buildMenuItems"
+        :coins="farm.coins"
+        :picked="building ? buildKind : null"
         :ready="ready"
-        @seek="seek"
-        @restart="restartFlight"
+        :hint="hint"
+        @pick="openBuild"
+        @confirm="confirmBuild"
+        @close="closePanel"
       />
-      <template v-else>
-        <BuildPanel
-          v-if="buildMenu || building"
-          :options="buildMenuItems"
-          :coins="farm.coins"
-          :picked="building ? buildKind : null"
-          :ready="ready"
-          :hint="hint"
-          @pick="openBuild"
-          @confirm="confirmBuild"
-          @close="closePanel"
-        />
-        <BoardPanel
-          v-else-if="selected?.kind === 'board'"
-          :trade="trade"
-          :hint-accept="hint === 'accept'"
-          @accept="acceptOrder"
-          @cancel="cancelOrder"
-          @close="closePanel"
-        />
-        <FlowerPanel
-          v-else-if="selected?.kind === 'flower'"
-          :farm="farm"
-          :water-duration="farm.waterDuration"
-          :ready="ready"
-          :hint="hint"
-          @water="act('water')"
-          @upgrade="act('bed')"
-          @close="closePanel"
-        />
-        <WellPanel
-          v-else-if="selected?.kind === 'well'"
-          :level="farm.wellLevel"
-          :duration="farm.waterDuration"
-          :all="farm.wellLevel >= 2"
-          :coins="farm.coins"
-          :price="farm.wellPrice"
-          :ready="ready"
-          :festival="festivalChapter"
-          @upgrade="act('well')"
-          @close="closePanel"
-        />
-        <WorkshopPanel
-          v-else-if="selected?.kind === 'extractor' || selected?.kind === 'shop'"
-          :kind="selected.kind"
-          :farm="farm"
-          :ready="ready"
-          @upgrade="act(selected.kind)"
-          @close="closePanel"
-        />
-        <FestivalPanel
-          v-else-if="selected?.kind === 'festival'"
-          :stage="festivalStage"
-          :got="festivalOrder"
-          :stock="honeyStock"
-          :busy="!festivalOrder && (!!session.game.orders.active || trade.phase !== 'idle')"
-          :phase-text="trade.phaseText"
-          :ready="ready"
-          @start="beginFestival"
-          @finale="finale = true"
-          @close="closePanel"
-        />
-        <HivePanel
-          v-else-if="selected?.kind === 'hive' || lab"
-          :farm="farm"
-          :bed-built="bedBuilt"
-          :ready="ready"
-          :hint="hint"
-          :closable="!lab"
-          @harvest="act('harvest')"
-          @bee="act('bee')"
-          @upgrade="act('hive')"
-          @flower="openFlower(farm.hiveVariety)"
-          @close="closePanel"
-        />
-        <p v-if="trade.reservedCoins" class="game-panel__text">
-          На установку отложено: {{ trade.reservedCoins }} монет
-        </p>
-      </template>
+      <BoardPanel
+        v-else-if="selected?.kind === 'board'"
+        :trade="trade"
+        :hint-accept="hint === 'accept'"
+        @accept="acceptOrder"
+        @cancel="cancelOrder"
+        @close="closePanel"
+      />
+      <FlowerPanel
+        v-else-if="selected?.kind === 'flower'"
+        :farm="farm"
+        :water-duration="farm.waterDuration"
+        :ready="ready"
+        :hint="hint"
+        @water="act('water')"
+        @upgrade="act('bed')"
+        @close="closePanel"
+      />
+      <WellPanel
+        v-else-if="selected?.kind === 'well'"
+        :level="farm.wellLevel"
+        :duration="farm.waterDuration"
+        :all="farm.wellLevel >= 2"
+        :coins="farm.coins"
+        :price="farm.wellPrice"
+        :ready="ready"
+        :festival="festivalChapter"
+        @upgrade="act('well')"
+        @close="closePanel"
+      />
+      <WorkshopPanel
+        v-else-if="selected?.kind === 'extractor' || selected?.kind === 'shop'"
+        :kind="selected.kind"
+        :farm="farm"
+        :ready="ready"
+        @upgrade="act(selected.kind)"
+        @close="closePanel"
+      />
+      <FestivalPanel
+        v-else-if="selected?.kind === 'festival'"
+        :stage="festivalStage"
+        :got="festivalOrder"
+        :stock="honeyStock"
+        :busy="!festivalOrder && (!!session.game.orders.active || trade.phase !== 'idle')"
+        :phase-text="trade.phaseText"
+        :ready="ready"
+        @start="beginFestival"
+        @finale="finale = true"
+        @close="closePanel"
+      />
+      <HivePanel
+        v-else-if="selected?.kind === 'hive'"
+        :farm="farm"
+        :bed-built="bedBuilt"
+        :ready="ready"
+        :hint="hint"
+        @harvest="act('harvest')"
+        @bee="act('bee')"
+        @upgrade="act('hive')"
+        @flower="openFlower(farm.hiveVariety)"
+        @close="closePanel"
+      />
+      <p v-if="trade.reservedCoins" class="game-panel__text">
+        На установку отложено: {{ trade.reservedCoins }} монет
+      </p>
     </aside>
 
     <JourneyModal
-      v-if="questLog && !lab"
+      v-if="questLog"
       :chapters="chapters"
       :journey="journey"
       :claimable="claimable"

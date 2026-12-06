@@ -1,4 +1,4 @@
-import { FLIGHT_SECONDS, flightPose, project, wingFrame, type Point3, type FlightPhase } from './flight'
+import { project, wingFrame, type Point3 } from './flight'
 import type { GameState } from '../../game/model/state'
 import { centerOf } from '../../game/world/grid'
 import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './production'
@@ -19,32 +19,20 @@ const KEEPER_STEP_BACK = 0.8
 /** Сколько мёда лавка должна собрать, чтобы пасечник отнёс к ней ящик. */
 const KEEPER_SHOP_BATCH = 4
 
-export interface PilotOptions {
+export interface SceneOptions {
   playing: boolean
-  fps: 24 | 48
-  count: 1 | 3
-  route: boolean
-  showHive?: boolean
-  showFlower?: boolean
-  showBoard?: boolean
-  showWater?: boolean
-}
-export interface PilotStatus {
-  phase: FlightPhase
-  seconds: number
 }
 const load = (url: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image()
     image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error('Не удалось загрузить ассеты теста полёта.'))
+    image.onerror = () => reject(new Error('Не удалось загрузить ассеты карты.'))
     image.src = url
   })
 
 export async function createBlenderScene(
   host: HTMLElement,
-  initial: PilotOptions,
-  onStatus: (status: PilotStatus) => void,
+  initial: SceneOptions,
   onSelect?: (selection: SceneSelection) => void,
   onProgress?: (share: number) => void,
 ) {
@@ -178,7 +166,6 @@ export async function createBlenderScene(
       if (stage >= want) useStage(stage)
     })
   }
-  const entrance = farm.entrances[0]!
   // Доска пока не снята слоем хозяйства: свободный спрайт board-pilot переносится в её точку.
   if (!layers.objects.some((o) => o.kind === 'board'))
     layers.objects.push({
@@ -188,7 +175,6 @@ export async function createBlenderScene(
       ...boardPlacement(standaloneBoard.anchor, farm.board, frame),
     })
   const projectPoint = (p: Point3) => project(p, frame)
-  const demoPose = (time: number) => flightPose(time, entrance, farm.target, farm.departures[0])
   const [fw, fh] = atlasInfo.frame as [number, number]
   if (atlas.width !== fw * 8 || atlas.height !== fh * 8)
     throw new Error('Размер атласа пчелы не совпадает с описанием.')
@@ -324,21 +310,16 @@ export async function createBlenderScene(
       if (production.extractor) put('extractor')
       if (production.shop) put('shop')
       if (interaction.festival && interaction.festival !== 'none') put('festival')
-    } else {
-      // Лаборатория без хозяйства: показом управляют галочки.
-      if (options.showHive !== false) put('hive_1')
-      if (options.showFlower !== false) put('bed_clover_1')
     }
     // Дальние постройки рисуются раньше ближних.
     const depth = (p: Placed) => projectPoint(anchorOf(p.layer.id!)).y
     return list.sort((a, b) => depth(a) - depth(b))
   }
-  const boardVisible = () => (production ? interaction.boardOwned === true : options.showBoard === true)
+  const boardVisible = () => interaction.boardOwned === true
   host.append(backgroundCanvas, canvas)
   let options = { ...initial },
     seconds = 1.6,
     previous: number | null = null,
-    lastStatus = -1,
     disposed = false,
     raf = 0
   let production: GameState | null = null,
@@ -807,15 +788,6 @@ export async function createBlenderScene(
     invalidation.invalidateView()
   }
   document.addEventListener('visibilitychange', visibility)
-  function report(force = false) {
-    if (force || Math.abs(seconds - lastStatus) >= 0.1) {
-      lastStatus = seconds
-      onStatus({
-        phase: demoPose(seconds).phase,
-        seconds: ((seconds % FLIGHT_SECONDS) + FLIGHT_SECONDS) % FLIGHT_SECONDS,
-      })
-    }
-  }
   let metricStarted = performance.now(),
     metricCpu = 0,
     metricFrames = 0,
@@ -862,7 +834,7 @@ export async function createBlenderScene(
     const staticKey = [
       scene.map((p) => p.key).join(';'),
       boardVisible(),
-      options.showWater !== false,
+      true,
       selectionKey(),
       groundStage,
     ].join(',')
@@ -883,7 +855,7 @@ export async function createBlenderScene(
     if (plan.rebuildStatic) {
       staticCtx.clearRect(0, 0, frame.width, frame.height)
       blitLayer(staticCtx, layers.ground)
-      if (options.showWater !== false) for (const image of water) blitLayer(staticCtx, image)
+      for (const image of water) blitLayer(staticCtx, image)
       drawSelection(staticCtx)
       for (const item of scene) blitLayer(staticCtx, item.skin.shadow)
       if (boardVisible())
@@ -936,21 +908,6 @@ export async function createBlenderScene(
       drawGhost(ctx!, boardMask)
       ctx!.restore()
     }
-    if (options.route) {
-      ctx!.save()
-      ctx!.strokeStyle = '#fff4bc'
-      ctx!.lineWidth = 1.5 / camera.scale
-      ctx!.setLineDash([5 / camera.scale, 6 / camera.scale])
-      ctx!.beginPath()
-      for (let i = 0; i <= 80; i++) {
-        const p = projectPoint(demoPose(0.8 + (3.5 * i) / 80).position)
-        coverActor(p.x, p.y, 0, 0)
-        if (i === 0) ctx!.moveTo(p.x, p.y)
-        else ctx!.lineTo(p.x, p.y)
-      }
-      ctx!.stroke()
-      ctx!.restore()
-    }
     drawWatering()
     drawExtractor()
     syncKeeper(options.playing && !document.hidden ? dt : 0)
@@ -990,7 +947,7 @@ export async function createBlenderScene(
             },
           ]
         })
-      : Array.from({ length: options.count }, (_, i) => ({ pose: demoPose(seconds + i * 3.65), i }))
+      : []
     // All airborne actors remain in front of the hive and above the lavender's tips.
     for (const { pose, i } of poses.sort(
       (a, b) => a.pose.position.x - a.pose.position.y - (b.pose.position.x - b.pose.position.y),
@@ -998,7 +955,7 @@ export async function createBlenderScene(
       if (pose.opacity === 0) continue
       const p = projectPoint(pose.position)
       const size = ((fw * (frame.width / frame.ortho)) / atlasInfo.pixels_per_meter) * BEE_SCALE
-      const wing = wingFrame(seconds, options.fps, i * 2)
+      const wing = wingFrame(seconds, 48, i * 2)
       coverActor(p.x - (size * atlasInfo.pivot[0]!) / fw, p.y - (size * atlasInfo.pivot[1]!) / fh, size, size)
       ctx!.save()
       ctx!.globalAlpha = pose.opacity
@@ -1045,16 +1002,13 @@ export async function createBlenderScene(
     paintedFrames++
     if (dt > 0.032) metricSlow++
     metrics(now)
-    report()
   }
-  report(true)
   raf = requestAnimationFrame(paint)
   return {
-    setOptions(next: PilotOptions) {
+    setOptions(next: SceneOptions) {
       options = { ...next }
       previous = null
       invalidation.invalidateActors()
-      report(true)
     },
     /** Глава игры: окружение карты (дорожки, мощение, украшения) растёт вместе с хозяйством. */
     setStage(next: number) {
@@ -1066,12 +1020,6 @@ export async function createBlenderScene(
       production = state
       interpolation = fraction
       productionRevision = revision
-    },
-    seek(time: number) {
-      seconds = Math.max(0, Math.min(FLIGHT_SECONDS, time))
-      previous = null
-      invalidation.invalidateActors()
-      report(true)
     },
     setInteraction(next: FarmInteraction) {
       interaction = next
