@@ -287,7 +287,9 @@ export async function createBlenderScene(
       )
       .get(image)!
   const boardMask = maskOf(boardLayer)
-  const skin = (layer: Layer, level?: number): Skin => layer.levels?.find((v) => v.level === hiveModel(level)) ?? layer
+  // Если слоя этого уровня нет, берём ближайший нижний: улей не «откатывается» к первому виду.
+  const skin = (layer: Layer, level?: number): Skin =>
+    [...(layer.levels ?? [])].sort((a, b) => b.level - a.level).find((v) => v.level <= hiveModel(level)) ?? layer
   const anchorOf = (id: string) => farm.places.get(id)!.anchor
   /** Постройка на карте: слой, её вид (уровень улья, политая клумба) и объект игры. */
   interface Placed {

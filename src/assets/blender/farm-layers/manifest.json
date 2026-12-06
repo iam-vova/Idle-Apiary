@@ -355,6 +355,14 @@
         "3": {
           "image": "hive_1-l3-e967d078d1f1.png",
           "shadow": "hive_1-l3-shadow-d94d9a8928a4.png"
+        },
+        "4": {
+          "image": "hive_1-l4-6c7a136f7e2c.png",
+          "shadow": "hive_1-l4-shadow-392f30bda575.png"
+        },
+        "5": {
+          "image": "hive_1-l5-35d098606fbf.png",
+          "shadow": "hive_1-l5-shadow-ac88ebafd498.png"
         }
       }
     },
@@ -422,6 +430,14 @@
         "3": {
           "image": "hive_2-l3-1599e0b6565c.png",
           "shadow": "hive_2-l3-shadow-fb6f12eb28a9.png"
+        },
+        "4": {
+          "image": "hive_2-l4-79cea9e6028f.png",
+          "shadow": "hive_2-l4-shadow-bb7f439482a4.png"
+        },
+        "5": {
+          "image": "hive_2-l5-79b158075a32.png",
+          "shadow": "hive_2-l5-shadow-f0dfe58ac509.png"
         }
       }
     },
@@ -489,6 +505,14 @@
         "3": {
           "image": "hive_3-l3-0c0570d6383f.png",
           "shadow": "hive_3-l3-shadow-6b8a3936e7fd.png"
+        },
+        "4": {
+          "image": "hive_3-l4-34eb24fc8599.png",
+          "shadow": "hive_3-l4-shadow-60bdcf59a020.png"
+        },
+        "5": {
+          "image": "hive_3-l5-a0a7c19e9059.png",
+          "shadow": "hive_3-l5-shadow-1988178926dd.png"
         }
       }
     },
@@ -556,6 +580,14 @@
         "3": {
           "image": "hive_4-l3-095c22f91d03.png",
           "shadow": "hive_4-l3-shadow-2f8b309b6eaf.png"
+        },
+        "4": {
+          "image": "hive_4-l4-80d3f20c37c8.png",
+          "shadow": "hive_4-l4-shadow-76d7c235f9d6.png"
+        },
+        "5": {
+          "image": "hive_4-l5-29f21e7fc0b8.png",
+          "shadow": "hive_4-l5-shadow-6eb8d7fb8da8.png"
         }
       }
     },
@@ -2121,6 +2153,70 @@
     "bed_lavender_5-wet-feb1f37ac366.png": [
       1671,
       218
+    ],
+    "hive_1-l4-6c7a136f7e2c.png": [
+      998,
+      421
+    ],
+    "hive_1-l4-shadow-392f30bda575.png": [
+      918,
+      332
+    ],
+    "hive_1-l5-35d098606fbf.png": [
+      998,
+      421
+    ],
+    "hive_1-l5-shadow-ac88ebafd498.png": [
+      918,
+      332
+    ],
+    "hive_2-l4-79cea9e6028f.png": [
+      836,
+      327
+    ],
+    "hive_2-l4-shadow-bb7f439482a4.png": [
+      753,
+      233
+    ],
+    "hive_2-l5-79b158075a32.png": [
+      836,
+      327
+    ],
+    "hive_2-l5-shadow-f0dfe58ac509.png": [
+      753,
+      233
+    ],
+    "hive_3-l4-34eb24fc8599.png": [
+      842,
+      510
+    ],
+    "hive_3-l4-shadow-60bdcf59a020.png": [
+      787,
+      436
+    ],
+    "hive_3-l5-a0a7c19e9059.png": [
+      842,
+      510
+    ],
+    "hive_3-l5-shadow-1988178926dd.png": [
+      775,
+      418
+    ],
+    "hive_4-l4-80d3f20c37c8.png": [
+      680,
+      416
+    ],
+    "hive_4-l4-shadow-76d7c235f9d6.png": [
+      598,
+      322
+    ],
+    "hive_4-l5-29f21e7fc0b8.png": [
+      680,
+      416
+    ],
+    "hive_4-l5-shadow-6eb8d7fb8da8.png": [
+      598,
+      322
     ]
   },
   "grounds": {
