@@ -33,7 +33,8 @@ const load = (url: string) =>
 export async function createBlenderScene(
   host: HTMLElement,
   initial: SceneOptions,
-  onSelect?: (selection: SceneSelection) => void,
+  /** null — тап по пустой земле: панель закрывается. */
+  onSelect?: (selection: SceneSelection | null) => void,
   onProgress?: (share: number) => void,
 ) {
   const pack = availableFarmPack()
@@ -768,9 +769,11 @@ export async function createBlenderScene(
           py = Math.floor(((y - mask.y) / mask.renderHeight) * mask.height)
         if (px >= 0 && py >= 0 && px < mask.width && py < mask.height && mask.alpha[py * mask.width + px]! > 30) {
           onSelect(selection)
-          break
+          pointer = null
+          return
         }
       }
+      onSelect(null)
     }
     pointer = null
   }

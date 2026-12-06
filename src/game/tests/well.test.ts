@@ -25,7 +25,7 @@ describe('колодец', () => {
   it('ступени покупаются по порядку и по цене из баланса', () => {
     const state = farm(CONFIG.wellLevels[0]!.price - 1)
     expect(upgradeWell(state)).toEqual({ ok: false, error: 'notEnoughCoins' })
-    state.coins = 1000
+    state.coins = CONFIG.wellLevels.reduce((n, l) => n + l.price, 0)
     for (const level of CONFIG.wellLevels) {
       const before = state.coins
       expect(upgradeWell(state)).toEqual({ ok: true })
@@ -51,9 +51,10 @@ describe('колодец', () => {
     expect(waterFlower(state, second!.id)).toEqual({ ok: false, error: 'stillWet' })
   })
 
-  it('третья ступень поливает сама, как только цветник высох', () => {
+  it('последняя ступень поливает сама, как только цветник высох', () => {
     const state = farm()
-    for (let i = 0; i < 3; i++) upgradeWell(state)
+    state.coins = 10_000
+    for (let i = 0; i < CONFIG.wellLevels.length; i++) upgradeWell(state)
     tick(state)
     expect(state.flowers.every((f) => f.water > 0)).toBe(true)
     expect(state.stats.flowersWatered).toBe(0) // автополив — не действие игрока

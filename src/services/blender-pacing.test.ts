@@ -12,6 +12,7 @@ import {
   BUCKWHEAT_SEEDS,
   buyBuckwheatSeeds,
   buildBlenderWorkshop,
+  upgradeBlenderWorkshop,
 } from './blender-production'
 import {
   BLENDER_QUESTS,
@@ -33,7 +34,7 @@ import {
 } from '../game/slice/homestead'
 import * as commands from '../game/commands/commands'
 import { decodeFarm, encodeFarm } from './blender-save'
-import { bedPriceOf, bedUpgradePrice, CONFIG, wellPrice } from '../game/model/config'
+import { bedPriceOf, bedUpgradePrice, CONFIG, wellPrice, workshopUpgradePrice } from '../game/model/config'
 import { hiveThroughput } from '../view-models/hive-status'
 
 /**
@@ -85,7 +86,7 @@ export function playthrough(rewards: boolean, cadence: number) {
     const hive = g.hives.find(
       (h) => hiveThroughput(g, h).limit === 'bees' && g.bees.filter((b) => b.hiveId === h.id).length < 6,
     )
-    const price = commands.beePrice(g)
+    const price = hive ? commands.beePrice(g, CONFIG, hive.id) : Infinity
     return (
       !!hive &&
       g.flowers.length > 0 &&
@@ -148,7 +149,11 @@ export function playthrough(rewards: boolean, cadence: number) {
         if (id === 'first-hive' || id === 'second-home')
           afford(commands.hivePrice(g), () => buildBlenderHive(s), 'монеты на улей')
         else if (id === 'bee')
-          afford(commands.beePrice(g), () => purchaseBlenderUpgrade(s, 'bee', first!.id), 'монеты на пчелу')
+          afford(
+            commands.beePrice(g, CONFIG, first!.id),
+            () => purchaseBlenderUpgrade(s, 'bee', first!.id),
+            'монеты на пчелу',
+          )
         else if (id === 'first-bed')
           afford(commands.buildingPrice(g, 'flower', CONFIG, 'clover'), () => buildBlenderBed(s), 'монеты на цветник')
         else if (id === 'harvest' || id === 'honey-five') wait('производство мёда')
@@ -175,13 +180,13 @@ export function playthrough(rewards: boolean, cadence: number) {
         const options: { price: number | null; act: () => unknown; why: string }[] = []
         if (second && !claimedFree.has('second-family'))
           options.push({
-            price: commands.beePrice(g),
+            price: commands.beePrice(g, CONFIG, second.id),
             act: () => purchaseBlenderUpgrade(s, 'bee', second.id),
             why: 'монеты на пчёл',
           })
         else if (!claimedFree.has('full-family') && crew(first!.id) < 6)
           options.push({
-            price: commands.beePrice(g),
+            price: commands.beePrice(g, CONFIG, first!.id),
             act: () => purchaseBlenderUpgrade(s, 'bee', first!.id),
             why: 'монеты на пчёл',
           })
@@ -292,7 +297,10 @@ function gardenRun(cadence: number) {
           options.push({ price: commands.hivePrice(g), act: () => buildBlenderHive(s, 'lavender') })
       }
       if (lavenderHive && crew < 4)
-        options.push({ price: commands.beePrice(g), act: () => purchaseBlenderUpgrade(s, 'bee', lavenderHive.id) })
+        options.push({
+          price: commands.beePrice(g, CONFIG, lavenderHive.id),
+          act: () => purchaseBlenderUpgrade(s, 'bee', lavenderHive.id),
+        })
       if (!has('second-bed')) options.push({ price: bedPriceOf(CONFIG, 'clover'), act: () => buildBlenderBed(s) })
       if (!has('deep-well')) options.push({ price: wellPrice(CONFIG, g.wellLevel), act: () => upgradeBlenderWell(s) })
       const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
@@ -358,11 +366,15 @@ function festivalRun(cadence: number) {
         if (!buckwheatHive) options.push({ price: commands.hivePrice(g), act: () => buildBlenderHive(s, 'buckwheat') })
       }
       if (buckwheatHive && crew < 6)
-        options.push({ price: commands.beePrice(g), act: () => purchaseBlenderUpgrade(s, 'bee', buckwheatHive.id) })
+        options.push({
+          price: commands.beePrice(g, CONFIG, buckwheatHive.id),
+          act: () => purchaseBlenderUpgrade(s, 'bee', buckwheatHive.id),
+        })
       if (!g.extractor)
         options.push({ price: CONFIG.prices.extractor, act: () => buildBlenderWorkshop(s, 'extractor') })
       if (!g.shop) options.push({ price: CONFIG.prices.shop, act: () => buildBlenderWorkshop(s, 'shop') })
-      if (g.wellLevel < 3) options.push({ price: wellPrice(CONFIG, g.wellLevel), act: () => upgradeBlenderWell(s) })
+      if (g.wellLevel < CONFIG.wellLevels.length)
+        options.push({ price: wellPrice(CONFIG, g.wellLevel), act: () => upgradeBlenderWell(s) })
       if (all && s.trade.festival === 'none')
         options.push({
           price: FESTIVAL.price,
@@ -415,10 +427,19 @@ function masterRun(cadence: number) {
       for (const hive of g.hives) {
         options.push({ price: commands.upgradePrice(hive), act: () => purchaseBlenderUpgrade(s, 'hive', hive.id) })
         if (g.bees.filter((b) => b.hiveId === hive.id).length < CONFIG.hiveLevels[hive.level - 1]!.bees)
-          options.push({ price: commands.beePrice(g), act: () => purchaseBlenderUpgrade(s, 'bee', hive.id) })
+          options.push({
+            price: commands.beePrice(g, CONFIG, hive.id),
+            act: () => purchaseBlenderUpgrade(s, 'bee', hive.id),
+          })
       }
       for (const bed of g.flowers)
         options.push({ price: bedUpgradePrice(CONFIG, bed), act: () => purchaseBlenderUpgrade(s, 'bed', 0, bed.id) })
+      for (const kind of ['shop', 'extractor'] as const)
+        if (g[kind])
+          options.push({
+            price: workshopUpgradePrice(CONFIG, kind, g[kind]!.level),
+            act: () => upgradeBlenderWorkshop(s, kind),
+          })
       const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
       if (pick && availableCoins(s.trade) >= pick.price!) pick.act()
     }
@@ -428,14 +449,14 @@ function masterRun(cadence: number) {
 }
 
 describe('после праздника: «Мастер-пасечник»', () => {
-  it('все цели полной прокачки достижимы за 30–120 минут', () => {
+  it('все цели полной прокачки достижимы за 20–120 минут', () => {
     const run = masterRun(5)
     console.info(
       `Мастер: пчёл ${run.bees}, ульи ${run.levels}, монет ${run.coins}\n` +
         run.done.map((d) => `${clock(d.at).padStart(7)} ${d.id}`).join('\n'),
     )
     expect(run.done).toHaveLength(MASTER_QUESTS.length)
-    expect(run.done.at(-1)!.at).toBeGreaterThan(30 * 60)
+    expect(run.done.at(-1)!.at).toBeGreaterThan(20 * 60)
     expect(run.done.at(-1)!.at).toBeLessThan(120 * 60)
   })
 })

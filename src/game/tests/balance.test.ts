@@ -43,7 +43,7 @@ function buyOne(state: GameState, cfg: Config, strategy: Strategy): string | nul
   const roomyHive = state.hives.find((h) => state.bees.filter((b) => b.hiveId === h.id).length < hiveBees(cfg, h))
   const beeRoom = state.flowers.reduce((n, f) => n + bedSlots(cfg, f), 0) - state.bees.length
 
-  if (roomyHive && beeRoom > 0 && state.coins >= beePrice(state, cfg)) {
+  if (roomyHive && beeRoom > 0 && state.coins >= beePrice(state, cfg, roomyHive.id)) {
     return purchaseBee(state, roomyHive.id, cfg).ok ? 'bee' : null
   }
   if (beeRoom <= 0 && !noRoom('flower') && can('flower')) return place('flower')
@@ -146,7 +146,7 @@ describe('баланс: 30 минут активной игры', () => {
   it('текущий конфиг: ранние покупки, второй улей, пауза роста, лавка', () => {
     for (const water of [true, false]) {
       const growth = play(CONFIG, 'growth', water)
-      expect(growth.firstBee!).toBeLessThanOrEqual(60)
+      expect(growth.firstBee!).toBeLessThanOrEqual(80) // первая пчела стоит 30, а не 15
       expect(growth.firstFlower!).toBeLessThanOrEqual(3 * 60)
       // надставка теперь даёт места пчёлам, поэтому второй улей без полива приходит позже — ~12:20, рост при этом не стоит
       expect(growth.secondHive!).toBeLessThanOrEqual((water ? 11 : 13) * 60)

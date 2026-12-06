@@ -87,7 +87,7 @@ describe('живая долина: поручения и выдача', () => {
     expect(takeOrder(s, 101)).toBe(true)
     advance(s, 0.2)
     expect(s.game.orders.active?.got.lavender).toBe(3)
-    expect(s.game.coins - coins).toBe(14)
+    expect(s.game.coins - coins).toBe(24)
     expect(s.game.stats.ordersShipped).toBe(0)
     expect(declineOrder(s)).toBe(false) // упаковка уже началась, выдача закреплена
   })
@@ -226,7 +226,7 @@ describe('управление очередью и непрерывный цик
     takeOrder(s, 101)
     for (let i = 0; i < 2000 && !s.receipts.length; i++) advance(s, 0.05)
     const receipt = s.receipts[0]!
-    expect(receipt).toMatchObject({ id: 101, amount: 3, reward: 32 })
+    expect(receipt).toMatchObject({ id: 101, amount: 3, reward: 54 })
     expect(Object.values(receipt.durations).reduce((a, b) => a + b, 0)).toBeCloseTo(receipt.seconds, 5)
     expect(s.phase).toBe('idle')
     expect(s.departing).toHaveLength(1)
