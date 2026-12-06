@@ -40,7 +40,9 @@ const effect = computed(() => {
     : `Полив держится ${durationText(props.duration)}`
 })
 const nextWell = computed(() => CONFIG.wellLevels[props.level])
-const nextTitle = computed(() => (nextWell.value?.auto ? 'Автополив' : props.level === 1 ? 'Глубокий колодец' : 'Продлить полив'))
+const nextTitle = computed(() =>
+  nextWell.value?.auto ? 'Автополив' : props.level === 1 ? 'Глубокий колодец' : 'Продлить полив',
+)
 const nextText = computed(() => {
   const next = nextWell.value
   if (!next) return 'Колодец улучшен полностью'

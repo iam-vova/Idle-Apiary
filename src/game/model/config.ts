@@ -62,7 +62,7 @@ export const CONFIG = {
   flowerCapacity: 36,
   flowerRegen: 1.6, // нектара/сек
 
-  honeyPrice: 3,
+  honeyPrice: 5, // базовая цена: помогает накопить на первые покупки; лавка умножает её дальше
   honeyPerFrame: 5, // рамка в улье — визуальная единица мёда; склад 25 = 5 рамок
 
   waterDuration: 60, // сек действия полива

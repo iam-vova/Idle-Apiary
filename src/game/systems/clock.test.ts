@@ -13,7 +13,7 @@ function busyFarm(withShop: boolean): GameState {
   const hive = state.hives[0]!
   for (let i = 0; i < 4; i++) addBee(state, hive.id)
   addFlower(state, 4, 5) // диагональ — дробные фазы
-  state.shop = withShop ? { id: 998, x: 22, y: 20 } : null
+  state.shop = withShop ? { id: 998, x: 22, y: 20, level: 1 } : null
   return state
 }
 

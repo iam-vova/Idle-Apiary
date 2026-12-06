@@ -831,13 +831,7 @@ export async function createBlenderScene(
       }
     }
     const scene = placed()
-    const staticKey = [
-      scene.map((p) => p.key).join(';'),
-      boardVisible(),
-      true,
-      selectionKey(),
-      groundStage,
-    ].join(',')
+    const staticKey = [scene.map((p) => p.key).join(';'), boardVisible(), true, selectionKey(), groundStage].join(',')
     const plan = invalidation.plan(staticKey, cameraMoving, options.playing)
     if (!plan.actors) {
       metrics(now)
