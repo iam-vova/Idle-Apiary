@@ -136,6 +136,8 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     waterDuration: waterDurationOf(CONFIG, game.wellLevel),
     wellLevel: game.wellLevel,
     autoWater: wellOf(CONFIG, game.wellLevel)?.auto ?? false,
+    /** Колодец со второй ступени поливает одной лейкой все сухие цветники. */
+    waterAll: wellOf(CONFIG, game.wellLevel)?.all ?? false,
     wellPrice: wellPrice(CONFIG, game.wellLevel),
     shopOwned: game.shop !== null,
     shopLevel: game.shop?.level ?? 0,

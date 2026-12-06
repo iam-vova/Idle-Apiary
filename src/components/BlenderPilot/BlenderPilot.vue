@@ -746,6 +746,7 @@ onBeforeUnmount(() => {
     <MapMarkers
       :honey="ready && !farm.shopOwned ? honeyBubbles : []"
       :water="mapActive ? waterBubbles : []"
+      :water-all="farm.waterAll"
       :alert="mapActive && trade.owned && trade.unread && !trade.active ? boardMarker : null"
       :pointer="mapPointer"
       :site="site"
