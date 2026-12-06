@@ -1,5 +1,6 @@
 import { FLIGHT_SECONDS, flightPose, project, wingFrame, type Point3, type FlightPhase } from './flight'
 import type { GameState } from '../../game/model/state'
+import { centerOf } from '../../game/world/grid'
 import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './production'
 import { availableFarmPack, farmCamera, farmGeometry, farmStartView, hiveModel, type LayerKind } from './farm'
 import { standaloneBoard, boardPlacement } from './board'
@@ -959,7 +960,16 @@ export async function createBlenderScene(
       ? production.bees.flatMap((bee) => {
           const hive = production!.hives.find((h) => h.id === bee.hiveId)
           if (!hive) return []
-          const flower = production!.flowers.find((f) => f.id === bee.targetFlowerId)
+          const route = beeRoutes.get(bee.id)
+          const visualFlowerId = bee.targetFlowerId ?? route?.flowerId
+          const flower =
+            production!.flowers.find((f) => f.id === visualFlowerId) ??
+            (bee.state === 'Returning' && bee.legFrom
+              ? production!.flowers.find((f) => {
+                  const center = centerOf(f)
+                  return center.x === bee.legFrom!.x && center.y === bee.legFrom!.y
+                })
+              : undefined)
           const home = farm.places.get(layerOf(hive) ?? '')
           const field = flower ? farm.places.get(layerOf(flower) ?? '') : undefined
           if (!home?.entrance) return []
@@ -970,7 +980,7 @@ export async function createBlenderScene(
                 hive,
                 flower,
                 interpolation,
-                beeRoutes.get(bee.id),
+                route,
                 home.entrance,
                 home.departure,
                 field?.picking ?? farm.pickingPoints,

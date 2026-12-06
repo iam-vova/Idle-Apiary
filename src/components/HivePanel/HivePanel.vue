@@ -54,12 +54,13 @@ const upgradeText = computed(() =>
         <b>{{ farm.crew }}</b>
         <small>/ {{ farm.crewMax }} пчёл</small>
       </div>
-      <div>
+      <div v-if="!farm.shopOwned">
         <i class="game-icon game-icon--jar" aria-hidden="true"></i>
         <b>{{ farm.honey }}</b>
         <small>/ {{ farm.honeyMax }} мёда</small>
       </div>
     </div>
+    <p v-if="farm.shopOwned" class="game-panel__text">Мёд сразу уходит в заказ или продаётся лавкой</p>
 
     <div class="game-panel__meter">
       <i class="game-icon game-icon--drop" aria-hidden="true"></i>

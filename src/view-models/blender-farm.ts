@@ -154,7 +154,7 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     nextFlowerMax: bedMaxed ? null : bedCapacity(CONFIG, { variety: flower.variety, level: flower.level + 1 }),
     nextFlowerSlots: bedMaxed ? null : bedSlots(CONFIG, { level: flower.level + 1 }),
 
-    beePrice: commands.beePrice(game),
+    beePrice: commands.beePrice(game, CONFIG, hive.id),
     hivePrice: commands.hivePrice(game),
     bedPrice: commands.buildingPrice(game, 'flower', CONFIG, 'clover'),
     hiveUpgrade: upgrade,
