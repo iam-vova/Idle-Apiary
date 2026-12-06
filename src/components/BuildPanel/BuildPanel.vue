@@ -27,6 +27,16 @@ const ICONS: Record<BuildOption['icon'], string> = {
   seeds: 'flower',
   board: 'board',
   well: 'drop',
+  buckwheat: 'flower',
+  extractor: 'jar',
+  shop: 'box',
+  festival: 'star',
+}
+/** Цветы сортов — тот же значок в своих тонах. */
+const TINT: Partial<Record<BuildOption['icon'], string>> = {
+  lavender: 'build-panel__lavender',
+  seeds: 'build-panel__lavender',
+  buckwheat: 'build-panel__buckwheat',
 }
 </script>
 
@@ -52,10 +62,7 @@ const ICONS: Record<BuildOption['icon'], string> = {
       <i
         v-else
         class="game-icon"
-        :class="[
-          `game-icon--${ICONS[option.icon]}`,
-          { 'build-panel__lavender': option.icon !== 'flower' && ICONS[option.icon] === 'flower' },
-        ]"
+        :class="[`game-icon--${ICONS[option.icon]}`, TINT[option.icon]]"
         aria-hidden="true"
       ></i>
     </RowButton>

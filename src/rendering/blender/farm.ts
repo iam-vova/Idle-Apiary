@@ -2,7 +2,7 @@ import { project, type CameraFrame, type Point3 } from './flight'
 
 type Vector = [number, number, number]
 type Landmark = { world: Vector; pixel: [number, number] }
-export type LayerKind = 'hive' | 'flower' | 'board' | 'well'
+export type LayerKind = 'hive' | 'flower' | 'board' | 'well' | 'extractor' | 'shop' | 'festival'
 export interface FarmObject {
   id: string
   kind: string
@@ -143,7 +143,10 @@ export function parseFarmManifest(value: unknown): FarmManifest {
         landmark(o.access) &&
         vector(o.footprint_half_m, 2) &&
         o.footprint_half_m.every(positive) &&
-        (!o.exported || (['hive', 'flower', 'board', 'well'].includes(o.kind) && file(o.image) && file(o.shadow))) &&
+        (!o.exported ||
+          (['hive', 'flower', 'board', 'well', 'extractor', 'shop', 'festival'].includes(o.kind) &&
+            file(o.image) &&
+            file(o.shadow))) &&
         (o.wet === undefined || file(o.wet)) &&
         (o.levels === undefined ||
           (record(o.levels) && Object.values(o.levels).every((v) => record(v) && file(v.image) && file(v.shadow)))),

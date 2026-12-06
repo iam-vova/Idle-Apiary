@@ -62,7 +62,7 @@ export const CONFIG = {
   wellLevels: [
     { price: 120, duration: 90, all: false, auto: false },
     { price: 250, duration: 120, all: true, auto: false },
-    { price: 500, duration: 120, all: true, auto: true },
+    { price: 350, duration: 120, all: true, auto: true },
   ],
   initialBees: 2,
   // Карта — один компактный двор 16×12 клеток (512×384 px): фон нарисован целиком одной картинкой.

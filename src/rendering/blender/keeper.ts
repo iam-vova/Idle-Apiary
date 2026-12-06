@@ -1,4 +1,4 @@
-/** Пасечник на карте: ходит по дорожкам, осматривает новые постройки и носит мёд. Только картинка — на игру не влияет. */
+/** Пасечник на карте: ходит по дорожкам, осматривает постройки, носит мёд и бродит без дела. Только картинка — на игру не влияет. */
 export type KeeperAnim = 'idle' | 'walk' | 'carry' | 'wave'
 export interface KeeperClip {
   image: string
@@ -10,6 +10,8 @@ export interface KeeperMeta {
   frame: [number, number]
   pivot: [number, number]
   pixels_per_meter: number
+  /** Естественная скорость шага клипа walk при росте height_m, м/с. */
+  walk_speed?: number
   rows: string[]
   animations: Record<KeeperAnim, KeeperClip>
 }
@@ -17,7 +19,8 @@ export interface Ground {
   x: number
   y: number
 }
-export type KeeperTask = { kind: 'look' | 'carry'; at: Ground; face: Ground }
+/** look — осмотреть, carry — отнести ящик из at в to (по умолчанию домой), visit — прогулка. */
+export type KeeperTask = { kind: 'look' | 'carry' | 'visit'; at: Ground; face: Ground; to?: Ground }
 export interface KeeperPose {
   point: Ground
   anim: KeeperAnim
@@ -25,7 +28,17 @@ export interface KeeperPose {
   direction: number
 }
 
-export const KEEPER_RULES = { walkSpeed: 1.4, carrySpeed: 1.1, lookTime: 1.6, waveEvery: 14 }
+export const KEEPER_RULES = {
+  walkSpeed: 1.0,
+  carrySpeed: 0.8,
+  lookTime: 2.5,
+  /** Отдых между прогулками и сколько стоит у постройки, секунды. */
+  rest: [4, 9] as [number, number],
+  stay: [3, 6] as [number, number],
+  /** Вероятность пойти домой вместо следующей постройки и «помахать» (в секунду ожидания). */
+  homeChance: 0.35,
+  waveChance: 0.25,
+}
 /** Направление на экране по сдвигу на земле: 0 — E, 1 — SE, 2 — S … 7 — NE (как ряды атласа). */
 export function screenDirection(dx: number, dy: number) {
   const sx = dx + dy,
@@ -103,26 +116,89 @@ export function route(graph: PathGraph, from: Ground, to: Ground): Ground[] {
   return [...way, to].filter((p, i, all) => i === 0 || dist(p, all[i - 1]!) > 0.05)
 }
 
-type Phase = 'idle' | 'go' | 'work' | 'carry' | 'home'
-/** Пасечник: очередь дел, путь и текущая анимация. Время — секунды сцены. */
-export function createKeeper(graph: PathGraph, home: Ground, meta: KeeperMeta) {
+export interface Obstacle {
+  at: Ground
+  /** Радиус, внутрь которого пасечник не заходит, метры. */
+  r: number
+}
+/** Обход построек: если отрезок пути режет круг постройки, добавляем точку сбоку от неё. */
+export function detour(from: Ground, way: Ground[], obstacles: readonly Obstacle[]): Ground[] {
+  const out = [...way]
+  let a = from
+  for (let i = 0, guard = 0; i < out.length && guard < 12;) {
+    const b = out[i]!
+    let hit: { w: Ground; t: number } | null = null
+    for (const o of obstacles) {
+      // Цель или начало внутри круга — сжимаем круг, чтобы можно было подойти.
+      const r = Math.min(o.r, dist(a, o.at) - 0.05, dist(b, o.at) - 0.05)
+      if (r <= 0.1) continue
+      const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2
+      const t = len2
+        ? Math.max(0, Math.min(1, ((o.at.x - a.x) * (b.x - a.x) + (o.at.y - a.y) * (b.y - a.y)) / len2))
+        : 0
+      const c = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
+      const d = dist(c, o.at)
+      if (d >= r || (hit && hit.t <= t)) continue
+      // Сторона обхода — та, где проходит отрезок; при точном попадании — слева по ходу.
+      const n = d > 1e-3 ? { x: (c.x - o.at.x) / d, y: (c.y - o.at.y) / d } : { x: a.y - b.y, y: b.x - a.x }
+      const nl = Math.hypot(n.x, n.y) || 1
+      hit = { t, w: { x: o.at.x + (n.x / nl) * (r + 0.2), y: o.at.y + (n.y / nl) * (r + 0.2) } }
+    }
+    guard++
+    if (hit) out.splice(i, 0, hit.w)
+    else {
+      a = b
+      i++
+    }
+  }
+  return out
+}
+
+type Phase = 'rest' | 'go' | 'stay' | 'carry'
+export interface KeeperSpot {
+  at: Ground
+  face: Ground
+}
+export interface KeeperOptions {
+  /** Во сколько раз пасечник крупнее атласа — от этого зависит естественная скорость шага. */
+  scale?: number
+  /** Куда можно сходить без дела: постройки, грядки, дом. */
+  spots?: () => KeeperSpot[]
+  /** Что обходить: постройки на карте. */
+  obstacles?: () => Obstacle[]
+  random?: () => number
+}
+
+/**
+ * Пасечник: очередь дел, путь и текущая анимация. Время — секунды сцены.
+ * Дела от игры (осмотреть постройку, отнести мёд) идут первыми; без дел он отдыхает,
+ * иногда машет, бродит между постройками и возвращается к дому.
+ */
+export function createKeeper(graph: PathGraph, home: Ground, meta: KeeperMeta, options: KeeperOptions = {}) {
+  const rnd = options.random ?? Math.random,
+    scale = options.scale ?? 1,
+    between = (a: number, b: number) => a + (b - a) * rnd()
   let point = { ...home },
     path: Ground[] = [],
-    phase: Phase = 'idle',
+    phase: Phase = 'rest',
     task: KeeperTask | null = null,
-    timer = 0,
-    clock = 0,
+    timer = between(...KEEPER_RULES.rest),
     direction = 2,
     anim: KeeperAnim = 'idle',
-    animStart = 0,
-    nextWave = KEEPER_RULES.waveEvery
+    animTime = 0,
+    waved = false
   const queue: KeeperTask[] = []
   const play = (next: KeeperAnim) => {
-    if (next !== anim) animStart = clock
+    if (next !== anim) animTime = 0
     anim = next
   }
+  /** Шаг клипа подогнан под скорость: ноги не скользят. */
+  const stride = (speed: number) => speed / ((meta.walk_speed ?? speed) * scale)
+  const face = (target: Ground) => {
+    if (dist(point, target) > 1e-3) direction = screenDirection(target.x - point.x, target.y - point.y)
+  }
   const go = (target: Ground, next: Phase) => {
-    path = route(graph, point, target)
+    path = detour(point, route(graph, point, target), options.obstacles?.() ?? [])
     phase = next
   }
   function step(dt: number, speed: number) {
@@ -130,7 +206,7 @@ export function createKeeper(graph: PathGraph, home: Ground, meta: KeeperMeta) {
     while (left > 0 && path.length) {
       const target = path[0]!,
         d = dist(point, target)
-      if (d > 1e-3) direction = screenDirection(target.x - point.x, target.y - point.y)
+      face(target)
       if (d <= left) {
         point = { ...target }
         path.shift()
@@ -142,59 +218,83 @@ export function createKeeper(graph: PathGraph, home: Ground, meta: KeeperMeta) {
     }
     return path.length === 0
   }
+  function rest() {
+    phase = 'rest'
+    task = null
+    waved = false
+    timer = between(...KEEPER_RULES.rest)
+  }
   function next() {
     task = queue.shift() ?? null
     if (task) go(task.at, 'go')
-    else if (dist(point, home) > 0.05) go(home, 'home')
-    else phase = 'idle'
+    else rest()
+  }
+  /** Без дел: сходить к случайной постройке или домой. */
+  function wander() {
+    const spots = (options.spots?.() ?? []).filter((s) => dist(s.at, point) > 1)
+    const atHome = dist(point, home) < 0.5
+    if (!spots.length || (!atHome && rnd() < KEEPER_RULES.homeChance)) {
+      if (atHome) return rest()
+      task = { kind: 'visit', at: home, face: { x: home.x + 1, y: home.y - 1 } }
+    } else {
+      const spot = spots[Math.floor(rnd() * spots.length)]!
+      task = { kind: 'visit', ...spot }
+    }
+    go(task.at, 'go')
+  }
+  function arrive() {
+    if (!task) return rest()
+    face(task.face)
+    if (task.kind === 'carry') return go(task.to ?? home, 'carry')
+    phase = 'stay'
+    waved = false
+    timer = task.kind === 'look' ? KEEPER_RULES.lookTime : between(...KEEPER_RULES.stay)
   }
   return {
     add(t: KeeperTask) {
       queue.push(t)
-      if (phase === 'idle' || phase === 'home') next()
+      if (
+        phase === 'rest' ||
+        (phase === 'go' && task?.kind === 'visit') ||
+        (phase === 'stay' && task?.kind === 'visit')
+      )
+        next()
     },
     update(dt: number) {
-      clock += dt
-      if (phase === 'go' || phase === 'home') {
+      if (phase === 'go') {
         play('walk')
-        if (step(dt, KEEPER_RULES.walkSpeed)) {
-          if (phase === 'home') {
-            phase = 'idle'
-            direction = 2
-            nextWave = clock + KEEPER_RULES.waveEvery
-            return
-          }
-          if (task?.kind === 'look') {
-            phase = 'work'
-            timer = KEEPER_RULES.lookTime
-            direction = screenDirection(task.face.x - point.x, task.face.y - point.y)
-          } else {
-            go(home, 'carry')
-          }
-        }
-      } else if (phase === 'work') {
-        play('idle')
-        timer -= dt
-        if (timer <= 0) next()
-      } else if (phase === 'carry') {
-        play('carry')
-        if (step(dt, KEEPER_RULES.carrySpeed)) {
-          direction = 2
-          next()
-        }
-      } else {
-        const wave = meta.animations.wave
-        if (anim !== 'wave' && clock >= nextWave) play('wave')
-        if (anim === 'wave' && clock - animStart >= wave.frames / wave.fps) {
-          play('idle')
-          nextWave = clock + KEEPER_RULES.waveEvery
-        }
-        if (anim !== 'wave') play('idle')
+        animTime += dt * stride(KEEPER_RULES.walkSpeed)
+        if (step(dt, KEEPER_RULES.walkSpeed)) arrive()
+        return
       }
+      if (phase === 'carry') {
+        play('carry')
+        animTime += dt * stride(KEEPER_RULES.carrySpeed)
+        if (step(dt, KEEPER_RULES.carrySpeed)) next()
+        return
+      }
+      animTime += dt
+      timer -= dt
+      if (anim === 'wave') {
+        const wave = meta.animations.wave
+        if (animTime >= wave.frames / wave.fps) play('idle')
+        return
+      }
+      play('idle')
+      // Иногда машет в камеру — один раз за остановку.
+      if (!waved && timer < 2 && task?.kind !== 'look' && rnd() < KEEPER_RULES.waveChance * dt) {
+        waved = true
+        direction = 2
+        play('wave')
+        return
+      }
+      if (timer > 0) return
+      if (phase === 'stay' || queue.length) next()
+      else wander()
     },
     pose(): KeeperPose {
       const clip = meta.animations[anim],
-        f = Math.floor((clock - animStart) * clip.fps)
+        f = Math.floor(animTime * clip.fps)
       return {
         point,
         anim,
@@ -202,8 +302,9 @@ export function createKeeper(graph: PathGraph, home: Ground, meta: KeeperMeta) {
         frame: clip.loop ? f % clip.frames : Math.min(f, clip.frames - 1),
       }
     },
+    /** Занят делом от игры (не прогулкой). */
     get busy() {
-      return phase !== 'idle'
+      return queue.length > 0 || (task !== null && task.kind !== 'visit')
     },
   }
 }

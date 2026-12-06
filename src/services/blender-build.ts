@@ -1,27 +1,39 @@
 import * as commands from '../game/commands/commands'
 import { bedPriceOf, CONFIG, hiveBees, waterDurationOf, wellPrice } from '../game/model/config'
-import { SLICE_RULES, boardPending } from '../game/slice/homestead'
+import { FESTIVAL, SLICE_RULES, boardPending } from '../game/slice/homestead'
 import { buildSlot, type BuildKind } from '../rendering/blender/farm-layout'
-import { LAVENDER_SEEDS, type BlenderProduction } from './blender-production'
+import { BUCKWHEAT_SEEDS, LAVENDER_SEEDS, type BlenderProduction } from './blender-production'
 
 /** Строка меню стройки. price: null — уже построено, строить нечего; locked — почему пока нельзя. */
 export interface BuildOption {
-  kind: BuildKind | 'seeds'
+  kind: BuildKind | 'seeds' | 'buckwheatSeeds'
   title: string
   text: string
   price: number | null
   locked?: string
-  icon: 'hive' | 'flower' | 'lavender' | 'board' | 'well' | 'seeds'
+  icon: 'hive' | 'flower' | 'lavender' | 'board' | 'well' | 'seeds' | 'buckwheat' | 'extractor' | 'shop' | 'festival'
 }
 
 /** Семена лаванды куплены: в ядре это открытая вторая поляна. */
 export const lavenderOpen = (session: BlenderProduction) => session.game.plots.some((p) => p.id === 'g1' && p.unlocked)
 
+export const buckwheatOpen = (session: BlenderProduction) => session.game.plots.some((p) => p.id === 'g2' && p.unlocked)
+
+/** Глава 5: festival — глава началась, goalsDone — все её цели выполнены (тогда открывается площадка). */
+export interface FestivalBuild {
+  festival: boolean
+  goalsDone: boolean
+}
+
 /**
  * Меню стройки. До сада — улей, цветник и доска; с главы 4 (garden) — вторая клумба клевера,
- * семена и постройки лаванды, колодец.
+ * семена и постройки лаванды, колодец; с главы 5 — гречиха, медогонка, лавка и площадка фестиваля.
  */
-export function buildOptions(session: BlenderProduction, garden: boolean): BuildOption[] {
+export function buildOptions(
+  session: BlenderProduction,
+  garden: boolean,
+  chapter5: FestivalBuild = { festival: false, goalsDone: false },
+): BuildOption[] {
   const game = session.game
   const free = (kind: BuildKind) => buildSlot(game, kind) !== null
   const clover = game.flowers.filter((f) => f.variety === 'clover').length
@@ -84,6 +96,62 @@ export function buildOptions(session: BlenderProduction, garden: boolean): Build
         ? `Полив держится ${waterDurationOf(CONFIG, 1)} с вместо ${CONFIG.waterDuration}`
         : 'Построен — улучшается в его панели',
       price: free('well') ? wellPrice(CONFIG, 0) : null,
+    },
+  )
+  if (!chapter5.festival) return options
+  const buckwheat = buckwheatOpen(session),
+    beds = game.flowers.filter((f) => f.variety === 'buckwheat').length,
+    stage = session.trade.festival
+  const needSeeds = buckwheat ? undefined : 'Нужны семена гречихи'
+  if (!buckwheat)
+    options.push({
+      kind: 'buckwheatSeeds',
+      icon: 'buckwheat',
+      title: 'Семена гречихи',
+      text: 'Откроют гречишные грядки и улей',
+      price: BUCKWHEAT_SEEDS,
+      locked: seeds ? undefined : 'Сначала семена лаванды',
+    })
+  options.push(
+    {
+      kind: 'buckwheatBed',
+      icon: 'buckwheat',
+      title: beds ? 'Вторая грядка гречихи' : 'Гречишная грядка',
+      text: free('buckwheatBed') ? 'Много нектара, мёд тёмный и пряный' : 'Обе посажены',
+      price: free('buckwheatBed') ? bedPriceOf(CONFIG, 'buckwheat') : null,
+      locked: needSeeds,
+    },
+    {
+      kind: 'buckwheatHive',
+      icon: 'hive',
+      title: 'Улей для гречихи',
+      text: free('buckwheatHive') ? 'Его пчёлы летают только к гречихе' : 'Уже построен',
+      price: free('buckwheatHive') ? commands.hivePrice(game) : null,
+      locked: needSeeds,
+    },
+    {
+      kind: 'extractor',
+      icon: 'extractor',
+      title: 'Медогонка',
+      text: free('extractor')
+        ? `Мёд в ульях готовится в ${1 + CONFIG.extractorSpeedBonus} раза быстрее`.replace('.', ',')
+        : 'Уже построена',
+      price: free('extractor') ? CONFIG.prices.extractor : null,
+    },
+    {
+      kind: 'shop',
+      icon: 'shop',
+      title: 'Лавка',
+      text: free('shop') ? 'Сама забирает мёд: в заказ, остальное продаёт' : 'Уже открыта',
+      price: free('shop') ? CONFIG.prices.shop : null,
+    },
+    {
+      kind: 'festival',
+      icon: 'festival',
+      title: 'Площадка фестиваля',
+      text: stage === 'none' ? 'Сцена, столы и флажки для праздника' : 'Уже построена',
+      price: stage === 'none' ? FESTIVAL.price : null,
+      locked: stage === 'none' && !chapter5.goalsDone ? 'Сначала выполните цели главы' : undefined,
     },
   )
   return options

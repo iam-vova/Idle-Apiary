@@ -11,13 +11,15 @@ defineProps<{
   actionText: string
   done: boolean
   ready: boolean
+  /** Своя надпись на ленте вместо «Задание N» (финал). */
+  ribbon?: string
 }>()
 defineEmits<{ hide: []; go: [] }>()
 </script>
 
 <template>
   <section class="quest-card" :class="{ 'quest-card--done': done }" aria-label="Текущая цель">
-    <span class="quest-card__ribbon">{{ done ? 'Выполнено' : `Задание ${number}` }}</span>
+    <span class="quest-card__ribbon">{{ done ? 'Выполнено' : (ribbon ?? `Задание ${number}`) }}</span>
     <button class="quest-card__close" aria-label="Скрыть цель" @click="$emit('hide')">
       <i class="game-icon game-icon--close" aria-hidden="true"></i>
     </button>
@@ -34,7 +36,7 @@ defineEmits<{ hide: []; go: [] }>()
         <span class="game-bar__fill" :style="{ width: `${(progress / target) * 100}%` }"></span>
         <span class="game-bar__text">{{ text }} · {{ progress }}/{{ target }}</span>
       </div>
-      <span class="quest-card__reward" :aria-label="`Награда: ${reward} монет`">
+      <span v-if="reward > 0" class="quest-card__reward" :aria-label="`Награда: ${reward} монет`">
         +{{ reward }}
         <i class="game-icon game-icon--coin" aria-hidden="true"></i>
       </span>

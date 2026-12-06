@@ -6,8 +6,18 @@ import { useLabSettings } from '../../composables/useLabSettings'
 import { useQuestJourney } from '../../composables/useQuestJourney'
 import * as commands from '../../game/commands/commands'
 import { drainEvents } from '../../game/commands/events'
-import type { Variety } from '../../game/model/config'
-import { boardPending, buildBoard, declineOrder, inspectBoard, takeOrder } from '../../game/slice/homestead'
+import { CONFIG, VARIETIES, type Variety } from '../../game/model/config'
+import {
+  boardPending,
+  buildBoard,
+  buildFestival,
+  declineOrder,
+  inspectBoard,
+  isFestivalOrder,
+  startFestival,
+  FESTIVAL,
+  takeOrder,
+} from '../../game/slice/homestead'
 import { buildSlot, secondHive, type BuildKind, type SceneSelection } from '../../rendering/blender/farm-layout'
 import { FLIGHT_SECONDS, PHASE_LABELS } from '../../rendering/blender/flight'
 import { createBlenderScene, type PilotOptions, type PilotStatus } from '../../rendering/blender/scene'
@@ -17,6 +27,8 @@ import {
   buildBlenderHive,
   createBlenderProduction,
   buyLavenderSeeds,
+  buyBuckwheatSeeds,
+  buildBlenderWorkshop,
   purchaseBlenderUpgrade,
   upgradeBlenderWell,
 } from '../../services/blender-production'
@@ -27,12 +39,15 @@ import { farmView, tradeView } from '../../view-models/blender-farm'
 import { tutorialHint } from '../../view-models/blender-hint'
 import { ERROR_TEXT } from '../../view-models/errors'
 import { hiveThroughput } from '../../view-models/hive-status'
+import { FESTIVAL_QUESTS, blenderQuest, chapterStart } from '../../view-models/blender-quests'
 import BoardPanel from '../BoardPanel/BoardPanel.vue'
 import BuildPanel from '../BuildPanel/BuildPanel.vue'
 import FlowerPanel from '../FlowerPanel/FlowerPanel.vue'
 import GameTools from '../GameTools/GameTools.vue'
 import HivePanel from '../HivePanel/HivePanel.vue'
 import WellPanel from '../WellPanel/WellPanel.vue'
+import FestivalPanel from '../FestivalPanel/FestivalPanel.vue'
+import FestivalFinale, { type FinaleStats } from '../FestivalFinale/FestivalFinale.vue'
 import LoadingScreen from '../LoadingScreen/LoadingScreen.vue'
 import JourneyModal from '../JourneyModal/JourneyModal.vue'
 import LabPanel from '../LabPanel/LabPanel.vue'
@@ -70,6 +85,22 @@ const playing = ref(saved?.playing ?? !matchMedia('(prefers-reduced-motion: redu
 const host = ref<HTMLElement>()
 const ready = ref(false)
 const loadProgress = ref(0)
+/** Загрузочный экран держится не меньше этого времени, полоса доходит до конца плавно. */
+const LOADING_MIN_MS = 2500
+const loadingClock = ref(0) // 0…1 — доля минимального времени показа
+let loadingFrame = 0
+function startLoadingClock() {
+  cancelAnimationFrame(loadingFrame)
+  const started = performance.now()
+  loadingClock.value = 0
+  const tick = () => {
+    loadingClock.value = Math.min(1, (performance.now() - started) / LOADING_MIN_MS)
+    if (loadingClock.value < 1) loadingFrame = requestAnimationFrame(tick)
+  }
+  loadingFrame = requestAnimationFrame(tick)
+}
+const loadingShown = computed(() => !ready.value || loadingClock.value < 1)
+const loadingBar = computed(() => Math.min(loadProgress.value, loadingClock.value))
 const failure = ref('')
 const mode = ref<'production' | 'flight'>(lab ? 'flight' : 'production')
 const status = ref<PilotStatus>({ phase: 'outbound', seconds: 1.6 })
@@ -97,7 +128,9 @@ const extraHive = live(() => secondHive(session.game))
 const hivesBuilt = live(() => buildSlot(session.game, 'hive') === null)
 const bedBuilt = live(() => session.game.flowers.some((f) => f.variety === farm.value.hiveVariety))
 const boardState = computed(() => (trade.value.owned ? 'owned' : trade.value.pending ? 'pending' : 'none'))
-const buildMenuItems = live(() => buildOptions(session, garden.value))
+const buildMenuItems = live(() =>
+  buildOptions(session, garden.value, { festival: festivalChapter.value, goalsDone: festivalGoalsDone.value }),
+)
 const buildChoice = computed(() => buildMenuItems.value.find((o) => o.kind === buildKind.value))
 const buildUnavailable = computed(() => {
   if (buildKind.value === 'board') return boardState.value !== 'none'
@@ -113,6 +146,64 @@ const quests = useQuestJourney(session, saved, revision, () => trade.value.owned
 const { card: questCard, hidden: guideHidden, guide, cardGuide, claimable, claimTotal, chapters, journey } = quests
 /** Глава 4 «Цветущий сад» началась: в стройке появляются лаванда, вторая клумба и колодец. */
 const garden = computed(() => chapters.value.some((c) => c.index >= 3 && (c.current || c.done)))
+/** Глава 5 «Медовый фестиваль»: гречиха, медогонка, лавка, автополив и площадка праздника. */
+const festivalChapter = computed(() => chapters.value.some((c) => c.index >= 4 && (c.current || c.done)))
+/** Все цели главы 5 выполнены — открывается площадка фестиваля. */
+const festivalGoalsDone = live(() =>
+  FESTIVAL_QUESTS.every((_, i) => blenderQuest(session.game, trade.value.owned, chapterStart(4) + i)?.complete),
+)
+
+// --- Фестиваль ---
+const festivalStage = live(() => session.trade.festival)
+const festivalOrder = live(() => {
+  const order = session.game.orders.active
+  return isFestivalOrder(order) ? { ...order!.got } : null
+})
+const honeyStock = live(() => {
+  const stock: Partial<Record<Variety, number>> = {}
+  for (const hive of session.game.hives) stock[hive.variety] = (stock[hive.variety] ?? 0) + hive.honey
+  return stock
+})
+const finale = ref(false)
+const finaleStats = live((): FinaleStats => {
+  const g = session.game
+  return {
+    seconds: g.time,
+    honey: g.stats.honeyProduced,
+    honeyByVariety: VARIETIES.map((v) => ({ name: CONFIG.varieties[v].honey, amount: g.stats.honeyByVariety[v] })),
+    orders: g.stats.ordersShipped,
+    coins: g.stats.coinsEarned,
+    bees: g.bees.length,
+    hives: g.hives.length,
+    beds: g.flowers.length,
+  }
+})
+/** Карточка финала: после целей главы 5 ведёт к площадке и праздничному набору. */
+const festivalCard = computed(() => {
+  if (lab || !festivalGoalsDone.value || festivalStage.value === 'done') return null
+  if (festivalStage.value === 'none')
+    return { title: 'Медовый фестиваль', text: 'Постройте площадку', progress: 0, target: 1, actionText: 'К месту' }
+  const got = festivalOrder.value
+  const want = Object.values(FESTIVAL.wants).reduce((a, b) => a + b, 0)
+  const have = got ? VARIETIES.reduce((n, v) => n + Math.min(FESTIVAL.wants[v] ?? 0, got[v] ?? 0), 0) : 0
+  return {
+    title: 'Медовый фестиваль',
+    text: 'Праздничный набор',
+    progress: have,
+    target: want,
+    actionText: 'К площадке',
+  }
+})
+function festivalAction() {
+  if (festivalStage.value === 'none') return openBuild('festival')
+  select({ kind: 'festival' })
+  scene?.focusPlace('festival')
+}
+function beginFestival() {
+  if (!startFestival(session.trade)) return say('Набор можно начать, когда нет другого заказа.')
+  sfx.build()
+  commit()
+}
 
 // --- Значки над постройками ---
 const markers = ref<{ hives: Record<number, Point>; flowers: Record<number, Point> }>({ hives: {}, flowers: {} })
@@ -212,6 +303,7 @@ function syncInteraction() {
     buildKind: buildKind.value,
     boardOwned: trade.value.owned,
     boardPending: trade.value.pending,
+    festival: session.trade.festival,
   })
 }
 /** После действия игрока: перерисовать сцену и сохранить. */
@@ -277,7 +369,7 @@ function closePanel() {
   selected.value = null
 }
 /** Без `kind` открывает меню стройки, с ним — сразу показывает место на карте. */
-function openBuild(kind?: BuildKind | 'seeds') {
+function openBuild(kind?: BuildKind | 'seeds' | 'buckwheatSeeds') {
   questLog.value = false
   closePanel()
   if (!kind) {
@@ -285,8 +377,8 @@ function openBuild(kind?: BuildKind | 'seeds') {
     return
   }
   // Семена покупаются сразу, места на карте у них нет.
-  if (kind === 'seeds') {
-    const result = buyLavenderSeeds(session)
+  if (kind === 'seeds' || kind === 'buckwheatSeeds') {
+    const result = kind === 'seeds' ? buyLavenderSeeds(session) : buyBuckwheatSeeds(session)
     if (!result.ok) say(ERROR_TEXT[result.error])
     else sfx.build()
     buildMenu.value = true
@@ -305,7 +397,8 @@ function openBoard() {
 }
 function openFlower(variety: Variety = 'clover') {
   const bed = session.game.flowers.find((f) => f.variety === variety)
-  if (!bed) return openBuild(variety === 'lavender' ? 'lavenderBed' : 'flower')
+  if (!bed)
+    return openBuild(({ clover: 'flower', lavender: 'lavenderBed', buckwheat: 'buckwheatBed' } as const)[variety])
   select({ kind: 'flower', id: bed.id })
   scene?.zoomIn()
 }
@@ -317,21 +410,39 @@ function confirmBuild() {
   const game = session.game
   const kind = buildKind.value
   const newest = <T extends { id: number }>(list: T[]) => list.reduce((a, b) => (b.id > a.id ? b : a))
+  const BED: Partial<Record<BuildKind, Variety>> = {
+    flower: 'clover',
+    lavenderBed: 'lavender',
+    buckwheatBed: 'buckwheat',
+  }
+  const HIVE: Partial<Record<BuildKind, Variety>> = {
+    hive: 'clover',
+    lavenderHive: 'lavender',
+    buckwheatHive: 'buckwheat',
+  }
   if (kind === 'board') {
     if (buildBoard(session.trade)) select({ kind: 'board' })
     else say('Не удалось заказать доску. Проверьте свободные монеты.')
+  } else if (kind === 'festival') {
+    if (buildFestival(session.trade)) {
+      sfx.build()
+      select({ kind: 'festival' })
+    } else say(ERROR_TEXT.notEnoughCoins)
   } else {
     const result =
       kind === 'well'
         ? upgradeBlenderWell(session)
-        : kind === 'flower' || kind === 'lavenderBed'
-          ? buildBlenderBed(session, kind === 'flower' ? 'clover' : 'lavender')
-          : buildBlenderHive(session, kind === 'hive' ? 'clover' : 'lavender')
+        : kind === 'extractor' || kind === 'shop'
+          ? buildBlenderWorkshop(session, kind)
+          : BED[kind]
+            ? buildBlenderBed(session, BED[kind])
+            : buildBlenderHive(session, HIVE[kind])
     if (!result.ok) say(ERROR_TEXT[result.error])
     else {
       sfx.build()
       if (kind === 'well') select({ kind: 'well' })
-      else if (kind === 'flower' || kind === 'lavenderBed') select({ kind: 'flower', id: newest(game.flowers).id })
+      else if (kind === 'extractor' || kind === 'shop') closePanel()
+      else if (BED[kind]) select({ kind: 'flower', id: newest(game.flowers).id })
       else select({ kind: 'hive', id: newest(game.hives).id })
     }
   }
@@ -437,13 +548,14 @@ function trackMarkers() {
 }
 /** Состояние доски и заказа одной строкой: по её смене видно, что пора сохраниться. */
 function checkpoint() {
-  const { board, phase, receipts } = session.trade
-  return `${board}:${boardPending(session.trade)}:${phase}:${receipts[0]?.id ?? ''}`
+  const { board, phase, receipts, festival } = session.trade
+  return `${board}:${boardPending(session.trade)}:${phase}:${receipts[0]?.id ?? ''}:${festival}`
 }
 function step(now: number) {
   if (disposed) return
   const before = checkpoint()
   const hadBoard = session.trade.board
+  const festivalBefore = session.trade.festival
   const receiptId = session.trade.receipts[0]?.id
   if (previous !== null && mode.value === 'production' && playing.value && !document.hidden) {
     if (advanceBlenderProduction(session, now - previous)) revision.value++
@@ -461,7 +573,13 @@ function step(now: number) {
   }
   if (checkpoint() !== before) {
     if (!hadBoard && session.trade.board) sfx.build()
-    if (receipt && receipt.id !== receiptId) {
+    if (festivalBefore !== 'done' && session.trade.festival === 'done') {
+      // Праздник: камера к площадке, через миг — итоги и титры.
+      scene?.focusPlace('festival', 1.6)
+      sfx.build()
+      setTimeout(() => (finale.value = true), 1800)
+    }
+    if (receipt && receipt.id !== receiptId && !isFestivalOrder(receipt)) {
       quests.noteOrder(receipt.amount)
       sfx.coins(receipt.reward)
       flyCoins(boardMarker.value, receipt.reward)
@@ -476,6 +594,7 @@ async function mountScene() {
   const request = ++sceneRequest
   ready.value = false
   loadProgress.value = 0
+  startLoadingClock()
   failure.value = ''
   scene?.destroy()
   scene = undefined
@@ -524,6 +643,7 @@ onMounted(() => {
   clock = requestAnimationFrame(step)
 })
 onBeforeUnmount(() => {
+  cancelAnimationFrame(loadingFrame)
   persist()
   disposed = true
   clearInterval(saveTimer)
@@ -539,7 +659,7 @@ onBeforeUnmount(() => {
   <div class="blender-pilot" :class="{ 'blender-pilot--panel': panelOpen }">
     <div ref="host" class="blender-pilot__canvas"></div>
     <Transition name="loading-screen">
-      <LoadingScreen v-if="!ready" :progress="loadProgress" :failure="failure" />
+      <LoadingScreen v-if="loadingShown" :progress="loadingBar" :failure="failure" />
     </Transition>
 
     <div class="blender-pilot__resources">
@@ -583,6 +703,21 @@ onBeforeUnmount(() => {
           :ready="ready"
           @hide="guideHidden = true"
           @go="guideAction"
+        />
+        <QuestCard
+          v-else-if="festivalCard && !guideHidden"
+          :number="0"
+          ribbon="Финал"
+          :title="festivalCard.title"
+          :text="festivalCard.text"
+          :progress="festivalCard.progress"
+          :target="festivalCard.target"
+          :reward="0"
+          :action-text="festivalCard.actionText"
+          :done="false"
+          :ready="ready"
+          @hide="guideHidden = true"
+          @go="festivalAction"
         />
       </Transition>
       <OrderTracker
@@ -743,7 +878,20 @@ onBeforeUnmount(() => {
           :coins="farm.coins"
           :price="farm.wellPrice"
           :ready="ready"
+          :festival="festivalChapter"
           @upgrade="act('well')"
+          @close="closePanel"
+        />
+        <FestivalPanel
+          v-else-if="selected?.kind === 'festival'"
+          :stage="festivalStage"
+          :got="festivalOrder"
+          :stock="honeyStock"
+          :busy="!festivalOrder && (!!session.game.orders.active || trade.phase !== 'idle')"
+          :phase-text="trade.phaseText"
+          :ready="ready"
+          @start="beginFestival"
+          @finale="finale = true"
           @close="closePanel"
         />
         <HivePanel
@@ -776,6 +924,7 @@ onBeforeUnmount(() => {
       @go="guideAction"
       @close="questLog = false"
     />
+    <FestivalFinale v-if="finale" :stats="finaleStats" @close="finale = false" />
   </div>
 </template>
 

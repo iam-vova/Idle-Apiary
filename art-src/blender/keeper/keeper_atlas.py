@@ -36,12 +36,7 @@ arm.parent = rig
 arm.scale = (k, k, k)
 arm.location = (0, 0, -min(zs) * k)
 
-# Земля, которая ловит только тень
-plane = D.objects.new('Keeper_Shadow', D.meshes.new('Keeper_Shadow'))
-import bmesh
-bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=3); bm.to_mesh(plane.data); bm.free()
-coll.objects.link(plane)
-plane.is_shadow_catcher = True
+# Тень не запекаем: игра рисует под ногами мягкое пятно — так она никогда не обрезается рамкой кадра.
 
 # Камера — как на карте, только с другим масштабом и маленьким кадром вокруг персонажа
 PPM = 200  # пикселей на метр в атласе (на карте — 100)
@@ -77,7 +72,8 @@ def yaw(name):
     return math.atan2(w.x, -w.y)
 
 # Кадры анимаций: шаг по времени исходника (24 к/с)
-PLAN = {'idle': ('idle', 6, 12), 'walk': ('Walking', 2, 12), 'carry': ('carry', 2, 12), 'wave': ('wave', 4, 18)}
+# Ходьба и переноска — все 24 кадра цикла: при 12 к/с стопа заметно «едет» между кадрами.
+PLAN = {'idle': ('idle', 6, 12), 'walk': ('Walking', 1, 24), 'carry': ('carry', 1, 24), 'wave': ('wave', 4, 18)}
 if TEST:
     PLAN = {n: (a, s * 4, max(1, c // 4)) for n, (a, s, c) in PLAN.items()}
 meta = {'frame': [FW, FH], 'pivot': list(PIVOT), 'pixels_per_meter': PPM, 'scene_pixels_per_meter': 100,
@@ -91,20 +87,22 @@ for name, (act, step, count) in PLAN.items():
     meta['animations'][name] = {'frames': count, 'fps': 24 / step, 'loop': name != 'wave'}
     for row, d in enumerate(DIRS):
         rig.rotation_euler = (0, 0, yaw(d))
+        # среднее положение бёдер за клип в системе рига
+        arm.location.x = arm.location.y = 0
+        acc = Vector()
+        for i in range(count):
+            scene.frame_set(int(action.frame_range[0]) + i * step)
+            bpy.context.view_layer.update()
+            acc += rig.matrix_world.inverted().to_3x3() @ (arm.matrix_world @ arm.pose.bones['mixamorig:Hips'].head - rig.matrix_world.translation)
+        centre = acc / count
         for i in range(count):
             f = int(action.frame_range[0]) + i * step
             path = os.path.join(out, name, f'{d}_{i:02d}.png')
             if os.path.exists(path):
                 continue
             scene.frame_set(f)
-            # «на месте»: корень бёдер не уезжает по земле
-            hips = arm.pose.bones['mixamorig:Hips']
-            arm.location.x = arm.location.y = 0
-            bpy.context.view_layer.update()
-            h = arm.matrix_world @ hips.head
-            drift = rig.matrix_world.inverted().to_3x3() @ Vector((h.x, h.y, 0))
-            arm.location.x -= drift.x
-            arm.location.y -= drift.y
+            # «на месте»: убираем только среднее смещение бёдер за клип — покачивание остаётся, стопы не скользят
+            arm.location.x, arm.location.y = -centre.x, -centre.y
             r.filepath = path
             bpy.ops.render.render(write_still=True)
 json.dump(meta, open(os.path.join(out, 'meta.json' if not ONLY else f'meta-{"-".join(ONLY)}.json'), 'w'), ensure_ascii=False, indent=1)

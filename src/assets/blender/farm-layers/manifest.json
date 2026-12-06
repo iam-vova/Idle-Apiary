@@ -140,7 +140,9 @@
         1.15,
         0.85
       ],
-      "exported": false
+      "exported": true,
+      "image": "shop-833cc4a622e8.png",
+      "shadow": "shop-shadow-a698eedb1f62.png"
     },
     {
       "id": "extractor",
@@ -173,7 +175,9 @@
         0.9,
         0.85
       ],
-      "exported": false
+      "exported": true,
+      "image": "extractor-993fd9dc887f.png",
+      "shadow": "extractor-shadow-ade3afe228d4.png"
     },
     {
       "id": "board",
@@ -239,7 +243,9 @@
         1.9,
         1.45
       ],
-      "exported": false
+      "exported": true,
+      "image": "festival-da3c36e3ada7.png",
+      "shadow": "festival-shadow-df3a94e6de65.png"
     },
     {
       "id": "well",
@@ -508,7 +514,7 @@
         0.6,
         0.67
       ],
-      "exported": false,
+      "exported": true,
       "entrance": {
         "world": [
           -5.2,
@@ -530,6 +536,18 @@
           713.2,
           647.1
         ]
+      },
+      "image": "hive_4-8d500b600c91.png",
+      "shadow": "hive_4-shadow-8ab7d59da86d.png",
+      "levels": {
+        "2": {
+          "image": "hive_4-l2-cf672e099236.png",
+          "shadow": "hive_4-l2-shadow-818e6b685f5a.png"
+        },
+        "3": {
+          "image": "hive_4-l3-4be931f5e33b.png",
+          "shadow": "hive_4-l3-shadow-62af34623bd6.png"
+        }
       }
     },
     {
@@ -702,9 +720,9 @@
         0.5
       ],
       "exported": true,
-      "image": "bed_lavender_5-4414492a72b2.png",
-      "shadow": "bed_lavender_5-shadow-1c27b256685f.png",
-      "wet": "bed_lavender_5-wet-948528b2f6e6.png"
+      "image": "bed_lavender_5-e39951aa0eea.png",
+      "shadow": "bed_lavender_5-shadow-1ca2ace7462d.png",
+      "wet": "bed_lavender_5-wet-0933548174d9.png"
     },
     {
       "id": "bed_lavender_6",
@@ -770,7 +788,10 @@
         0.7,
         0.5
       ],
-      "exported": false
+      "exported": true,
+      "image": "bed_buckwheat_7-05504e5ebb17.png",
+      "shadow": "bed_buckwheat_7-shadow-5b864f849cc8.png",
+      "wet": "bed_buckwheat_7-wet-7e060b6f964f.png"
     },
     {
       "id": "bed_buckwheat_8",
@@ -803,7 +824,10 @@
         0.7,
         0.5
       ],
-      "exported": false
+      "exported": true,
+      "image": "bed_buckwheat_8-f9d7ee231c5c.png",
+      "shadow": "bed_buckwheat_8-shadow-3a567f5ed06d.png",
+      "wet": "bed_buckwheat_8-wet-edc61e381ec4.png"
     }
   ],
   "points": {

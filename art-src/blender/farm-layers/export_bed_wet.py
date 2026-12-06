@@ -34,8 +34,25 @@ soil = next(o for o in bed if o.name.startswith('Bed_Soil'))
 wet = soil.data.materials[0].copy()
 wet.name = 'Soil_Wet'
 b = wet.node_tree.nodes['Principled BSDF']
-c = b.inputs['Base Color'].default_value
-b.inputs['Base Color'].default_value = (c[0] * .5, c[1] * .5, c[2] * .55, 1)
+
+
+def darken(material, bsdf, k):
+    """Темнее: цвет числом умножаем сразу, текстуру (модели Meshy) — через узел умножения."""
+    base = bsdf.inputs['Base Color']
+    if not base.is_linked:
+        c = base.default_value
+        base.default_value = (c[0] * k[0], c[1] * k[1], c[2] * k[2], 1)
+        return
+    tree = material.node_tree
+    mix = tree.nodes.new('ShaderNodeMix')
+    mix.data_type, mix.blend_type = 'RGBA', 'MULTIPLY'
+    mix.inputs['Factor'].default_value = 1
+    mix.inputs['B'].default_value = (*k, 1)
+    tree.links.new(base.links[0].from_socket, mix.inputs['A'])
+    tree.links.new(mix.outputs['Result'], base)
+
+
+darken(wet, b, (.5, .5, .55) if len(bed) > 1 else (.7, .72, .74))
 b.inputs['Roughness'].default_value = .28
 b.inputs['Specular IOR Level'].default_value = .6
 soil.data = soil.data.copy()
