@@ -336,8 +336,9 @@ function say(text: string) {
 }
 
 // --- Выбор и стройка ---
-function select(value: SceneSelection) {
+function select(value: SceneSelection | null) {
   questLog.value = false
+  if (!value) return closePanel()
   buildMenu.value = false
   selected.value = value
   if (value.kind === 'site') {
@@ -358,6 +359,11 @@ function closePanel() {
   buildMenu.value = false
   siteChosen.value = false
   selected.value = null
+}
+function onKey(event: KeyboardEvent) {
+  if (event.key !== 'Escape') return
+  questLog.value = false
+  closePanel()
 }
 function dismissBuildMenuOutside(event: PointerEvent) {
   if (!buildMenu.value || building.value) return
@@ -624,6 +630,7 @@ onMounted(() => {
   void mountScene()
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('pagehide', persist)
+  window.addEventListener('keydown', onKey)
   saveTimer = setInterval(persist, 15_000)
   persist()
   if (persistence?.loaded?.source === 'backup') say('Прогресс восстановлен из резервной копии')
@@ -637,6 +644,7 @@ onBeforeUnmount(() => {
   clearTimeout(noticeTimer)
   cancelAnimationFrame(clock)
   window.removeEventListener('pagehide', persist)
+  window.removeEventListener('keydown', onKey)
   document.removeEventListener('visibilitychange', onVisibility)
   scene?.destroy()
 })

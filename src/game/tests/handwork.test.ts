@@ -21,9 +21,9 @@ describe('ручной сбор мёда', () => {
     hive.honey = 7
     expect(harvestHive(state, hive.id)).toBe(7 * CONFIG.honeyPrice)
     expect(hive.honey).toBe(0)
-    expect(state.coins).toBe(21)
+    expect(state.coins).toBe(7 * CONFIG.honeyPrice)
     expect(harvestHive(state, hive.id)).toBe(0)
-    expect(state.stats.coinsEarned).toBe(21)
+    expect(state.stats.coinsEarned).toBe(7 * CONFIG.honeyPrice)
   })
 
   it('сбор освобождает склад — переработка продолжается', () => {

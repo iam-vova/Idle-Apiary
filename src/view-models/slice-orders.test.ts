@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { initializeGame, addHive } from '../game/world/init'
 import { formatDuration, sliceOrderInfo } from './slice-orders'
+import { orderBaseValue } from '../game/systems/orders'
 
 it('разделяет собранное, обещанный запас в ульях и недостающее производство', () => {
   const g = initializeGame(0),
@@ -9,7 +10,8 @@ it('разделяет собранное, обещанный запас в ул
   hive.honey = 2
   const other = addHive(g, 5, 5)
   other.honey = 9 // другой сорт не считается
-  const order = { id: 1, customer: 'Пекарь', wants: { lavender: 6 }, got: { lavender: 1 }, reward: 63 }
+  const order = { id: 1, customer: 'Пекарь', wants: { lavender: 6 }, got: { lavender: 1 }, reward: 0 }
+  order.reward = orderBaseValue(order.wants) + 21
   expect(sliceOrderInfo(g, order)).toMatchObject({
     amount: 6,
     collected: 1,

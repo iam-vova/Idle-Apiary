@@ -1,17 +1,21 @@
 <script setup lang="ts">
-defineProps<{
-  title: string
-  text: string
-  /** Цена в монетах; `null` — покупать больше нечего, вместо цены галочка. */
-  price: number | null
-  /** Скрыть блок цены, когда покупка недоступна по другому условию. */
-  showPrice?: boolean
-  /** Красная подпись, например «Не хватает 5 монет». */
-  warning?: string
-  picked?: boolean
-  /** Подсветка обучения. */
-  hint?: boolean
-}>()
+// Булевы пропсы Vue без значения по умолчанию превращаются в false: цену показываем, пока её явно не скрыли.
+withDefaults(
+  defineProps<{
+    title: string
+    text: string
+    /** Цена в монетах; `null` — покупать больше нечего, вместо цены галочка. */
+    price: number | null
+    /** Скрыть блок цены, когда покупка недоступна по другому условию. */
+    showPrice?: boolean
+    /** Красная подпись, например «Не хватает 5 монет». */
+    warning?: string
+    picked?: boolean
+    /** Подсветка обучения. */
+    hint?: boolean
+  }>(),
+  { showPrice: true },
+)
 </script>
 
 <template>
