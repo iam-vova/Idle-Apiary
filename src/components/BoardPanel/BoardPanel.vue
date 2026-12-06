@@ -11,15 +11,6 @@ const props = defineProps<{
 defineEmits<{ accept: [orderId: number]; cancel: []; close: [] }>()
 
 const STEPS = ['Сбор мёда', 'Упаковка', 'Передача']
-const stockText = computed(() => {
-  const order = props.trade.active
-  if (!order) return ''
-  const parts = [
-    order.stock ? `Готово в ульях: ${order.stock}.` : '',
-    order.missing ? `Осталось произвести: ${order.missing}.` : '',
-  ]
-  return parts.filter(Boolean).join(' ')
-})
 const sub = computed(() =>
   props.trade.pending ? 'Устанавливается' : props.trade.active ? 'Заказ выполняется' : 'Заказы жителей долины',
 )
@@ -53,7 +44,6 @@ const sub = computed(() =>
           <i class="game-icon game-icon--jar" :class="`board-panel__jar--${row.variety}`" aria-hidden="true"></i>
           {{ row.honey }} × {{ row.want }}
         </p>
-        <p class="game-panel__text">{{ trade.phaseText }}</p>
         <div
           class="game-bar"
           role="progressbar"
@@ -68,7 +58,6 @@ const sub = computed(() =>
           ></span>
           <span class="game-bar__text">Собрано {{ trade.active.collected }} из {{ trade.active.amount }} мёда</span>
         </div>
-        <p v-if="stockText" class="game-panel__text">{{ stockText }}</p>
         <p class="board-panel__pay">
           Оплата после передачи
           <b>

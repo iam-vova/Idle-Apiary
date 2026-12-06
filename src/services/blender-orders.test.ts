@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { advanceBlenderProduction, createBlenderProduction } from './blender-production'
 import {
-  advanceBlenderProduction,
-  buildBlenderHive,
-  createBlenderProduction,
-  purchaseBlenderUpgrade,
-} from './blender-production'
-import {
-  availableCoins,
   boardPending,
   buildBoard,
   inspectBoard,
@@ -15,7 +9,6 @@ import {
   declineOrder,
   SLICE_RULES,
 } from '../game/slice/homestead'
-import { CONFIG } from '../game/model/config'
 import { checkInvariants } from '../game/systems/invariants'
 import { harvestHive } from '../game/commands/commands'
 import { route } from '../game/slice/map'
@@ -31,20 +24,13 @@ const installed = () => {
   return s
 }
 describe('first farm order', () => {
-  it('reserves the board price and does not allow other purchases to spend the reservation', () => {
+  it('builds the board at once, charging its price exactly once', () => {
     const s = createBlenderProduction()
     expect(buildBoard(s.trade)).toBe(true)
     expect(buildBoard(s.trade)).toBe(false)
-    expect(s.game.coins).toBe(140)
-    expect(availableCoins(s.trade)).toBe(95)
-    expect(boardPending(s.trade)).toBe(true)
-    // Свободных монет чуть меньше цены улья: резерв под доску тратить нельзя.
-    s.game.coins = SLICE_RULES.boardPrice + CONFIG.prices.firstExtraHive - 1
-    expect(buildBlenderHive(s)).toEqual({ ok: false, error: 'notEnoughCoins' })
-    s.game.coins = 55
-    const before = structuredClone(s)
-    expect(purchaseBlenderUpgrade(s, 'bee', s.game.hives[0]!.id)).toEqual({ ok: false, error: 'notEnoughCoins' })
-    expect(s).toEqual(before)
+    expect(s.game.coins).toBe(140 - SLICE_RULES.boardPrice)
+    expect(s.trade.board).toBe(true)
+    expect(boardPending(s.trade)).toBe(false)
   })
   it('opens information and accepts immediately while the keeper is still at the house', () => {
     const s = installed()

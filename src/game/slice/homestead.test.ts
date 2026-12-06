@@ -28,16 +28,12 @@ function setup(shop = false) {
 const advance = (s: ReturnType<typeof setup>, seconds: number) => advanceHomestead(s, s.lastAt + seconds * 1000)
 
 describe('живая долина: поручения и выдача', () => {
-  it('доска покупается один раз; до завершения работы монеты только зарезервированы', () => {
+  it('доска покупается один раз и встаёт сразу', () => {
     const s = setup()
     s.board = false
     const before = s.game.coins
     expect(buildBoard(s)).toBe(true)
     expect(buildBoard(s)).toBe(false)
-    expect(s.game.coins).toBe(before)
-    expect(availableCoins(s)).toBe(before - 45)
-    expect(takeOrder(s, 101)).toBe(false)
-    advance(s, 40)
     expect(s.board).toBe(true)
     expect(s.game.coins).toBe(before - 45)
   })

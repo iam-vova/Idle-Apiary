@@ -13,14 +13,7 @@ import {
   savedQuestProgress,
   type FarmProgress,
 } from './blender-save'
-import {
-  buildBoard,
-  boardPending,
-  availableCoins,
-  takeOrder,
-  declineOrder,
-  inspectBoard,
-} from '../game/slice/homestead'
+import { buildBoard, takeOrder, declineOrder, inspectBoard } from '../game/slice/homestead'
 import { createSnapshotPersistence, safeStorage } from './storage'
 import { checkInvariants } from '../game/systems/invariants'
 import { SAVE_KEY, BACKUP_KEY } from '../game/save/save'
@@ -65,20 +58,12 @@ describe('farm save and restore', () => {
     expect(loaded.session).toEqual(s)
     expect(checkInvariants(loaded.session.game)).toEqual([])
   })
-  it('resumes an installation with its coin reservation, charging the board exactly once', () => {
+  it('restores a built board without charging it again', () => {
     const s = createBlenderProduction()
-    expect(buildBoard(s.trade)).toBe(true)
-    advanceBlenderProduction(s, 550)
-    const loaded = restore(s).session
-    expect(boardPending(loaded.trade)).toBe(true)
-    expect(availableCoins(loaded.trade)).toBe(95)
     const before = s.game.coins
-    advanceBlenderProduction(s, 60_000)
-    advanceBlenderProduction(loaded, 60_000)
-    expect(loaded).toEqual(s)
-    expect(s.trade.board).toBe(true)
+    expect(buildBoard(s.trade)).toBe(true)
     expect(s.game.coins).toBe(before - 45)
-    const paid = restore(loaded).session
+    const paid = restore(s).session
     advanceBlenderProduction(paid, 60_000)
     expect(paid.game.coins).toBe(before - 45)
     expect(buildBoard(paid.trade)).toBe(false)
