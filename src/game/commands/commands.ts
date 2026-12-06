@@ -50,8 +50,16 @@ export type { BuildingType }
 const ok = (): CommandResult => ({ ok: true })
 const fail = (error: CommandError): CommandResult => ({ ok: false, error })
 
-export const beePrice = (state: GameState, cfg: Config = CONFIG) =>
-  Math.ceil(cfg.prices.beeBase * cfg.prices.beeGrowth ** state.purchasedBeeCount)
+/** Цена растёт отдельно в каждом улье; без hiveId сохраняется общий счётчик для старых callers. */
+export const beePrice = (state: GameState, cfg: Config = CONFIG, hiveId?: Id) => {
+  const hive = hiveId === undefined ? undefined : state.hives.find((h) => h.id === hiveId)
+  const freeBees = Math.max(0, state.bees.length - state.purchasedBeeCount)
+  const freeInHive = hive?.id === state.hives[0]?.id ? Math.min(cfg.initialBees, freeBees) : 0
+  const purchasedInHive = hive
+    ? Math.max(0, state.bees.filter((bee) => bee.hiveId === hive.id).length - freeInHive)
+    : state.purchasedBeeCount
+  return Math.ceil(cfg.prices.beeBase * cfg.prices.beeGrowth ** purchasedInHive)
+}
 
 /** Первый и второй ульи стоят иначе, остальные — по базовой цене. */
 export const hivePrice = (state: GameState, cfg: Config = CONFIG) =>
@@ -73,7 +81,7 @@ export function purchaseBee(state: GameState, hiveId: Id, cfg: Config = CONFIG):
   const hive = state.hives.find((h) => h.id === hiveId)
   if (!hive) return fail('notFound')
   if (state.bees.filter((b) => b.hiveId === hiveId).length >= hiveBees(cfg, hive)) return fail('hiveFull')
-  const price = beePrice(state, cfg)
+  const price = beePrice(state, cfg, hiveId)
   if (state.coins < price) return fail('notEnoughCoins')
 
   state.coins -= price

@@ -172,7 +172,7 @@ export function purchaseBlenderUpgrade(
     return kind === 'bed' ? upgradeBed(game, bed.id) : waterFlower(game, bed.id)
   }
   if (!hive) return { ok: false, error: 'notFound' }
-  if (availableCoins(session.trade) < (kind === 'bee' ? beePrice(game) : (upgradePrice(hive) ?? 0)))
+  if (availableCoins(session.trade) < (kind === 'bee' ? beePrice(game, CONFIG, hiveId) : (upgradePrice(hive) ?? 0)))
     return { ok: false, error: 'notEnoughCoins' }
   return kind === 'bee' ? purchaseBee(game, hiveId) : upgradeHive(game, hiveId)
 }

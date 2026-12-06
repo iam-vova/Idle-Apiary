@@ -1,4 +1,5 @@
 import type { GameState } from '../game/model/state'
+import { CONFIG, maxWorkshopLevel } from '../game/model/config'
 import { slotOf } from '../game/world/slots'
 
 export type QuestAction =
@@ -414,6 +415,24 @@ export const MASTER_QUESTS: readonly Quest[] = [
     target: 3000,
     action: 'journey',
     progress: (s) => s.stats.honeyProduced,
+  },
+  {
+    id: 'max-shop',
+    reward: 100,
+    title: 'Медовый рынок',
+    text: 'Прокачайте лавку до максимума',
+    target: maxWorkshopLevel(CONFIG, 'shop'),
+    action: 'journey',
+    progress: (s) => s.shop?.level ?? 0,
+  },
+  {
+    id: 'max-extractor',
+    reward: 100,
+    title: 'Мастер переработки',
+    text: 'Прокачайте медогонку до максимума',
+    target: maxWorkshopLevel(CONFIG, 'extractor'),
+    action: 'journey',
+    progress: (s) => s.extractor?.level ?? 0,
   },
 ]
 
