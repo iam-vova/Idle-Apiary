@@ -38,6 +38,10 @@
       align-items: center;
       gap: 6px;
     }
+    // Значки светлые — под тёмные кнопки; на светлой (выключенной) кнопке затемняем их до коричневого.
+    .game-button:not([aria-pressed='true']) .game-icon {
+      filter: brightness(0.32) sepia(0.8);
+    }
   }
   &__caption {
     font-weight: 800;

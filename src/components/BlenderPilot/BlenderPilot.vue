@@ -123,9 +123,7 @@ const extraHive = live(() => secondHive(session.game))
 const hivesBuilt = live(() => buildSlot(session.game, 'hive') === null)
 const bedBuilt = live(() => session.game.flowers.some((f) => f.variety === farm.value.hiveVariety))
 const boardState = computed(() => (trade.value.owned ? 'owned' : trade.value.pending ? 'pending' : 'none'))
-const buildMenuItems = live(() =>
-  buildOptions(session, garden.value, { festival: festivalChapter.value, goalsDone: festivalGoalsDone.value }),
-)
+const buildMenuItems = live(() => buildOptions(session, chapterIndex.value, festivalGoalsDone.value))
 /** Сколько построек доступно и по карману прямо сейчас — число на кнопке «Строить». */
 const affordableBuilds = live(
   () => buildMenuItems.value.filter((o) => o.price !== null && !o.locked && o.price <= farm.value.coins).length,
@@ -152,9 +150,11 @@ const quests = useQuestJourney(
   () => session.trade.festival === 'done',
 )
 const { card: questCard, hidden: guideHidden, guide, cardGuide, claimable, claimTotal, chapters, journey } = quests
-/** Глава 4 «Цветущий сад» началась: в стройке появляются лаванда, вторая клумба и колодец. */
-const garden = computed(() => chapters.value.some((c) => c.index >= 3 && (c.current || c.done)))
-/** Глава 5 «Медовый фестиваль»: гречиха, медогонка, лавка, автополив и площадка праздника. */
+/** Текущая глава (с нуля); после последней — последняя пройденная. От неё зависит меню стройки. */
+const chapterIndex = computed(
+  () => (chapters.value.find((c) => c.current) ?? chapters.value.filter((c) => c.done).at(-1))?.index ?? 0,
+)
+/** Глава 5 «Медовый фестиваль»: гречиха, автополив и площадка праздника. */
 const festivalChapter = computed(() => chapters.value.some((c) => c.index >= 4 && (c.current || c.done)))
 /** Все цели главы 5 выполнены — открывается площадка фестиваля. */
 const festivalGoalsDone = live(() =>

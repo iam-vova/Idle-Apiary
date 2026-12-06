@@ -54,12 +54,26 @@ const PLACES: Record<string, string> = {
   'g0:f2': 'clover',
   'g1:h1': 'lavender',
   'g1:f1': 'lavender',
+  'g1:f2': 'lavender',
   'g2:h1': 'buckwheat',
   'g2:f1': 'buckwheat',
   'g2:f2': 'buckwheat',
 }
 const FESTIVAL_AMOUNT = Object.values(FESTIVAL.wants).reduce((a, b) => a + b, 0)
-export const FARM_SAVE_VERSION = 3
+/** Номер задания v3 → v4: размеры глав были 7, 5, 8, 8, 7, 8, стали 7, 5, 9, 9, 5, 8. */
+function moveChapterProgress(index: number) {
+  const before = [7, 5, 8, 8, 7, 8],
+    after = [7, 5, 9, 9, 5, 8]
+  let from = 0,
+    to = 0
+  for (let i = 0; i < before.length; i++) {
+    if (index < from + before[i]!) return to + Math.min(index - from, after[i]!)
+    from += before[i]!
+    to += after[i]!
+  }
+  return to
+}
+export const FARM_SAVE_VERSION = 4
 export function encodeFarm(session: BlenderProduction, progress: FarmProgress): string {
   return JSON.stringify({
     version: FARM_SAVE_VERSION,
@@ -80,7 +94,7 @@ export function decodeFarm(raw: string | null): FarmParse {
       (object(v.core) && number(v.core.version) && v.core.version > CURRENT_VERSION)
     )
       return { ok: false, reason: 'newer version', future: true }
-    if (![1, 2, FARM_SAVE_VERSION].includes(v.version) || !object(v.core) || !number(v.elapsedMs))
+    if (![1, 2, 3, FARM_SAVE_VERSION].includes(v.version) || !object(v.core) || !number(v.elapsedMs))
       return { ok: false, reason: 'bad envelope' }
     const core = parse(JSON.stringify(v.core))
     if (!core.ok) return { ok: false, reason: core.reason }
@@ -92,12 +106,18 @@ export function decodeFarm(raw: string | null): FarmParse {
       if (integer(p.rewardsClaimed)) p.rewardsClaimed += 2
       p.questIndex += 2
     }
+    // v3 → v4: медогонка переехала в главу 3, лавка — в главу 4 (было: обе в главе 5). Пройденная глава остаётся
+    // пройденной, в текущей сохраняется число засчитанных целей.
+    if (v.version < 4 && object(p) && integer(p.questIndex)) {
+      p.questIndex = moveChapterProgress(p.questIndex)
+      if (integer(p.rewardsClaimed)) p.rewardsClaimed = moveChapterProgress(p.rewardsClaimed)
+    }
     // v2 → v3: прежний старт открывал все поляны. Семян лаванды тогда не было — закрываем всё, кроме двора.
     if (v.version < 3) for (const plot of game.plots) plot.unlocked = plot.id === 'g0'
     // Только места, которые есть на карте: ульи и клумбы сортов, медогонка и лавка на своих местах.
     if (
       game.hives.length > 4 ||
-      game.flowers.length > 5 ||
+      game.flowers.length > 6 ||
       (game.extractor && slotOf(game.extractor)?.id !== 'g0:x1') ||
       (game.shop && slotOf(game.shop)?.id !== 'g0:s1') ||
       (game.hives.length > 0 && !game.hives.some((x) => slotOf(x)?.id === 'g0:h1')) ||

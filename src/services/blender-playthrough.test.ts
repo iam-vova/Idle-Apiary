@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   advanceBlenderProduction,
   buildBlenderHive,
+  buildBlenderWorkshop,
   createBlenderProduction,
   purchaseBlenderUpgrade,
 } from './blender-production'
@@ -71,6 +72,9 @@ describe('first chapter with normal earnings and periodic reloads', () => {
             break
           case 'second-family':
             purchaseBlenderUpgrade(s, 'bee', s.game.hives[1]!.id)
+            break
+          case 'extractor':
+            buildBlenderWorkshop(s, 'extractor')
             break
         }
       }

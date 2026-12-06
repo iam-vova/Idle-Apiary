@@ -209,6 +209,12 @@ export function playthrough(rewards: boolean, cadence: number) {
             act: () => purchaseBlenderUpgrade(s, 'hive', first!.id),
             why: 'монеты на надставки',
           })
+        if (!claimedFree.has('extractor'))
+          options.push({
+            price: CONFIG.prices.extractor,
+            act: () => buildBlenderWorkshop(s, 'extractor'),
+            why: 'монеты на медогонку',
+          })
         const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
         if (pick) afford(pick.price, pick.act, pick.why)
         else wait('производство мёда')
@@ -289,6 +295,7 @@ function gardenRun(cadence: number) {
       const lavenderHive = g.hives.find((h) => h.variety === 'lavender')
       const crew = lavenderHive ? g.bees.filter((b) => b.hiveId === lavenderHive.id).length : 0
       const options: { price: number | null; act: () => unknown }[] = []
+      if (!has('shop')) options.push({ price: CONFIG.prices.shop, act: () => buildBlenderWorkshop(s, 'shop') })
       if (!has('lavender-seeds')) options.push({ price: LAVENDER_SEEDS, act: () => buyLavenderSeeds(s) })
       else {
         if (!has('lavender-bed'))
@@ -312,14 +319,14 @@ function gardenRun(cadence: number) {
 }
 
 describe('темп главы 4 «Цветущий сад»', () => {
-  it('после трёх глав сад проходится за 6–14 минут, лавандовый заказ выполним', () => {
+  it('после трёх глав сад проходится за 5–14 минут, лавандовый заказ выполним', () => {
     const run = gardenRun(5)
     console.info(
       `Сад: ${clock(run.seconds)}, доход ${JSON.stringify(run.income)}, монет ${run.coins}\n` +
         run.done.map((d) => `${clock(d.at).padStart(6)} ${d.id}`).join('\n'),
     )
     expect(run.done).toHaveLength(GARDEN_QUESTS.length)
-    expect(run.seconds).toBeGreaterThan(6 * 60)
+    expect(run.seconds).toBeGreaterThan(5 * 60)
     expect(run.seconds).toBeLessThan(14 * 60)
     // Хозяйство с лавандой, третьим ульем и колодцем сохраняется и читается обратно.
     const progress = { questIndex: THREE_CHAPTERS, largestOrder: 0, guideHidden: false, playing: true }
@@ -434,6 +441,8 @@ function masterRun(cadence: number) {
       }
       for (const bed of g.flowers)
         options.push({ price: bedUpgradePrice(CONFIG, bed), act: () => purchaseBlenderUpgrade(s, 'bed', 0, bed.id) })
+      if (g.flowers.filter((f) => f.variety === 'lavender').length < 2)
+        options.push({ price: bedPriceOf(CONFIG, 'lavender'), act: () => buildBlenderBed(s, 'lavender') })
       for (const kind of ['shop', 'extractor'] as const)
         if (g[kind])
           options.push({
