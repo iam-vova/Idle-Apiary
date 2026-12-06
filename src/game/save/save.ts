@@ -9,7 +9,7 @@ import { allSlots } from '../world/slots'
 
 export const SAVE_KEY = 'idle-apiary.save'
 export const BACKUP_KEY = 'idle-apiary.save.backup'
-export const CURRENT_VERSION = 12
+export const CURRENT_VERSION = 13
 
 /** Всё, что сохраняется: игра и прогресс подсказок первого входа. */
 export interface SaveData {
@@ -157,6 +157,14 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
     for (const key of ['extractor', 'shop'])
       if (isObject(state[key])) state[key].level ??= 1
     state.saveVersion = 12
+    return raw
+  },
+  // v13: прежняя ступень 3 уже давала автополив, теперь он находится на ступени 5.
+  12: (raw) => {
+    if (!isObject(raw.state)) return raw
+    const state = raw.state
+    if (state.wellLevel === 3) state.wellLevel = 5
+    state.saveVersion = 13
     return raw
   },
 }

@@ -48,7 +48,7 @@ const upgradeText = computed(() =>
       </div>
     </div>
 
-    <div v-if="farm.water > 0" class="game-panel__card game-panel__card--water">
+    <div v-if="farm.water > 0 && !farm.autoWater" class="game-panel__card game-panel__card--water">
       <h3>Полито: {{ effect }}</h3>
       <div
         class="game-bar game-bar--water"

@@ -93,7 +93,7 @@ export function buildOptions(
       icon: 'well',
       title: 'Колодец',
       text: free('well')
-        ? `Полив держится ${waterDurationOf(CONFIG, 1)} с вместо ${CONFIG.waterDuration}`
+        ? `Полив держится ${waterDurationOf(CONFIG, 1) / 60} мин. вместо минуты`
         : 'Построен — улучшается в его панели',
       price: free('well') ? wellPrice(CONFIG, 0) : null,
     },
