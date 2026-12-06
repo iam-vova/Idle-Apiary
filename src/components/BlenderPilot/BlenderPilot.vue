@@ -125,7 +125,7 @@ const hivesBuilt = live(() => buildSlot(session.game, 'hive') === null)
 const bedBuilt = live(() => session.game.flowers.some((f) => f.variety === farm.value.hiveVariety))
 const boardState = computed(() => (trade.value.owned ? 'owned' : trade.value.pending ? 'pending' : 'none'))
 const buildMenuItems = live(() => buildOptions(session, chapterIndex.value, festivalGoalsDone.value))
-/** Сколько построек доступно и по карману прямо сейчас — число на кнопке «Строить». */
+/** Сколько построек доступно и по карману прямо сейчас — число на кнопке «Магазин». */
 const affordableBuilds = live(
   () => buildMenuItems.value.filter((o) => o.price !== null && !o.locked && o.price <= farm.value.coins).length,
 )
@@ -849,8 +849,8 @@ onBeforeUnmount(() => {
         :disabled="!ready"
         @click="openBuild()"
       >
-        <i class="game-icon game-icon--hammer" aria-hidden="true"></i>
-        Строить
+        <i class="game-icon game-icon--shop" aria-hidden="true"></i>
+        Магазин
         <span v-if="affordableBuilds" class="blender-pilot__badge" :aria-label="`Можно построить: ${affordableBuilds}`">
           {{ affordableBuilds }}
         </span>

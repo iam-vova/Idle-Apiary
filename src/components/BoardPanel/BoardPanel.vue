@@ -81,13 +81,14 @@ const sub = computed(() =>
       </p>
       <article v-for="(offer, i) in trade.offers" :key="offer.id" class="board-panel__offer">
         <div class="board-panel__offer-body">
-          <span class="board-panel__kind">{{ offer.kind }}</span>
-          <h3>{{ offer.customer }}</h3>
+          <div class="board-panel__title">
+            <h3>{{ offer.customer }}</h3>
+            <span class="board-panel__kind">{{ offer.kind }}</span>
+          </div>
           <p v-for="row in offer.rows" :key="row.variety" class="board-panel__want">
             <i class="game-icon game-icon--jar" :class="`board-panel__jar--${row.variety}`" aria-hidden="true"></i>
             {{ row.honey }} × {{ row.want }}
           </p>
-          <p class="board-panel__stock">Есть в ульях: {{ offer.stock }} из {{ offer.amount }}</p>
           <p class="board-panel__pay">
             Оплата {{ offer.reward }}
             <i class="game-icon game-icon--coin" aria-hidden="true"></i>

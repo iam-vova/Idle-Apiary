@@ -39,7 +39,64 @@
     justify-content: flex-end;
     margin-top: 4px;
   }
+  // Главы листаются по одной: дорожка сдвигается на ширину окна, стрелки по бокам.
+  &__slider {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  &__viewport {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+  &__track {
+    display: flex;
+    align-items: flex-start;
+    transition: transform 0.3s ease;
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+  &__arrow {
+    flex: none;
+    width: 38px;
+    height: 38px;
+    .game-icon {
+      transform: rotate(180deg);
+    }
+    &--next .game-icon {
+      transform: none;
+    }
+    &:disabled {
+      opacity: 0.35;
+    }
+  }
+  &__dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    i {
+      width: 9px;
+      height: 9px;
+      background: #e6d7b4;
+      border: 2px solid #b89a66;
+      border-radius: 50%;
+      &.is-done {
+        background: #9bbd76;
+        border-color: #6f9a45;
+      }
+      &.is-shown {
+        background: #f6b93b;
+        border-color: #5a3a1e;
+      }
+    }
+  }
   &__chapter {
+    flex: 0 0 100%;
+    min-width: 0;
     padding: 4px 6px;
     color: #6b5a44;
     background: #f4e8cb;
@@ -63,19 +120,6 @@
     width: 100%;
     min-height: 48px;
     padding: 4px 6px;
-    font: inherit;
-    color: inherit;
-    text-align: left;
-    background: none;
-    border: 0;
-    border-radius: 12px;
-    cursor: pointer;
-    &:disabled {
-      cursor: default;
-    }
-    &:focus-visible {
-      outline: 3px solid #5a3a1e;
-    }
   }
   &__badge {
     display: grid;
