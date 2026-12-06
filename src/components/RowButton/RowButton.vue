@@ -4,6 +4,8 @@ defineProps<{
   text: string
   /** Цена в монетах; `null` — покупать больше нечего, вместо цены галочка. */
   price: number | null
+  /** Скрыть блок цены, когда покупка недоступна по другому условию. */
+  showPrice?: boolean
   /** Красная подпись, например «Не хватает 5 монет». */
   warning?: string
   picked?: boolean
@@ -20,7 +22,7 @@ defineProps<{
       <small>{{ text }}</small>
       <em v-if="warning">{{ warning }}</em>
     </span>
-    <span class="row-button__price">
+    <span v-if="showPrice !== false" class="row-button__price">
       <template v-if="price !== null">
         <i class="game-icon game-icon--coin" aria-hidden="true"></i>
         {{ price }}

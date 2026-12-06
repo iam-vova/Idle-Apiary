@@ -118,6 +118,7 @@ const upgradeText = computed(() =>
       title="Добавить пчелу"
       :text="full ? 'Улей полон' : `Сборщиц: ${farm.crew} → ${farm.crew + 1}`"
       :price="farm.beePrice"
+      :show-price="!full"
       :warning="full ? '' : missingCoins(farm.coins, farm.beePrice)"
       :hint="hint === 'bee'"
       :disabled="!ready || full || farm.coins < farm.beePrice"
