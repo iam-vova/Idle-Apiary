@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useAudioControls } from '../../composables/useAudioControls'
+
 defineProps<{
   playing: boolean
   /** Подпись кнопки пути: глава и прогресс. */
@@ -7,6 +9,8 @@ defineProps<{
   claimable: number
 }>()
 defineEmits<{ journey: []; 'toggle-play': []; settings: [] }>()
+
+const { musicOn, toggleMusic, soundOn, toggleSound } = useAudioControls()
 </script>
 
 <template>
@@ -27,6 +31,24 @@ defineEmits<{ journey: []; 'toggle-play': []; settings: [] }>()
       @click="$emit('toggle-play')"
     >
       <i class="game-icon" :class="playing ? 'game-icon--pause' : 'game-icon--play'" aria-hidden="true"></i>
+    </button>
+    <button
+      class="game-button game-button--round"
+      :class="{ 'game-button--off': !musicOn }"
+      :aria-label="musicOn ? 'Выключить музыку' : 'Включить музыку'"
+      :aria-pressed="musicOn"
+      @click="toggleMusic"
+    >
+      <i class="game-icon game-icon--music" aria-hidden="true"></i>
+    </button>
+    <button
+      class="game-button game-button--round"
+      :class="{ 'game-button--off': !soundOn }"
+      :aria-label="soundOn ? 'Выключить звуки' : 'Включить звуки'"
+      :aria-pressed="soundOn"
+      @click="toggleSound"
+    >
+      <i class="game-icon game-icon--sound" aria-hidden="true"></i>
     </button>
     <button class="game-button game-button--round" aria-label="Настройки" @click="$emit('settings')">
       <i class="game-icon game-icon--gear" aria-hidden="true"></i>
