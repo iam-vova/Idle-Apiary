@@ -685,9 +685,9 @@ onBeforeUnmount(() => {
         <i class="game-icon game-icon--coin" aria-hidden="true"></i>
         {{ farm.balance }}
       </span>
-      <span class="blender-pilot__plate" :aria-label="`Мёд: ${farm.totalHoney}`">
+      <span class="blender-pilot__plate" :aria-label="`Мёда произведено: ${farm.honeyMade}`" title="Мёда произведено">
         <i class="game-icon game-icon--jar" aria-hidden="true"></i>
-        {{ farm.totalHoney }}
+        {{ farm.honeyMade }}
       </span>
     </div>
     <GameTools
