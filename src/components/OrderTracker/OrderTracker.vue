@@ -8,6 +8,8 @@ const props = defineProps<{
   step: number
   collected: number
   amount: number
+  /** Мёд долетел до заказа — плашка вздрагивает. */
+  pulse?: boolean
 }>()
 defineEmits<{ open: [] }>()
 
@@ -17,7 +19,12 @@ const status = computed(() =>
 </script>
 
 <template>
-  <button class="order-tracker" :aria-label="`Заказ: ${customer}. ${phaseText}`" @click="$emit('open')">
+  <button
+    class="order-tracker"
+    :class="{ 'order-tracker--pulse': pulse }"
+    :aria-label="`Заказ: ${customer}. ${phaseText}`"
+    @click="$emit('open')"
+  >
     <i class="game-icon game-icon--board" aria-hidden="true"></i>
     <span class="order-tracker__text">
       <b>{{ customer }}</b>

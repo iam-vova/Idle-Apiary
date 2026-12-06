@@ -66,4 +66,12 @@
       }
     }
   }
+  &--pulse {
+    animation: order-tracker-pulse 0.45s ease;
+  }
+  @keyframes order-tracker-pulse {
+    50% {
+      transform: scale(1.08);
+    }
+  }
 }

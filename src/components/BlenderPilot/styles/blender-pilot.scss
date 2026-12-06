@@ -178,6 +178,9 @@
       0 0 6px #5a3a1e;
     pointer-events: none;
     animation: blender-pilot-gain 1.1s ease-out both;
+    &--honey {
+      color: #ffd36b;
+    }
   }
   &__coin {
     position: absolute;

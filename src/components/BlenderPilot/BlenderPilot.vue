@@ -268,6 +268,38 @@ const {
   flyFrom,
   land,
 } = useCoinFlights(host, coinPlate)
+// Мёд в заказ летит баночками к плашке заказа: видно, что он не продан, а собирается покупателю.
+const orderTracker = ref<InstanceType<typeof OrderTracker>>()
+const orderPlate = computed(() => orderTracker.value?.$el as HTMLElement | undefined)
+const {
+  flights: honeyFlights,
+  gains: honeyGains,
+  pulse: honeyPulse,
+  fly: flyHoney,
+  land: landHoney,
+} = useCoinFlights(host, orderPlate, 26)
+/** Сколько мёда уже собрано в текущий заказ и сколько мёда в каждом улье — до шага, чтобы увидеть, откуда он ушёл. */
+function orderSnapshot() {
+  const order = session.game.orders.active
+  return {
+    id: order?.id ?? null,
+    got: order ? Object.values(order.got).reduce((n, v) => n + (v ?? 0), 0) : 0,
+    hives: new Map(session.game.hives.map((h) => [h.id, h.honey])),
+  }
+}
+function flyOrderHoney(before: ReturnType<typeof orderSnapshot>) {
+  const after = orderSnapshot()
+  const added = after.id !== null && after.id === before.id ? after.got - before.got : 0
+  if (added <= 0) return
+  // Источник — улей, из которого убыло больше всего мёда.
+  let source: number | null = null,
+    most = 0
+  for (const [id, honey] of before.hives) {
+    const lost = honey - (after.hives.get(id) ?? honey)
+    if (lost > most) [source, most] = [id, lost]
+  }
+  if (source !== null) flyHoney(hivePoint(source), added)
+}
 
 // --- Сцена: связь с игрой ---
 let scene: Scene | undefined
@@ -475,8 +507,10 @@ function act(
 ) {
   const game = session.game
   if (kind === 'harvest') {
-    const before = game.coins
+    const before = game.coins,
+      order = orderSnapshot()
     commands.harvestHive(game, hiveId)
+    flyOrderHoney(order)
     const earned = game.coins - before
     if (earned > 0) {
       sfx.coins(earned)
@@ -581,7 +615,9 @@ function step(now: number) {
   const festivalBefore = session.trade.festival
   const receiptId = session.trade.receipts[0]?.id
   if (previous !== null && playing.value && !document.hidden) {
+    const order = orderSnapshot()
     if (advanceBlenderProduction(session, (now - previous) * speed.value)) revision.value++
+    flyOrderHoney(order)
   }
   previous = now
   syncProduction()
@@ -730,6 +766,8 @@ onBeforeUnmount(() => {
       </Transition>
       <OrderTracker
         v-if="trade.owned && trade.active"
+        ref="orderTracker"
+        :pulse="honeyPulse"
         :customer="trade.active.customer"
         :phase-text="trade.phaseText"
         :step="trade.step"
@@ -775,6 +813,29 @@ onBeforeUnmount(() => {
       }"
       aria-hidden="true"
       @animationend="land(coin.id)"
+    ></i>
+    <span
+      v-for="gain in honeyGains"
+      :key="gain.id"
+      class="blender-pilot__gain blender-pilot__gain--honey"
+      :style="{ left: `${gain.x}px`, top: `${gain.y}px` }"
+      aria-hidden="true"
+    >
+      +{{ gain.amount }}
+    </span>
+    <i
+      v-for="jar in honeyFlights"
+      :key="jar.id"
+      class="game-icon game-icon--jar blender-pilot__coin"
+      :style="{
+        left: `${jar.x}px`,
+        top: `${jar.y}px`,
+        '--dx': `${jar.dx}px`,
+        '--dy': `${jar.dy}px`,
+        animationDelay: `${jar.delay}ms`,
+      }"
+      aria-hidden="true"
+      @animationend="landHoney(jar.id)"
     ></i>
     <p v-if="notice" class="blender-pilot__notice" role="alert">{{ notice }}</p>
 
