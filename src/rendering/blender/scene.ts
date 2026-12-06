@@ -1131,7 +1131,7 @@ export async function createBlenderScene(
         const q = projectPoint(p)
         return { x: camera.x + q.x * camera.scale, y: camera.y + q.y * camera.scale }
       }
-      const top = (level?: number) => [1.8, 2.25, 2.75][hiveModel(level) - 1]!
+      const top = (level?: number) => [1.8, 2.25, 2.75, 2.75, 2.75][hiveModel(level) - 1]!
       const hives: Record<number, { x: number; y: number }> = {},
         flowers: Record<number, { x: number; y: number }> = {}
       for (const hive of production?.hives ?? []) {

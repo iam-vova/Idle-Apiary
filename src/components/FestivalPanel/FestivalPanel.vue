@@ -12,7 +12,6 @@ const props = defineProps<{
   stock: Partial<Record<Variety, number>>
   /** Идёт другой заказ: набор начнётся после него. */
   busy: boolean
-  phaseText: string
   ready: boolean
 }>()
 defineEmits<{ start: []; finale: []; close: [] }>()
@@ -42,8 +41,8 @@ const sub = computed(() =>
 
     <template v-else>
       <p class="game-panel__text">
-        Для праздника нужен набор мёда всех трёх сортов. Мёд из ульев пойдёт в него так же, как в заказ, а гости придут
-        за ним по дороге.
+        Для праздника нужен набор мёда всех трёх сортов. Мёд из ульев собирается в него, как в заказ. Как только набор
+        будет готов, фестиваль начнётся.
       </p>
       <ul class="festival-panel__list">
         <li v-for="row in rows" :key="row.variety" class="festival-panel__row">
@@ -62,8 +61,7 @@ const sub = computed(() =>
           <span v-if="!got && row.stock" class="festival-panel__stock">в ульях {{ row.stock }}</span>
         </li>
       </ul>
-      <p v-if="got" class="game-panel__card">{{ phaseText }}</p>
-      <template v-else>
+      <template v-if="!got">
         <button
           class="game-button game-button--build game-button--wide"
           :disabled="!ready || busy"
