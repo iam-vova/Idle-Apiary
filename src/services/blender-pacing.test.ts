@@ -17,6 +17,7 @@ import {
   BLENDER_QUESTS,
   FESTIVAL_QUESTS,
   GARDEN_QUESTS,
+  MASTER_QUESTS,
   blenderQuest,
   chapterStart,
 } from '../view-models/blender-quests'
@@ -393,5 +394,48 @@ describe('темп главы 5 «Медовый фестиваль»', () => {
     const restored = decodeFarm(encodeFarm(run.session, progress))
     expect(restored).toMatchObject({ ok: true })
     if (restored.ok) expect(restored.data.session.trade.festival).toBe('done')
+  })
+})
+
+/** После праздника: бот гонится за целями «Мастер-пасечника», всегда покупая самое дешёвое из нужного. */
+function masterRun(cadence: number) {
+  const s = festivalRun(cadence).session,
+    g = s.game
+  const done: { id: string; at: number }[] = []
+  for (let t = 0; t <= 4 * 3600 && done.length < MASTER_QUESTS.length; t++) {
+    for (const quest of MASTER_QUESTS)
+      if (!done.some((d) => d.id === quest.id) && quest.progress(g, true, 0) >= quest.target) {
+        done.push({ id: quest.id, at: t })
+        grantQuestReward(s, quest.reward)
+      }
+    if (t % cadence === 0) {
+      if (s.trade.board && !g.orders.active && s.trade.phase === 'idle' && g.orders.offers[2])
+        takeOrder(s.trade, g.orders.offers[2].id)
+      const options: { price: number | null; act: () => unknown }[] = []
+      for (const hive of g.hives) {
+        options.push({ price: commands.upgradePrice(hive), act: () => purchaseBlenderUpgrade(s, 'hive', hive.id) })
+        if (g.bees.filter((b) => b.hiveId === hive.id).length < CONFIG.hiveLevels[hive.level - 1]!.bees)
+          options.push({ price: commands.beePrice(g), act: () => purchaseBlenderUpgrade(s, 'bee', hive.id) })
+      }
+      for (const bed of g.flowers)
+        options.push({ price: bedUpgradePrice(CONFIG, bed), act: () => purchaseBlenderUpgrade(s, 'bed', 0, bed.id) })
+      const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
+      if (pick && availableCoins(s.trade) >= pick.price!) pick.act()
+    }
+    advanceBlenderProduction(s, 1000)
+  }
+  return { done, bees: g.bees.length, levels: g.hives.map((h) => h.level), coins: g.coins }
+}
+
+describe('после праздника: «Мастер-пасечник»', () => {
+  it('все цели полной прокачки достижимы за 30–120 минут', () => {
+    const run = masterRun(5)
+    console.info(
+      `Мастер: пчёл ${run.bees}, ульи ${run.levels}, монет ${run.coins}\n` +
+        run.done.map((d) => `${clock(d.at).padStart(7)} ${d.id}`).join('\n'),
+    )
+    expect(run.done).toHaveLength(MASTER_QUESTS.length)
+    expect(run.done.at(-1)!.at).toBeGreaterThan(30 * 60)
+    expect(run.done.at(-1)!.at).toBeLessThan(120 * 60)
   })
 })

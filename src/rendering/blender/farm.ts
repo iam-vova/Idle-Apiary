@@ -41,6 +41,8 @@ export interface FarmManifest {
   }
   light: { sun_energy: number; sun_color: Vector; sun_direction: Vector }
   ground: string
+  /** Окружение по главам (дорожки, ограды, мощение, фонари): номер главы → файл. Нет главы — берётся ближняя ниже. */
+  grounds?: Record<string, string>
   water: { water: string; fall: string; foam: string }
   points: Record<string, Landmark>
   /** Дорожки по главам: ломаные на земле. */
@@ -54,13 +56,15 @@ export interface FarmManifest {
     rows: string[]
   }
   views: { start: { rect_px: [number, number, number, number] }; full: { rect_px: [number, number, number, number] } }
+  /** Слои построек обрезаны до непрозрачного: где вырез стоит в кадре карты. Нет записи — слой во весь кадр. */
+  offsets?: Record<string, [number, number]>
   objects: FarmObject[]
 }
 const manifests = import.meta.glob<unknown>('../../assets/blender/farm-layers/manifest.json', {
   eager: true,
   import: 'default',
 })
-const images = import.meta.glob<string>('../../assets/blender/farm-layers/*.png', {
+const images = import.meta.glob<string>('../../assets/blender/farm-layers/*.{png,webp}', {
   eager: true,
   query: '?url',
   import: 'default',
@@ -68,7 +72,7 @@ const images = import.meta.glob<string>('../../assets/blender/farm-layers/*.png'
 const record = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
 const vector = (v: unknown, size: number): v is number[] =>
   Array.isArray(v) && v.length === size && v.every((n) => typeof n === 'number' && Number.isFinite(n))
-const file = (v: unknown): v is string => typeof v === 'string' && /^[\w-]+\.png$/.test(v)
+const file = (v: unknown): v is string => typeof v === 'string' && /^[\w-]+\.(png|webp)$/.test(v)
 const positive = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
 const landmark = (v: unknown) => record(v) && vector(v.world, 3) && vector(v.pixel, 2)
 export const point3 = ([x, y, z]: readonly number[]): Point3 => ({ x: x!, y: y!, z: z! })
@@ -280,7 +284,13 @@ export function availableFarmPack() {
   }
   return {
     manifest,
+    /** Где в кадре карты стоит обрезанный слой, по URL картинки. */
+    offsets: new Map(Object.entries(manifest.offsets ?? {}).map(([name, at]) => [url(name), at] as const)),
     ground: url(manifest.ground),
+    grounds: Object.fromEntries(Object.entries(manifest.grounds ?? {}).map(([k, v]) => [Number(k), url(v)])) as Record<
+      number,
+      string
+    >,
     water: [manifest.water.water, manifest.water.fall, manifest.water.foam].map(url),
     atlas: url(manifest.bee.image),
     objects: manifest.objects
