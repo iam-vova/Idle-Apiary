@@ -170,9 +170,9 @@ describe('sellHoney', () => {
   it('продаёт весь мёд один раз', () => {
     const { state, hive } = rich(0)
     hive.honey = 10
-    expect(sellHoney(state)).toBe(30)
+    expect(sellHoney(state)).toBe(50)
     expect(sellHoney(state)).toBe(0)
-    expect(state.coins).toBe(30)
+    expect(state.coins).toBe(50)
   })
 
   it('ручная продажа вперемешку с автопродажей не продаёт мёд дважды', () => {

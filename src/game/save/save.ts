@@ -154,8 +154,7 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
   11: (raw) => {
     if (!isObject(raw.state)) return raw
     const state = raw.state
-    for (const key of ['extractor', 'shop'])
-      if (isObject(state[key])) state[key].level ??= 1
+    for (const key of ['extractor', 'shop']) if (isObject(state[key])) state[key].level ??= 1
     state.saveVersion = 12
     return raw
   },
@@ -453,8 +452,8 @@ export function validateState(s: unknown): string | null {
       (!isGridObject(building) ||
         !hasNums(building, ['level']) ||
         !Number.isInteger(building.level) ||
-        building.level < 1 ||
-        building.level > max)
+        (building.level as number) < 1 ||
+        (building.level as number) > max)
     )
       return `bad ${key}`
   }

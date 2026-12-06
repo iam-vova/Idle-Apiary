@@ -602,14 +602,9 @@ async function mountScene() {
   scene?.destroy()
   scene = undefined
   try {
-    const next = await createBlenderScene(
-      host.value!,
-      options(),
-      select,
-      (share) => {
-        if (request === sceneRequest) loadProgress.value = share
-      },
-    )
+    const next = await createBlenderScene(host.value!, options(), select, (share) => {
+      if (request === sceneRequest) loadProgress.value = share
+    })
     if (disposed || request !== sceneRequest) return next.destroy()
     scene = next
     scene.setStage(mapStage.value)
@@ -877,9 +872,7 @@ onBeforeUnmount(() => {
         @flower="openFlower(farm.hiveVariety)"
         @close="closePanel"
       />
-      <p v-if="trade.reservedCoins" class="game-panel__text">
-        На установку отложено: {{ trade.reservedCoins }} монет
-      </p>
+      <p v-if="trade.reservedCoins" class="game-panel__text">На установку отложено: {{ trade.reservedCoins }} монет</p>
     </aside>
 
     <JourneyModal

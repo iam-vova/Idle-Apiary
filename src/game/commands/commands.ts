@@ -5,7 +5,6 @@ import {
   CONFIG,
   gladePrice,
   hiveBees,
-  marketHoneyPrice,
   type Config,
   type Variety,
   VARIETIES,

@@ -144,13 +144,9 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     shopNextPriceMultiplier: game.shop ? shopPriceMultiplier(CONFIG, game.shop.level + 1) : null,
     extractorLevel: game.extractor?.level ?? 0,
     extractorLevelMax: maxWorkshopLevel(CONFIG, 'extractor'),
-    extractorUpgrade: game.extractor
-      ? workshopUpgradePrice(CONFIG, 'extractor', game.extractor.level)
-      : null,
+    extractorUpgrade: game.extractor ? workshopUpgradePrice(CONFIG, 'extractor', game.extractor.level) : null,
     extractorSpeed: extractorSpeedMultiplier(CONFIG, game.extractor?.level ?? 0),
-    extractorNextSpeed: game.extractor
-      ? extractorSpeedMultiplier(CONFIG, game.extractor.level + 1)
-      : null,
+    extractorNextSpeed: game.extractor ? extractorSpeedMultiplier(CONFIG, game.extractor.level + 1) : null,
     nextFlowerMax: bedMaxed ? null : bedCapacity(CONFIG, { variety: flower.variety, level: flower.level + 1 }),
     nextFlowerSlots: bedMaxed ? null : bedSlots(CONFIG, { level: flower.level + 1 }),
 
