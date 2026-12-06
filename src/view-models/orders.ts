@@ -1,4 +1,4 @@
-import { CONFIG, honeyPriceOf, VARIETIES, type Variety } from '../game/model/config'
+import { CONFIG, marketHoneyPrice, VARIETIES, type Variety } from '../game/model/config'
 import type { GameState, Order } from '../game/model/state'
 import { orderBaseValue, orderNeed, orderReady } from '../game/systems/orders'
 
@@ -27,8 +27,10 @@ const viewOrder = (state: GameState, o: Order): OrderView => ({
   customer: o.customer,
   reward: o.reward,
   ready: orderReady(o),
-  generous: o.reward >= GENEROUS * orderBaseValue(o.wants),
-  market: VARIETIES.reduce((s, v) => s + (o.wants[v] ?? 0) * honeyPriceOf(CONFIG, v), 0),
+  generous: o.reward >= GENEROUS * orderBaseValue(o.wants, CONFIG, state.shop?.level ?? 0),
+  market: Math.round(
+    VARIETIES.reduce((s, v) => s + (o.wants[v] ?? 0) * marketHoneyPrice(CONFIG, v, state.shop?.level ?? 0), 0),
+  ),
   rows: VARIETIES.filter((v) => o.wants[v]).map((v) => ({
     variety: v,
     honey: CONFIG.varieties[v].honey,

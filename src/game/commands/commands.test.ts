@@ -180,7 +180,7 @@ describe('sellHoney', () => {
     for (let i = 0; i < 4; i++) state.bees.push({ ...state.bees[0]!, id: 100 + i })
     run(state, 600)
     sellHoney(state)
-    state.shop = { id: 999, x: 0, y: 0 }
+    state.shop = { id: 999, x: 0, y: 0, level: 1 }
     for (let i = 0; i < 20; i++) {
       run(state, 37)
       sellHoney(state)

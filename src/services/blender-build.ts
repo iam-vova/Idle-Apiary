@@ -134,7 +134,7 @@ export function buildOptions(
       icon: 'extractor',
       title: 'Медогонка',
       text: free('extractor')
-        ? `Мёд в ульях готовится в ${1 + CONFIG.extractorSpeedBonus} раза быстрее`.replace('.', ',')
+        ? `Переработка нектара ×${String(CONFIG.extractorLevels[0]!.speed).replace('.', ',')} быстрее`
         : 'Уже построена',
       price: free('extractor') ? CONFIG.prices.extractor : null,
     },

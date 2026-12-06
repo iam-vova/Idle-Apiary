@@ -40,7 +40,7 @@ const upgradeText = computed(() =>
   <div class="hive-panel">
     <PanelHead
       :title="`Улей ${farm.hiveNumber}`"
-      :sub="farm.honeyName"
+      :sub="`Уровень ${farm.level} · ${farm.honeyName}`"
       :pips="pips"
       :closable="closable"
       @close="$emit('close')"
@@ -91,6 +91,7 @@ const upgradeText = computed(() =>
     </div>
 
     <button
+      v-if="!farm.shopOwned"
       class="game-button game-button--primary game-button--wide"
       :class="{ 'game-button--hint': hint === 'harvest' }"
       :disabled="!ready || farm.honey === 0"

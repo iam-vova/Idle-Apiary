@@ -1,4 +1,5 @@
 import type { GameState, Order } from '../game/model/state'
+import { CONFIG } from '../game/model/config'
 import { orderBaseValue } from '../game/systems/orders'
 import { hiveThroughput } from './hive-status'
 
@@ -25,7 +26,7 @@ export function sliceOrderInfo(game: GameState, order: Order) {
     stock,
     missing: Math.max(0, amount - collected - stock),
     rate,
-    premium: order.reward - orderBaseValue(order.wants),
+    premium: order.reward - orderBaseValue(order.wants, CONFIG, game.shop?.level ?? 0),
   }
 }
 export const formatDuration = (seconds: number) => {

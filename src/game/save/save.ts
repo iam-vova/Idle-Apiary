@@ -9,7 +9,7 @@ import { allSlots } from '../world/slots'
 
 export const SAVE_KEY = 'idle-apiary.save'
 export const BACKUP_KEY = 'idle-apiary.save.backup'
-export const CURRENT_VERSION = 11
+export const CURRENT_VERSION = 12
 
 /** Всё, что сохраняется: игра и прогресс подсказок первого входа. */
 export interface SaveData {
@@ -148,6 +148,15 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
       state.stats.ordersByVariety ??= { clover: Number(state.stats.ordersShipped) || 0, lavender: 0, buckwheat: 0 }
     }
     state.saveVersion = 11
+    return raw
+  },
+  // v12: прокачка лавки и медогонки. Уже построенные мастерские начинают с базового уровня.
+  11: (raw) => {
+    if (!isObject(raw.state)) return raw
+    const state = raw.state
+    for (const key of ['extractor', 'shop'])
+      if (isObject(state[key])) state[key].level ??= 1
+    state.saveVersion = 12
     return raw
   },
 }
@@ -429,7 +438,17 @@ export function validateState(s: unknown): string | null {
   )
     return 'bad bees'
   for (const key of ['extractor', 'shop'] as const) {
-    if (s[key] !== null && !isGridObject(s[key])) return `bad ${key}`
+    const building = s[key]
+    const max = key === 'extractor' ? CONFIG.extractorLevels.length : CONFIG.shopLevels.length
+    if (
+      building !== null &&
+      (!isGridObject(building) ||
+        !hasNums(building, ['level']) ||
+        !Number.isInteger(building.level) ||
+        building.level < 1 ||
+        building.level > max)
+    )
+      return `bad ${key}`
   }
   if (![...hives, ...flowers].every((o) => VARIETIES.includes(o.variety))) return 'bad variety'
   const isOrder = (o: unknown) =>

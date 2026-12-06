@@ -1,4 +1,4 @@
-import { CONFIG, honeyPriceOf, VARIETIES, type Config, type Variety } from '../model/config'
+import { CONFIG, marketHoneyPrice, VARIETIES, type Config, type Variety } from '../model/config'
 import { emit } from '../commands/events'
 import type { GameState, Hive, Order } from '../model/state'
 
@@ -22,8 +22,8 @@ export const openVarieties = (state: GameState, cfg: Config = CONFIG): Variety[]
   VARIETIES.filter((v) => state.plots[cfg.varieties[v].glade]?.unlocked)
 
 /** Сколько стоил бы мёд заказа при обычной продаже. */
-export const orderBaseValue = (wants: Order['wants'], cfg: Config = CONFIG) =>
-  VARIETIES.reduce((sum, v) => sum + (wants[v] ?? 0) * honeyPriceOf(cfg, v), 0)
+export const orderBaseValue = (wants: Order['wants'], cfg: Config = CONFIG, shopLevel = 0) =>
+  Math.round(VARIETIES.reduce((sum, v) => sum + (wants[v] ?? 0) * marketHoneyPrice(cfg, v, shopLevel), 0))
 
 /**
  * Новое предложение под номером n. Объём растёт с номером, но медленно; когда открыто больше одного сорта,
@@ -45,7 +45,7 @@ export function makeOrder(state: GameState, n: number, cfg: Config = CONFIG): Or
     customer: CUSTOMERS[n % CUSTOMERS.length]!,
     wants,
     got: {},
-    reward: Math.round(orderBaseValue(wants, cfg) * premium),
+    reward: Math.round(orderBaseValue(wants, cfg, state.shop?.level ?? 0) * premium),
   }
 }
 
@@ -68,7 +68,7 @@ export function collectHoney(state: GameState, hive: Hive, by: 'hand' | 'shop', 
   const order = state.orders.active
   const toOrder = order ? Math.min(amount, orderNeed(order, v)) : 0
   if (order && toOrder > 0) order.got[v] = (order.got[v] ?? 0) + toOrder
-  const coins = (amount - toOrder) * honeyPriceOf(cfg, v)
+  const coins = Math.round((amount - toOrder) * marketHoneyPrice(cfg, v, state.shop?.level ?? 0))
   hive.honey = 0
   state.coins += coins
   state.stats.coinsEarned += coins

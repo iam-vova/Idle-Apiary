@@ -16,9 +16,19 @@ import {
   waterFlower,
   unlockPlot,
   upgradeWell,
+  upgradeWorkshop,
   type CommandResult,
 } from '../game/commands/commands'
-import { bedCapacity, bedUpgradePrice, CONFIG, gladePrice, wellPrice, type Variety } from '../game/model/config'
+import {
+  bedCapacity,
+  bedUpgradePrice,
+  CONFIG,
+  gladePrice,
+  wellPrice,
+  workshopUpgradePrice,
+  type Variety,
+  type WorkshopKind,
+} from '../game/model/config'
 
 /** Монеты на пустой поляне: хватает на первый улей, пчелу и цветник, дальше — заработанное. */
 export const FRESH_COINS = 100
@@ -123,6 +133,18 @@ export function buildBlenderWorkshop(session: BlenderProduction, kind: 'extracto
   if (availableCoins(session.trade) < buildingPrice(game, kind)) return { ok: false, error: 'notEnoughCoins' }
   const result = placeBuilding(game, kind, slot)
   drainEvents(game)
+  return result
+}
+
+/** Улучшить медогонку или лавку с учётом монет, зарезервированных под действия пасечника. */
+export function upgradeBlenderWorkshop(session: BlenderProduction, kind: WorkshopKind): CommandResult {
+  const workshop = session.game[kind]
+  if (!workshop) return { ok: false, error: 'notFound' }
+  const price = workshopUpgradePrice(CONFIG, kind, workshop.level)
+  if (price !== null && availableCoins(session.trade) < price) return { ok: false, error: 'notEnoughCoins' }
+  const result = upgradeWorkshop(session.game, kind)
+  if (result.ok && kind === 'shop') refreshOffers(session.trade)
+  drainEvents(session.game)
   return result
 }
 

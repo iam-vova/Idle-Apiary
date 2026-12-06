@@ -11,6 +11,7 @@ export type GameEvent =
   | { type: 'bee'; hiveId: Id }
   | { type: 'watered'; flowerId: Id }
   | { type: 'upgraded'; hiveId: Id }
+  | { type: 'workshopUpgraded'; kind: 'extractor' | 'shop' }
   | { type: 'bedUpgraded'; flowerId: Id }
   | { type: 'plot'; plotId: string }
   | { type: 'mission'; reward: number }

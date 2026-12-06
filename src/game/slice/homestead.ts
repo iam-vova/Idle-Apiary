@@ -240,7 +240,7 @@ export function refreshOffers(s: Homestead) {
     const variety = made.length ? made[turn % made.length]! : s.variety
     const second = made.length > 1 ? made[(turn + 1) % made.length]! : null
     offer.wants = kind.name === 'Крупный' && second ? { [variety]: 5, [second]: 4 } : { [variety]: kind.amount }
-    offer.reward = Math.round(orderBaseValue(offer.wants) * kind.premium)
+    offer.reward = Math.round(orderBaseValue(offer.wants, CONFIG, s.game.shop?.level ?? 0) * kind.premium)
   }
 }
 export function takeOrder(s: Homestead, id: number) {

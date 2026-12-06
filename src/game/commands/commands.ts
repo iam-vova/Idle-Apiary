@@ -5,9 +5,12 @@ import {
   CONFIG,
   gladePrice,
   hiveBees,
+  marketHoneyPrice,
   type Config,
   type Variety,
   VARIETIES,
+  workshopUpgradePrice,
+  type WorkshopKind,
   waterDurationOf,
   wellOf,
   wellPrice,
@@ -105,7 +108,7 @@ export function placeBuilding(
   if (type === 'hive')
     addHive(state, slot.x, slot.y) // «Улей без пчёл»
   else if (type === 'flower') addFlower(state, slot.x, slot.y, cfg, variety)
-  else state[type] = { id: state.nextId++, x: slot.x, y: slot.y }
+  else state[type] = { id: state.nextId++, x: slot.x, y: slot.y, level: 1 }
   emit(state, { type: 'built', id: state.nextId - 1, kind: type })
   return ok()
 }
@@ -159,6 +162,19 @@ export function upgradeBed(state: GameState, flowerId: Id, cfg: Config = CONFIG)
   flower.level += 1
   flower.nectar += bedCapacity(cfg, flower) - before
   emit(state, { type: 'bedUpgraded', flowerId })
+  return ok()
+}
+
+/** Улучшить лавку или медогонку; эффект действует на всё хозяйство. */
+export function upgradeWorkshop(state: GameState, kind: WorkshopKind, cfg: Config = CONFIG): CommandResult {
+  const workshop = state[kind]
+  if (!workshop) return fail('notFound')
+  const price = workshopUpgradePrice(cfg, kind, workshop.level)
+  if (price === null) return fail('maxLevel')
+  if (state.coins < price) return fail('notEnoughCoins')
+  state.coins -= price
+  workshop.level += 1
+  emit(state, { type: 'workshopUpgraded', kind })
   return ok()
 }
 
@@ -241,7 +257,7 @@ export function acceptOrder(state: GameState, orderId: number, cfg: Config = CON
 export function cancelOrder(state: GameState, cfg: Config = CONFIG): CommandResult {
   const order = state.orders.active
   if (!order) return fail('noOrder')
-  const coins = orderBaseValue(order.got, cfg)
+  const coins = orderBaseValue(order.got, cfg, state.shop?.level ?? 0)
   state.coins += coins
   state.stats.coinsEarned += coins
   state.orders.active = null

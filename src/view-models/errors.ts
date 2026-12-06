@@ -13,7 +13,7 @@ export const ERROR_TEXT: Record<CommandError, string> = {
   plotUnlocked: 'Поляна уже открыта',
   plotNotAdjacent: 'Сначала открой предыдущую поляну',
   notFound: 'Объект не найден',
-  maxLevel: 'Улей уже максимального уровня',
+  maxLevel: 'Улучшение уже максимального уровня',
   missionNotDone: 'Задание ещё не выполнено',
   varietyLocked: 'Семена этого сорта ещё не открыты',
   orderActive: 'Сначала отправь или отмени текущий заказ',
