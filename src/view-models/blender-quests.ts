@@ -26,7 +26,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'first-hive',
     reward: 2,
-    title: 'Первый дом',
+    title: 'Первый улей',
     text: 'Постройте улей',
     target: 1,
     action: 'build-hive',

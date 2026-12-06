@@ -1,4 +1,4 @@
-/** Visual pilot only: Blender metres, not the production game's grid or economy. */
+/** Flight paths and projection helpers for the Blender-rendered game map. */
 export interface Point3 {
   x: number
   y: number
@@ -14,12 +14,6 @@ export interface CameraFrame {
   up?: Point3
 }
 export type FlightPhase = 'hive' | 'outbound' | 'collecting' | 'returning'
-export const PHASE_LABELS: Record<FlightPhase, string> = {
-  hive: 'В улье',
-  outbound: 'Летит к цветнику',
-  collecting: 'Собирает нектар',
-  returning: 'Возвращается в улей',
-}
 export const FLIGHT_SECONDS = 12
 export const CAMERA = {
   width: 1200,
