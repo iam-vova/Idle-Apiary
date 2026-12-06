@@ -25,7 +25,7 @@ const sub = computed(() =>
     <p v-if="trade.pending" class="game-panel__text">Устанавливаем доску…</p>
 
     <template v-else-if="trade.owned && trade.active">
-      <ol class="board-panel__steps" :aria-label="`Этап ${trade.step} из 3`">
+      <ol v-if="!trade.active.festival" class="board-panel__steps" :aria-label="`Этап ${trade.step} из 3`">
         <li
           v-for="(name, i) in STEPS"
           :key="name"
@@ -58,7 +58,7 @@ const sub = computed(() =>
           ></span>
           <span class="game-bar__text">Собрано {{ trade.active.collected }} из {{ trade.active.amount }} мёда</span>
         </div>
-        <p class="board-panel__pay">
+        <p v-if="!trade.active.festival" class="board-panel__pay">
           Оплата после передачи
           <b>
             {{ trade.active.reward }}

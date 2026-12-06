@@ -302,6 +302,13 @@ export function createKeeper(graph: PathGraph, home: Ground, meta: KeeperMeta, o
         frame: clip.loop ? f % clip.frames : Math.min(f, clip.frames - 1),
       }
     },
+    /** Праздник: если стоит без дела — поворачивается к камере и машет. */
+    cheer() {
+      if (phase !== 'rest' && phase !== 'stay') return
+      direction = 2
+      waved = true
+      play('wave')
+    },
     /** Занят делом от игры (не прогулкой). */
     get busy() {
       return queue.length > 0 || (task !== null && task.kind !== 'visit')

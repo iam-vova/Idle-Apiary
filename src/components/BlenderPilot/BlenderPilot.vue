@@ -638,8 +638,9 @@ function step(now: number) {
     if (festivalBefore !== 'done' && session.trade.festival === 'done') {
       // Праздник: камера к площадке, через миг — итоги и титры.
       scene?.focusPlace('festival', 1.6)
-      sfx.build()
-      setTimeout(() => (finale.value = true), 1800)
+      scene?.celebrate('festival')
+      sfx.festival()
+      setTimeout(() => (finale.value = true), 3500)
     }
     if (receipt && receipt.id !== receiptId && !isFestivalOrder(receipt)) {
       quests.noteOrder(receipt.amount)

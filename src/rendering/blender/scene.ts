@@ -484,6 +484,58 @@ export async function createBlenderScene(
           blitPart(ctx!, item.skin.image, x, y, w, h)
     return p.y
   }
+  // Праздник: конфетти взлетает над площадкой тремя залпами и осыпается.
+  type Confetto = { x: number; y: number; vx: number; vy: number; rot: number; vr: number; color: string; life: number }
+  const CONFETTI_COLORS = ['#f6b93b', '#e8574a', '#5aa9e6', '#7cc36a', '#f4f0e0', '#c86dd7']
+  let confetti: Confetto[] = []
+  function burst(at: { x: number; y: number }, count: number) {
+    const m = frame.width / frame.ortho
+    for (let i = 0; i < count; i++)
+      confetti.push({
+        x: at.x + (Math.random() - 0.5) * m,
+        y: at.y,
+        vx: (Math.random() - 0.5) * 4.5 * m,
+        vy: -(3 + Math.random() * 3.5) * m,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 14,
+        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length]!,
+        life: 3.5 + Math.random() * 1.5,
+      })
+  }
+  function drawConfetti(dt: number) {
+    if (!confetti.length) return
+    const m = frame.width / frame.ortho
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity
+    for (const c of confetti) {
+      c.vy += 4.5 * m * dt
+      c.vx *= 1 - 1.2 * dt
+      c.vy = Math.min(c.vy, 1.4 * m) // бумажки падают медленно, покачиваясь
+      c.x += (c.vx + Math.sin(c.rot * 2) * 0.3 * m) * dt
+      c.y += c.vy * dt
+      c.rot += c.vr * dt
+      c.life -= dt
+      x0 = Math.min(x0, c.x)
+      y0 = Math.min(y0, c.y)
+      x1 = Math.max(x1, c.x)
+      y1 = Math.max(y1, c.y)
+    }
+    confetti = confetti.filter((c) => c.life > 0)
+    coverActor(x0 - 10, y0 - 10, x1 - x0 + 20, y1 - y0 + 20)
+    for (const c of confetti) {
+      ctx!.save()
+      ctx!.globalAlpha = Math.min(1, c.life)
+      ctx!.translate(c.x, c.y)
+      ctx!.rotate(c.rot)
+      ctx!.scale(1, Math.cos(c.rot * 1.7)) // переворачивается в воздухе
+      ctx!.fillStyle = c.color
+      ctx!.fillRect(-0.1 * m, -0.06 * m, 0.2 * m, 0.12 * m)
+      ctx!.restore()
+    }
+    invalidation.invalidateActors()
+  }
   let interaction: FarmInteraction = { selection: null, building: false, siteChosen: false }
   // Стройка: место и полупрозрачная модель зависят от вида постройки и свободного места.
   const siteLayer = (): Layer | undefined => {
@@ -951,6 +1003,7 @@ export async function createBlenderScene(
     drawExtractor()
     syncKeeper(options.playing && !document.hidden ? dt : 0)
     const keeperDepth = drawKeeper()
+    drawConfetti(dt)
     if (production) syncBeeVisualRoutes(production, beeRoutes)
     const poses = production
       ? production.bees.flatMap((bee) => {
@@ -1100,6 +1153,15 @@ export async function createBlenderScene(
       clampCamera()
     },
     /** Камера к постройке по id слоя (площадка фестиваля, медогонка…). */
+    /** Праздник у постройки: три залпа конфетти, пасечник машет. */
+    celebrate(id: string) {
+      const place = farm.places.get(id)
+      if (!place) return
+      const at = projectPoint({ ...place.anchor, z: 1.2 })
+      for (const [i, count] of [140, 110, 110].entries()) setTimeout(() => !disposed && burst(at, count), i * 800)
+      keeper?.cheer()
+      invalidation.invalidateActors()
+    },
     focusPlace(id: string, closeness = 2) {
       const place = farm.places.get(id)
       if (!place) return
