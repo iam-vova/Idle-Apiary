@@ -141,8 +141,8 @@
         0.85
       ],
       "exported": true,
-      "image": "shop-833cc4a622e8.png",
-      "shadow": "shop-shadow-a698eedb1f62.png"
+      "image": "shop-0e269735dd90.png",
+      "shadow": "shop-shadow-643fc4886f38.png"
     },
     {
       "id": "extractor",
@@ -176,8 +176,8 @@
         0.85
       ],
       "exported": true,
-      "image": "extractor-993fd9dc887f.png",
-      "shadow": "extractor-shadow-ade3afe228d4.png",
+      "image": "extractor-1e1d70a504c1.png",
+      "shadow": "extractor-shadow-d70a6ed968ab.png",
       "animation": {
         "image": "extractor-crank-468f03773420.png",
         "x": 1392,
@@ -253,8 +253,8 @@
         1.45
       ],
       "exported": true,
-      "image": "festival-da3c36e3ada7.png",
-      "shadow": "festival-shadow-df3a94e6de65.png"
+      "image": "festival-34a308cf31eb.png",
+      "shadow": "festival-shadow-bdcaa495d8d4.png"
     },
     {
       "id": "well",
@@ -288,8 +288,8 @@
         0.48
       ],
       "exported": true,
-      "image": "well-0018e2603191.png",
-      "shadow": "well-shadow-68b1190f070c.png"
+      "image": "well-8559e9aad005.png",
+      "shadow": "well-shadow-ccb6459e32f1.png"
     },
     {
       "id": "hive_1",
@@ -323,8 +323,8 @@
         0.67
       ],
       "exported": true,
-      "image": "hive_1-40ce1aff0346.png",
-      "shadow": "hive_1-shadow-0c8dfef61528.png",
+      "image": "hive_1-6918e01fe27d.png",
+      "shadow": "hive_1-shadow-3d744578be2e.png",
       "entrance": {
         "world": [
           -2.9,
@@ -349,12 +349,12 @@
       },
       "levels": {
         "2": {
-          "image": "hive_1-l2-5d318a39e22f.png",
-          "shadow": "hive_1-l2-shadow-323937c84ab3.png"
+          "image": "hive_1-l2-9ad6882d1372.png",
+          "shadow": "hive_1-l2-shadow-32085c546469.png"
         },
         "3": {
-          "image": "hive_1-l3-f8c04993379b.png",
-          "shadow": "hive_1-l3-shadow-886a6f7dc189.png"
+          "image": "hive_1-l3-e967d078d1f1.png",
+          "shadow": "hive_1-l3-shadow-d94d9a8928a4.png"
         }
       }
     },
@@ -390,8 +390,8 @@
         0.67
       ],
       "exported": true,
-      "image": "hive_2-bfa4e0849dc4.png",
-      "shadow": "hive_2-shadow-71d548cbeffa.png",
+      "image": "hive_2-3b141c9a6ac3.png",
+      "shadow": "hive_2-shadow-6ef8c5ad3213.png",
       "entrance": {
         "world": [
           -5.2,
@@ -416,12 +416,12 @@
       },
       "levels": {
         "2": {
-          "image": "hive_2-l2-fc0ac8875921.png",
-          "shadow": "hive_2-l2-shadow-551665e71641.png"
+          "image": "hive_2-l2-8fbcb71d388a.png",
+          "shadow": "hive_2-l2-shadow-05e38d8f34a8.png"
         },
         "3": {
-          "image": "hive_2-l3-c0736a53f50d.png",
-          "shadow": "hive_2-l3-shadow-d0ad78946264.png"
+          "image": "hive_2-l3-1599e0b6565c.png",
+          "shadow": "hive_2-l3-shadow-fb6f12eb28a9.png"
         }
       }
     },
@@ -479,16 +479,16 @@
           740.3
         ]
       },
-      "image": "hive_3-4bd0e512d053.png",
-      "shadow": "hive_3-shadow-0a1aa63872d9.png",
+      "image": "hive_3-123f4bc74247.png",
+      "shadow": "hive_3-shadow-ebf44d9feb12.png",
       "levels": {
         "2": {
-          "image": "hive_3-l2-e270f417c104.png",
-          "shadow": "hive_3-l2-shadow-ed2bfdc42d6f.png"
+          "image": "hive_3-l2-2e7927664195.png",
+          "shadow": "hive_3-l2-shadow-6ad344914bf5.png"
         },
         "3": {
-          "image": "hive_3-l3-e620f7340586.png",
-          "shadow": "hive_3-l3-shadow-b236e38706a9.png"
+          "image": "hive_3-l3-0c0570d6383f.png",
+          "shadow": "hive_3-l3-shadow-6b8a3936e7fd.png"
         }
       }
     },
@@ -546,16 +546,16 @@
           647.1
         ]
       },
-      "image": "hive_4-8d500b600c91.png",
-      "shadow": "hive_4-shadow-8ab7d59da86d.png",
+      "image": "hive_4-5d9624b1e89f.png",
+      "shadow": "hive_4-shadow-bf59e41f403c.png",
       "levels": {
         "2": {
-          "image": "hive_4-l2-cf672e099236.png",
-          "shadow": "hive_4-l2-shadow-818e6b685f5a.png"
+          "image": "hive_4-l2-9809fe6ab45b.png",
+          "shadow": "hive_4-l2-shadow-546f0620085d.png"
         },
         "3": {
-          "image": "hive_4-l3-4be931f5e33b.png",
-          "shadow": "hive_4-l3-shadow-62af34623bd6.png"
+          "image": "hive_4-l3-095c22f91d03.png",
+          "shadow": "hive_4-l3-shadow-2f8b309b6eaf.png"
         }
       }
     },
@@ -591,9 +591,9 @@
         0.5
       ],
       "exported": true,
-      "image": "bed_clover_1-f541171de0d6.png",
-      "shadow": "bed_clover_1-shadow-7f6ef330600e.png",
-      "wet": "bed_clover_1-wet-af7b3412ffc5.png"
+      "image": "bed_clover_1-67b249415693.png",
+      "shadow": "bed_clover_1-shadow-fb69bc9a3448.png",
+      "wet": "bed_clover_1-wet-612258ac2a02.png"
     },
     {
       "id": "bed_clover_2",
@@ -627,9 +627,9 @@
         0.5
       ],
       "exported": true,
-      "image": "bed_clover_2-9e1663a32818.png",
-      "shadow": "bed_clover_2-shadow-cc9870e834d4.png",
-      "wet": "bed_clover_2-wet-2654acbbb91f.png"
+      "image": "bed_clover_2-103986dbd603.png",
+      "shadow": "bed_clover_2-shadow-faaa863aa308.png",
+      "wet": "bed_clover_2-wet-1a49217eb190.png"
     },
     {
       "id": "bed_clover_3",
@@ -729,9 +729,9 @@
         0.5
       ],
       "exported": true,
-      "image": "bed_lavender_5-e39951aa0eea.png",
-      "shadow": "bed_lavender_5-shadow-1ca2ace7462d.png",
-      "wet": "bed_lavender_5-wet-816e6ded8079.png"
+      "image": "bed_lavender_5-d8711f7a99a6.png",
+      "shadow": "bed_lavender_5-shadow-7f5a354a5c2d.png",
+      "wet": "bed_lavender_5-wet-1ce8b23add61.png"
     },
     {
       "id": "bed_lavender_6",
@@ -798,9 +798,9 @@
         0.5
       ],
       "exported": true,
-      "image": "bed_buckwheat_7-a620ff8353b4.png",
-      "shadow": "bed_buckwheat_7-shadow-80356cf99d39.png",
-      "wet": "bed_buckwheat_7-wet-ab10c5e64fad.png"
+      "image": "bed_buckwheat_7-0547dc608eee.png",
+      "shadow": "bed_buckwheat_7-shadow-ac9ca70a3d00.png",
+      "wet": "bed_buckwheat_7-wet-084fd4eefd06.png"
     },
     {
       "id": "bed_buckwheat_8",
@@ -834,9 +834,9 @@
         0.5
       ],
       "exported": true,
-      "image": "bed_buckwheat_8-a25b1ae8cd34.png",
-      "shadow": "bed_buckwheat_8-shadow-96cccfe3dc8e.png",
-      "wet": "bed_buckwheat_8-wet-a215ae91faca.png"
+      "image": "bed_buckwheat_8-7079134575f0.png",
+      "shadow": "bed_buckwheat_8-shadow-97902ed3d980.png",
+      "wet": "bed_buckwheat_8-wet-665768c5f77c.png"
     }
   ],
   "points": {
@@ -1917,5 +1917,201 @@
       ]
     },
     "cell_border_alpha": 0
+  },
+  "offsets": {
+    "shop-0e269735dd90.png": [
+      1114,
+      616
+    ],
+    "shop-shadow-643fc4886f38.png": [
+      1031,
+      681
+    ],
+    "extractor-1e1d70a504c1.png": [
+      1340,
+      756
+    ],
+    "extractor-shadow-d70a6ed968ab.png": [
+      1351,
+      706
+    ],
+    "festival-34a308cf31eb.png": [
+      858,
+      941
+    ],
+    "festival-shadow-bdcaa495d8d4.png": [
+      846,
+      930
+    ],
+    "well-8559e9aad005.png": [
+      1793,
+      554
+    ],
+    "well-shadow-ccb6459e32f1.png": [
+      1760,
+      494
+    ],
+    "hive_1-6918e01fe27d.png": [
+      1008,
+      485
+    ],
+    "hive_1-shadow-3d744578be2e.png": [
+      981,
+      404
+    ],
+    "hive_1-l2-9ad6882d1372.png": [
+      994,
+      446
+    ],
+    "hive_1-l2-shadow-32085c546469.png": [
+      917,
+      350
+    ],
+    "hive_1-l3-e967d078d1f1.png": [
+      998,
+      421
+    ],
+    "hive_1-l3-shadow-d94d9a8928a4.png": [
+      926,
+      329
+    ],
+    "hive_2-3b141c9a6ac3.png": [
+      845,
+      392
+    ],
+    "hive_2-shadow-6ef8c5ad3213.png": [
+      772,
+      299
+    ],
+    "hive_2-l2-8fbcb71d388a.png": [
+      832,
+      353
+    ],
+    "hive_2-l2-shadow-05e38d8f34a8.png": [
+      750,
+      256
+    ],
+    "hive_2-l3-1599e0b6565c.png": [
+      836,
+      327
+    ],
+    "hive_2-l3-shadow-fb6f12eb28a9.png": [
+      753,
+      233
+    ],
+    "hive_3-123f4bc74247.png": [
+      852,
+      574
+    ],
+    "hive_3-shadow-ebf44d9feb12.png": [
+      799,
+      588
+    ],
+    "hive_3-l2-2e7927664195.png": [
+      838,
+      536
+    ],
+    "hive_3-l2-shadow-6ad344914bf5.png": [
+      799,
+      464
+    ],
+    "hive_3-l3-0c0570d6383f.png": [
+      842,
+      510
+    ],
+    "hive_3-l3-shadow-6b8a3936e7fd.png": [
+      773,
+      427
+    ],
+    "hive_4-5d9624b1e89f.png": [
+      690,
+      481
+    ],
+    "hive_4-shadow-bf59e41f403c.png": [
+      622,
+      383
+    ],
+    "hive_4-l2-9809fe6ab45b.png": [
+      676,
+      442
+    ],
+    "hive_4-l2-shadow-546f0620085d.png": [
+      594,
+      345
+    ],
+    "hive_4-l3-095c22f91d03.png": [
+      680,
+      416
+    ],
+    "hive_4-l3-shadow-2f8b309b6eaf.png": [
+      598,
+      322
+    ],
+    "bed_clover_1-67b249415693.png": [
+      1538,
+      598
+    ],
+    "bed_clover_1-shadow-fb69bc9a3448.png": [
+      1541,
+      590
+    ],
+    "bed_clover_1-wet-612258ac2a02.png": [
+      1526,
+      597
+    ],
+    "bed_clover_2-103986dbd603.png": [
+      1778,
+      735
+    ],
+    "bed_clover_2-shadow-faaa863aa308.png": [
+      1781,
+      710
+    ],
+    "bed_clover_2-wet-1a49217eb190.png": [
+      1766,
+      735
+    ],
+    "bed_lavender_5-d8711f7a99a6.png": [
+      1683,
+      218
+    ],
+    "bed_lavender_5-shadow-7f5a354a5c2d.png": [
+      1642,
+      143
+    ],
+    "bed_lavender_5-wet-1ce8b23add61.png": [
+      1671,
+      218
+    ],
+    "bed_buckwheat_7-0547dc608eee.png": [
+      466,
+      760
+    ],
+    "bed_buckwheat_7-shadow-ac9ca70a3d00.png": [
+      462,
+      759
+    ],
+    "bed_buckwheat_7-wet-084fd4eefd06.png": [
+      454,
+      760
+    ],
+    "bed_buckwheat_8-7079134575f0.png": [
+      593,
+      833
+    ],
+    "bed_buckwheat_8-shadow-97902ed3d980.png": [
+      595,
+      859
+    ],
+    "bed_buckwheat_8-wet-665768c5f77c.png": [
+      581,
+      833
+    ]
+  },
+  "grounds": {
+    "2": "environment-s2-0d6cbb6efdee.webp",
+    "3": "environment-s3-7f4b60cab9ac.webp",
+    "4": "environment-s4-cce6fb23d424.webp",
+    "5": "environment-s5-6bd90259ef6d.webp"
   }
 }

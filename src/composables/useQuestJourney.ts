@@ -7,7 +7,9 @@ import {
   advanceQuestCard,
   BLENDER_QUESTS,
   blenderQuest,
+  chapterStart,
   createQuestCard,
+  QUEST_CHAPTERS,
   questGuide,
   unclaimedReward,
   type QuestCardState,
@@ -22,7 +24,12 @@ export function useQuestJourney(
   saved: FarmProgress | undefined,
   revision: Ref<number>,
   boardOwned: () => boolean,
+  /** Праздник состоялся: только после него открывается глава «Мастер-пасечник». */
+  festivalDone: () => boolean = () => true,
 ) {
+  /** Пока праздника не было, путь останавливается перед главой после него. */
+  const masterStart = chapterStart(QUEST_CHAPTERS.length - 1)
+  const waiting = () => !festivalDone() && card.value.index >= masterStart
   const questIndex = saved?.questIndex ?? 0
   const card = ref<QuestCardState>({
     ...createQuestCard(),
@@ -37,7 +44,7 @@ export function useQuestJourney(
 
   const guide = computed(() => {
     void revision.value
-    return questGuide(session.game, boardOwned(), card.value.index, largestOrder.value)
+    return waiting() ? null : questGuide(session.game, boardOwned(), card.value.index, largestOrder.value)
   })
   /** Карточка задания есть только в обучении: в свободной главе цели живут в окне пути. */
   const cardGuide = computed(() => (guide.value && guide.value.action !== 'journey' ? guide.value : null))
@@ -51,13 +58,17 @@ export function useQuestJourney(
     void revision.value
     const quests = BLENDER_QUESTS.map((_, i) => blenderQuest(session.game, boardOwned(), i, largestOrder.value)!)
     return journeyChapters(quests, {
-      index: card.value.index,
+      index: waiting() ? masterStart - 1 : card.value.index,
       done: done.value,
       claimed: claimed.value,
       finished: card.value.phase === 'finished',
     })
   })
-  const journey = computed(() => journeySummary(chapters.value))
+  const journey = computed(() => {
+    void revision.value
+    const summary = journeySummary(chapters.value)
+    return waiting() ? { ...summary, label: 'Финал · фестиваль' } : summary
+  })
 
   /**
    * Шаг карточки: выполнено → «Выполнено» → следующее задание. Награда сама не выдаётся — ждёт в окне пути.

@@ -356,8 +356,74 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   },
 ]
 
+/**
+ * После праздника — «Мастер-пасечник»: долгие цели на полную прокачку хозяйства. Финал не ждёт их,
+ * они для тех, кто играет дальше.
+ */
+export const MASTER_QUESTS: readonly Quest[] = [
+  {
+    id: 'max-hive',
+    reward: 100,
+    title: 'Медовая башня',
+    text: 'Улей пятого уровня',
+    target: 5,
+    action: 'journey',
+    progress: (s) => Math.max(0, ...s.hives.map((h) => h.level)),
+  },
+  {
+    id: 'max-family',
+    reward: 100,
+    title: 'Большая семья',
+    text: '14 пчёл в одном улье',
+    target: 14,
+    action: 'journey',
+    progress: (s) => Math.max(0, ...s.hives.map((h) => s.bees.filter((b) => b.hiveId === h.id).length)),
+  },
+  {
+    id: 'all-hives',
+    reward: 100,
+    title: 'Крепкая пасека',
+    text: 'Все четыре улья третьего уровня',
+    target: 4,
+    action: 'journey',
+    progress: (s) => s.hives.filter((h) => h.level >= 3).length,
+  },
+  {
+    id: 'max-beds',
+    reward: 100,
+    title: 'Цветущее хозяйство',
+    text: 'Лучший уход за всеми пятью клумбами',
+    target: 5,
+    action: 'journey',
+    progress: (s) => s.flowers.filter((f) => f.level >= 3).length,
+  },
+  {
+    id: 'bees-26',
+    reward: 100,
+    title: 'Пчелиный город',
+    text: '26 пчёл на пасеке',
+    target: 26,
+    action: 'journey',
+    progress: (s) => s.bees.length,
+  },
+  {
+    id: 'honey-3000',
+    reward: 100,
+    title: 'Три тысячи банок',
+    text: 'Произведите 3000 мёда',
+    target: 3000,
+    action: 'journey',
+    progress: (s) => s.stats.honeyProduced,
+  },
+]
+
 /** Все задания по порядку глав. */
-export const BLENDER_QUESTS: readonly Quest[] = [...FIRST_QUESTS, ...GARDEN_QUESTS, ...FESTIVAL_QUESTS]
+export const BLENDER_QUESTS: readonly Quest[] = [
+  ...FIRST_QUESTS,
+  ...GARDEN_QUESTS,
+  ...FESTIVAL_QUESTS,
+  ...MASTER_QUESTS,
+]
 
 export const QUEST_CHAPTERS: readonly { name: string; count: number; free?: boolean }[] = [
   { name: 'Первые пчёлы', count: 7 },
@@ -365,6 +431,7 @@ export const QUEST_CHAPTERS: readonly { name: string; count: number; free?: bool
   { name: 'Развитое хозяйство', count: 8, free: true },
   { name: 'Цветущий сад', count: GARDEN_QUESTS.length, free: true },
   { name: 'Медовый фестиваль', count: FESTIVAL_QUESTS.length, free: true },
+  { name: 'Мастер-пасечник', count: MASTER_QUESTS.length, free: true },
 ]
 /** Где глава начинается в общем списке заданий. */
 export const chapterStart = (chapter: number) => QUEST_CHAPTERS.slice(0, chapter).reduce((n, c) => n + c.count, 0)

@@ -17,17 +17,6 @@ const MAX_DPR = 1.5
 const KEEPER_STEP_BACK = 0.8
 /** Сколько мёда лавка должна собрать, чтобы пасечник отнёс к ней ящик. */
 const KEEPER_SHOP_BATCH = 4
-/** Радиус обхода построек по виду слоя (cottage, hive_1 → hive …), метры. */
-const KEEPER_AVOID: Record<string, number> = {
-  cottage: 3.2,
-  hive: 1.0,
-  bed: 1.4,
-  well: 1.1,
-  board: 0.9,
-  extractor: 1.6,
-  shop: 1.8,
-  festival: 2.2,
-}
 
 export interface PilotOptions {
   playing: boolean
@@ -64,8 +53,12 @@ export async function createBlenderScene(
   const expected =
     2 + pack.water.length + pack.objects.reduce((n, o) => n + 2 + (o.wet ? 1 : 0) + o.levels.length * 2, 0)
   let loaded = 0
+  /** Где в кадре карты стоит обрезанный слой; без записи картинка — во весь кадр. */
+  const placement = new WeakMap<HTMLImageElement, { x: number; y: number }>()
   const fetchImage = (url: string) =>
     load(url).then((image) => {
+      const at = pack.offsets.get(url)
+      if (at) placement.set(image, { x: at[0], y: at[1] })
       loaded += 1
       onProgress?.(Math.min(1, loaded / expected))
       return image
@@ -112,10 +105,32 @@ export async function createBlenderScene(
         ...(o.wet ? [o.wet] : []),
         ...o.levels.flatMap((v) => [v.image, v.shadow]),
       ]),
-    ].some((image) => image.width !== frame.width || image.height !== frame.height)
+    ].some((image) => !placement.has(image) && (image.width !== frame.width || image.height !== frame.height))
   )
     throw new Error('Размеры PNG первой главы не совпадают с манифестом.')
   const farm = farmGeometry(pack.manifest)
+  /** Слой во всю карту: обрезанный ставится на своё место. */
+  const blitLayer = (context: CanvasRenderingContext2D, image: HTMLImageElement) => {
+    const at = placement.get(image)
+    if (at) context.drawImage(image, at.x, at.y)
+    else context.drawImage(image, 0, 0, frame.width, frame.height)
+  }
+  /** Кусок слоя в прямоугольнике карты (x, y, w, h) — там же, где он лежит в кадре. */
+  const blitPart = (
+    context: CanvasRenderingContext2D,
+    image: HTMLImageElement,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+  ) => {
+    const at = placement.get(image) ?? { x: 0, y: 0 }
+    const x0 = Math.max(x, at.x),
+      y0 = Math.max(y, at.y),
+      x1 = Math.min(x + w, at.x + image.width),
+      y1 = Math.min(y + h, at.y + image.height)
+    if (x1 > x0 && y1 > y0) context.drawImage(image, x0 - at.x, y0 - at.y, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0)
+  }
   type Skin = { image: HTMLImageElement; shadow: HTMLImageElement }
   type Layer = Skin & {
     kind: LayerKind
@@ -135,6 +150,33 @@ export async function createBlenderScene(
     } | null
   }
   const layers: { ground: HTMLImageElement; objects: Layer[] } = { ground, objects }
+  // Окружение главы грузится, когда глава открывается; до загрузки остаётся прежнее.
+  let stage = 1,
+    groundStage = 1
+  const groundUrls = pack.grounds
+  const grounds = new Map<number, HTMLImageElement>([[1, ground]])
+  function useStage(next: number) {
+    const want = Math.max(
+      1,
+      ...Object.keys(groundUrls)
+        .map(Number)
+        .filter((n) => n <= next),
+    )
+    stage = next
+    if (want === groundStage) return
+    const ready = grounds.get(want)
+    if (ready) {
+      layers.ground = ready
+      groundStage = want
+      // В памяти держим только нынешнее окружение: кадр карты — 14 МБ.
+      for (const key of [...grounds.keys()]) if (key !== want) grounds.delete(key)
+      return
+    }
+    void load(groundUrls[want]!).then((image) => {
+      grounds.set(want, image)
+      if (stage >= want) useStage(stage)
+    })
+  }
   const entrance = farm.entrances[0]!
   // Доска пока не снята слоем хозяйства: свободный спрайт board-pilot переносится в её точку.
   if (!layers.objects.some((o) => o.kind === 'board'))
@@ -244,10 +286,15 @@ export async function createBlenderScene(
         hitMask(
           layer.kind,
           image,
-          layer.offset.x,
-          layer.offset.y,
-          layer.size?.width ?? frame.width,
-          layer.size?.height ?? frame.height,
+          ...((at) =>
+            at
+              ? ([at.x, at.y, image.width, image.height] as const)
+              : ([
+                  layer.offset.x,
+                  layer.offset.y,
+                  layer.size?.width ?? frame.width,
+                  layer.size?.height ?? frame.height,
+                ] as const))(placement.get(image)),
         ),
       )
       .get(image)!
@@ -303,27 +350,34 @@ export async function createBlenderScene(
   const porch = paths[0]?.[1]
   const home = porch ? { x: porch[0], y: porch[1] } : farm.places.get('cottage')!.access
   /** Где стоять у постройки: перед входом, отступив от неё, чтобы не залезать в модель. */
+  /** Радиус, внутрь которого пасечник не заходит: по размеру постройки из манифеста. */
+  const footprint = new Map(pack.manifest.objects.map((o) => [o.id, Math.max(...o.footprint_half_m) + 0.2]))
+  const obstacles = () =>
+    [...placed().map((p) => p.layer.id!), ...(boardVisible() ? ['board'] : [])].map((id) => {
+      const at = anchorOf(id)
+      return { id, at: { x: at.x, y: at.y }, r: footprint.get(id) ?? 1 }
+    })
+  /** Где стоять у постройки: перед входом, отступив от неё — но не в соседнюю постройку (ряды ульев тесные). */
   const spotOf = (id: string) => {
     const place = farm.places.get(id)
     if (!place) return null
     const dx = place.access.x - place.anchor.x,
       dy = place.access.y - place.anchor.y,
       d = Math.hypot(dx, dy) || 1
-    return {
-      at: { x: place.access.x + (dx / d) * KEEPER_STEP_BACK, y: place.access.y + (dy / d) * KEEPER_STEP_BACK },
-      face: { x: place.anchor.x, y: place.anchor.y },
-    }
+    const others = obstacles().filter((o) => o.id !== id)
+    let back = KEEPER_STEP_BACK
+    const at = () => ({
+      x: place.access.x + (dx / d) * Math.max(0, back),
+      y: place.access.y + (dy / d) * Math.max(0, back),
+    })
+    while (back > 0 && others.some((o) => Math.hypot(at().x - o.at.x, at().y - o.at.y) < o.r)) back -= 0.1
+    return { at: at(), face: { x: place.anchor.x, y: place.anchor.y } }
   }
   const keeper =
     keeperPack &&
     createKeeper(pathGraph(paths), home, keeperPack.meta, {
       scale: KEEPER_SCALE,
-      obstacles: () =>
-        placed().map((p) => {
-          const id = p.layer.id!,
-            at = anchorOf(id)
-          return { at: { x: at.x, y: at.y }, r: KEEPER_AVOID[id.split('_')[0]!] ?? 1 }
-        }),
+      obstacles,
       spots: () =>
         [...placed().map((p) => p.layer.id!), ...(boardVisible() ? ['board'] : [])]
           .map(spotOf)
@@ -420,8 +474,7 @@ export async function createBlenderScene(
       if (cw > 0 && ch > 0) {
         ctx!.save()
         ctx!.globalCompositeOperation = 'destination-out'
-        for (const item of placed())
-          if (touches(item, cx, cy, cw, ch)) ctx!.drawImage(item.skin.image, cx, cy, cw, ch, cx, cy, cw, ch)
+        for (const item of placed()) if (touches(item, cx, cy, cw, ch)) blitPart(ctx!, item.skin.image, cx, cy, cw, ch)
         ctx!.restore()
       }
     }
@@ -443,7 +496,7 @@ export async function createBlenderScene(
     if (w > 0 && h > 0)
       for (const item of placed())
         if (projectPoint(anchorOf(item.layer.id!)).y > p.y && touches(item, x, y, w, h))
-          ctx!.drawImage(item.skin.image, x, y, w, h, x, y, w, h)
+          blitPart(ctx!, item.skin.image, x, y, w, h)
     return p.y
   }
   let interaction: FarmInteraction = { selection: null, building: false, siteChosen: false }
@@ -810,6 +863,7 @@ export async function createBlenderScene(
       boardVisible(),
       options.showWater !== false,
       selectionKey(),
+      groundStage,
     ].join(',')
     const plan = invalidation.plan(staticKey, cameraMoving, options.playing)
     if (!plan.actors) {
@@ -827,11 +881,10 @@ export async function createBlenderScene(
     ctx!.imageSmoothingQuality = 'high'
     if (plan.rebuildStatic) {
       staticCtx.clearRect(0, 0, frame.width, frame.height)
-      staticCtx.drawImage(layers.ground, 0, 0, frame.width, frame.height)
-      if (options.showWater !== false)
-        for (const image of water) staticCtx.drawImage(image, 0, 0, frame.width, frame.height)
+      blitLayer(staticCtx, layers.ground)
+      if (options.showWater !== false) for (const image of water) blitLayer(staticCtx, image)
       drawSelection(staticCtx)
-      for (const item of scene) staticCtx.drawImage(item.skin.shadow, 0, 0, frame.width, frame.height)
+      for (const item of scene) blitLayer(staticCtx, item.skin.shadow)
       if (boardVisible())
         staticCtx.drawImage(
           boardLayer.shadow,
@@ -840,7 +893,7 @@ export async function createBlenderScene(
           boardLayer.size?.width ?? frame.width,
           boardLayer.size?.height ?? frame.height,
         )
-      for (const item of scene) staticCtx.drawImage(item.skin.image, 0, 0, frame.width, frame.height)
+      for (const item of scene) blitLayer(staticCtx, item.skin.image)
       staticBuilds++
     }
     if (plan.background) {
@@ -992,6 +1045,10 @@ export async function createBlenderScene(
       previous = null
       invalidation.invalidateActors()
       report(true)
+    },
+    /** Глава игры: окружение карты (дорожки, мощение, украшения) растёт вместе с хозяйством. */
+    setStage(next: number) {
+      useStage(next)
     },
     setProduction(state: GameState | null, fraction = 0, revision = 0) {
       if (state !== production || fraction !== interpolation || revision !== productionRevision)

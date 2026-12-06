@@ -149,7 +149,13 @@ const panelOpen = computed(
 
 // --- Задания и награды ---
 const questLog = ref(false)
-const quests = useQuestJourney(session, saved, revision, () => trade.value.owned)
+const quests = useQuestJourney(
+  session,
+  saved,
+  revision,
+  () => trade.value.owned,
+  () => session.trade.festival === 'done',
+)
 const { card: questCard, hidden: guideHidden, guide, cardGuide, claimable, claimTotal, chapters, journey } = quests
 /** Глава 4 «Цветущий сад» началась: в стройке появляются лаванда, вторая клумба и колодец. */
 const garden = computed(() => chapters.value.some((c) => c.index >= 3 && (c.current || c.done)))
@@ -289,6 +295,12 @@ function options(): PilotOptions {
     showWater: production || showWater.value,
   }
 }
+/** Глава для окружения карты: текущая (или последняя пройденная). */
+const mapStage = computed(() => {
+  const current = chapters.value.find((c) => c.current)
+  return Math.min(5, (current ?? chapters.value.filter((c) => c.done).at(-1))?.index ?? 0) + 1
+})
+watch(mapStage, (n) => scene?.setStage(n))
 function syncProduction() {
   const fraction = (session.elapsedMs - session.game.lastUpdatedAt) / 1000
   scene?.setProduction(mode.value === 'production' ? session.game : null, fraction, revision.value)
@@ -611,6 +623,7 @@ async function mountScene() {
     )
     if (disposed || request !== sceneRequest) return next.destroy()
     scene = next
+    scene.setStage(mapStage.value)
     scene.setOptions(options())
     syncProduction()
     syncInteraction()
@@ -689,22 +702,7 @@ onBeforeUnmount(() => {
     <div v-if="!lab" class="blender-pilot__goals">
       <Transition name="blender-pilot-pop">
         <QuestCard
-          v-if="cardGuide && !guideHidden && questCard.phase !== 'gap'"
-          :key="cardGuide.id"
-          :number="questCard.index + 1"
-          :title="cardGuide.title"
-          :text="cardGuide.text"
-          :progress="cardGuide.progress"
-          :target="cardGuide.target"
-          :reward="cardGuide.reward"
-          :action-text="cardGuide.actionText"
-          :done="questCard.phase === 'done'"
-          :ready="ready"
-          @hide="guideHidden = true"
-          @go="guideAction"
-        />
-        <QuestCard
-          v-else-if="festivalCard && !guideHidden"
+          v-if="festivalCard && !guideHidden"
           :number="0"
           ribbon="Финал"
           :title="festivalCard.title"
@@ -717,6 +715,21 @@ onBeforeUnmount(() => {
           :ready="ready"
           @hide="guideHidden = true"
           @go="festivalAction"
+        />
+        <QuestCard
+          v-else-if="cardGuide && !guideHidden && questCard.phase !== 'gap'"
+          :key="cardGuide.id"
+          :number="questCard.index + 1"
+          :title="cardGuide.title"
+          :text="cardGuide.text"
+          :progress="cardGuide.progress"
+          :target="cardGuide.target"
+          :reward="cardGuide.reward"
+          :action-text="cardGuide.actionText"
+          :done="questCard.phase === 'done'"
+          :ready="ready"
+          @hide="guideHidden = true"
+          @go="guideAction"
         />
       </Transition>
       <OrderTracker
