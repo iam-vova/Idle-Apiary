@@ -777,6 +777,7 @@ onBeforeUnmount(() => {
         :step="trade.step"
         :collected="trade.active.collected"
         :amount="trade.active.amount"
+        :festival="trade.active.festival"
         @open="openBoard"
       />
     </div>

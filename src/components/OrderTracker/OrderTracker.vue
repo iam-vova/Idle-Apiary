@@ -10,11 +10,17 @@ const props = defineProps<{
   amount: number
   /** Мёд долетел до заказа — плашка вздрагивает. */
   pulse?: boolean
+  /** Праздничный набор: только сбор, без упаковки и передачи — этапов не показываем. */
+  festival?: boolean
 }>()
 defineEmits<{ open: [] }>()
 
 const status = computed(() =>
-  props.step === 1 ? `${props.phaseText} · ${props.collected}/${props.amount}` : props.phaseText,
+  props.festival
+    ? `Собираем набор · ${props.collected}/${props.amount}`
+    : props.step === 1
+      ? `${props.phaseText} · ${props.collected}/${props.amount}`
+      : props.phaseText,
 )
 </script>
 
@@ -30,7 +36,7 @@ const status = computed(() =>
       <b>{{ customer }}</b>
       <small>{{ status }}</small>
     </span>
-    <span class="order-tracker__dots" aria-hidden="true">
+    <span v-if="!festival" class="order-tracker__dots" aria-hidden="true">
       <i v-for="n in 3" :key="n" :class="{ 'is-done': n < step, 'is-current': n === step }"></i>
     </span>
   </button>

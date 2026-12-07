@@ -331,7 +331,9 @@ export async function createBlenderScene(
   const beeRoutes = new Map<number, BeeVisualRoute>()
   // Пасечник: дом у крыльца на первой дорожке. Дела от игры — осмотреть новое, отнести мёд домой
   // и ящик к доске заказов; без дел бродит между постройками.
-  const paths = (pack.manifest.paths ?? []).filter((p) => p.chapter === 1).map((p) => p.world)
+  // Дорожки по главам: пасечник ходит по тем, что уже видны на карте (глава окружения ≥ главы дорожки).
+  const pathsUpTo = (n: number) => (pack.manifest.paths ?? []).filter((p) => p.chapter <= n).map((p) => p.world)
+  const paths = pathsUpTo(1)
   const porch = paths[0]?.[1]
   const home = porch ? { x: porch[0], y: porch[1] } : farm.places.get('cottage')!.access
   /** Где стоять у постройки: перед входом, отступив от неё, чтобы не залезать в модель. */
@@ -1104,7 +1106,9 @@ export async function createBlenderScene(
     },
     /** Глава игры: окружение карты (дорожки, мощение, украшения) растёт вместе с хозяйством. */
     setStage(next: number) {
+      const before = stage
       useStage(next)
+      if (stage !== before) keeper?.setGraph(pathGraph(pathsUpTo(stage)))
     },
     setProduction(state: GameState | null, fraction = 0, revision = 0) {
       if (state !== production || fraction !== interpolation || revision !== productionRevision)
