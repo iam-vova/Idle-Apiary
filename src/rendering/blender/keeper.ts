@@ -174,7 +174,8 @@ export interface KeeperOptions {
  * Дела от игры (осмотреть постройку, отнести мёд) идут первыми; без дел он отдыхает,
  * иногда машет, бродит между постройками и возвращается к дому.
  */
-export function createKeeper(graph: PathGraph, home: Ground, meta: KeeperMeta, options: KeeperOptions = {}) {
+export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMeta, options: KeeperOptions = {}) {
+  let graph = startGraph
   const rnd = options.random ?? Math.random,
     scale = options.scale ?? 1,
     between = (a: number, b: number) => a + (b - a) * rnd()
@@ -310,6 +311,10 @@ export function createKeeper(graph: PathGraph, home: Ground, meta: KeeperMeta, o
       play('wave')
     },
     /** Занят делом от игры (не прогулкой). */
+    /** Новые дорожки (открылась глава): дальше пасечник ходит и по ним. */
+    setGraph(next: PathGraph) {
+      graph = next
+    },
     get busy() {
       return queue.length > 0 || (task !== null && task.kind !== 'visit')
     },
