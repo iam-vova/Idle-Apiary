@@ -1,11 +1,13 @@
 import * as commands from '../game/commands/commands'
 import {
   bedCapacity,
+  bedRegen,
   bedSlots,
   bedUpgradePrice,
   CONFIG,
   hiveBees,
   honeyCapacity,
+  levelOf,
   maxBedLevel,
   maxHiveLevel,
   maxWorkshopLevel,
@@ -74,7 +76,19 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     crew > 0 && hive.honey < honeyCapacity(CONFIG, hive) && (flow.limit === 'beds' || problem === 'fewBeds')
   const bedMaxed = flower.level >= maxBedLevel(CONFIG)
 
-  let shortAdvice = flow.limit === 'bees' ? '' : flow.limit === 'beds' ? 'Улучшите цветник' : 'Улучшите улей'
+  // Что сдерживает улей и что купить: свободные места — пчела, места кончились — уровень улья.
+  const crewMax = hiveBees(CONFIG, hive)
+  const roomy = crew < crewMax
+  let shortAdvice =
+    flow.limit === 'bees'
+      ? roomy
+        ? 'Мало пчёл — добавьте пчелу'
+        : upgrade === null
+          ? ''
+          : 'Все места заняты — повысьте уровень'
+      : flow.limit === 'beds'
+        ? 'Улучшите цветник'
+        : 'Не успевает перерабатывать — повысьте уровень'
   if (bedLimited) shortAdvice = game.flowers.some((f) => f.variety === hive.variety) ? 'Мало нектара' : 'Нужен цветник'
   else if (problem === 'honeyFull') shortAdvice = 'Склад полон'
   else if (problem === 'noBees') shortAdvice = 'Нужны пчёлы'
@@ -83,7 +97,9 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
   let advice =
     hiveStatus(game, hive) ??
     (flow.limit === 'bees'
-      ? 'Ещё одна пчела увеличит сбор нектара.'
+      ? roomy
+        ? 'Ещё одна пчела увеличит сбор нектара.'
+        : 'Все места для пчёл заняты. Новый уровень улья добавит места.'
       : flow.limit === 'beds'
         ? 'Цветник ограничивает сбор. Улучшите уход за цветником.'
         : 'Новый уровень улья ускорит переработку нектара.')
@@ -104,7 +120,7 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     level: hive.level,
     levelMax: maxHiveLevel(CONFIG),
     crew,
-    crewMax: hiveBees(CONFIG, hive),
+    crewMax,
     honey: hive.honey,
     honeyMax: honeyCapacity(CONFIG, hive),
     honeyReserved: reserved,
@@ -118,6 +134,9 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
         : Math.min(1, hive.processingProgress / processDuration(CONFIG, game.extractor?.level ?? 0, hive)),
     nextCrewMax: upgrade === null ? null : hiveBees(CONFIG, { level: hive.level + 1 }),
     nextHoneyMax: upgrade === null ? null : honeyCapacity(CONFIG, { level: hive.level + 1 }),
+    /** Скорость переработки улья (множитель уровня) сейчас и после надставки. */
+    hiveSpeed: levelOf(CONFIG, hive).speed,
+    nextHiveSpeed: upgrade === null ? null : levelOf(CONFIG, { level: hive.level + 1 }).speed,
     bedLimited,
     shortAdvice,
     advice,
@@ -152,6 +171,11 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     extractorNextSpeed: game.extractor ? extractorSpeedMultiplier(CONFIG, game.extractor.level + 1) : null,
     nextFlowerMax: bedMaxed ? null : bedCapacity(CONFIG, { variety: flower.variety, level: flower.level + 1 }),
     nextFlowerSlots: bedMaxed ? null : bedSlots(CONFIG, { level: flower.level + 1 }),
+    /** Сколько нектара клумба восстанавливает за минуту без полива: главное, что даёт уход. */
+    flowerRegen: Math.round(bedRegen(CONFIG, flower) * 60),
+    nextFlowerRegen: bedMaxed
+      ? null
+      : Math.round(bedRegen(CONFIG, { variety: flower.variety, level: flower.level + 1 }) * 60),
 
     beePrice: commands.beePrice(game, CONFIG, hive.id),
     hivePrice: commands.hivePrice(game),

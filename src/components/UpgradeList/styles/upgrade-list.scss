@@ -1,0 +1,126 @@
+// Вкладка «Улучшения» в магазине: компактные карточки построек, внутри — строки покупок с ценой.
+// Нажатие на заголовок карточки — к постройке, на цену — покупка.
+.upgrade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  &__group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  &__card {
+    padding: 4px 6px 6px;
+    background: #fff8e6;
+    border: 2px solid #8a6238;
+    border-radius: 14px;
+  }
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 1px 2px;
+    font: inherit;
+    color: #3f2812;
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+    // Миниатюра игровой модели постройки.
+    > img {
+      flex: none;
+      width: 32px;
+      height: 32px;
+      object-fit: contain;
+    }
+    &:focus-visible {
+      outline: 3px solid #5a3a1e;
+    }
+  }
+  &__name {
+    line-height: 1.15;
+    b,
+    small {
+      display: block;
+    }
+    b {
+      font-size: 14px;
+      font-weight: 800;
+    }
+    small {
+      font-size: 11px;
+      font-weight: 700;
+      color: #8a6238;
+    }
+  }
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0 0 6px;
+    & + & {
+      margin-top: 4px;
+      border-top: 1px dashed #d8c49a;
+    }
+    // Не хватает монет: текст приглушён, цена неактивна.
+    &--short .upgrade-list__text {
+      opacity: 0.6;
+    }
+  }
+  &__text {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.25;
+    b,
+    small {
+      display: block;
+    }
+    b {
+      font-size: 13px;
+      font-weight: 800;
+    }
+    small {
+      overflow: hidden;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  }
+  // Кнопки цены одного размера — цены стоят ровной колонкой.
+  &__buy {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 74px;
+    height: 30px;
+    padding: 0 6px 0 4px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 900;
+    color: #fff3d6;
+    background: #6f9a45;
+    border: 2px solid #2f4a1c;
+    border-radius: 14px;
+    box-shadow: 0 2px 0 #2f4a1c;
+    cursor: pointer;
+    .game-icon {
+      width: 18px;
+      height: 18px;
+    }
+    &:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    &:disabled {
+      background: #8a7658;
+      border-color: #6b5a44;
+      box-shadow: none;
+      cursor: default;
+    }
+  }
+}

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { missingCoins, type FarmView } from '../../view-models/blender-farm'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
+import { workshopUpgradeText } from '../../view-models/upgrade-offers'
 
 const props = defineProps<{
   kind: 'extractor' | 'shop'
@@ -20,12 +21,9 @@ const currentEffect = computed(() =>
     ? `Скорость переработки ×${String(props.farm.extractorSpeed).replace('.', ',')}`
     : `Цена продажи мёда ×${String(props.farm.shopPriceMultiplier).replace('.', ',')}`,
 )
-const nextEffect = computed(() => {
-  if (price.value === null) return ''
-  return extractor.value
-    ? `Скорость: ×${String(props.farm.extractorSpeed).replace('.', ',')} → ×${String(props.farm.extractorNextSpeed).replace('.', ',')}`
-    : `Цена мёда: ×${String(props.farm.shopPriceMultiplier).replace('.', ',')} → ×${String(props.farm.shopNextPriceMultiplier).replace('.', ',')}`
-})
+const nextEffect = computed(() =>
+  price.value === null ? '' : workshopUpgradeText(props.farm, extractor.value ? 'extractor' : 'shop'),
+)
 const pips = computed(() => ({
   level: level.value,
   max: maxLevel.value,

@@ -150,8 +150,8 @@ describe('баланс: 30 минут активной игры', () => {
       expect(growth.firstFlower!).toBeLessThanOrEqual(3 * 60)
       // надставка теперь даёт места пчёлам, поэтому второй улей без полива приходит позже — ~12:20, рост при этом не стоит
       expect(growth.secondHive!).toBeLessThanOrEqual((water ? 11 : 13) * 60)
-      // без полива самая длинная пауза — накопить на лавку после медогонки (~3:40)
-      expect(growth.longestGap).toBeLessThanOrEqual((water ? 3.5 : 4) * 60)
+      // без полива самая длинная пауза — накопить на лавку после медогонки (~4:10: клумбы восстанавливаются медленнее)
+      expect(growth.longestGap).toBeLessThanOrEqual((water ? 3.5 : 4.5) * 60)
     }
     const shop = play(CONFIG, 'comfort').shop
     expect(shop!).toBeGreaterThanOrEqual(10 * 60)
