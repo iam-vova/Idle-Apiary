@@ -5,6 +5,7 @@ import type { TutorialHint } from '../../view-models/blender-hint'
 import { formatDuration } from '../../view-models/slice-orders'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
+import { bedUpgradeText } from '../../view-models/upgrade-offers'
 
 const props = defineProps<{
   farm: FarmView
@@ -22,11 +23,7 @@ const pips = computed(() => ({
   label: 'Уход',
   hint: 'Улучшение даёт больше нектара и мест для сбора',
 }))
-const upgradeText = computed(() =>
-  props.farm.nextFlowerMax
-    ? `Нектар до ${props.farm.nextFlowerMax}, мест до ${props.farm.nextFlowerSlots}`
-    : 'Уход на максимуме',
-)
+const upgradeText = computed(() => bedUpgradeText(props.farm))
 </script>
 
 <template>

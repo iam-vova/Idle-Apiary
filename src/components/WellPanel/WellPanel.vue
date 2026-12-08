@@ -4,6 +4,7 @@ import { CONFIG, wellOf } from '../../game/model/config'
 import { missingCoins } from '../../view-models/blender-farm'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
+import { durationText, wellUpgrade } from '../../view-models/upgrade-offers'
 
 const props = defineProps<{
   /** Ступень колодца: 1–4 — временный полив, 5 — автополив. */
@@ -29,28 +30,14 @@ const pips = computed(() => ({
   label: 'Ступень',
   hint: 'Полив держится дольше с каждым улучшением; автополив откроется в главе 5',
 }))
-const durationText = (seconds: number) =>
-  seconds >= 60
-    ? `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(seconds / 60)} мин.`
-    : `${seconds} с.`
 const effect = computed(() => {
   if (wellOf(CONFIG, props.level)?.auto) return 'Автополив включён: цветники поливаются сами.'
   return props.all
     ? `Полив держится ${durationText(props.duration)} Одна лейка поливает все цветники.`
     : `Полив держится ${durationText(props.duration)}`
 })
-const nextWell = computed(() => CONFIG.wellLevels[props.level])
-const nextTitle = computed(() =>
-  nextWell.value?.auto ? 'Автополив' : props.level === 1 ? 'Глубокий колодец' : 'Продлить полив',
-)
-const nextText = computed(() => {
-  const next = nextWell.value
-  if (!next) return 'Колодец улучшен полностью'
-  if (next.auto) return 'Желоба от колодца: сухие цветники поливаются сами'
-  return next.all
-    ? `Полив ${durationText(next.duration)}, одна лейка на все цветники`
-    : `Полив ${durationText(next.duration)}`
-})
+const nextTitle = computed(() => wellUpgrade(props.level).title)
+const nextText = computed(() => wellUpgrade(props.level).text)
 const next = computed(() => (props.level < maxLevel.value ? props.price : null))
 const doneText = computed(() =>
   props.level >= CONFIG.wellLevels.length ? 'Колодец улучшен полностью' : 'Автополив откроется в главе 5',

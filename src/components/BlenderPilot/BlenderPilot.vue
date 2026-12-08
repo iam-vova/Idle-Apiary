@@ -18,7 +18,13 @@ import {
   FESTIVAL,
   takeOrder,
 } from '../../game/slice/homestead'
-import { buildSlot, secondHive, type BuildKind, type SceneSelection } from '../../rendering/blender/farm-layout'
+import {
+  buildSlot,
+  layerOf,
+  secondHive,
+  type BuildKind,
+  type SceneSelection,
+} from '../../rendering/blender/farm-layout'
 import { createBlenderScene, type SceneOptions } from '../../rendering/blender/scene'
 import {
   advanceBlenderProduction,
@@ -32,6 +38,7 @@ import {
   upgradeBlenderWell,
   upgradeBlenderWorkshop,
 } from '../../services/blender-production'
+import { upgradeCards, upgradeRows, type UpgradeAction } from '../../view-models/upgrade-offers'
 import { buildOptions } from '../../services/blender-build'
 import { decodeFarm, encodeFarm, savedQuestProgress } from '../../services/blender-save'
 import { createSnapshotPersistence } from '../../services/storage'
@@ -128,9 +135,39 @@ const bedBuilt = live(() => session.game.flowers.some((f) => f.variety === farm.
 const boardState = computed(() => (trade.value.owned ? 'owned' : trade.value.pending ? 'pending' : 'none'))
 const buildMenuItems = live(() => buildOptions(session, chapterIndex.value, festivalGoalsDone.value))
 /** Сколько построек доступно и по карману прямо сейчас — число на кнопке «Магазин». */
-const affordableBuilds = live(
-  () => buildMenuItems.value.filter((o) => o.price !== null && !o.locked && o.price <= farm.value.coins).length,
+/** Вкладка «Улучшения» в магазине: открывается со вторым ульем, до этого улучшать почти нечего. */
+const upgradeItems = live(() =>
+  session.game.hives.length >= 2 ? upgradeCards(session.trade, festivalChapter.value) : null,
 )
+/** Число на кнопке «Магазин»: постройки и улучшения, на которые хватает монет. */
+const affordableBuilds = live(
+  () =>
+    buildMenuItems.value.filter((o) => o.price !== null && !o.locked && o.price <= farm.value.coins).length +
+    upgradeRows(upgradeItems.value ?? []).filter((u) => u.price <= farm.value.coins).length,
+)
+/** Строка улучшения: камера к постройке и её панель (покупка — в самой панели или кнопкой с ценой). */
+function openUpgrade(action: UpgradeAction) {
+  const game = session.game
+  if (action.kind === 'hive' || action.kind === 'bee') {
+    const hive = game.hives.find((h) => h.id === action.hiveId)
+    const layer = hive && layerOf(hive)
+    if (layer) scene?.focusPlace(layer)
+    select({ kind: 'hive', id: action.hiveId })
+  } else if (action.kind === 'bed') {
+    const bed = game.flowers.find((f) => f.id === action.bedId)
+    const layer = bed && layerOf(bed)
+    if (layer) scene?.focusPlace(layer)
+    select({ kind: 'flower', id: action.bedId })
+  } else {
+    scene?.focusPlace(action.kind)
+    select({ kind: action.kind })
+  }
+}
+function buyUpgrade(action: UpgradeAction) {
+  if (action.kind === 'hive' || action.kind === 'bee') act(action.kind, action.hiveId)
+  else if (action.kind === 'bed') act('bed', farm.value.hiveId, action.bedId)
+  else act(action.kind)
+}
 const buildChoice = computed(() => buildMenuItems.value.find((o) => o.kind === buildKind.value))
 const buildUnavailable = computed(() => {
   if (buildKind.value === 'board') return boardState.value !== 'none'
@@ -574,6 +611,12 @@ function claimRewards(button: HTMLElement) {
   flyFrom(button, total)
   persist()
 }
+/** «Цели главы» из пустого магазина: магазин закрывается, открывается журнал заданий. */
+function openGoals() {
+  closePanel()
+  questLog.value = true
+  guideHidden.value = false
+}
 function toggleJourney() {
   questLog.value = !questLog.value
   guideHidden.value = false
@@ -905,9 +948,13 @@ onBeforeUnmount(() => {
         :picked="building ? buildKind : null"
         :ready="ready"
         :hint="hint"
+        :upgrades="upgradeItems"
         @pick="openBuild"
+        @open="openUpgrade"
+        @upgrade="buyUpgrade"
         @confirm="confirmBuild"
         @close="closePanel"
+        @goals="openGoals"
       />
       <BoardPanel
         v-else-if="selected?.kind === 'board'"

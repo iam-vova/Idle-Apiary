@@ -3,6 +3,87 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-height: 0; // сжимается до высоты панели, лишнее прокручивает __body
+  > :not(.build-panel__body) {
+    flex: none;
+  }
+  // Список построек или улучшений — единственное, что прокручивается.
+  &__body {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    margin-right: -8px;
+    padding-right: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  // Вкладки «Постройки / Улучшения» — переключатель на всю ширину.
+  &__tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: #efe4c8;
+    border: 2px solid #c2a878;
+    border-radius: 16px;
+    button {
+      flex: 1;
+      min-height: 36px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      color: #6b4a2a;
+      background: none;
+      border: 0;
+      border-radius: 12px;
+      cursor: pointer;
+      &[aria-selected='true'] {
+        color: #fff3d6;
+        background: #5a3a1e;
+      }
+    }
+  }
+  // Заглушка «Всё построено»: значок, короткий текст и переход к улучшениям.
+  &__done {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 10px 8px;
+    text-align: center;
+    background: #fff8e6;
+    border: 2px dashed #c2a878;
+    border-radius: 16px;
+    b {
+      font:
+        400 19px/1.15 'Underdog',
+        'Nunito',
+        sans-serif;
+      color: #4a2f17;
+    }
+    p {
+      margin: 0 0 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #6b4a2a;
+    }
+  }
+  &__done-badge {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    background: #ffd45e;
+    border: 2px solid #5a3a1e;
+    border-radius: 50%;
+    box-shadow: 0 2px 0 #5a3a1e;
+    .game-icon {
+      width: 22px;
+      height: 22px;
+    }
+  }
   // Лаванда и её семена — тот же цветок в лиловых тонах.
   &__lavender {
     filter: hue-rotate(230deg) saturate(1.3);

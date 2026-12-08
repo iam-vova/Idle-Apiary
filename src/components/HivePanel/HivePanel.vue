@@ -5,6 +5,7 @@ import { missingCoins, type FarmView } from '../../view-models/blender-farm'
 import type { TutorialHint } from '../../view-models/blender-hint'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
+import { hiveUpgradeText } from '../../view-models/upgrade-offers'
 
 const props = withDefaults(
   defineProps<{
@@ -29,11 +30,7 @@ const nectarText = computed(() => {
   const text = `Нектар ${props.farm.nectar}/${props.farm.nectarMax}`
   return props.farm.reserved ? `${text} · ещё ${props.farm.reserved} в пути` : text
 })
-const upgradeText = computed(() =>
-  props.farm.nextCrewMax
-    ? `Пчёл до ${props.farm.nextCrewMax}, мёда до ${props.farm.nextHoneyMax}`
-    : 'Улей полностью улучшен',
-)
+const upgradeText = computed(() => hiveUpgradeText(props.farm))
 </script>
 
 <template>
