@@ -1,0 +1,70 @@
+<script setup lang="ts">
+import hive from '../../assets/scenarios/hive.webp'
+import jar from '../../assets/scenarios/jar.webp'
+import statue from '../../assets/scenarios/statue.webp'
+
+/** play — можно начать, continue — уже начат, done — пройден (можно вернуться), locked — закрыт, soon — откроется в обновлении. */
+export type ScenarioState = 'play' | 'continue' | 'done' | 'locked' | 'soon'
+
+const props = defineProps<{
+  states: Record<'apiary' | 'jar' | 'statue', ScenarioState>
+  /** Лучшее время прохождения, уже в словах («1 ч 05 мин»). */
+  best: Partial<Record<'apiary' | 'jar' | 'statue', string>>
+}>()
+defineEmits<{ play: [id: 'apiary'] }>()
+
+const cards = [
+  { id: 'apiary', title: 'Маленькая пасека', text: 'Обустройте пасеку и устройте медовый фестиваль', image: hive },
+  { id: 'jar', title: 'Большая банка', text: 'Наполните огромную банку мёдом', image: jar },
+  { id: 'statue', title: 'Восковой шедевр', text: 'Соберите воск и слепите статую пчелы', image: statue },
+] as const
+const label: Record<ScenarioState, string> = {
+  play: 'Играть',
+  continue: 'Продолжить',
+  done: '✓ Пройдено',
+  locked: 'Откроется после «Маленькой пасеки»',
+  soon: 'Скоро',
+}
+const playable = (id: string) => id === 'apiary' && props.states.apiary !== 'locked'
+</script>
+
+<template>
+  <div class="scenario-menu">
+    <section class="scenario-menu__window" role="dialog" aria-modal="true" aria-label="Медовые истории">
+      <h2 class="scenario-menu__title">Медовые истории</h2>
+      <ul class="scenario-menu__cards">
+        <li
+          v-for="card in cards"
+          :key="card.id"
+          class="scenario-menu__card"
+          :class="{ 'scenario-menu__card--locked': states[card.id] === 'locked' }"
+        >
+          <div class="scenario-menu__art">
+            <img class="scenario-menu__image" :src="card.image" alt="" />
+            <i
+              v-if="states[card.id] === 'locked'"
+              class="game-icon game-icon--lock scenario-menu__badge"
+              aria-label="Закрыто"
+            ></i>
+            <span v-else-if="states[card.id] === 'done'" class="scenario-menu__badge scenario-menu__badge--done">
+              ✓
+            </span>
+          </div>
+          <h3>{{ card.title }}</h3>
+          <p>{{ card.text }}</p>
+          <p v-if="best[card.id]" class="scenario-menu__best">Лучшее время: {{ best[card.id] }}</p>
+          <button
+            class="game-button game-button--wide"
+            :class="states[card.id] === 'done' ? 'game-button--plain' : 'game-button--build'"
+            :disabled="!playable(card.id)"
+            @click="$emit('play', 'apiary')"
+          >
+            {{ label[states[card.id]] }}
+          </button>
+        </li>
+      </ul>
+    </section>
+  </div>
+</template>
+
+<style lang="scss" src="./styles/component.scss"></style>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { sfx } from '../../audio/sfx'
 import { useCoinFlights } from '../../composables/useCoinFlights'
 import { useQuestJourney } from '../../composables/useQuestJourney'
@@ -51,6 +51,8 @@ import FestivalFinale, { type FinaleStats } from '../FestivalFinale/FestivalFina
 import LoadingScreen from '../LoadingScreen/LoadingScreen.vue'
 import JourneyModal from '../JourneyModal/JourneyModal.vue'
 import SettingsModal from '../SettingsModal/SettingsModal.vue'
+import type { ScenarioState } from '../ScenarioMenu/ScenarioMenu.vue'
+import { formatPlayTime, loadRecords, recordFinish } from '../../services/scenario-records'
 import type { Cheat } from '../CheatPanel/CheatPanel.vue'
 import MapMarkers from '../MapMarkers/MapMarkers.vue'
 import OrderTracker from '../OrderTracker/OrderTracker.vue'
@@ -141,6 +143,22 @@ const panelOpen = computed(
 // --- Задания и награды ---
 const questLog = ref(false)
 const settings = ref(false)
+/** Выбор сценария при запуске; пока открыт, игра стоит. Второй и третий откроются после фестиваля. */
+// Сценарии в разработке: меню есть только при локальной разработке (vite dev), в сборку оно не попадает.
+const ScenarioMenu = import.meta.env.DEV ? defineAsyncComponent(() => import('../ScenarioMenu/ScenarioMenu.vue')) : null
+const scenarioMenu = ref(!!ScenarioMenu)
+const records = ref(loadRecords())
+const scenarioBest = computed(() =>
+  Object.fromEntries(Object.entries(records.value).map(([id, r]) => [id, formatPlayTime(r!.bestMs)])),
+)
+const scenarioStates = live((): Record<'apiary' | 'jar' | 'statue', ScenarioState> => {
+  const done = session.trade.festival === 'done'
+  return {
+    apiary: done ? 'done' : restored ? 'continue' : 'play',
+    jar: done ? 'soon' : 'locked',
+    statue: done ? 'soon' : 'locked',
+  }
+})
 /** Множитель игрового времени из читов; не сохраняется. */
 const speed = ref(1)
 const quests = useQuestJourney(
@@ -267,7 +285,7 @@ const {
   fly: flyCoins,
   flyFrom,
   land,
-} = useCoinFlights(host, coinPlate)
+} = useCoinFlights(host, coinPlate, 23, () => sfx.coinClink())
 // Мёд в заказ летит баночками к плашке заказа: видно, что он не продан, а собирается покупателю.
 const orderTracker = ref<InstanceType<typeof OrderTracker>>()
 const orderPlate = computed(() => orderTracker.value?.$el as HTMLElement | undefined)
@@ -407,6 +425,10 @@ function closePanel() {
   buildMenu.value = false
   siteChosen.value = false
   selected.value = null
+}
+/** Любая доступная кнопка интерфейса тихо щёлкает. */
+function onButtonClick(event: MouseEvent) {
+  if ((event.target as Element | null)?.closest('button:not(:disabled)')) sfx.click()
 }
 function onKey(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
@@ -617,7 +639,7 @@ function step(now: number) {
   const hadBoard = session.trade.board
   const festivalBefore = session.trade.festival
   const receiptId = session.trade.receipts[0]?.id
-  if (previous !== null && playing.value && !document.hidden) {
+  if (previous !== null && playing.value && !scenarioMenu.value && !document.hidden) {
     const order = orderSnapshot()
     if (advanceBlenderProduction(session, (now - previous) * speed.value)) revision.value++
     flyOrderHoney(order)
@@ -639,6 +661,7 @@ function step(now: number) {
       // Праздник: камера к площадке, через миг — итоги и титры.
       scene?.focusPlace('festival', 1.6)
       scene?.celebrate('festival')
+      records.value = recordFinish('apiary', session.elapsedMs)
       sfx.festival()
       setTimeout(() => (finale.value = true), 3500)
     }
@@ -685,6 +708,7 @@ onMounted(() => {
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('pagehide', persist)
   window.addEventListener('keydown', onKey)
+  document.addEventListener('click', onButtonClick, true)
   saveTimer = setInterval(persist, 15_000)
   persist()
   if (persistence?.loaded?.source === 'backup') say('Прогресс восстановлен из резервной копии')
@@ -699,6 +723,7 @@ onBeforeUnmount(() => {
   cancelAnimationFrame(clock)
   window.removeEventListener('pagehide', persist)
   window.removeEventListener('keydown', onKey)
+  document.removeEventListener('click', onButtonClick, true)
   document.removeEventListener('visibilitychange', onVisibility)
   scene?.destroy()
 })
@@ -964,7 +989,15 @@ onBeforeUnmount(() => {
       v-model:speed="speed"
       @cheat="cheat"
       @reset="resetProgress"
+      :scenarios="!!ScenarioMenu"
+      @scenarios="((settings = false), (scenarioMenu = true))"
       @close="settings = false"
+    />
+    <ScenarioMenu
+      v-if="ScenarioMenu && scenarioMenu && !loadingShown"
+      :states="scenarioStates"
+      :best="scenarioBest"
+      @play="scenarioMenu = false"
     />
     <FestivalFinale v-if="finale" :stats="finaleStats" @close="finale = false" />
   </div>

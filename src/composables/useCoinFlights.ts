@@ -23,6 +23,8 @@ export function useCoinFlights(
   host: Readonly<Ref<HTMLElement | undefined>>,
   plate: Readonly<Ref<HTMLElement | undefined>>,
   inset = 23,
+  /** Каждая долетевшая монета (звук). */
+  onLand?: () => void,
 ) {
   const flights = ref<CoinFlight[]>([])
   const gains = ref<CoinGain[]>([])
@@ -65,7 +67,10 @@ export function useCoinFlights(
     if (root) fly({ x: box.left - root.left + box.width / 2, y: box.top - root.top + box.height / 2 }, amount)
   }
 
-  const land = (id: number) => (flights.value = flights.value.filter((c) => c.id !== id))
+  const land = (id: number) => {
+    flights.value = flights.value.filter((c) => c.id !== id)
+    onLand?.()
+  }
 
   onBeforeUnmount(() => clearTimeout(pulseTimer))
   return { flights, gains, pulse, fly, flyFrom, land }

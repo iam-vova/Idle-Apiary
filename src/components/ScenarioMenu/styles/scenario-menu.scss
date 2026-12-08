@@ -1,0 +1,138 @@
+// Выбор сценария при запуске: три карточки, закрытые — приглушены. Корень — затемнение поверх всей игры.
+.scenario-menu {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow-y: auto;
+  background: rgba(40, 24, 8, 0.55);
+  &__window {
+    width: min(880px, 100%);
+    padding: 18px 22px 24px;
+    background: #fff3d6;
+    border: 4px solid #5a3a1e;
+    border-radius: 28px;
+    box-shadow:
+      inset 0 0 0 4px #f6dfa8,
+      0 6px 0 #5a3a1e,
+      0 20px 40px rgba(20, 12, 4, 0.5);
+  }
+  &__title {
+    margin: 0 0 14px;
+    font-family: 'Underdog', serif;
+    font-size: 34px;
+    text-align: center;
+    color: #3f2812;
+  }
+  &__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  &__card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 12px 14px;
+    text-align: center;
+    background: #fffaf0;
+    border: 3px solid #8a5a2b;
+    border-radius: 20px;
+    h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: #3f2812;
+    }
+    p {
+      flex: 1;
+      margin: 0 0 6px;
+      font-size: 13px;
+      color: #6b4a2a;
+    }
+    &--locked {
+      .scenario-menu__image {
+        filter: saturate(0.65) brightness(0.9);
+      }
+      .game-button {
+        font-size: 13px;
+      }
+    }
+  }
+  &__art {
+    position: relative;
+  }
+  // Замок или галочка в углу картинки.
+  &__badge {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 38px;
+    height: 38px;
+    background-color: #fffaf0;
+    background-size: 26px;
+    border: 3px solid #5a3a1e;
+    border-radius: 50%;
+    box-shadow: 0 3px 0 #5a3a1e;
+    &--done {
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      font-weight: 900;
+      color: #fff;
+      background: #6f9a45;
+      border-color: #2f4a1c;
+      box-shadow: 0 3px 0 #2f4a1c;
+    }
+  }
+  &__best {
+    flex: none !important;
+    font-weight: 800;
+    color: #3f2812 !important;
+  }
+  &__image {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    background: radial-gradient(circle at 50% 60%, #fbe2a8, #f6dfa8 55%, transparent 72%);
+    border-radius: 14px;
+  }
+  // Узкий экран: карточки в строку — картинка слева, текст и кнопка справа.
+  @media (max-width: 600px) {
+    &__title {
+      font-size: 28px;
+    }
+    &__card {
+      display: grid;
+      grid-template-columns: 88px 1fr;
+      grid-template-rows: auto auto auto;
+      column-gap: 12px;
+      text-align: left;
+      p {
+        margin: 0;
+      }
+      .game-button {
+        grid-column: 2;
+      }
+    }
+    &__art {
+      grid-row: 1 / 5;
+      align-self: center;
+    }
+    &__badge {
+      top: -4px;
+      right: -4px;
+      width: 30px;
+      height: 30px;
+      background-size: 20px;
+      &--done {
+        font-size: 16px;
+      }
+    }
+  }
+}

@@ -6,7 +6,9 @@ import type { Cheat } from '../CheatPanel/CheatPanel.vue'
 /** Читы только при локальной разработке (vite dev): в сборку панель не попадает. */
 const CheatPanel = import.meta.env.DEV ? defineAsyncComponent(() => import('../CheatPanel/CheatPanel.vue')) : null
 
-defineEmits<{ close: []; reset: []; cheat: [kind: Cheat] }>()
+/** scenarios — показать кнопку «Медовые истории» (пока только в разработке). */
+defineProps<{ scenarios?: boolean }>()
+defineEmits<{ close: []; reset: []; scenarios: []; cheat: [kind: Cheat] }>()
 /** Множитель игрового времени из читов. */
 const speed = defineModel<number>('speed', { required: true })
 
@@ -38,6 +40,9 @@ const { musicOn, toggleMusic, soundOn, toggleSound } = useAudioControls()
       <CheatPanel v-if="CheatPanel" v-model:speed="speed" @cheat="$emit('cheat', $event)" />
 
       <footer class="settings-modal__foot">
+        <button v-if="scenarios" class="game-button game-button--plain" @click="$emit('scenarios')">
+          Медовые истории
+        </button>
         <button class="game-button game-button--plain game-button--danger" @click="$emit('reset')">
           Сбросить прогресс
         </button>
