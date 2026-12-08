@@ -45,7 +45,9 @@
   }
   &__foot {
     display: flex;
-    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: space-between;
     margin-top: 6px;
   }
 }
