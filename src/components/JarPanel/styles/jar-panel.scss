@@ -1,0 +1,104 @@
+// Карточка большой банки: полоса с отметками, переключатель доли и два потока — продажа и банка.
+.jar-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  &__bar {
+    position: relative;
+    height: 14px;
+    overflow: hidden;
+    background: #e6d7b4;
+    border: 2px solid #8a6238;
+    border-radius: 9px;
+    i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(#ffc63d, #f29a12);
+      transition: width 0.6s ease;
+    }
+    // отметки 25, 50 и 75% — открывают следующие улучшения
+    span {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(90, 58, 30, 0.45);
+    }
+  }
+  &__label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 800;
+    color: #4a2f17;
+  }
+  &__shares {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    padding: 4px;
+    background: #efe2c2;
+    border: 2px solid #c2a878;
+    border-radius: 14px;
+  }
+  &__share {
+    height: 32px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    color: #6b4a2b;
+    background: none;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+    &--on {
+      color: #fff3d6;
+      background: #5a3a1e;
+    }
+    &:focus-visible {
+      outline: 3px solid #5a3a1e;
+    }
+  }
+  &__flows {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  &__flow {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    background: #fff8e6;
+    border: 2px solid #c2a878;
+    border-radius: 12px;
+    small {
+      font-size: 12px;
+      font-weight: 700;
+      color: #6b4a2b;
+    }
+    // «+15 мёда/мин» — одной строкой
+    b {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 15px;
+      white-space: nowrap;
+      font-weight: 900;
+      color: #3f2812;
+      .game-icon {
+        width: 16px;
+        height: 16px;
+      }
+    }
+    &--jar {
+      background: #fff1c7;
+      border-color: #e0a93a;
+    }
+  }
+  &__note {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #8a6238;
+  }
+}

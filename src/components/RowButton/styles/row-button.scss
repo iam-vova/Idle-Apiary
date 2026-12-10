@@ -14,10 +14,10 @@
     height: 32px;
   }
   > img {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     flex: none;
-    object-fit: cover;
+    object-fit: contain;
   }
   &:disabled {
     color: #6b5a44;
@@ -48,6 +48,10 @@
     small {
       font-size: 12px;
       font-weight: 600;
+    }
+    // Каждая характеристика «было → станет» — своей строкой.
+    small > span {
+      display: block;
     }
     em {
       font-size: 12px;

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import hiveIcon from '../../assets/blender/buildings/hive-pilot.png'
-import { missingCoins, type FarmView } from '../../view-models/blender-farm'
+import { BUILDING_ICONS } from '../../services/building-icons'
+import { missingCoins, perMinute, type FarmView } from '../../view-models/blender-farm'
 import type { TutorialHint } from '../../view-models/blender-hint'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
-import { hiveUpgradeText } from '../../view-models/upgrade-offers'
+import { hiveUpgradeStats } from '../../view-models/upgrade-offers'
 
 const props = withDefaults(
   defineProps<{
@@ -30,7 +30,7 @@ const nectarText = computed(() => {
   const text = `Нектар ${props.farm.nectar}/${props.farm.nectarMax}`
   return props.farm.reserved ? `${text} · ещё ${props.farm.reserved} в пути` : text
 })
-const upgradeText = computed(() => hiveUpgradeText(props.farm))
+const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n') || 'Улей полностью улучшен')
 </script>
 
 <template>
@@ -42,7 +42,7 @@ const upgradeText = computed(() => hiveUpgradeText(props.farm))
       :closable="closable"
       @close="$emit('close')"
     >
-      <img :src="hiveIcon" alt="" />
+      <img :src="BUILDING_ICONS.hive" alt="" />
     </PanelHead>
 
     <div class="game-panel__chips">
@@ -57,6 +57,7 @@ const upgradeText = computed(() => hiveUpgradeText(props.farm))
         <small>/ {{ farm.honeyMax }} мёда</small>
       </div>
     </div>
+    <p v-if="farm.crew" class="game-panel__text">Производит ≈ {{ perMinute(farm.honeyPerMin) }} мёда в минуту</p>
     <p v-if="farm.shopOwned" class="game-panel__text">Мёд сразу уходит в заказ или продаётся лавкой</p>
 
     <div class="game-panel__meter">
@@ -103,7 +104,7 @@ const upgradeText = computed(() => hiveUpgradeText(props.farm))
     </button>
     <p v-if="farm.honeyReserved" class="game-panel__text">В заказ уйдёт: {{ farm.honeyReserved }}</p>
 
-    <p v-if="farm.shortAdvice" class="hive-panel__advice" :title="farm.advice">
+    <p v-if="farm.shortAdvice" class="game-panel__advice" :title="farm.advice">
       {{ farm.shortAdvice }}
       <button v-if="farm.bedLimited" class="hive-panel__link" @click="$emit('flower')">
         {{ bedBuilt ? 'К цветнику' : 'Построить' }} →

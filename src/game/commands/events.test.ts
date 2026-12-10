@@ -27,7 +27,7 @@ describe('события игры', () => {
     hive.honey = offer.wants.clover! + 1
     const coins = harvestHive(state, hive.id)
     expect(drainEvents(state)).toEqual([
-      { type: 'honey', hiveId: hive.id, variety: 'clover', toOrder: offer.wants.clover, coins, by: 'hand' },
+      { type: 'honey', hiveId: hive.id, variety: 'clover', toOrder: offer.wants.clover, toJar: 0, coins, by: 'hand' },
       { type: 'orderReady' },
     ])
   })

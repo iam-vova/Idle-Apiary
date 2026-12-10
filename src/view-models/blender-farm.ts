@@ -79,6 +79,14 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
   // Что сдерживает улей и что купить: свободные места — пчела, места кончились — уровень улья.
   const crewMax = hiveBees(CONFIG, hive)
   const roomy = crew < crewMax
+  // Переработку ускоряют медогонка (сразу для всех ульев) и уровень улья.
+  const extractorUpgradable =
+    !!game.extractor && workshopUpgradePrice(CONFIG, 'extractor', game.extractor.level) !== null
+  const slowProcessing = extractorUpgradable
+    ? 'Не успевает перерабатывать — улучшите медогонку'
+    : upgrade === null
+      ? ''
+      : 'Не успевает перерабатывать — повысьте уровень'
   let shortAdvice =
     flow.limit === 'bees'
       ? roomy
@@ -88,11 +96,11 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
           : 'Все места заняты — повысьте уровень'
       : flow.limit === 'beds'
         ? 'Улучшите цветник'
-        : 'Не успевает перерабатывать — повысьте уровень'
+        : slowProcessing
   if (bedLimited) shortAdvice = game.flowers.some((f) => f.variety === hive.variety) ? 'Мало нектара' : 'Нужен цветник'
-  else if (problem === 'honeyFull') shortAdvice = 'Склад полон'
+  else if (problem === 'honeyFull') shortAdvice = 'Улей полон мёда — соберите мёд'
   else if (problem === 'noBees') shortAdvice = 'Нужны пчёлы'
-  else if (problem === 'nectarFull') shortAdvice = 'Повысьте уровень улья'
+  else if (problem === 'nectarFull') shortAdvice = slowProcessing
 
   let advice =
     hiveStatus(game, hive) ??
@@ -107,7 +115,25 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     advice = 'Цветник ограничивает сбор. Улучшите уход за цветником: он даст больше нектара и мест для пчёл.'
   else if (problem === 'honeyFull') advice = 'Склад заполнен. Продайте готовый мёд.'
   else if (problem === 'nectarFull')
-    advice = 'Улей не успевает перерабатывать нектар. Новый уровень улья ускорит производство.'
+    advice = 'Улей не успевает перерабатывать нектар. Медогонка и новый уровень улья ускорят производство.'
+
+  // Цветник: если пчёлы его сорта ждут без дела — чего им не хватает: мест или нектара.
+  const waiting = game.hives.some((h) => h.variety === flower.variety && hiveProblem(game, h) === 'fewBeds')
+  const autoWater = wellOf(CONFIG, game.wellLevel)?.auto ?? false
+  const bedAdvice = !waiting
+    ? ''
+    : flower.reservedSlots >= bedSlots(CONFIG, flower)
+      ? bedMaxed
+        ? 'Все места заняты — посадите ещё цветник'
+        : 'Все места заняты — улучшите цветник или посадите ещё'
+      : flower.water <= 0 && !autoWater
+        ? 'Пчёлам не хватает нектара — полейте цветник'
+        : bedMaxed
+          ? 'Пчёлам не хватает нектара — посадите ещё цветник'
+          : 'Пчёлам не хватает нектара — улучшите цветник'
+  // Производство в минуту: мёд — оценка по самому узкому звену улья, нектар цветника — точно.
+  const honeyRate = (h: typeof hive) => hiveThroughput(game, h).honeyPerMin
+  const shopLevel = game.shop?.level ?? 0
 
   return {
     coins: availableCoins(trade),
@@ -140,8 +166,16 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     bedLimited,
     shortAdvice,
     advice,
+    bedAdvice,
+    /** Мёда в минуту у выбранного улья и у всей пасеки (оценка), доход от продажи в минуту. */
+    honeyPerMin: crew ? honeyRate(hive) : 0,
+    farmHoneyPerMin: game.hives.reduce((n, h) => n + honeyRate(h), 0),
+    incomePerMin: game.hives.reduce((n, h) => n + honeyRate(h) * marketHoneyPrice(CONFIG, h.variety, shopLevel), 0),
+    /** Сколько нектара цветник восстанавливает за минуту сейчас, с поливом. */
+    flowerPerMin: Math.round(bedRegen(CONFIG, flower) * (flower.water > 0 ? CONFIG.waterRegenFactor : 1) * 60),
 
     varietyName: CONFIG.varieties[flower.variety].name,
+    flowerVariety: flower.variety,
     flowerLevel: flower.level,
     flowerLevelMax: maxBedLevel(CONFIG),
     flowerNectar: flower.nectar,
@@ -218,6 +252,12 @@ export function tradeView(trade: Homestead) {
   }
 }
 export type TradeView = ReturnType<typeof tradeView>
+
+/** Монеты с разделителем тысяч: 27 743. */
+export const coins = (n: number) => new Intl.NumberFormat('ru-RU').format(Math.round(n))
+
+/** Темп в минуту: до десятых, с запятой. */
+export const perMinute = (n: number) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(n)
 
 /** Подпись под ценой, когда монет не хватает; пусто, если хватает или покупать нечего. */
 export const missingCoins = (coins: number, price: number | null) =>

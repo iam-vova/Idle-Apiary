@@ -56,6 +56,16 @@ export interface FarmManifest {
     rows: string[]
   }
   views: { start: { rect_px: [number, number, number, number] }; full: { rect_px: [number, number, number, number] } }
+  /**
+   * Фонари окружения отдельными слоями (место в кадре — в offsets): дорисовываются поверх пасечника,
+   * когда он проходит за фонарём. base — точка основания столба в кадре, по ней сравнивается глубина.
+   */
+  lanterns?: { image: string; chapter: number; base: [number, number] }[]
+  /**
+   * Большая банка (сценарий «Большая банка») на месте площадки фестиваля: банка со стеклом, её тень и мёд
+   * внутри по уровням (последний — полная банка). Место в кадре — в offsets.
+   */
+  jar?: { image: string; shadow: string; honey: string[] }
   /** Слои построек обрезаны до непрозрачного: где вырез стоит в кадре карты. Нет записи — слой во весь кадр. */
   offsets?: Record<string, [number, number]>
   objects: FarmObject[]
@@ -175,6 +185,26 @@ export function parseFarmManifest(value: unknown): FarmManifest {
       return fail('нет стартового улья, цветника или второго улья.')
   }
   if (!record(value.points) || !Object.values(value.points).every(landmark)) return fail('неверные игровые точки.')
+  if (
+    value.lanterns !== undefined &&
+    !(
+      Array.isArray(value.lanterns) &&
+      value.lanterns.every((l) => record(l) && file(l.image) && Number.isInteger(l.chapter) && vector(l.base, 2))
+    )
+  )
+    return fail('неверные слои фонарей.')
+  if (
+    value.jar !== undefined &&
+    !(
+      record(value.jar) &&
+      file(value.jar.image) &&
+      file(value.jar.shadow) &&
+      Array.isArray(value.jar.honey) &&
+      value.jar.honey.length > 0 &&
+      value.jar.honey.every(file)
+    )
+  )
+    return fail('неверные слои большой банки.')
   const bee = value.bee
   if (
     !record(bee) ||
@@ -292,6 +322,10 @@ export function availableFarmPack() {
       string
     >,
     water: [manifest.water.water, manifest.water.fall, manifest.water.foam].map(url),
+    lanterns: (manifest.lanterns ?? []).map((l) => ({ image: url(l.image), chapter: l.chapter, base: l.base })),
+    jar: manifest.jar
+      ? { image: url(manifest.jar.image), shadow: url(manifest.jar.shadow), honey: manifest.jar.honey.map(url) }
+      : null,
     atlas: url(manifest.bee.image),
     objects: manifest.objects
       .filter((o) => o.exported)

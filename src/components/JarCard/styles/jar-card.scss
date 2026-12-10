@@ -1,0 +1,62 @@
+// Плашка большой банки под кнопками: значок, «налито / нужно», доля в банку и полоса наполнения.
+.jar-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 58px;
+  padding: 6px 12px 7px 8px;
+  font: inherit;
+  color: #4a2f17;
+  text-align: left;
+  background: #fff3d6;
+  border: 2px solid #8a6238;
+  border-radius: 16px;
+  box-shadow: 0 5px 12px rgba(40, 24, 8, 0.25);
+  cursor: pointer;
+  transition: filter 0.12s ease;
+  > img {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+  }
+  &:hover {
+    filter: brightness(1.05);
+  }
+  &:focus-visible {
+    outline: 3px solid #5a3a1e;
+    outline-offset: 2px;
+  }
+  &__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    b {
+      font-size: 14px;
+      font-weight: 800;
+    }
+    small {
+      font-size: 12px;
+      font-weight: 700;
+      color: #6b4a2b;
+    }
+  }
+  &__bar {
+    display: block;
+    height: 8px;
+    margin-top: 2px;
+    overflow: hidden;
+    background: #e6d7b4;
+    border: 1px solid #b89a66;
+    border-radius: 5px;
+    i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(#ffc63d, #f29a12);
+      transition: width 0.6s ease;
+    }
+  }
+}

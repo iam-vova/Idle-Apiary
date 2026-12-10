@@ -2217,6 +2217,126 @@
     "hive_4-l5-shadow-6eb8d7fb8da8.png": [
       598,
       322
+    ],
+    "lantern-s1-1-69cfd90e66c0.png": [
+      1440,
+      363
+    ],
+    "lantern-s2-1-d6743062fa85.png": [
+      1914,
+      769
+    ],
+    "lantern-s3-1-99b9cbe35b9a.png": [
+      1472,
+      572
+    ],
+    "lantern-s3-2-73847534bf04.png": [
+      991,
+      856
+    ],
+    "lantern-s4-1-f2bee4c34e07.png": [
+      1348,
+      505
+    ],
+    "lantern-s4-2-69c496290d37.png": [
+      1755,
+      272
+    ],
+    "lantern-s4-3-8c575e2e8f21.png": [
+      860,
+      785
+    ],
+    "jar-721e0086abc9.webp": [
+      884,
+      730
+    ],
+    "jar-shadow-73138ee641fb.webp": [
+      781,
+      662
+    ],
+    "jar-honey-00-8bdcd2087465.webp": [
+      781,
+      613
+    ],
+    "jar-honey-01-dc3947c21a1c.webp": [
+      969,
+      976
+    ],
+    "jar-honey-02-0b643c488489.webp": [
+      951,
+      952
+    ],
+    "jar-honey-03-8ceca7042e78.webp": [
+      941,
+      934
+    ],
+    "jar-honey-04-ee729d3a6dfa.webp": [
+      933,
+      919
+    ],
+    "jar-honey-05-78755ed86eca.webp": [
+      928,
+      912
+    ],
+    "jar-honey-06-2924fdb5f3e3.webp": [
+      923,
+      905
+    ],
+    "jar-honey-07-c7daeb4102b7.webp": [
+      920,
+      899
+    ],
+    "jar-honey-08-79148a4a1e25.webp": [
+      918,
+      893
+    ],
+    "jar-honey-09-0263081ec7e9.webp": [
+      917,
+      886
+    ],
+    "jar-honey-10-084821313321.webp": [
+      916,
+      880
+    ],
+    "jar-honey-11-e07fefefb59f.webp": [
+      916,
+      875
+    ],
+    "jar-honey-12-f197b7d60d5c.webp": [
+      916,
+      869
+    ],
+    "jar-honey-13-aad283cca558.webp": [
+      916,
+      864
+    ],
+    "jar-honey-14-6c3eaa410e04.webp": [
+      916,
+      858
+    ],
+    "jar-honey-15-6220c8d2bb8b.webp": [
+      916,
+      855
+    ],
+    "jar-honey-16-e18ee5755e3d.webp": [
+      916,
+      851
+    ],
+    "jar-honey-17-8cf73cfe4440.webp": [
+      916,
+      848
+    ],
+    "jar-honey-18-cdea7d8cef97.webp": [
+      916,
+      847
+    ],
+    "jar-honey-19-aa9d7bf13b08.webp": [
+      916,
+      847
+    ],
+    "jar-honey-20-0d3513271069.webp": [
+      916,
+      847
     ]
   },
   "grounds": {
@@ -2224,5 +2344,90 @@
     "3": "environment-s3-7f4b60cab9ac.webp",
     "4": "environment-s4-cce6fb23d424.webp",
     "5": "environment-s5-6bd90259ef6d.webp"
+  },
+  "lanterns": [
+    {
+      "image": "lantern-s1-1-69cfd90e66c0.png",
+      "chapter": 1,
+      "base": [
+        1447.2,
+        466.5
+      ]
+    },
+    {
+      "image": "lantern-s2-1-d6743062fa85.png",
+      "chapter": 2,
+      "base": [
+        1920.9,
+        872.0
+      ]
+    },
+    {
+      "image": "lantern-s3-1-99b9cbe35b9a.png",
+      "chapter": 3,
+      "base": [
+        1479.0,
+        675.3
+      ]
+    },
+    {
+      "image": "lantern-s3-2-73847534bf04.png",
+      "chapter": 3,
+      "base": [
+        998.2,
+        959.2
+      ]
+    },
+    {
+      "image": "lantern-s4-1-f2bee4c34e07.png",
+      "chapter": 4,
+      "base": [
+        1355.3,
+        608.4
+      ]
+    },
+    {
+      "image": "lantern-s4-2-69c496290d37.png",
+      "chapter": 4,
+      "base": [
+        1761.8,
+        375.2
+      ]
+    },
+    {
+      "image": "lantern-s4-3-8c575e2e8f21.png",
+      "chapter": 4,
+      "base": [
+        867.3,
+        888.3
+      ]
+    }
+  ],
+  "jar": {
+    "image": "jar-721e0086abc9.webp",
+    "shadow": "jar-shadow-73138ee641fb.webp",
+    "honey": [
+      "jar-honey-00-8bdcd2087465.webp",
+      "jar-honey-01-dc3947c21a1c.webp",
+      "jar-honey-02-0b643c488489.webp",
+      "jar-honey-03-8ceca7042e78.webp",
+      "jar-honey-04-ee729d3a6dfa.webp",
+      "jar-honey-05-78755ed86eca.webp",
+      "jar-honey-06-2924fdb5f3e3.webp",
+      "jar-honey-07-c7daeb4102b7.webp",
+      "jar-honey-08-79148a4a1e25.webp",
+      "jar-honey-09-0263081ec7e9.webp",
+      "jar-honey-10-084821313321.webp",
+      "jar-honey-11-e07fefefb59f.webp",
+      "jar-honey-12-f197b7d60d5c.webp",
+      "jar-honey-13-aad283cca558.webp",
+      "jar-honey-14-6c3eaa410e04.webp",
+      "jar-honey-15-6220c8d2bb8b.webp",
+      "jar-honey-16-e18ee5755e3d.webp",
+      "jar-honey-17-8cf73cfe4440.webp",
+      "jar-honey-18-cdea7d8cef97.webp",
+      "jar-honey-19-aa9d7bf13b08.webp",
+      "jar-honey-20-0d3513271069.webp"
+    ]
   }
 }

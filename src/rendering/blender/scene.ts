@@ -21,7 +21,11 @@ const KEEPER_SHOP_BATCH = 4
 
 export interface SceneOptions {
   playing: boolean
+  /** Сценарий «Большая банка»: загрузить слои банки (в кампании они не нужны). */
+  jar?: boolean
 }
+/** Картинка слоя: загруженная или собранная на холсте (банка с мёдом нужного уровня). */
+type Picture = HTMLImageElement | HTMLCanvasElement
 const load = (url: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image()
@@ -41,10 +45,14 @@ export async function createBlenderScene(
   if (!pack) throw new Error('Комплект первой главы не установлен.')
   // Доля для загрузочного экрана: сколько картинок карты уже пришло из ожидаемых.
   const expected =
-    2 + pack.water.length + pack.objects.reduce((n, o) => n + 2 + (o.wet ? 1 : 0) + o.levels.length * 2, 0)
+    2 +
+    pack.water.length +
+    pack.lanterns.length +
+    pack.objects.reduce((n, o) => n + 2 + (o.wet ? 1 : 0) + o.levels.length * 2, 0) +
+    (initial.jar && pack.jar ? 2 + pack.jar.honey.length : 0)
   let loaded = 0
   /** Где в кадре карты стоит обрезанный слой; без записи картинка — во весь кадр. */
-  const placement = new WeakMap<HTMLImageElement, { x: number; y: number }>()
+  const placement = new WeakMap<Picture, { x: number; y: number }>()
   const fetchImage = (url: string) =>
     load(url).then((image) => {
       const at = pack.offsets.get(url)
@@ -53,9 +61,10 @@ export async function createBlenderScene(
       onProgress?.(Math.min(1, loaded / expected))
       return image
     })
-  const [ground, water, objects, atlas] = await Promise.all([
+  const [ground, water, lanterns, objects, atlas] = await Promise.all([
     fetchImage(pack.ground),
     Promise.all(pack.water.map(fetchImage)),
+    Promise.all(pack.lanterns.map(async (l) => ({ ...l, image: await fetchImage(l.image) }))),
     Promise.all(
       pack.objects.map(async (obj) => ({
         ...obj,
@@ -74,6 +83,14 @@ export async function createBlenderScene(
     ),
     fetchImage(pack.atlas),
   ])
+  const jarPack =
+    initial.jar && pack.jar
+      ? {
+          image: await fetchImage(pack.jar.image),
+          shadow: await fetchImage(pack.jar.shadow),
+          honey: await Promise.all(pack.jar.honey.map(fetchImage)),
+        }
+      : null
   const keeperPack = availableKeeperPack()
   // Атласы пасечника тяжелее остальных: сцена не ждёт их, пасечник появится, когда загрузятся.
   let keeperSheets: Record<KeeperAnim, HTMLImageElement> | null = null
@@ -100,20 +117,13 @@ export async function createBlenderScene(
     throw new Error('Размеры PNG первой главы не совпадают с манифестом.')
   const farm = farmGeometry(pack.manifest)
   /** Слой во всю карту: обрезанный ставится на своё место. */
-  const blitLayer = (context: CanvasRenderingContext2D, image: HTMLImageElement) => {
+  const blitLayer = (context: CanvasRenderingContext2D, image: Picture) => {
     const at = placement.get(image)
     if (at) context.drawImage(image, at.x, at.y)
     else context.drawImage(image, 0, 0, frame.width, frame.height)
   }
   /** Кусок слоя в прямоугольнике карты (x, y, w, h) — там же, где он лежит в кадре. */
-  const blitPart = (
-    context: CanvasRenderingContext2D,
-    image: HTMLImageElement,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-  ) => {
+  const blitPart = (context: CanvasRenderingContext2D, image: Picture, x: number, y: number, w: number, h: number) => {
     const at = placement.get(image) ?? { x: 0, y: 0 }
     const x0 = Math.max(x, at.x),
       y0 = Math.max(y, at.y),
@@ -121,7 +131,7 @@ export async function createBlenderScene(
       y1 = Math.min(y + h, at.y + image.height)
     if (x1 > x0 && y1 > y0) context.drawImage(image, x0 - at.x, y0 - at.y, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0)
   }
-  type Skin = { image: HTMLImageElement; shadow: HTMLImageElement }
+  type Skin = { image: Picture; shadow: Picture }
   type Layer = Skin & {
     kind: LayerKind
     offset: { x: number; y: number }
@@ -198,14 +208,7 @@ export async function createBlenderScene(
   const invalidation = new FrameInvalidation()
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Браузер не поддерживает Canvas 2D.')
-  function hitMask(
-    kind: LayerKind,
-    mask: HTMLImageElement,
-    x: number,
-    y: number,
-    renderWidth: number,
-    renderHeight: number,
-  ) {
+  function hitMask(kind: LayerKind, mask: Picture, x: number, y: number, renderWidth: number, renderHeight: number) {
     const buffer = document.createElement('canvas')
     buffer.width = mask.width
     buffer.height = mask.height
@@ -246,16 +249,16 @@ export async function createBlenderScene(
   const layerById = new Map(layers.objects.filter((o) => o.id).map((o) => [o.id!, o]))
   const boardLayer = layers.objects.find((o) => o.kind === 'board')!
   // Маски нажатия строятся при первом обращении: у каждого вида постройки (уровень улья, мокрая клумба) своя.
-  const masks = new Map<HTMLImageElement, ReturnType<typeof hitMask>>()
+  const masks = new Map<Picture, ReturnType<typeof hitMask>>()
   /** Пересекает ли непрозрачная часть постройки прямоугольник кадра: лишние drawImage дороги. */
   const touches = (
-    item: { layer: Layer; skin: { image: HTMLImageElement } },
+    item: { layer: Layer; skin: { image: Picture }; hit?: Picture },
     x: number,
     y: number,
     w: number,
     h: number,
   ) => {
-    const mask = maskOf(item.layer, item.skin.image),
+    const mask = maskOf(item.layer, item.hit ?? item.skin.image),
       c = mask.crop,
       bx = mask.x + (c.x / mask.width) * mask.renderWidth,
       by = mask.y + (c.y / mask.height) * mask.renderHeight
@@ -297,7 +300,59 @@ export async function createBlenderScene(
     skin: Skin
     gameId?: number
     key: string
+    /** Картинка для нажатия, если вид меняется часто (банка с мёдом): маска строится по ней один раз. */
+    hit?: Picture
   }
+  // --- Большая банка: мёд нужного уровня под стеклом, собранный на одном холсте ---
+  /** Наполнение банки 0…1; null — банки нет (кампания). */
+  let jarFill: number | null = null
+  const JAR_STEPS = 8 // переход между соседними уровнями мёда — восемь ступеней прозрачности
+  const jarArt =
+    jarPack &&
+    (() => {
+      const all = [jarPack.image, ...jarPack.honey]
+      const at = (p: Picture) => placement.get(p)!
+      const x0 = Math.min(...all.map((p) => at(p).x)),
+        y0 = Math.min(...all.map((p) => at(p).y))
+      const x1 = Math.max(...all.map((p) => at(p).x + p.width)),
+        y1 = Math.max(...all.map((p) => at(p).y + p.height))
+      const make = () => {
+        const c = document.createElement('canvas')
+        c.width = x1 - x0
+        c.height = y1 - y0
+        placement.set(c, { x: x0, y: y0 })
+        return c
+      }
+      const view = make(),
+        hit = make()
+      const put = (target: HTMLCanvasElement, p: Picture, alpha = 1) => {
+        const g = target.getContext('2d')!
+        g.globalAlpha = alpha
+        g.drawImage(p, at(p).x - x0, at(p).y - y0)
+        g.globalAlpha = 1
+      }
+      put(hit, jarPack.honey.at(-1)!)
+      put(hit, jarPack.image)
+      let drawn = ''
+      /** Банка с мёдом: уровень между двумя соседними слоями — плавным переходом. */
+      // honey[0] — пустая банка (одно дно), дальше уровни мёда до полной банки.
+      const paint = (fill: number) => {
+        const levels = jarPack.honey.length - 1
+        const exact = Math.max(0, Math.min(1, fill)) * levels
+        const lower = Math.min(levels, Math.floor(exact)),
+          step = Math.round((exact - lower) * JAR_STEPS)
+        const key = `${lower}:${step}`
+        if (key !== drawn) {
+          drawn = key
+          view.getContext('2d')!.clearRect(0, 0, view.width, view.height)
+          put(view, jarPack.honey[lower]!)
+          if (step > 0 && lower < levels) put(view, jarPack.honey[lower + 1]!, step / JAR_STEPS)
+          put(view, jarPack.image)
+        }
+        return key
+      }
+      return { view, hit, paint, shadow: jarPack.shadow }
+    })()
   function placed(): Placed[] {
     const list: Placed[] = []
     const put = (id: string | undefined, gameId?: number, level?: number, wet = false) => {
@@ -313,6 +368,17 @@ export async function createBlenderScene(
       if (production.extractor) put('extractor')
       if (production.shop) put('shop')
       if (interaction.festival && interaction.festival !== 'none') put('festival')
+      // Банка стоит на месте площадки фестиваля и сортируется по глубине вместе с постройками.
+      const place = layerById.get('festival')
+      if (jarArt && jarFill !== null && place) {
+        const key = jarArt.paint(jarFill)
+        list.push({
+          layer: place,
+          skin: { image: jarArt.view, shadow: jarArt.shadow },
+          key: `jar:${key}`,
+          hit: jarArt.hit,
+        })
+      }
     }
     // Дальние постройки рисуются раньше ближних.
     const depth = (p: Placed) => projectPoint(anchorOf(p.layer.id!)).y
@@ -480,10 +546,14 @@ export async function createBlenderScene(
       y = Math.max(0, box.y),
       w = Math.min(frame.width, box.x + box.width) - x,
       h = Math.min(frame.height, box.y + box.height) - y
-    if (w > 0 && h > 0)
+    if (w > 0 && h > 0) {
       for (const item of placed())
         if (projectPoint(anchorOf(item.layer.id!)).y > p.y && touches(item, x, y, w, h))
           blitPart(ctx!, item.skin.image, x, y, w, h)
+      // Фонари окружения ближе пасечника закрывают его, как постройки.
+      for (const lantern of lanterns)
+        if (lantern.chapter <= groundStage && lantern.base[1] > p.y) blitPart(ctx!, lantern.image, x, y, w, h)
+    }
     return p.y
   }
   // Праздник: конфетти взлетает над площадкой тремя залпами и осыпается.
@@ -855,7 +925,7 @@ export async function createBlenderScene(
       for (const item of placed()) {
         const kind = item.layer.kind
         if (kind === 'well' || kind === 'festival' || kind === 'extractor' || kind === 'shop')
-          candidates.push({ mask: maskOf(item.layer, item.skin.image), selection: { kind } })
+          candidates.push({ mask: maskOf(item.layer, item.hit ?? item.skin.image), selection: { kind } })
         else if ((kind === 'hive' || kind === 'flower') && item.gameId !== undefined)
           candidates.push({ mask: maskOf(item.layer, item.skin.image), selection: { kind, id: item.gameId } })
       }
@@ -1105,6 +1175,10 @@ export async function createBlenderScene(
       invalidation.invalidateActors()
     },
     /** Глава игры: окружение карты (дорожки, мощение, украшения) растёт вместе с хозяйством. */
+    /** Наполнение большой банки 0…1; null — банки на карте нет. */
+    setJar(fill: number | null) {
+      jarFill = fill
+    },
     setStage(next: number) {
       const before = stage
       useStage(next)

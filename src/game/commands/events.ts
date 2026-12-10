@@ -6,7 +6,7 @@ import type { BuildingType, GameState, Id } from '../model/state'
 // очередь живёт рядом со state в WeakMap, а не в нём.
 
 export type GameEvent =
-  | { type: 'honey'; hiveId: Id; variety: Variety; toOrder: number; coins: number; by: 'hand' | 'shop' }
+  | { type: 'honey'; hiveId: Id; variety: Variety; toOrder: number; toJar: number; coins: number; by: 'hand' | 'shop' }
   | { type: 'built'; id: Id; kind: BuildingType }
   | { type: 'bee'; hiveId: Id }
   | { type: 'watered'; flowerId: Id }

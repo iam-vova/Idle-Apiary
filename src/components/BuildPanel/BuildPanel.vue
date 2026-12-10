@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import hiveIcon from '../../assets/blender/buildings/hive-pilot.png'
+import { coins as formatCoins } from '../../view-models/blender-farm'
 import type { BuildOption } from '../../services/blender-build'
 import type { TutorialHint } from '../../view-models/blender-hint'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
 import UpgradeList from '../UpgradeList/UpgradeList.vue'
+import { BUILDING_ICONS, type BuildingIcon } from '../../services/building-icons'
 import { upgradeRows, type UpgradeAction, type UpgradeCard } from '../../view-models/upgrade-offers'
 
 const props = defineProps<{
@@ -40,23 +41,22 @@ const visible = computed(() => props.options.filter((o) => o.price !== null))
 const allBuilt = computed(() => visible.value.length === 0)
 /** Сколько монет не хватает; 0 — хватает. Пока не хватает, постройку не выбрать. */
 const short = (o: BuildOption) => Math.max(0, (o.price ?? 0) - props.coins)
-const ICONS: Record<BuildOption['icon'], string> = {
-  hive: '',
-  flower: 'flower',
-  lavender: 'flower',
-  seeds: 'flower',
+/** Постройки — миниатюрами своих моделей, как в шапках панелей. */
+const MODELS: Partial<Record<BuildOption['icon'], BuildingIcon>> = {
+  hive: 'hive',
+  flower: 'clover',
+  lavender: 'lavender',
+  buckwheat: 'buckwheat',
   board: 'board',
-  well: 'drop',
-  buckwheat: 'flower',
-  extractor: 'jar',
-  shop: 'box',
-  festival: 'star',
+  well: 'well',
+  extractor: 'extractor',
+  shop: 'shop',
+  festival: 'festival',
 }
-/** Цветы сортов — тот же значок в своих тонах. */
-const TINT: Partial<Record<BuildOption['icon'], string>> = {
-  lavender: 'build-panel__lavender',
+/** Семена — не постройка: плоский цветок в тонах сорта. */
+const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
   seeds: 'build-panel__lavender',
-  buckwheat: 'build-panel__buckwheat',
+  buckwheatSeeds: 'build-panel__buckwheat',
 }
 </script>
 
@@ -97,13 +97,8 @@ const TINT: Partial<Record<BuildOption['icon'], string>> = {
           :disabled="option.price === null || !!option.locked || short(option) > 0"
           @click="$emit('pick', option.kind)"
         >
-          <img v-if="option.icon === 'hive'" :src="hiveIcon" alt="" />
-          <i
-            v-else
-            class="game-icon"
-            :class="[`game-icon--${ICONS[option.icon]}`, TINT[option.icon]]"
-            aria-hidden="true"
-          ></i>
+          <img v-if="MODELS[option.icon]" :src="BUILDING_ICONS[MODELS[option.icon]!]" alt="" />
+          <i v-else class="game-icon game-icon--flower" :class="SEEDS[option.icon]" aria-hidden="true"></i>
         </RowButton>
 
         <template v-if="choice">
@@ -113,10 +108,10 @@ const TINT: Partial<Record<BuildOption['icon'], string>> = {
             :disabled="!ready || choice.price === null || coins < price"
             @click="$emit('confirm')"
           >
-            Построить · {{ price }}
+            Построить · {{ formatCoins(price) }}
             <i class="game-icon game-icon--coin" aria-hidden="true"></i>
           </button>
-          <p v-if="coins < price" class="game-panel__warning">Не хватает {{ price - coins }} монет</p>
+          <p v-if="coins < price" class="game-panel__warning">Не хватает {{ formatCoins(price - coins) }} монет</p>
         </template>
         <div v-else-if="allBuilt" class="build-panel__done">
           <span class="build-panel__done-badge"><i class="game-icon game-icon--star" aria-hidden="true"></i></span>

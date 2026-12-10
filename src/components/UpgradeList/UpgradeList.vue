@@ -1,16 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import buckwheat from '../../assets/upgrade-icons/buckwheat.png'
-import clover from '../../assets/upgrade-icons/clover.png'
-import extractor from '../../assets/upgrade-icons/extractor.png'
-import hive from '../../assets/upgrade-icons/hive.png'
-import lavender from '../../assets/upgrade-icons/lavender.png'
-import shop from '../../assets/upgrade-icons/shop.png'
-import well from '../../assets/upgrade-icons/well.png'
+import { coins as formatCoins } from '../../view-models/blender-farm'
+import { BUILDING_ICONS as ICONS } from '../../services/building-icons'
 import { UPGRADE_GROUPS, type UpgradeAction, type UpgradeCard } from '../../view-models/upgrade-offers'
-
-/** Миниатюры игровых моделей — значки карточек. */
-const ICONS: Record<UpgradeCard['icon'], string> = { hive, clover, lavender, buckwheat, well, extractor, shop }
 
 const props = defineProps<{ cards: UpgradeCard[]; coins: number; ready: boolean }>()
 defineEmits<{ open: [action: UpgradeAction]; buy: [action: UpgradeAction] }>()
@@ -52,7 +44,7 @@ const groups = computed(() =>
             @click="$emit('buy', row.action)"
           >
             <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-            {{ row.price }}
+            {{ formatCoins(row.price) }}
           </button>
         </div>
       </article>

@@ -40,9 +40,24 @@ import {
 } from '../../services/blender-production'
 import { upgradeCards, upgradeRows, type UpgradeAction } from '../../view-models/upgrade-offers'
 import { buildOptions } from '../../services/blender-build'
-import { decodeFarm, encodeFarm, savedQuestProgress } from '../../services/blender-save'
+import { decodeFarm, encodeFarm, savedQuestProgress, type FarmProgress } from '../../services/blender-save'
 import { createSnapshotPersistence } from '../../services/storage'
-import { farmView, tradeView } from '../../view-models/blender-farm'
+import { currentScenario, switchScenario } from '../../services/scenario-choice'
+import {
+  buildJarBed,
+  buildJarHive,
+  createJarProduction,
+  jarBuildOptions,
+  jarUpgrade,
+  setJarShare,
+  useJarEconomy,
+} from '../../services/jar-production'
+import { decodeJar, encodeJar } from '../../services/jar-save'
+import { jarView } from '../../view-models/jar-view'
+import JarCard from '../JarCard/JarCard.vue'
+import JarPanel from '../JarPanel/JarPanel.vue'
+import JarFinale from '../JarFinale/JarFinale.vue'
+import { farmView, tradeView, coins } from '../../view-models/blender-farm'
 import { tutorialHint } from '../../view-models/blender-hint'
 import { ERROR_TEXT } from '../../view-models/errors'
 import { FESTIVAL_QUESTS, blenderQuest, chapterStart } from '../../view-models/blender-quests'
@@ -59,7 +74,7 @@ import LoadingScreen from '../LoadingScreen/LoadingScreen.vue'
 import JourneyModal from '../JourneyModal/JourneyModal.vue'
 import SettingsModal from '../SettingsModal/SettingsModal.vue'
 import type { ScenarioState } from '../ScenarioMenu/ScenarioMenu.vue'
-import { formatPlayTime, loadRecords, recordFinish } from '../../services/scenario-records'
+import { formatPlayTime, loadRecords, recordFinish, type ScenarioId } from '../../services/scenario-records'
 import type { Cheat } from '../CheatPanel/CheatPanel.vue'
 import MapMarkers from '../MapMarkers/MapMarkers.vue'
 import OrderTracker from '../OrderTracker/OrderTracker.vue'
@@ -68,7 +83,13 @@ import QuestCard from '../QuestCard/QuestCard.vue'
 type Scene = Awaited<ReturnType<typeof createBlenderScene>>
 type Point = { x: number; y: number }
 
-const SAVE_KEYS = { main: 'idle-apiary.farm.save', backup: 'idle-apiary.farm.save.backup' }
+/** Загруженный сценарий: «Маленькая пасека» (кампания) или «Большая банка». Смена сценария перезагружает страницу. */
+const SCENARIO = currentScenario()
+const JAR = SCENARIO === 'jar'
+// У банки своя экономика: подменяет настройки на всё время страницы.
+if (JAR) useJarEconomy()
+const CAMPAIGN_KEYS = { main: 'idle-apiary.farm.save', backup: 'idle-apiary.farm.save.backup' }
+const SAVE_KEYS = JAR ? { main: 'idle-apiary.jar.save', backup: 'idle-apiary.jar.save.backup' } : CAMPAIGN_KEYS
 const SAVE_WARNINGS: Record<string, string> = {
   memory: 'Без сохранения · хранилище недоступно',
   blocked: 'Сохранение не прочитано · исходная запись защищена',
@@ -77,14 +98,16 @@ const SAVE_WARNINGS: Record<string, string> = {
 }
 
 // --- Сохранение и состояние игры ---
-const persistence = createSnapshotPersistence(SAVE_KEYS, { decode: decodeFarm })
+const persistence = JAR
+  ? createSnapshotPersistence(SAVE_KEYS, { decode: decodeJar })
+  : createSnapshotPersistence(SAVE_KEYS, { decode: decodeFarm })
 const restored = persistence?.loaded?.data
-const saved = restored?.progress
+const saved = (restored as { progress?: FarmProgress } | undefined)?.progress
 const saveStatus = ref<string>(persistence?.status ?? 'memory')
 
-const session = restored?.session ?? createBlenderProduction(true)
-// Предложения доски из сохранения — по нынешним видам заказов (срочный, обычный, крупный).
-if (restored) refreshOffers(session.trade)
+const session = restored?.session ?? (JAR ? createJarProduction() : createBlenderProduction(true))
+// Предложения доски из сохранения — по нынешним видам заказов (малый, обычный, крупный).
+if (restored && !JAR) refreshOffers(session.trade)
 /** Состояние игры не реактивно: счётчик говорит Vue, что оно изменилось. */
 const revision = ref(0)
 /** Вычисление по состоянию игры: пересчитывается при каждом его изменении. */
@@ -133,11 +156,20 @@ const extraHive = live(() => secondHive(session.game))
 const hivesBuilt = live(() => buildSlot(session.game, 'hive') === null)
 const bedBuilt = live(() => session.game.flowers.some((f) => f.variety === farm.value.hiveVariety))
 const boardState = computed(() => (trade.value.owned ? 'owned' : trade.value.pending ? 'pending' : 'none'))
-const buildMenuItems = live(() => buildOptions(session, chapterIndex.value, festivalGoalsDone.value))
+const buildMenuItems = live(() =>
+  JAR ? jarBuildOptions(session) : buildOptions(session, chapterIndex.value, festivalGoalsDone.value),
+)
+/** Большая банка: прогресс, доля и темп — для плашки и карточки. */
+const jar = live(() => jarView(session.game))
+const jarOpen = ref(false)
 /** Сколько построек доступно и по карману прямо сейчас — число на кнопке «Магазин». */
 /** Вкладка «Улучшения» в магазине: открывается со вторым ульем, до этого улучшать почти нечего. */
 const upgradeItems = live(() =>
-  session.game.hives.length >= 2 ? upgradeCards(session.trade, festivalChapter.value) : null,
+  JAR
+    ? upgradeCards(session.trade, false, jar.value.caps)
+    : session.game.hives.length >= 2
+      ? upgradeCards(session.trade, festivalChapter.value)
+      : null,
 )
 /** Число на кнопке «Магазин»: постройки и улучшения, на которые хватает монет. */
 const affordableBuilds = live(
@@ -174,7 +206,7 @@ const buildUnavailable = computed(() => {
   return buildSlot(session.game, buildKind.value) === null
 })
 const panelOpen = computed(
-  () => buildMenu.value || building.value || (!!selected.value && selected.value.kind !== 'site'),
+  () => buildMenu.value || building.value || jarOpen.value || (!!selected.value && selected.value.kind !== 'site'),
 )
 
 // --- Задания и награды ---
@@ -188,14 +220,26 @@ const records = ref(loadRecords())
 const scenarioBest = computed(() =>
   Object.fromEntries(Object.entries(records.value).map(([id, r]) => [id, formatPlayTime(r!.bestMs)])),
 )
-const scenarioStates = live((): Record<'apiary' | 'jar' | 'statue', ScenarioState> => {
-  const done = session.trade.festival === 'done'
-  return {
-    apiary: done ? 'done' : restored ? 'continue' : 'play',
-    jar: done ? 'soon' : 'locked',
-    statue: done ? 'soon' : 'locked',
+const savedAt = (key: string) => {
+  try {
+    return localStorage.getItem(key) !== null
+  } catch {
+    return false
   }
-})
+}
+// Меню сценариев есть только при разработке: банку можно проверять, не проходя кампанию.
+const scenarioStates = live((): Record<ScenarioId, ScenarioState> => ({
+  apiary: records.value.apiary ? 'done' : savedAt(CAMPAIGN_KEYS.main) ? 'continue' : 'play',
+  jar: JAR && jar.value.done ? 'done' : savedAt('idle-apiary.jar.save') ? 'continue' : 'play',
+  statue: 'soon',
+}))
+function playScenario(id: ScenarioId) {
+  scenarioMenu.value = false
+  if (id !== SCENARIO) {
+    persist()
+    switchScenario(id)
+  }
+}
 /** Множитель игрового времени из читов; не сохраняется. */
 const speed = ref(1)
 const quests = useQuestJourney(
@@ -369,10 +413,11 @@ let saveTimer: ReturnType<typeof setInterval> | undefined
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
 
 function options(): SceneOptions {
-  return { playing: playing.value }
+  return { playing: playing.value, jar: JAR }
 }
 /** Глава для окружения карты: текущая (или последняя пройденная). */
 const mapStage = computed(() => {
+  if (JAR) return 5
   const current = chapters.value.find((c) => c.current)
   return Math.min(5, (current ?? chapters.value.filter((c) => c.done).at(-1))?.index ?? 0) + 1
 })
@@ -380,6 +425,7 @@ watch(mapStage, (n) => scene?.setStage(n))
 function syncProduction() {
   const fraction = (session.elapsedMs - session.game.lastUpdatedAt) / 1000
   scene?.setProduction(session.game, fraction, revision.value)
+  scene?.setJar(JAR ? jar.value.fill : null)
 }
 function syncInteraction() {
   scene?.setInteraction({
@@ -411,8 +457,11 @@ watch([selected, building, siteChosen, buildKind, revision], syncInteraction)
 let resetting = false
 function persist() {
   if (!persistence || resetting) return
-  const progress = savedQuestProgress(questCard.value, { ...quests.progress(), playing: playing.value })
-  persistence.persist(encodeFarm(session, progress))
+  if (JAR) persistence.persist(encodeJar(session))
+  else
+    persistence.persist(
+      encodeFarm(session, savedQuestProgress(questCard.value, { ...quests.progress(), playing: playing.value })),
+    )
   saveStatus.value = persistence.status
 }
 watch([playing, guideHidden], persist)
@@ -442,6 +491,9 @@ function say(text: string) {
 function select(value: SceneSelection | null) {
   questLog.value = false
   if (!value) return closePanel()
+  // В «Большой банке» на месте площадки фестиваля стоит банка.
+  if (JAR && value.kind === 'festival') return openJar()
+  jarOpen.value = false
   buildMenu.value = false
   selected.value = value
   if (value.kind === 'site') {
@@ -458,6 +510,7 @@ function select(value: SceneSelection | null) {
   persist()
 }
 function closePanel() {
+  jarOpen.value = false
   building.value = false
   buildMenu.value = false
   siteChosen.value = false
@@ -503,6 +556,46 @@ function openBuild(kind?: BuildKind | 'seeds' | 'buckwheatSeeds') {
   if (point) sitePoint.value = point
   scene?.focusSite()
 }
+function openJar() {
+  closePanel()
+  jarOpen.value = true
+  scene?.focusPlace('festival')
+}
+/** Банка наполнена: рекорд, праздник у банки и итог. Проверяется в игровом цикле. */
+const jarFinale = ref<{ time: string; best: string; record: boolean } | null>(null)
+function finishJar() {
+  const before = records.value.jar?.bestMs
+  records.value = recordFinish('jar', session.elapsedMs)
+  scene?.focusPlace('festival', 1.6)
+  scene?.celebrate('festival')
+  sfx.festival()
+  // Итог запоминается в момент наполнения; окно — по кнопке «Завершить сценарий» в карточке банки.
+  jarResult = {
+    time: formatPlayTime(session.elapsedMs),
+    best: formatPlayTime(records.value.jar!.bestMs),
+    record: before === undefined || session.elapsedMs < before,
+  }
+  openJar()
+  persist()
+}
+let jarResult: { time: string; best: string; record: boolean } | null = null
+function showJarFinale() {
+  const best = records.value.jar?.bestMs
+  jarFinale.value = jarResult ?? {
+    time: formatPlayTime(session.elapsedMs),
+    best: best === undefined ? '' : formatPlayTime(best),
+    record: false,
+  }
+}
+function leaveJar() {
+  jarFinale.value = null
+  closePanel()
+  scenarioMenu.value = true
+}
+function changeShare(value: number) {
+  setJarShare(session, value)
+  commit()
+}
 function openBoard() {
   select({ kind: 'board' })
   scene?.focusBoard()
@@ -547,8 +640,12 @@ function confirmBuild() {
         : kind === 'extractor' || kind === 'shop'
           ? buildBlenderWorkshop(session, kind)
           : BED[kind]
-            ? buildBlenderBed(session, BED[kind])
-            : buildBlenderHive(session, HIVE[kind])
+            ? JAR
+              ? buildJarBed(session)
+              : buildBlenderBed(session, BED[kind])
+            : JAR
+              ? buildJarHive(session)
+              : buildBlenderHive(session, HIVE[kind])
     if (!result.ok) say(ERROR_TEXT[result.error])
     else {
       sfx.build()
@@ -579,15 +676,21 @@ function act(
       flyCoins(hivePoint(hiveId), earned)
     }
   } else {
-    const result =
-      kind === 'well'
+    // В банке у улучшений потолок по наполнению: покупка идёт через его проверку.
+    const result = JAR
+      ? jarUpgrade(session, kind, kind === 'bed' || kind === 'water' ? bedId : hiveId)
+      : kind === 'well'
         ? upgradeBlenderWell(session)
         : kind === 'extractor' || kind === 'shop'
           ? upgradeBlenderWorkshop(session, kind)
           : purchaseBlenderUpgrade(session, kind, hiveId, bedId)
     if (!result.ok) {
       sfx.error()
-      say(ERROR_TEXT[result.error])
+      say(
+        JAR && result.error === 'maxLevel' && jar.value.next
+          ? `Откроется, когда банка наполнится на ${jar.value.next.at * 100}%`
+          : ERROR_TEXT[result.error],
+      )
     } else if (kind === 'water') sfx.splash()
     else if (kind === 'bee') sfx.bee()
     else sfx.build()
@@ -682,6 +785,7 @@ function step(now: number) {
   const hadBoard = session.trade.board
   const festivalBefore = session.trade.festival
   const receiptId = session.trade.receipts[0]?.id
+  const jarWasDone = JAR && jar.value.done
   if (previous !== null && playing.value && !scenarioMenu.value && !document.hidden) {
     const order = orderSnapshot()
     if (advanceBlenderProduction(session, (now - previous) * speed.value)) revision.value++
@@ -689,6 +793,7 @@ function step(now: number) {
   }
   previous = now
   syncProduction()
+  if (JAR && !jarWasDone && jar.value.done) finishJar()
   if (quests.advance(now)) persist()
 
   // Доска достроена, заказ сменил этап или оплачен — отклик и сохранение.
@@ -791,12 +896,12 @@ onBeforeUnmount(() => {
         :aria-label="`Монеты: ${farm.balance}`"
       >
         <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-        {{ farm.balance }}
+        {{ coins(farm.balance) }}
       </span>
     </div>
     <GameTools
       :playing="playing"
-      :journey-label="journey.label"
+      :journey-label="JAR ? '' : journey.label"
       :claimable="claimable"
       @journey="toggleJourney"
       @toggle-play="playing = !playing"
@@ -804,7 +909,8 @@ onBeforeUnmount(() => {
     />
 
     <div class="blender-pilot__goals">
-      <Transition name="blender-pilot-pop">
+      <JarCard v-if="JAR" :jar="jar" @open="openJar" />
+      <Transition v-else name="blender-pilot-pop">
         <QuestCard
           v-if="festivalCard && !guideHidden"
           :number="0"
@@ -846,7 +952,7 @@ onBeforeUnmount(() => {
         :collected="trade.active.collected"
         :amount="trade.active.amount"
         :festival="trade.active.festival"
-        @open="openBoard"
+        @open="trade.active.festival ? festivalAction() : openBoard()"
       />
     </div>
 
@@ -941,8 +1047,9 @@ onBeforeUnmount(() => {
     </p>
 
     <aside v-if="panelOpen" class="blender-pilot__panel game-panel" aria-label="Выбранный объект">
+      <JarPanel v-if="jarOpen" :jar="jar" @share="changeShare" @finish="showJarFinale" @close="closePanel" />
       <BuildPanel
-        v-if="buildMenu || building"
+        v-else-if="buildMenu || building"
         :options="buildMenuItems"
         :coins="farm.coins"
         :picked="building ? buildKind : null"
@@ -1044,8 +1151,9 @@ onBeforeUnmount(() => {
       v-if="ScenarioMenu && scenarioMenu && !loadingShown"
       :states="scenarioStates"
       :best="scenarioBest"
-      @play="scenarioMenu = false"
+      @play="playScenario"
     />
+    <JarFinale v-if="jarFinale" v-bind="jarFinale" @close="leaveJar" />
     <FestivalFinale v-if="finale" :stats="finaleStats" @close="finale = false" />
   </div>
 </template>

@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest'
+import { advanceBlenderProduction } from './blender-production'
+import { createJarProduction, setJarShare, useJarEconomy } from './jar-production'
+import { decodeJar, encodeJar } from './jar-save'
+
+describe('Сохранение «Большой банки»', () => {
+  it('банка, доля и хозяйство переживают сохранение', () => {
+    const restore = useJarEconomy()
+    const s = createJarProduction()
+    setJarShare(s, 0.5)
+    for (let i = 0; i < 300; i++) advanceBlenderProduction(s, 1000)
+    const back = decodeJar(encodeJar(s))
+    restore()
+    expect(back.ok).toBe(true)
+    if (!back.ok) return
+    expect(back.data.session.game.jar).toEqual(s.game.jar)
+    expect(back.data.session.game.jar!.filled).toBeGreaterThan(0)
+    expect(back.data.session.game.hives.length).toBe(1)
+    expect(back.data.session.elapsedMs).toBe(s.elapsedMs)
+  })
+  it('сохранение кампании не читается как банка', () => {
+    expect(decodeJar(JSON.stringify({ version: 5, core: {} })).ok).toBe(false)
+  })
+})
