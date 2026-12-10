@@ -30,6 +30,19 @@
     font-weight: 600;
     color: #6b4a2b;
   }
+  // Что сейчас сдерживает постройку и что с этим сделать.
+  &__advice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #2c4a14;
+    background: #e3f0cf;
+    border-radius: 12px;
+  }
   &__warning {
     font-size: 13px;
     font-weight: 800;

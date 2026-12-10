@@ -3,7 +3,7 @@ import { useAudioControls } from '../../composables/useAudioControls'
 
 defineProps<{
   playing: boolean
-  /** Подпись кнопки пути: глава и прогресс. */
+  /** Подпись кнопки пути: глава и прогресс; пусто — кнопки нет (сценарии без глав). */
   journeyLabel: string
   /** Сколько наград ждёт в окне пути. */
   claimable: number
@@ -16,6 +16,7 @@ const { musicOn, toggleMusic, soundOn, toggleSound } = useAudioControls()
 <template>
   <div class="game-tools">
     <button
+      v-if="journeyLabel"
       class="game-button game-button--pill"
       :class="{ 'game-button--ready': claimable > 0 }"
       :aria-label="claimable ? `Открыть путь пасечника: наград ждёт ${claimable}` : 'Открыть путь пасечника'"

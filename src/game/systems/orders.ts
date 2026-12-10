@@ -68,11 +68,21 @@ export function collectHoney(state: GameState, hive: Hive, by: 'hand' | 'shop', 
   const order = state.orders.active
   const toOrder = order ? Math.min(amount, orderNeed(order, v)) : 0
   if (order && toOrder > 0) order.got[v] = (order.got[v] ?? 0) + toOrder
-  const coins = Math.round((amount - toOrder) * marketHoneyPrice(cfg, v, state.shop?.level ?? 0))
+  // «Большая банка»: доля мёда уходит в банку; дробный остаток копится, чтобы 25% от 1 мёда не терялись.
+  let toJar = 0
+  if (state.jar) {
+    state.jar.carry += (amount - toOrder) * state.jar.share
+    toJar = Math.min(amount - toOrder, Math.floor(state.jar.carry + 1e-9))
+    state.jar.carry -= toJar
+    state.jar.filled += toJar
+  }
+  const coins = Math.round(
+    (amount - toOrder - toJar) * marketHoneyPrice(cfg, v, state.shop?.level ?? 0) * (state.jar?.price ?? 1),
+  )
   hive.honey = 0
   state.coins += coins
   state.stats.coinsEarned += coins
-  emit(state, { type: 'honey', hiveId: hive.id, variety: v, toOrder, coins, by })
+  emit(state, { type: 'honey', hiveId: hive.id, variety: v, toOrder, toJar, coins, by })
   if (order && toOrder > 0 && orderReady(order)) emit(state, { type: 'orderReady' })
   return coins
 }

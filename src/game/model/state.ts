@@ -135,4 +135,15 @@ export interface GameState {
   /** Уровень колодца: 0 — не построен, дальше — ступени CONFIG.wellLevels. */
   wellLevel: number
   stats: Stats
+  /** Сценарий «Большая банка»: часть мёда лавка не продаёт, а заливает в банку. Нет — обычная игра. */
+  jar?: JarState
+}
+
+/** filled — мёда в банке; share — доля мёда в банку (0…1); carry — дробный остаток доли между сборами. */
+export interface JarState {
+  filled: number
+  share: number
+  carry: number
+  /** Множитель цены мёда в лавке: в сценарии мёд — единственный доход, без заказов. */
+  price: number
 }

@@ -11,7 +11,7 @@ const props = defineProps<{
   /** Лучшее время прохождения, уже в словах («1 ч 05 мин»). */
   best: Partial<Record<'apiary' | 'jar' | 'statue', string>>
 }>()
-defineEmits<{ play: [id: 'apiary'] }>()
+defineEmits<{ play: [id: 'apiary' | 'jar'] }>()
 
 const cards = [
   { id: 'apiary', title: 'Маленькая пасека', text: 'Обустройте пасеку и устройте медовый фестиваль', image: hive },
@@ -25,7 +25,8 @@ const label: Record<ScenarioState, string> = {
   locked: 'Откроется после «Маленькой пасеки»',
   soon: 'Скоро',
 }
-const playable = (id: string) => id === 'apiary' && props.states.apiary !== 'locked'
+const playable = (id: string): id is 'apiary' | 'jar' =>
+  (id === 'apiary' || id === 'jar') && !['locked', 'soon'].includes(props.states[id])
 </script>
 
 <template>
@@ -57,7 +58,7 @@ const playable = (id: string) => id === 'apiary' && props.states.apiary !== 'loc
             class="game-button game-button--wide"
             :class="states[card.id] === 'done' ? 'game-button--plain' : 'game-button--build'"
             :disabled="!playable(card.id)"
-            @click="$emit('play', 'apiary')"
+            @click="playable(card.id) && $emit('play', card.id)"
           >
             {{ label[states[card.id]] }}
           </button>

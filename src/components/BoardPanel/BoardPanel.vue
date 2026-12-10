@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { TradeView } from '../../view-models/blender-farm'
+import { BUILDING_ICONS } from '../../services/building-icons'
+import { coins, type TradeView } from '../../view-models/blender-farm'
 import PanelHead from '../PanelHead/PanelHead.vue'
 
 const props = defineProps<{
@@ -11,6 +12,13 @@ const props = defineProps<{
 defineEmits<{ accept: [orderId: number]; cancel: []; close: [] }>()
 
 const STEPS = ['Сбор мёда', 'Упаковка', 'Передача']
+/** Сколько мёда для заказа уже есть в ульях и сколько примерно ждать остальное (по темпу ульев нужных сортов). */
+function stockText(offer: TradeView['offers'][number]) {
+  if (!offer.missing) return 'Мёд уже есть — можно отдать сразу'
+  const wait =
+    offer.rate > 0 ? `ещё ≈ ${Math.max(1, Math.ceil(offer.missing / offer.rate))} мин` : 'нет улья этого сорта'
+  return offer.stock ? `Есть ${offer.stock} из ${offer.amount} · ${wait}` : `Мёда пока нет · ${wait}`
+}
 const sub = computed(() =>
   props.trade.pending ? 'Устанавливается' : props.trade.active ? 'Заказ выполняется' : 'Заказы жителей долины',
 )
@@ -19,7 +27,7 @@ const sub = computed(() =>
 <template>
   <div class="board-panel">
     <PanelHead title="Доска" :sub="sub" @close="$emit('close')">
-      <i class="game-icon game-icon--board" aria-hidden="true"></i>
+      <img :src="BUILDING_ICONS.board" alt="" />
     </PanelHead>
 
     <p v-if="trade.pending" class="game-panel__text">Устанавливаем доску…</p>
@@ -61,7 +69,7 @@ const sub = computed(() =>
         <p v-if="!trade.active.festival" class="board-panel__pay">
           Оплата после передачи
           <b>
-            {{ trade.active.reward }}
+            {{ coins(trade.active.reward) }}
             <i class="game-icon game-icon--coin" aria-hidden="true"></i>
           </b>
         </p>
@@ -77,7 +85,7 @@ const sub = computed(() =>
 
     <template v-else-if="trade.owned">
       <p v-if="trade.receipt" class="game-panel__text">
-        Выдан заказ: {{ trade.receipt.customer }}, получено {{ trade.receipt.reward }} монет.
+        Выдан заказ: {{ trade.receipt.customer }}, получено {{ coins(trade.receipt.reward) }} монет.
       </p>
       <article v-for="(offer, i) in trade.offers" :key="offer.id" class="board-panel__offer">
         <div class="board-panel__offer-body">
@@ -89,8 +97,11 @@ const sub = computed(() =>
             <i class="game-icon game-icon--jar" :class="`board-panel__jar--${row.variety}`" aria-hidden="true"></i>
             {{ row.honey }} × {{ row.want }}
           </p>
+          <p class="board-panel__stock" :class="{ 'board-panel__stock--ready': !offer.missing }">
+            {{ stockText(offer) }}
+          </p>
           <p class="board-panel__pay">
-            Оплата {{ offer.reward }}
+            Оплата {{ coins(offer.reward) }}
             <i class="game-icon game-icon--coin" aria-hidden="true"></i>
             <span class="board-panel__bonus">+{{ offer.premium }} к продаже</span>
           </p>

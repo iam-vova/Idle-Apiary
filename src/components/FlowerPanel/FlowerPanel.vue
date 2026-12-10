@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { BUILDING_ICONS } from '../../services/building-icons'
 import { missingCoins, WATER_EFFECT, type FarmView } from '../../view-models/blender-farm'
 import type { TutorialHint } from '../../view-models/blender-hint'
 import { formatDuration } from '../../view-models/slice-orders'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
-import { bedUpgradeText } from '../../view-models/upgrade-offers'
+import { bedUpgradeStats } from '../../view-models/upgrade-offers'
 
 const props = defineProps<{
   farm: FarmView
@@ -23,13 +24,13 @@ const pips = computed(() => ({
   label: 'Уход',
   hint: 'Улучшение даёт больше нектара и мест для сбора',
 }))
-const upgradeText = computed(() => bedUpgradeText(props.farm))
+const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n') || 'Уход на максимуме')
 </script>
 
 <template>
   <div class="flower-panel">
     <PanelHead :title="farm.varietyName" sub="Цветник" :pips="pips" @close="$emit('close')">
-      <i class="game-icon game-icon--flower" aria-hidden="true"></i>
+      <img :src="BUILDING_ICONS[farm.flowerVariety]" alt="" />
     </PanelHead>
 
     <div class="game-panel__chips">
@@ -44,6 +45,11 @@ const upgradeText = computed(() => bedUpgradeText(props.farm))
         <small>/ {{ farm.flowerSlots }} мест</small>
       </div>
     </div>
+
+    <p class="game-panel__text">
+      Восстанавливает {{ farm.flowerPerMin }} нектара в минуту{{ farm.water > 0 ? ' с поливом' : '' }}
+    </p>
+    <p v-if="farm.bedAdvice" class="game-panel__advice">{{ farm.bedAdvice }}</p>
 
     <div v-if="farm.water > 0 && !farm.autoWater" class="game-panel__card game-panel__card--water">
       <h3>Полито: {{ effect }}</h3>
@@ -75,7 +81,7 @@ const upgradeText = computed(() => bedUpgradeText(props.farm))
 
     <h3 class="game-panel__label">Улучшения</h3>
     <RowButton
-      title="Улучшить уход"
+      title="Улучшить цветник"
       :text="upgradeText"
       :price="farm.bedUpgrade"
       :warning="missingCoins(farm.coins, farm.bedUpgrade)"

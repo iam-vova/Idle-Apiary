@@ -1,0 +1,40 @@
+// Финал «Большой банки»: затемнение и карточка с временем прохождения.
+.jar-finale {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: rgba(40, 24, 8, 0.45);
+  &__card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: min(320px, 90vw);
+    padding: 20px;
+    text-align: center;
+    img {
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+    }
+    h2 {
+      margin: 0;
+      font:
+        400 26px/1.1 'Underdog',
+        'Nunito',
+        sans-serif;
+      color: #4a2f17;
+    }
+    p {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #6b4a2a;
+    }
+  }
+  &__record {
+    color: #2c4a14 !important;
+  }
+}

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { BUILDING_ICONS } from '../../services/building-icons'
 import { CONFIG, wellOf } from '../../game/model/config'
 import { missingCoins } from '../../view-models/blender-farm'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
-import { durationText, wellUpgrade } from '../../view-models/upgrade-offers'
+import { wellUpgrade } from '../../view-models/upgrade-offers'
 
 const props = defineProps<{
   /** Ступень колодца: 1–4 — временный полив, 5 — автополив. */
@@ -33,11 +34,11 @@ const pips = computed(() => ({
 const effect = computed(() => {
   if (wellOf(CONFIG, props.level)?.auto) return 'Автополив включён: цветники поливаются сами.'
   return props.all
-    ? `Полив держится ${durationText(props.duration)} Одна лейка поливает все цветники.`
-    : `Полив держится ${durationText(props.duration)}`
+    ? `Полив действует ${props.duration} с. Одна лейка поливает все цветники.`
+    : `Полив действует ${props.duration} с.`
 })
-const nextTitle = computed(() => wellUpgrade(props.level).title)
-const nextText = computed(() => wellUpgrade(props.level).text)
+const nextTitle = computed(() => wellUpgrade(props.level, props.duration, props.all).title)
+const nextText = computed(() => wellUpgrade(props.level, props.duration, props.all).stats.join('\n'))
 const next = computed(() => (props.level < maxLevel.value ? props.price : null))
 const doneText = computed(() =>
   props.level >= CONFIG.wellLevels.length ? 'Колодец улучшен полностью' : 'Автополив откроется в главе 5',
@@ -47,7 +48,7 @@ const doneText = computed(() =>
 <template>
   <div class="well-panel">
     <PanelHead title="Колодец" sub="Вода для цветников" :pips="pips" @close="$emit('close')">
-      <i class="game-icon game-icon--drop" aria-hidden="true"></i>
+      <img :src="BUILDING_ICONS.well" alt="" />
     </PanelHead>
     <p class="game-panel__card game-panel__card--water">{{ effect }}</p>
     <h3 class="game-panel__label">Улучшения</h3>

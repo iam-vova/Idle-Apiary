@@ -11,7 +11,18 @@ export interface BuildOption {
   text: string
   price: number | null
   locked?: string
-  icon: 'hive' | 'flower' | 'lavender' | 'board' | 'well' | 'seeds' | 'buckwheat' | 'extractor' | 'shop' | 'festival'
+  icon:
+    | 'hive'
+    | 'flower'
+    | 'lavender'
+    | 'board'
+    | 'well'
+    | 'seeds'
+    | 'buckwheatSeeds'
+    | 'buckwheat'
+    | 'extractor'
+    | 'shop'
+    | 'festival'
 }
 
 /** Семена лаванды куплены: в ядре это открытая вторая поляна. */
@@ -115,7 +126,7 @@ export function buildOptions(session: BlenderProduction, chapter: number, festiv
   if (!buckwheat)
     options.push({
       kind: 'buckwheatSeeds',
-      icon: 'buckwheat',
+      icon: 'buckwheatSeeds',
       title: 'Семена гречихи',
       text: 'Откроют гречишные грядки и улей',
       price: BUCKWHEAT_SEEDS,
