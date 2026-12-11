@@ -5,7 +5,7 @@ import { hiveThroughput } from './hive-status'
 
 /** Отметки банки и что они открывают. */
 export const JAR_MILESTONES = [
-  { at: 0.25, text: '4-й уровень ульев' },
+  { at: 0.25, text: 'лавка и 4-й уровень ульев' },
   { at: 0.5, text: 'улучшения медогонки, лавки и цветников' },
   { at: 0.75, text: '5-й уровень ульев и автополив' },
 ] as const
@@ -41,6 +41,8 @@ export function jarView(game: GameState) {
     /** Минут до полной банки при нынешней доле; null — в банку ничего не идёт. */
     etaMin: toJarPerMin > 0 ? Math.ceil(left / toJarPerMin) : null,
     done: jar.filled >= JAR_RULES.target,
+    /** Лавка открыта: без неё мёд продаётся, только когда его собирают с ульев. */
+    shop: game.shop !== null,
     caps: jarCaps(fill),
     next: JAR_MILESTONES.find((m) => fill < m.at) ?? null,
   }

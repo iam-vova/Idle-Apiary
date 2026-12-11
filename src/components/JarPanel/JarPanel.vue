@@ -61,6 +61,9 @@ defineEmits<{ share: [value: number]; finish: []; close: [] }>()
           <b>+{{ perMinute(jar.toJarPerMin) }} мёда/мин</b>
         </div>
       </div>
+      <p v-if="!jar.shop" class="game-panel__text">
+        Лавки пока нет: мёд продаётся и льётся в банку, когда его собирают с ульев.
+      </p>
       <p class="game-panel__text">
         Лавка без скидок берёт около {{ jar.demand }} мёда/мин.
         <template v-if="jar.priceDrop >= 0.05">Сейчас мёд дешевле на {{ Math.round(jar.priceDrop * 100) }}%.</template>
