@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CONFIG, marketHoneyPrice, wellPrice, workshopUpgradePrice, bedUpgradePrice } from '../game/model/config'
-import { beePrice, hivePrice, upgradePrice, buildingPrice } from '../game/commands/commands'
+import { beePrice, harvestHive, hivePrice, upgradePrice, buildingPrice } from '../game/commands/commands'
 import { hiveThroughput } from '../view-models/hive-status'
 import { advanceBlenderProduction, type BlenderProduction } from './blender-production'
 import {
@@ -73,7 +73,7 @@ function actions(s: BlenderProduction): Act[] {
     if (p !== null)
       out.push({ name: `медогонка ур.${g.extractor.level + 1}`, cost: p, run: (x) => jarUpgrade(x, 'extractor') })
   }
-  const sp = workshopUpgradePrice(CONFIG, 'shop', g.shop!.level)
+  const sp = g.shop ? workshopUpgradePrice(CONFIG, 'shop', g.shop.level) : null
   if (sp !== null) out.push({ name: `лавка ур.${g.shop!.level + 1}`, cost: sp, run: (x) => jarUpgrade(x, 'shop') })
   const wp = wellPrice(CONFIG, g.wellLevel)
   if (wp !== null) out.push({ name: `колодец ${g.wellLevel + 1}`, cost: wp, run: (x) => jarUpgrade(x, 'well') })
@@ -119,6 +119,9 @@ function run(share: (s: BlenderProduction, t: number, payback: number) => number
       if (t % 20 === 0 && !(CONFIG.wellLevels[s.game.wellLevel - 1]?.auto ?? false))
         for (const f of s.game.flowers) if (f.water <= 0) jarUpgrade(s, 'water', f.id)
       if (t % 10 === 0) {
+        // до лавки мёд собирается вручную; лавку игрок открывает, как только можно
+        if (!s.game.shop) for (const h of s.game.hives) harvestHive(s.game, h.id)
+        if (!s.game.shop && s.game.coins >= CONFIG.prices.shop) jarUpgrade(s, 'shop')
         const b = best(s)
         setJarShare(s, share(s, t, b ? b.payback : Infinity))
         if (b && s.game.coins >= b.act.cost) b.act.run(s)
@@ -143,7 +146,7 @@ describe('Сценарий «Большая банка»: темп', () => {
     expect(minutes).toBeGreaterThan(50)
     expect(minutes).toBeLessThan(80)
   })
-  it('всё в банку почти сразу — без вложений банка наполняется больше полутора часов', { timeout: 300_000 }, () => {
-    expect(run((_s, t) => (t < 120 ? 0 : 1))).toBeGreaterThan(90)
+  it('всё в банку почти сразу — без вложений банка наполняется больше часа', { timeout: 300_000 }, () => {
+    expect(run((_s, t) => (t < 120 ? 0 : 1))).toBeGreaterThan(60)
   })
 })

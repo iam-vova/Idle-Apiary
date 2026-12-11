@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { harvestHive } from '../game/commands/commands'
 import { advanceBlenderProduction } from './blender-production'
 import { createJarProduction, setJarShare, useJarEconomy } from './jar-production'
 import { decodeJar, encodeJar } from './jar-save'
@@ -9,6 +10,7 @@ describe('Сохранение «Большой банки»', () => {
     const s = createJarProduction()
     setJarShare(s, 0.5)
     for (let i = 0; i < 300; i++) advanceBlenderProduction(s, 1000)
+    harvestHive(s.game, s.game.hives[0]!.id) // лавки ещё нет — мёд собирается вручную
     const back = decodeJar(encodeJar(s))
     restore()
     expect(back.ok).toBe(true)

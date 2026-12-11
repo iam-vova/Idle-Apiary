@@ -43,7 +43,7 @@ const BED_SLOTS = ['g0:f1', 'g0:f2', 'g1:f1', 'g1:f2', 'g2:f1', 'g2:f2']
 export const jarFill = (session: BlenderProduction) => Math.min(1, (session.game.jar?.filled ?? 0) / JAR_RULES.target)
 export const jarDone = (session: BlenderProduction) => (session.game.jar?.filled ?? 0) >= JAR_RULES.target
 
-/** Старт: домик, улей с четырьмя пчёлами, два цветника клевера, работающая лавка и пустая банка. */
+/** Старт: домик, улей с четырьмя пчёлами, два цветника клевера и пустая банка; лавки нет — мёд собирается вручную. */
 export function createJarProduction(): BlenderProduction {
   const session = createBlenderProduction(true)
   const game = session.game
@@ -56,7 +56,6 @@ export function createJarProduction(): BlenderProduction {
   for (let i = 0; i < JAR_RULES.startBees; i++) purchaseBee(game, hive.id)
   placeBuilding(game, 'flower', BED_SLOTS[0]!, undefined, 'clover')
   placeBuilding(game, 'flower', BED_SLOTS[1]!, undefined, 'clover')
-  buildBlenderWorkshop(session, 'shop')
   game.purchasedBeeCount = 0
   game.coins = JAR_RULES.startCoins
   game.jar = { filled: 0, share: 0, carry: 0, price: JAR_RULES.price, sold: 0 }
@@ -100,6 +99,7 @@ export function jarUpgrade(
   if (kind === 'hive' && (game.hives.find((h) => h.id === id)?.level ?? 0) >= caps.hive) return capped
   if (kind === 'bed' && (game.flowers.find((f) => f.id === id)?.level ?? 0) >= caps.bed) return capped
   if (kind === 'extractor' && (game.extractor?.level ?? 0) >= caps.extractor) return capped
+  if (kind === 'shop' && !game.shop) return caps.shopOpen ? buildBlenderWorkshop(session, 'shop') : capped
   if (kind === 'shop' && (game.shop?.level ?? 0) >= caps.shop) return capped
   if (kind === 'well') return game.wellLevel >= caps.well ? capped : upgradeBlenderWell(session)
   if (kind === 'extractor' && !game.extractor) return buildBlenderWorkshop(session, 'extractor')
@@ -129,7 +129,7 @@ const BED_KIND: Record<string, BuildKind> = {
   'g2:f1': 'buckwheatBed',
   'g2:f2': 'buckwheatBed',
 }
-/** Магазин сценария: ульи и цветники клевера, медогонка и колодец. Лавка стоит с начала, доски и семян нет. */
+/** Магазин сценария: ульи и цветники клевера, медогонка, колодец и лавка (с 25% банки). Доски и семян нет. */
 export function jarBuildOptions(session: BlenderProduction): BuildOption[] {
   const game = session.game
   const hiveSlot = nextJarBuild(session, 'hive'),
@@ -155,6 +155,16 @@ export function jarBuildOptions(session: BlenderProduction): BuildOption[] {
       title: 'Медогонка',
       text: game.extractor ? 'Уже построена' : 'Переработка нектара быстрее во всех ульях',
       price: game.extractor ? null : CONFIG.prices.extractor,
+    },
+    {
+      kind: 'shop',
+      icon: 'shop',
+      title: 'Лавка',
+      text: game.shop ? 'Уже открыта' : 'Сама забирает и продаёт мёд',
+      price: game.shop ? null : CONFIG.prices.shop,
+      ...(!game.shop && !jarCaps(jarFill(session)).shopOpen
+        ? { locked: 'Откроется, когда банка наполнится на 25%' }
+        : {}),
     },
     {
       kind: 'well',

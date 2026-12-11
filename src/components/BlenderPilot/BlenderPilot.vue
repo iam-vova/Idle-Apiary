@@ -638,7 +638,9 @@ function confirmBuild() {
       kind === 'well'
         ? upgradeBlenderWell(session)
         : kind === 'extractor' || kind === 'shop'
-          ? buildBlenderWorkshop(session, kind)
+          ? JAR
+            ? jarUpgrade(session, kind) // в банке лавка открывается только с 25%
+            : buildBlenderWorkshop(session, kind)
           : BED[kind]
             ? JAR
               ? buildJarBed(session)

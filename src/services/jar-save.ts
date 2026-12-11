@@ -44,11 +44,7 @@ export function decodeJar(raw: string | null): JarParse {
       jar.price !== JAR_RULES.price
     )
       return { ok: false, reason: 'bad jar' }
-    if (
-      game.hives.some((h) => h.variety !== 'clover') ||
-      game.flowers.some((f) => f.variety !== 'clover') ||
-      !game.shop
-    )
+    if (game.hives.some((h) => h.variety !== 'clover') || game.flowers.some((f) => f.variety !== 'clover'))
       return { ok: false, reason: 'bad layout' }
     const h = v.homestead
     if (!object(h) || !object(h.keeper) || !Array.isArray(h.queue)) return { ok: false, reason: 'bad homestead' }
