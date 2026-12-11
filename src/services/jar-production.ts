@@ -135,7 +135,7 @@ const BED_KIND: Record<string, BuildKind> = {
 function lockedUntil(session: BlenderProduction, open: (caps: JarCaps) => boolean) {
   if (open(jarCaps(jarFill(session)))) return {}
   const at = jarUnlockAt(open)
-  return at === null ? {} : { locked: `Откроется, когда банка наполнится на ${Math.round(at * 100)}%` }
+  return at === null ? {} : { lockedAt: at }
 }
 
 /** Магазин сценария: ульи и цветники клевера, медогонка, колодец и лавка — по отметкам банки. Доски и семян нет. */

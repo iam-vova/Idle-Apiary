@@ -39,6 +39,13 @@ const price = computed(() => choice.value?.price ?? 0)
 /** Уже построенное в списке не показываем: остаётся то, что можно или скоро можно будет построить. */
 const visible = computed(() => props.options.filter((o) => o.price !== null))
 const allBuilt = computed(() => visible.value.length === 0)
+/** Доступные сейчас — сверху; закрытые до отметки банки — ниже, группами по отметкам: карта прогрессии. */
+const open = computed(() => visible.value.filter((o) => o.lockedAt === undefined))
+const later = computed(() =>
+  [...new Set(visible.value.flatMap((o) => (o.lockedAt === undefined ? [] : [o.lockedAt])))]
+    .sort((a, b) => a - b)
+    .map((at) => ({ at, options: visible.value.filter((o) => o.lockedAt === at) })),
+)
 /** Сколько монет не хватает; 0 — хватает. Пока не хватает, постройку не выбрать. */
 const short = (o: BuildOption) => Math.max(0, (o.price ?? 0) - props.coins)
 /** Постройки — миниатюрами своих моделей, как в шапках панелей. */
@@ -86,7 +93,7 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
       />
       <template v-else>
         <RowButton
-          v-for="option in visible"
+          v-for="option in open"
           :key="option.kind"
           :title="option.title"
           :text="option.locked ?? (short(option) ? `Не хватает ${short(option)} монет` : option.text)"
@@ -100,6 +107,21 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
           <img v-if="MODELS[option.icon]" :src="BUILDING_ICONS[MODELS[option.icon]!]" alt="" />
           <i v-else class="game-icon game-icon--flower" :class="SEEDS[option.icon]" aria-hidden="true"></i>
         </RowButton>
+
+        <template v-for="group in choice ? [] : later" :key="group.at">
+          <p class="build-panel__group">Наполнение банки · {{ Math.round(group.at * 100) }}%</p>
+          <RowButton
+            v-for="option in group.options"
+            :key="option.kind"
+            class="build-panel__locked"
+            :title="option.title"
+            text=""
+            :price="option.price"
+            disabled
+          >
+            <img v-if="MODELS[option.icon]" :src="BUILDING_ICONS[MODELS[option.icon]!]" alt="" />
+          </RowButton>
+        </template>
 
         <template v-if="choice">
           <p class="game-panel__text">Место показано на карте. Нажмите на него или на кнопку ниже.</p>

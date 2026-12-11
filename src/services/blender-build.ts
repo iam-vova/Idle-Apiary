@@ -11,6 +11,8 @@ export interface BuildOption {
   text: string
   price: number | null
   locked?: string
+  /** «Большая банка»: откроется при этом наполнении банки (0…1) — магазин группирует такие постройки по отметкам. */
+  lockedAt?: number
   icon:
     | 'hive'
     | 'flower'
