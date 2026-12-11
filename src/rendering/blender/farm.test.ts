@@ -192,4 +192,23 @@ describe('farm chapter one', () => {
       }),
     ).toThrow()
   })
+  it('в сценарии «Большая банка» своя планировка: банка на месте колодца, грядки — клевер', () => {
+    const camp = availableFarmPack()!,
+      jar = availableFarmPack('jar')!,
+      at = (p: typeof camp, id: string) => p.manifest.objects.find((o) => o.id === id)!
+    expect(jar.ground).not.toBe(camp.ground)
+    expect(Object.keys(jar.grounds)).toHaveLength(0)
+    expect(at(jar, 'festival').anchor.world).toEqual(
+      camp.manifest.jar_map!.objects.find((o) => o.id === 'jar')!.anchor.world,
+    )
+    expect(at(jar, 'well').anchor.world).not.toEqual(at(camp, 'well').anchor.world)
+    for (const id of ['bed_lavender_5', 'bed_lavender_6', 'bed_buckwheat_7', 'bed_buckwheat_8']) {
+      expect(at(jar, id).variety).toBe('clover')
+      expect(jar.objects.find((o) => o.id === id)!.wet).toBeTruthy()
+    }
+    // ульи, лавка и медогонка — те же слои, что в кампании
+    for (const id of ['hive_1', 'shop', 'extractor'])
+      expect(jar.objects.find((o) => o.id === id)!.image).toBe(camp.objects.find((o) => o.id === id)!.image)
+    expect(() => parseFarmManifest({ ...valid(), jar_map: { ...valid().jar_map, ground: '../x.png' } })).toThrow()
+  })
 })

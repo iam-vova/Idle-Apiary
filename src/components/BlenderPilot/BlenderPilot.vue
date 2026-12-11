@@ -491,7 +491,7 @@ function say(text: string) {
 function select(value: SceneSelection | null) {
   questLog.value = false
   if (!value) return closePanel()
-  // В «Большой банке» на месте площадки фестиваля стоит банка.
+  // В «Большой банке» банка выбирается как площадка фестиваля (её точка в планировке сценария — на месте колодца).
   if (JAR && value.kind === 'festival') return openJar()
   jarOpen.value = false
   buildMenu.value = false

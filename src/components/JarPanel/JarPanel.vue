@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { JAR_RULES } from '../../game/slice/jar'
 import { coins, perMinute } from '../../view-models/blender-farm'
 import { JAR_MILESTONES, type JarView } from '../../view-models/jar-view'
 import { BUILDING_ICONS } from '../../services/building-icons'
@@ -7,7 +6,7 @@ import PanelHead from '../PanelHead/PanelHead.vue'
 
 /**
  * Карточка большой банки: распределение мёда между продажей и банкой — главная развилка сценария.
- * Мёд, отправленный в банку, назад не вернуть.
+ * Мёд, отправленный в банку, назад не вернуть. Лавка насыщается: под каждой долей — прогноз монет в минуту.
  */
 defineProps<{ jar: JarView }>()
 defineEmits<{ share: [value: number]; finish: []; close: [] }>()
@@ -34,15 +33,17 @@ defineEmits<{ share: [value: number]; finish: []; close: [] }>()
       <p class="jar-panel__label">Распределение мёда</p>
       <div class="jar-panel__shares" role="radiogroup" aria-label="Доля мёда в банку">
         <button
-          v-for="value in JAR_RULES.shares"
-          :key="value"
+          v-for="option in jar.shares"
+          :key="option.share"
           class="jar-panel__share"
-          :class="{ 'jar-panel__share--on': jar.share === value }"
+          :class="{ 'jar-panel__share--on': jar.share === option.share }"
           role="radio"
-          :aria-checked="jar.share === value"
-          @click="$emit('share', value)"
+          :aria-checked="jar.share === option.share"
+          :title="`Продажа: +${coins(option.coinsPerMin)} монет/мин`"
+          @click="$emit('share', option.share)"
         >
-          {{ value * 100 }}%
+          {{ option.share * 100 }}%
+          <small>+{{ coins(option.coinsPerMin) }}</small>
         </button>
       </div>
 
@@ -60,6 +61,10 @@ defineEmits<{ share: [value: number]; finish: []; close: [] }>()
           <b>+{{ perMinute(jar.toJarPerMin) }} мёда/мин</b>
         </div>
       </div>
+      <p class="game-panel__text">
+        Лавка без скидок берёт около {{ jar.demand }} мёда/мин.
+        <template v-if="jar.priceDrop >= 0.05">Сейчас мёд дешевле на {{ Math.round(jar.priceDrop * 100) }}%.</template>
+      </p>
       <p class="game-panel__text">
         {{ jar.etaMin !== null ? `До полной банки ≈ ${jar.etaMin} мин.` : 'В банку пока ничего не идёт.' }}
       </p>
