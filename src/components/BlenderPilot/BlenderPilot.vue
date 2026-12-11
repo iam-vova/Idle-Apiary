@@ -4,7 +4,7 @@ import { sfx } from '../../audio/sfx'
 import { useCoinFlights } from '../../composables/useCoinFlights'
 import { useQuestJourney } from '../../composables/useQuestJourney'
 import * as commands from '../../game/commands/commands'
-import { drainEvents } from '../../game/commands/events'
+import { drainEvents, type GameEvent } from '../../game/commands/events'
 import { CONFIG, VARIETIES, honeyCapacity, waterDurationOf, type Variety } from '../../game/model/config'
 import {
   boardPending,
@@ -44,6 +44,7 @@ import { decodeFarm, encodeFarm, savedQuestProgress, type FarmProgress } from '.
 import { createSnapshotPersistence } from '../../services/storage'
 import { currentScenario, switchScenario } from '../../services/scenario-choice'
 import {
+  JAR_RULES,
   buildJarBed,
   buildJarHive,
   createJarProduction,
@@ -380,6 +381,47 @@ const {
   fly: flyHoney,
   land: landHoney,
 } = useCoinFlights(host, orderPlate, 26)
+// «Большая банка»: проданный мёд — монетами к плашке, мёд для банки — баночками в саму банку на карте.
+// Банка прибавляет мёд, когда баночки долетают: пока они в полёте, их мёд «придержан».
+const jarPoint = ref<Point>({ x: -999, y: -999 })
+const { flights: jarFlights, fly: flyJar, land: landJar } = useCoinFlights(host, () => jarPoint.value)
+let jarHeld = 0,
+  jarShown: number | null = null
+const JAR_FLIGHT_MS = 900
+function flyToJar(hiveId: number, amount: number) {
+  if (amount <= 0) return
+  flyJar(hivePoint(hiveId), amount)
+  jarHeld += amount
+  setTimeout(() => (jarHeld = Math.max(0, jarHeld - amount)), JAR_FLIGHT_MS)
+}
+/** Продажи лавки копятся по ульям и вылетают раз в 1,2 с — иначе монеты сыпались бы с каждой партии. */
+const jarSales = new Map<number, { coins: number; toJar: number }>()
+let jarSalesAt = 0
+function showJarSales(events: GameEvent[], now: number) {
+  for (const e of events) {
+    if (e.type !== 'honey') continue
+    const sum = jarSales.get(e.hiveId) ?? { coins: 0, toJar: 0 }
+    sum.coins += e.coins
+    sum.toJar += e.toJar
+    jarSales.set(e.hiveId, sum)
+    jarHeld += e.toJar // банка ждёт, пока этот мёд долетит
+  }
+  if (!jarSales.size || now - jarSalesAt < 1200) return
+  jarSalesAt = now
+  for (const [hiveId, sum] of jarSales) {
+    if (sum.coins > 0) flyCoins(hivePoint(hiveId), sum.coins)
+    jarHeld -= sum.toJar
+    flyToJar(hiveId, sum.toJar)
+  }
+  jarSales.clear()
+}
+/** Видимое наполнение банки: плавно догоняет долетевший мёд. */
+function jarDisplay(dt: number) {
+  const target = Math.max(0, (session.game.jar?.filled ?? 0) - jarHeld) / JAR_RULES.target
+  jarShown = jarShown === null ? target : jarShown + (target - jarShown) * Math.min(1, dt / 350)
+  if (Math.abs(target - jarShown) < 1e-4) jarShown = target
+  return Math.min(1, jarShown)
+}
 /** Сколько мёда уже собрано в текущий заказ и что было в ульях — до шага, чтобы увидеть, откуда он ушёл. */
 function orderSnapshot() {
   const order = session.game.orders.active
@@ -428,7 +470,7 @@ watch(mapStage, (n) => scene?.setStage(n))
 function syncProduction() {
   const fraction = (session.elapsedMs - session.game.lastUpdatedAt) / 1000
   scene?.setProduction(session.game, fraction, revision.value)
-  scene?.setJar(JAR ? jar.value.fill : null)
+  scene?.setJar(JAR ? jarDisplay(0) : null)
 }
 function syncInteraction() {
   scene?.setInteraction({
@@ -673,8 +715,10 @@ function act(
   if (kind === 'harvest') {
     const before = game.coins,
       order = orderSnapshot()
+    const jarBefore = game.jar?.filled ?? 0
     commands.harvestHive(game, hiveId)
     flyOrderHoney(order)
+    if (JAR) flyToJar(hiveId, (game.jar?.filled ?? 0) - jarBefore)
     const earned = game.coins - before
     if (earned > 0) {
       sfx.coins(earned)
@@ -774,6 +818,10 @@ function trackMarkers() {
     const point = scene.siteScreenPoint()
     if (moved(point, sitePoint.value)) sitePoint.value = point
   }
+  if (JAR) {
+    const point = scene.jarScreenPoint()
+    if (moved(point, jarPoint.value)) jarPoint.value = point
+  }
   if (trade.value.owned || trade.value.pending) {
     const point = scene.boardScreenPoint()
     if (moved(point, boardMarker.value)) boardMarker.value = point
@@ -793,9 +841,12 @@ function step(now: number) {
   const jarWasDone = JAR && jar.value.done
   if (previous !== null && playing.value && !scenarioMenu.value && !document.hidden) {
     const order = orderSnapshot()
-    if (advanceBlenderProduction(session, (now - previous) * speed.value)) revision.value++
+    const events: GameEvent[] = []
+    if (advanceBlenderProduction(session, (now - previous) * speed.value, events)) revision.value++
     flyOrderHoney(order)
+    if (JAR) showJarSales(events, now)
   }
+  if (JAR && previous !== null) jarDisplay(now - previous)
   previous = now
   syncProduction()
   if (JAR && !jarWasDone && jar.value.done) finishJar()
@@ -1020,6 +1071,20 @@ onBeforeUnmount(() => {
       }"
       aria-hidden="true"
       @animationend="landHoney(jar.id)"
+    ></i>
+    <i
+      v-for="drop in jarFlights"
+      :key="drop.id"
+      class="game-icon game-icon--jar blender-pilot__coin"
+      :style="{
+        left: `${drop.x}px`,
+        top: `${drop.y}px`,
+        '--dx': `${drop.dx}px`,
+        '--dy': `${drop.dy}px`,
+        animationDelay: `${drop.delay}ms`,
+      }"
+      aria-hidden="true"
+      @animationend="landJar(drop.id)"
     ></i>
     <p v-if="notice" class="blender-pilot__notice" role="alert">{{ notice }}</p>
 

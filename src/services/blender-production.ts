@@ -1,7 +1,7 @@
 import { advanceHomestead, createHomestead, demoOffers, availableCoins, refreshOffers } from '../game/slice/homestead'
 import { buildSlot } from '../rendering/blender/farm-layout'
 import { createBlenderWorld } from './blender-world'
-import { drainEvents } from '../game/commands/events'
+import { drainEvents, type GameEvent } from '../game/commands/events'
 import { createSliceSession } from './slice-session'
 import {
   placeBuilding,
@@ -59,13 +59,15 @@ export function createBlenderProduction(fresh = false) {
 }
 export type BlenderProduction = ReturnType<typeof createBlenderProduction>
 
-export function advanceBlenderProduction(session: BlenderProduction, deltaMs: number) {
+/** events — сюда складываются события игры за шаг (сбор мёда и т. п.), если они нужны для анимаций. */
+export function advanceBlenderProduction(session: BlenderProduction, deltaMs: number, events?: GameEvent[]) {
   if (!Number.isFinite(deltaMs) || deltaMs <= 0) return 0
   const previous = Math.floor(session.elapsedMs / 100)
   session.elapsedMs += deltaMs
   advanceHomestead(session.trade, session.elapsedMs)
   const ticks = Math.floor(session.elapsedMs / 100) - previous
-  drainEvents(session.game)
+  const drained = drainEvents(session.game)
+  events?.push(...drained)
   return ticks
 }
 

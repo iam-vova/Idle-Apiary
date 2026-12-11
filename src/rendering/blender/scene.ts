@@ -307,7 +307,8 @@ export async function createBlenderScene(
   // --- Большая банка: мёд нужного уровня под стеклом, собранный на одном холсте ---
   /** Наполнение банки 0…1; null — банки нет (кампания). */
   let jarFill: number | null = null
-  const JAR_STEPS = 8 // переход между соседними уровнями мёда — восемь ступеней прозрачности
+  // переход между соседними уровнями мёда — 64 ступени прозрачности: прибавка даже в 1 мёд заметна
+  const JAR_STEPS = 64
   const jarArt =
     jarPack &&
     (() => {
@@ -1202,6 +1203,11 @@ export async function createBlenderScene(
     siteScreenPoint() {
       const site = constructionSite()
       return { x: camera.x + site.x * camera.scale, y: camera.y + site.y * camera.scale }
+    },
+    /** Середина стеклянного корпуса большой банки на экране (точка площадки фестиваля в планировке сценария). */
+    jarScreenPoint() {
+      const p = projectPoint({ ...anchorOf('festival'), z: 1.7 })
+      return { x: camera.x + p.x * camera.scale, y: camera.y + p.y * camera.scale }
     },
     boardScreenPoint() {
       const p = projectPoint({ ...farm.board, z: 1.75 })
