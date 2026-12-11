@@ -175,8 +175,9 @@ const upgradeItems = live(() =>
 /** Число на кнопке «Магазин»: постройки и улучшения, на которые хватает монет. */
 const affordableBuilds = live(
   () =>
-    buildMenuItems.value.filter((o) => o.price !== null && !o.locked && o.price <= farm.value.coins).length +
-    upgradeRows(upgradeItems.value ?? []).filter((u) => u.price <= farm.value.coins).length,
+    buildMenuItems.value.filter(
+      (o) => o.price !== null && !o.locked && o.lockedAt === undefined && o.price <= farm.value.coins,
+    ).length + upgradeRows(upgradeItems.value ?? []).filter((u) => u.price <= farm.value.coins).length,
 )
 /** Строка улучшения: камера к постройке и её панель (покупка — в самой панели или кнопкой с ценой). */
 function openUpgrade(action: UpgradeAction) {
