@@ -604,6 +604,10 @@ function openBuild(kind?: BuildKind | 'seeds' | 'buckwheatSeeds') {
 function openJar() {
   closePanel()
   jarOpen.value = true
+  if (session.game.jar && !session.game.jar.opened) {
+    session.game.jar.opened = true
+    persist()
+  }
   scene?.focusPlace('festival')
 }
 /** Банка наполнена: рекорд, праздник у банки и итог. Проверяется в игровом цикле. */
@@ -965,7 +969,7 @@ onBeforeUnmount(() => {
     />
 
     <div class="blender-pilot__goals">
-      <JarCard v-if="JAR" :jar="jar" @open="openJar" />
+      <JarCard v-if="JAR" :jar="jar" :tip="!session.game.jar?.opened" @open="openJar" />
       <Transition v-else name="blender-pilot-pop">
         <QuestCard
           v-if="festivalCard && !guideHidden"

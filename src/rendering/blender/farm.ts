@@ -23,6 +23,13 @@ export interface FarmObject {
   /** Покадровая анимация поверх слоя (рукоятка медогонки): кадры в ряд, x/y — место в кадре карты. */
   animation?: { image: string; x: number; y: number; width: number; height: number; frames: number; fps: number }
 }
+export interface JarHoney {
+  center: Vector
+  a: number
+  b: number
+  bottom: number
+  top: number
+}
 export interface FarmManifest {
   version: 3
   chapter: number
@@ -62,10 +69,11 @@ export interface FarmManifest {
    */
   lanterns?: { image: string; chapter: number; base: [number, number] }[]
   /**
-   * Большая банка (сценарий «Большая банка»; точка — jar в jar_map): банка со стеклом, её тень и мёд
-   * внутри по уровням (последний — полная банка). Место в кадре — в offsets.
+   * Большая банка (сценарий «Большая банка»; точка — jar в jar_map): банка со стеклом (image — передний слой,
+   * back — то, что за полостью) и её тень; место в кадре — в offsets. Мёд игра рисует сама: honey — эллипсоид
+   * полости в мировых координатах (центр, радиусы a по горизонтали и b по вертикали) и высоты дна и горлышка.
    */
-  jar?: { image: string; back: string; shadow: string; honey: string[] }
+  jar?: { image: string; back: string; shadow: string; honey: JarHoney }
   /**
    * Своя планировка сценария «Большая банка»: та же долина, другая расстановка. Окружение (без фестиваля и доски),
    * точки построек (банка — id jar, на месте колодца; колодец — на опушке), дорожки и слои перенесённых построек.
@@ -210,9 +218,12 @@ export function parseFarmManifest(value: unknown): FarmManifest {
       file(value.jar.image) &&
       file(value.jar.back) &&
       file(value.jar.shadow) &&
-      Array.isArray(value.jar.honey) &&
-      value.jar.honey.length > 0 &&
-      value.jar.honey.every(file)
+      record(value.jar.honey) &&
+      vector(value.jar.honey.center, 3) &&
+      [value.jar.honey.a, value.jar.honey.b].every(positive) &&
+      typeof value.jar.honey.bottom === 'number' &&
+      typeof value.jar.honey.top === 'number' &&
+      value.jar.honey.top > value.jar.honey.bottom
     )
   )
     return fail('неверные слои большой банки.')
@@ -389,7 +400,7 @@ export function availableFarmPack(scenario?: 'jar') {
           image: url(manifest.jar.image),
           back: url(manifest.jar.back),
           shadow: url(manifest.jar.shadow),
-          honey: manifest.jar.honey.map(url),
+          honey: manifest.jar.honey,
         }
       : null,
     atlas: url(manifest.bee.image),

@@ -25,6 +25,16 @@
       background: rgba(90, 58, 30, 0.45);
     }
   }
+  // следующая отметка — сразу под шкалой: прогресс и ближайшая цель вместе
+  &__next {
+    margin: 0;
+    small {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0.75;
+    }
+  }
   &__label {
     margin: 0;
     font-size: 13px;
@@ -94,11 +104,5 @@
       background: #fff1c7;
       border-color: #e0a93a;
     }
-  }
-  &__note {
-    margin: 0;
-    font-size: 12px;
-    font-weight: 600;
-    color: #8a6238;
   }
 }

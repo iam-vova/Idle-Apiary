@@ -117,20 +117,6 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
   else if (problem === 'nectarFull')
     advice = 'Улей не успевает перерабатывать нектар. Медогонка и новый уровень улья ускорят производство.'
 
-  // Цветник: если пчёлы его сорта ждут без дела — чего им не хватает: мест или нектара.
-  const waiting = game.hives.some((h) => h.variety === flower.variety && hiveProblem(game, h) === 'fewBeds')
-  const autoWater = wellOf(CONFIG, game.wellLevel)?.auto ?? false
-  const bedAdvice = !waiting
-    ? ''
-    : flower.reservedSlots >= bedSlots(CONFIG, flower)
-      ? bedMaxed
-        ? 'Все места заняты — посадите ещё цветник'
-        : 'Все места заняты — улучшите цветник или посадите ещё'
-      : flower.water <= 0 && !autoWater
-        ? 'Пчёлам не хватает нектара — полейте цветник'
-        : bedMaxed
-          ? 'Пчёлам не хватает нектара — посадите ещё цветник'
-          : 'Пчёлам не хватает нектара — улучшите цветник'
   // Производство в минуту: мёд — оценка по самому узкому звену улья, нектар цветника — точно.
   const honeyRate = (h: typeof hive) => hiveThroughput(game, h).honeyPerMin
   const shopLevel = game.shop?.level ?? 0
@@ -166,7 +152,6 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     bedLimited,
     shortAdvice,
     advice,
-    bedAdvice,
     /** Мёда в минуту у выбранного улья и у всей пасеки (оценка), доход от продажи в минуту. */
     honeyPerMin: crew ? honeyRate(hive) : 0,
     farmHoneyPerMin: game.hives.reduce((n, h) => n + honeyRate(h), 0),

@@ -7,7 +7,7 @@ import { hiveThroughput } from './hive-status'
 export const JAR_MILESTONES = JAR_UNLOCKS.filter((u) => u.at > 0)
 
 /**
- * Карточка большой банки: сколько налито, куда идёт мёд и сколько ждать.
+ * Карточка большой банки: сколько налито, куда идёт мёд и что откроется дальше.
  * Темп — оценка по пропускной способности ульев (та же, что в панелях построек).
  */
 export function jarView(game: GameState) {
@@ -16,7 +16,6 @@ export function jarView(game: GameState) {
   const toJarPerMin = honeyPerMin * jar.share
   const price = marketHoneyPrice(CONFIG, 'clover', game.shop?.level ?? 0) * jar.price
   const fill = Math.min(1, jar.filled / JAR_RULES.target)
-  const left = Math.max(0, JAR_RULES.target - jar.filled)
   return {
     filled: Math.min(JAR_RULES.target, jar.filled),
     target: JAR_RULES.target,
@@ -25,11 +24,7 @@ export function jarView(game: GameState) {
     honeyPerMin,
     toJarPerMin,
     coinsPerMin: honeyPerMin * (1 - jar.share) * price,
-    /** Минут до полной банки при нынешней доле; null — в банку ничего не идёт. */
-    etaMin: toJarPerMin > 0 ? Math.ceil(left / toJarPerMin) : null,
     done: jar.filled >= JAR_RULES.target,
-    /** Лавка открыта: без неё мёд продаётся, только когда его собирают с ульев. */
-    shop: game.shop !== null,
     caps: jarCaps(fill),
     next: JAR_MILESTONES.find((m) => fill < m.at) ?? null,
   }

@@ -24,6 +24,11 @@ defineEmits<{ share: [value: number]; finish: []; close: [] }>()
       <span v-for="m in JAR_MILESTONES" :key="m.at" :style="{ left: `${m.at * 100}%` }"></span>
     </div>
 
+    <p v-if="jar.next && !jar.done" class="game-panel__advice jar-panel__next">
+      <small>Следующее открытие · {{ jar.next.at * 100 }}%</small>
+      {{ jar.next.text[0]!.toUpperCase() + jar.next.text.slice(1) }}
+    </p>
+
     <template v-if="jar.done">
       <p class="game-panel__advice">Банка наполнена!</p>
       <button class="game-button game-button--build game-button--wide" @click="$emit('finish')">
@@ -31,7 +36,7 @@ defineEmits<{ share: [value: number]; finish: []; close: [] }>()
       </button>
     </template>
     <template v-else>
-      <p class="jar-panel__label">Распределение мёда</p>
+      <p class="jar-panel__label">Доля мёда в банку</p>
       <div class="jar-panel__shares" role="radiogroup" aria-label="Доля мёда в банку">
         <button
           v-for="value in JAR_RULES.shares"
@@ -60,14 +65,6 @@ defineEmits<{ share: [value: number]; finish: []; close: [] }>()
           <b>+{{ perMinute(jar.toJarPerMin) }} мёда/мин</b>
         </div>
       </div>
-      <p v-if="!jar.shop" class="game-panel__text">
-        Лавки пока нет: мёд продаётся и льётся в банку, когда его собирают с ульев.
-      </p>
-      <p class="game-panel__text">
-        {{ jar.etaMin !== null ? `До полной банки ≈ ${jar.etaMin} мин.` : 'В банку пока ничего не идёт.' }}
-      </p>
-      <p v-if="jar.next" class="game-panel__advice">{{ jar.next.at * 100 }}% — откроются {{ jar.next.text }}</p>
-      <p class="jar-panel__note">Мёд, отправленный в банку, вернуть нельзя.</p>
     </template>
   </div>
 </template>
