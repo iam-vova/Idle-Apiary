@@ -35,13 +35,17 @@ export function decodeJar(raw: string | null): JarParse {
     if (
       !object(jar) ||
       !number(jar.filled) ||
-      jar.filled > JAR_RULES.target * 2 ||
+      jar.filled < 0 ||
       !(JAR_RULES.shares as readonly number[]).includes(jar.share) ||
       !number(jar.carry) ||
-      jar.carry >= 1 + 1e-6 ||
-      jar.price !== JAR_RULES.price
+      jar.carry >= 1 + 1e-6
     )
       return { ok: false, reason: 'bad jar' }
+    // Цена и объём банки — правила сценария, а не прогресс: сохранения прежних версий (другая цена, лишние поля,
+    // банка больше нынешней) загружаются по нынешним правилам, налитое сверх объёма — полная банка.
+    jar.price = JAR_RULES.price
+    jar.filled = Math.min(jar.filled, JAR_RULES.target)
+    delete (jar as { sold?: number }).sold
     if (game.hives.some((h) => h.variety !== 'clover') || game.flowers.some((f) => f.variety !== 'clover'))
       return { ok: false, reason: 'bad layout' }
     const h = v.homestead
