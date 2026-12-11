@@ -14,7 +14,7 @@ import { buildingPrice, hivePrice, type CommandResult } from '../game/commands/c
 import type { BuildKind } from '../rendering/blender/farm-layout'
 import type { BuildOption } from './blender-build'
 import { CONFIG, hiveBees, wellPrice, type WorkshopKind } from '../game/model/config'
-import { JAR_RULES, jarCaps } from '../game/slice/jar'
+import { JAR_RULES, jarCaps, jarUnlockAt, type JarCaps } from '../game/slice/jar'
 
 export { JAR_RULES, jarCaps }
 
@@ -58,7 +58,7 @@ export function createJarProduction(): BlenderProduction {
   placeBuilding(game, 'flower', BED_SLOTS[1]!, undefined, 'clover')
   game.purchasedBeeCount = 0
   game.coins = JAR_RULES.startCoins
-  game.jar = { filled: 0, share: 0, carry: 0, price: JAR_RULES.price, sold: 0 }
+  game.jar = { filled: 0, share: 0, carry: 0, price: JAR_RULES.price }
   drainEvents(game)
   return session
 }
@@ -74,6 +74,7 @@ export function nextJarBuild(session: BlenderProduction, kind: 'hive' | 'flower'
 export function buildJarHive(session: BlenderProduction): CommandResult {
   const slot = nextJarBuild(session, 'hive')
   if (!slot) return { ok: false, error: 'slotTaken' }
+  if (session.game.hives.length >= jarCaps(jarFill(session)).hives) return { ok: false, error: 'maxLevel' }
   const result = placeBuilding(session.game, 'hive', slot)
   if (result.ok) setHiveVariety(session.game, session.game.nextId - 1, 'clover')
   drainEvents(session.game)
@@ -82,6 +83,7 @@ export function buildJarHive(session: BlenderProduction): CommandResult {
 export function buildJarBed(session: BlenderProduction): CommandResult {
   const slot = nextJarBuild(session, 'flower')
   if (!slot) return { ok: false, error: 'slotTaken' }
+  if (session.game.flowers.length >= jarCaps(jarFill(session)).beds) return { ok: false, error: 'maxLevel' }
   const result = placeBuilding(session.game, 'flower', slot, undefined, 'clover')
   drainEvents(session.game)
   return result
@@ -99,7 +101,7 @@ export function jarUpgrade(
   if (kind === 'hive' && (game.hives.find((h) => h.id === id)?.level ?? 0) >= caps.hive) return capped
   if (kind === 'bed' && (game.flowers.find((f) => f.id === id)?.level ?? 0) >= caps.bed) return capped
   if (kind === 'extractor' && (game.extractor?.level ?? 0) >= caps.extractor) return capped
-  if (kind === 'shop' && !game.shop) return caps.shopOpen ? buildBlenderWorkshop(session, 'shop') : capped
+  if (kind === 'shop' && !game.shop) return caps.shop > 0 ? buildBlenderWorkshop(session, 'shop') : capped
   if (kind === 'shop' && (game.shop?.level ?? 0) >= caps.shop) return capped
   if (kind === 'well') return game.wellLevel >= caps.well ? capped : upgradeBlenderWell(session)
   if (kind === 'extractor' && !game.extractor) return buildBlenderWorkshop(session, 'extractor')
@@ -129,7 +131,14 @@ const BED_KIND: Record<string, BuildKind> = {
   'g2:f1': 'buckwheatBed',
   'g2:f2': 'buckwheatBed',
 }
-/** Магазин сценария: ульи и цветники клевера, медогонка, колодец и лавка (с 25% банки). Доски и семян нет. */
+/** Подпись закрытой постройки: на какой отметке банки она откроется. */
+function lockedUntil(session: BlenderProduction, open: (caps: JarCaps) => boolean) {
+  if (open(jarCaps(jarFill(session)))) return {}
+  const at = jarUnlockAt(open)
+  return at === null ? {} : { locked: `Откроется, когда банка наполнится на ${Math.round(at * 100)}%` }
+}
+
+/** Магазин сценария: ульи и цветники клевера, медогонка, колодец и лавка — по отметкам банки. Доски и семян нет. */
 export function jarBuildOptions(session: BlenderProduction): BuildOption[] {
   const game = session.game
   const hiveSlot = nextJarBuild(session, 'hive'),
@@ -141,6 +150,7 @@ export function jarBuildOptions(session: BlenderProduction): BuildOption[] {
       title: 'Улей',
       text: hiveSlot ? `Дом для пчёл, до ${hiveBees(CONFIG, { level: 1 })} пчёл` : 'Все места заняты',
       price: hiveSlot ? hivePrice(game) : null,
+      ...(hiveSlot ? lockedUntil(session, (c) => c.hives > game.hives.length) : {}),
     },
     {
       kind: bedSlot ? BED_KIND[bedSlot]! : 'flower',
@@ -148,6 +158,7 @@ export function jarBuildOptions(session: BlenderProduction): BuildOption[] {
       title: 'Цветник клевера',
       text: bedSlot ? 'Нектар для пчёл' : 'Все места заняты',
       price: bedSlot ? buildingPrice(game, 'flower', CONFIG, 'clover') : null,
+      ...(bedSlot ? lockedUntil(session, (c) => c.beds > game.flowers.length) : {}),
     },
     {
       kind: 'extractor',
@@ -155,6 +166,7 @@ export function jarBuildOptions(session: BlenderProduction): BuildOption[] {
       title: 'Медогонка',
       text: game.extractor ? 'Уже построена' : 'Переработка нектара быстрее во всех ульях',
       price: game.extractor ? null : CONFIG.prices.extractor,
+      ...(game.extractor ? {} : lockedUntil(session, (c) => c.extractor > 0)),
     },
     {
       kind: 'shop',
@@ -162,9 +174,7 @@ export function jarBuildOptions(session: BlenderProduction): BuildOption[] {
       title: 'Лавка',
       text: game.shop ? 'Уже открыта' : 'Сама забирает и продаёт мёд',
       price: game.shop ? null : CONFIG.prices.shop,
-      ...(!game.shop && !jarCaps(jarFill(session)).shopOpen
-        ? { locked: 'Откроется, когда банка наполнится на 25%' }
-        : {}),
+      ...(game.shop ? {} : lockedUntil(session, (c) => c.shop > 0)),
     },
     {
       kind: 'well',
@@ -172,6 +182,7 @@ export function jarBuildOptions(session: BlenderProduction): BuildOption[] {
       title: 'Колодец',
       text: game.wellLevel ? 'Построен — улучшается в его панели' : 'Полив держится дольше, потом — автополив',
       price: game.wellLevel ? null : wellPrice(CONFIG, 0),
+      ...(game.wellLevel ? {} : lockedUntil(session, (c) => c.well > 0)),
     },
   ]
 }

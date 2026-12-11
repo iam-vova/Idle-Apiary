@@ -321,9 +321,12 @@ const NOWHERE: Point = { x: -999, y: -999 }
 const hivePoint = (hiveId: number) => markers.value.hives[hiveId] ?? NOWHERE
 const flowerPoint = (bedId: number) => markers.value.flowers[bedId] ?? NOWHERE
 
-/** Задание, по которому сейчас ведёт обучение; пусто, если карточка скрыта или задания идут не по порядку. */
+/**
+ * Задание, по которому сейчас ведёт обучение; пусто, если карточка скрыта или задания идут не по порядку.
+ * В «Большой банке» заданий кампании нет — и стрелок обучения тоже.
+ */
 const tutorialQuest = computed(() => {
-  const active = ready.value && questCard.value.phase === 'active' && !guideHidden.value
+  const active = !JAR && ready.value && questCard.value.phase === 'active' && !guideHidden.value
   return active && cardGuide.value ? cardGuide.value.id : ''
 })
 const hint = computed(() =>
@@ -635,19 +638,19 @@ function confirmBuild() {
     } else say(ERROR_TEXT.notEnoughCoins)
   } else {
     const result =
-      kind === 'well'
-        ? upgradeBlenderWell(session)
-        : kind === 'extractor' || kind === 'shop'
-          ? JAR
-            ? jarUpgrade(session, kind) // в банке лавка открывается только с 25%
+      kind === 'well' || kind === 'extractor' || kind === 'shop'
+        ? JAR
+          ? jarUpgrade(session, kind) // в банке постройки открываются по отметкам банки
+          : kind === 'well'
+            ? upgradeBlenderWell(session)
             : buildBlenderWorkshop(session, kind)
-          : BED[kind]
-            ? JAR
-              ? buildJarBed(session)
-              : buildBlenderBed(session, BED[kind])
-            : JAR
-              ? buildJarHive(session)
-              : buildBlenderHive(session, HIVE[kind])
+        : BED[kind]
+          ? JAR
+            ? buildJarBed(session)
+            : buildBlenderBed(session, BED[kind])
+          : JAR
+            ? buildJarHive(session)
+            : buildBlenderHive(session, HIVE[kind])
     if (!result.ok) say(ERROR_TEXT[result.error])
     else {
       sfx.build()
