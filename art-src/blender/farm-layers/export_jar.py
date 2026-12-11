@@ -1,5 +1,5 @@
 """Большая банка на карте (сценарий «Большая банка») — на месте колодца, в своей планировке сценария. Запуск в отдельном процессе с bpy:
-python3 export_jar.py <папка farm_stages_v3> <банка.glb из jar_glass.py> <папка_вывода> [--levels 24] [--samples 40] [--height 3.1]
+python3 export_jar.py <папка farm_stages_v3> <банка.glb из jar_glass.py> <папка_вывода> [--samples 40] [--height 3.1]
     [--ground map_ground_jar.png] [--plan plan_jar.json --at jar — где стоит банка] [--stage 4 — объекты окружения до этой главы]
     [--stand подставка.glb — по умолчанию honeycomb_cradle.glb рядом с банкой]
 По умолчанию — планировка сценария (export_jar_map.py): банка на месте колодца, окружение главы 4.
@@ -9,10 +9,9 @@ python3 export_jar.py <папка farm_stages_v3> <банка.glb из jar_glass
   jar.png          — банка спереди: дерево, крышка, верёвка и стекло; всё, что за полостью, вырезано;
   jar-back.png     — опора и крышка целиком: то, что видно сквозь стекло позади полости, — под мёдом;
   jar-shadow.png   — тень банки на землю, как у построек;
-  jar-honey-NN.png — мёд на уровне NN из --levels (по объёму: 00 — пустая банка, последний — полная).
-Порядок на карте: тень → задний слой → мёд (два соседних уровня с плавным переходом) → банка со стеклом.
+Порядок на карте: тень → задний слой → мёд (игра рисует его сама по форме honey из jar.json) → банка со стеклом.
 Полость банки — пустая стеклянная сфера; подставка — отдельная модель снаружи корпуса. Окружение закрывает банку (holdout),
-опора и крышка закрывают мёд. Результат: jar.json с файлами, рамкой в кадре и якорем.
+опора и крышка закрывают мёд. Результат: jar.json с файлами, рамкой в кадре, якорем и формой мёда.
 """
 import bpy, bmesh, sys, os, json, math
 import numpy as np
@@ -21,7 +20,7 @@ from PIL import Image
 
 SRC, GLB, OUT = sys.argv[1:4]
 arg = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
-LEVELS, SAMPLES, HEIGHT = int(arg('--levels', 24)), int(arg('--samples', 40)), float(arg('--height', 3.1))
+SAMPLES, HEIGHT = int(arg('--samples', 40)), float(arg('--height', 3.1))
 os.makedirs(OUT, exist_ok=True)
 plan = json.load(open(arg('--plan', os.path.join(SRC, 'plan_jar.json'))))
 AT, STAGE = arg('--at', 'jar'), int(arg('--stage', 4))
@@ -201,6 +200,17 @@ box = [int(max(0, px[:, 0].min() - 60)), int(max(0, px[:, 1].min() - 60)), int(m
 x0, y0, x1, y1 = box
 crop = lambda a: a[y0:y1, x0:x1]
 files = {}
+# Мёд игра рисует сама (scene.ts): форма — эллипсоид полости в мировых координатах и высоты дна и горлышка.
+# Банка стоит вертикально, эллипсоид осесимметричен — поворот банки на него не влияет.
+base_z = float(ROOT.location.z)
+HONEY = {'center': [round(ax, 4), round(ay, 4), round(base_z + C * scale, 4)], 'a': round(A * S_IN * scale, 4),
+         'b': round(B * S_IN * scale, 4), 'bottom': round(base_z + (C - B * S_IN) * scale, 4), 'top': round(base_z + 0.58 * scale, 4)}
+meta = lambda: json.dump({'offset': [x0, y0], 'anchor': [round(float(v), 1) for v in project((ax, ay, 0))],
+                          'height_m': HEIGHT, 'honey': HONEY, 'files': sorted(files)},
+                         open(os.path.join(OUT, 'jar.json'), 'w'), ensure_ascii=False, indent=2)
+if '--meta-only' in sys.argv:
+    meta()
+    sys.exit(0)
 
 
 def save(name, arr):
@@ -223,14 +233,7 @@ shadow = np.zeros((H, W, 4), np.uint8); shadow[..., 3] = np.round(a * 255)
 save('jar-shadow.png', shadow)
 D.objects.remove(half)
 # Уровень 00 — пустая банка (пустой слой); опора и крышка закрывают мёд, стекло — нет.
-for n in range(0, LEVELS + 1):
-    o = honey_at(n / LEVELS) if n else None
-    setup(visible=[o] if o else [], holdout=STATIC + water_all + [jar] + posts, border=box)
-    save(f'jar-honey-{n:02d}.png', render('_honey.png'))
-    if o:
-        D.objects.remove(o)
 for tmp in ('_jar.png', '_base.png', '_lit.png', '_honey.png'):
     if os.path.exists(os.path.join(OUT, tmp)): os.remove(os.path.join(OUT, tmp))
-json.dump({'offset': [x0, y0], 'anchor': [round(float(v), 1) for v in project((ax, ay, 0))], 'levels': LEVELS,
-           'height_m': HEIGHT, 'files': sorted(files)}, open(os.path.join(OUT, 'jar.json'), 'w'), ensure_ascii=False, indent=2)
-print('JAR', box, LEVELS)
+meta()
+print('JAR', box)

@@ -30,8 +30,9 @@ def pack(name, quality):
 
 manifest['jar'] = {
     'image': pack('jar.png', 92),
+    'back': pack('jar-back.png', 92),
     'shadow': pack('jar-shadow.png', 90),
-    'honey': [pack(f'jar-honey-{n:02d}.png', 88) for n in range(0, meta['levels'] + 1)],
+    'honey': meta['honey'],  # мёд игра рисует сама по форме полости
 }
 open(mpath, 'w').write(json.dumps(manifest, ensure_ascii=False, indent=2) + ('\n' if raw.endswith('\n') else ''))
-print('packed', len(manifest['jar']['honey']), 'levels')
+print('packed jar')

@@ -58,7 +58,7 @@ export function createJarProduction(): BlenderProduction {
   placeBuilding(game, 'flower', BED_SLOTS[1]!, undefined, 'clover')
   game.purchasedBeeCount = 0
   game.coins = JAR_RULES.startCoins
-  game.jar = { filled: 0, share: 0, carry: 0, price: JAR_RULES.price }
+  game.jar = { filled: 0, share: JAR_RULES.startShare, carry: 0, price: JAR_RULES.price }
   drainEvents(game)
   return session
 }

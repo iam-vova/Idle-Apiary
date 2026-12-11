@@ -49,7 +49,7 @@ export async function createBlenderScene(
     pack.water.length +
     pack.lanterns.length +
     pack.objects.reduce((n, o) => n + 2 + (o.wet ? 1 : 0) + o.levels.length * 2, 0) +
-    (initial.jar && pack.jar ? 3 + pack.jar.honey.length : 0)
+    (initial.jar && pack.jar ? 3 : 0)
   let loaded = 0
   /** Где в кадре карты стоит обрезанный слой; без записи картинка — во весь кадр. */
   const placement = new WeakMap<Picture, { x: number; y: number }>()
@@ -89,7 +89,7 @@ export async function createBlenderScene(
           image: await fetchImage(pack.jar.image),
           back: await fetchImage(pack.jar.back),
           shadow: await fetchImage(pack.jar.shadow),
-          honey: await Promise.all(pack.jar.honey.map(fetchImage)),
+          honey: pack.jar.honey,
         }
       : null
   const keeperPack = availableKeeperPack()
@@ -304,15 +304,13 @@ export async function createBlenderScene(
     /** Картинка для нажатия, если вид меняется часто (банка с мёдом): маска строится по ней один раз. */
     hit?: Picture
   }
-  // --- Большая банка: мёд нужного уровня под стеклом, собранный на одном холсте ---
+  // --- Большая банка: мёд под стеклом рисуется кодом, банка — два слоя Blender (за полостью и спереди) ---
   /** Наполнение банки 0…1; null — банки нет (кампания). */
   let jarFill: number | null = null
-  // переход между соседними уровнями мёда — 64 ступени прозрачности: прибавка даже в 1 мёд заметна
-  const JAR_STEPS = 64
   const jarArt =
     jarPack &&
     (() => {
-      const all = [jarPack.image, jarPack.back, ...jarPack.honey]
+      const all = [jarPack.image, jarPack.back]
       const at = (p: Picture) => placement.get(p)!
       const x0 = Math.min(...all.map((p) => at(p).x)),
         y0 = Math.min(...all.map((p) => at(p).y))
@@ -327,31 +325,103 @@ export async function createBlenderScene(
       }
       const view = make(),
         hit = make()
-      const put = (target: HTMLCanvasElement, p: Picture, alpha = 1) => {
-        const g = target.getContext('2d')!
-        g.globalAlpha = alpha
-        g.drawImage(p, at(p).x - x0, at(p).y - y0)
-        g.globalAlpha = 1
+      const put = (target: HTMLCanvasElement, p: Picture) =>
+        target.getContext('2d')!.drawImage(p, at(p).x - x0, at(p).y - y0)
+      // Мёд — эллипсоид полости, срезанный по уровню. Камера ортографическая: контур эллипсоида — эллипс,
+      // поверхность мёда — круг, сплюснутый наклоном камеры. Уровень по объёму, как у рендера банки.
+      const { center, a, b, bottom, top } = jarPack.honey
+      const [cx, cy, cz] = center
+      const ppm = frame.width / frame.ortho,
+        sinE = Math.sin(frame.elevation),
+        cosE = Math.cos(frame.elevation)
+      const volume = (h: number) => a * a * (h - bottom - ((h - cz) ** 3 - (bottom - cz) ** 3) / (3 * b * b))
+      const heightAt = (fill: number) => {
+        const want = fill * volume(top)
+        let lo = bottom,
+          hi = top
+        for (let i = 0; i < 40; i++) {
+          const mid = (lo + hi) / 2
+          if (volume(mid) < want) lo = mid
+          else hi = mid
+        }
+        return (lo + hi) / 2
+      }
+      const honey = (g: CanvasRenderingContext2D, fill: number) => {
+        if (fill <= 0) return
+        const h = heightAt(Math.min(1, fill))
+        const c = projectPoint({ x: cx, y: cy, z: cz }),
+          s = projectPoint({ x: cx, y: cy, z: h })
+        const ox = c.x - x0,
+          oy = c.y - y0,
+          sx = s.x - x0,
+          sy = s.y - y0
+        const rim = Math.hypot(a * sinE, b * cosE) // полуось контура по вертикали, м
+        const r = a * Math.sqrt(Math.max(0, 1 - ((h - cz) / b) ** 2)) * ppm // радиус поверхности, px
+        // Нижняя часть контура: точки контура эллипсоида, которые ниже поверхности мёда.
+        const k = ((h - cz) * rim) / (b * b * cosE)
+        const body = new Path2D()
+        if (k >= 1) body.ellipse(ox, oy, a * ppm, rim * ppm, 0, 0, Math.PI * 2)
+        else {
+          const t = Math.asin(Math.max(-1, k))
+          body.ellipse(ox, oy, a * ppm, rim * ppm, 0, -t, Math.PI + t)
+          body.closePath()
+        }
+        body.ellipse(sx, sy, r, r * sinE, 0, 0, Math.PI * 2)
+        // толща мёда: светлее у поверхности, темнее к дну и к краям (свет проходит меньше)
+        const deep = g.createLinearGradient(0, sy - r * sinE, 0, oy + rim * ppm)
+        deep.addColorStop(0, '#ffb12e')
+        deep.addColorStop(0.55, '#f39a14')
+        deep.addColorStop(1, '#a9520c')
+        g.fillStyle = deep
+        g.fill(body)
+        const side = g.createRadialGradient(ox - a * ppm * 0.25, oy, a * ppm * 0.2, ox, oy, a * ppm * 1.05)
+        side.addColorStop(0, 'rgba(255, 214, 110, 0.35)')
+        side.addColorStop(0.7, 'rgba(255, 190, 60, 0)')
+        side.addColorStop(1, 'rgba(120, 50, 5, 0.35)')
+        g.fillStyle = side
+        g.fill(body)
+        // поверхность мёда: светлая к дальнему краю, к ближнему — теплее; по краю — светлый ободок
+        if (r > 0.5) {
+          const face = g.createLinearGradient(0, sy - r * sinE, 0, sy + r * sinE)
+          face.addColorStop(0, '#ffd07a')
+          face.addColorStop(1, '#f7a63a')
+          g.fillStyle = face
+          g.beginPath()
+          g.ellipse(sx, sy, r, r * sinE, 0, 0, Math.PI * 2)
+          g.fill()
+          g.strokeStyle = 'rgba(255, 238, 190, 0.8)'
+          g.lineWidth = 1.5
+          g.stroke()
+          // блик от солнца слева сверху
+          const glint = g.createRadialGradient(
+            sx - r * 0.35,
+            sy - r * sinE * 0.3,
+            0,
+            sx - r * 0.35,
+            sy - r * sinE * 0.3,
+            r * 0.45,
+          )
+          glint.addColorStop(0, 'rgba(255, 248, 220, 0.55)')
+          glint.addColorStop(1, 'rgba(255, 248, 220, 0)')
+          g.fillStyle = glint
+          g.beginPath()
+          g.ellipse(sx, sy, r, r * sinE, 0, 0, Math.PI * 2)
+          g.fill()
+        }
       }
       put(hit, jarPack.back)
-      put(hit, jarPack.honey.at(-1)!)
+      honey(hit.getContext('2d')!, 1)
       put(hit, jarPack.image)
       let drawn = ''
-      /** Банка с мёдом: уровень между двумя соседними слоями — плавным переходом. */
-      // honey[0] — пустая банка (одно дно), дальше уровни мёда до полной банки.
       const paint = (fill: number) => {
-        const levels = jarPack.honey.length - 1
-        const exact = Math.max(0, Math.min(1, fill)) * levels
-        const lower = Math.min(levels, Math.floor(exact)),
-          step = Math.round((exact - lower) * JAR_STEPS)
-        const key = `${lower}:${step}`
+        const key = Math.round(Math.max(0, Math.min(1, fill)) * 4000).toString()
         if (key !== drawn) {
           drawn = key
-          view.getContext('2d')!.clearRect(0, 0, view.width, view.height)
+          const g = view.getContext('2d')!
+          g.clearRect(0, 0, view.width, view.height)
           // задний слой (опора и горловина за полостью) — под мёдом, стекло и передняя опора — поверх
           put(view, jarPack.back)
-          put(view, jarPack.honey[lower]!)
-          if (step > 0 && lower < levels) put(view, jarPack.honey[lower + 1]!, step / JAR_STEPS)
+          honey(g, fill)
           put(view, jarPack.image)
         }
         return key

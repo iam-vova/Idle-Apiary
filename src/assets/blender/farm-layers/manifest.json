@@ -2310,93 +2310,9 @@
       1724,
       339
     ],
-    "jar-shadow-4a1425a4c304.webp": [
+    "jar-shadow-5cf35cdae9b8.webp": [
       1686,
       255
-    ],
-    "jar-honey-00-8bdcd2087465.webp": [
-      1663,
-      254
-    ],
-    "jar-honey-01-2ce63eca2f1b.webp": [
-      1815,
-      515
-    ],
-    "jar-honey-02-e9221eec6dc0.webp": [
-      1802,
-      498
-    ],
-    "jar-honey-03-997903571615.webp": [
-      1794,
-      485
-    ],
-    "jar-honey-04-7fdbaf669128.webp": [
-      1789,
-      475
-    ],
-    "jar-honey-05-dd6a051fc771.webp": [
-      1785,
-      469
-    ],
-    "jar-honey-06-14c9b96ff939.webp": [
-      1782,
-      464
-    ],
-    "jar-honey-07-69cb24a82852.webp": [
-      1780,
-      460
-    ],
-    "jar-honey-08-92bffb1b1e05.webp": [
-      1778,
-      455
-    ],
-    "jar-honey-09-2a5a7fe0ae67.webp": [
-      1777,
-      451
-    ],
-    "jar-honey-10-3bbf55ea7731.webp": [
-      1777,
-      447
-    ],
-    "jar-honey-11-6c4e822dfee4.webp": [
-      1776,
-      442
-    ],
-    "jar-honey-12-a8c697e93dcf.webp": [
-      1776,
-      439
-    ],
-    "jar-honey-13-554c894a959e.webp": [
-      1776,
-      435
-    ],
-    "jar-honey-14-74209ddf2530.webp": [
-      1776,
-      431
-    ],
-    "jar-honey-15-55c69536b280.webp": [
-      1776,
-      428
-    ],
-    "jar-honey-16-40282e38c2d6.webp": [
-      1776,
-      426
-    ],
-    "jar-honey-17-e91bc734dc7c.webp": [
-      1776,
-      424
-    ],
-    "jar-honey-18-28a8dc278d55.webp": [
-      1776,
-      423
-    ],
-    "jar-honey-19-e3a97008143a.webp": [
-      1776,
-      423
-    ],
-    "jar-honey-20-9fc5235856ee.webp": [
-      1776,
-      423
     ]
   },
   "grounds": {
@@ -2466,30 +2382,18 @@
   "jar": {
     "image": "jar-c75de412ea2f.webp",
     "back": "jar-back-17b5511848a5.webp",
-    "shadow": "jar-shadow-4a1425a4c304.webp",
-    "honey": [
-      "jar-honey-00-8bdcd2087465.webp",
-      "jar-honey-01-2ce63eca2f1b.webp",
-      "jar-honey-02-e9221eec6dc0.webp",
-      "jar-honey-03-997903571615.webp",
-      "jar-honey-04-7fdbaf669128.webp",
-      "jar-honey-05-dd6a051fc771.webp",
-      "jar-honey-06-14c9b96ff939.webp",
-      "jar-honey-07-69cb24a82852.webp",
-      "jar-honey-08-92bffb1b1e05.webp",
-      "jar-honey-09-2a5a7fe0ae67.webp",
-      "jar-honey-10-3bbf55ea7731.webp",
-      "jar-honey-11-6c4e822dfee4.webp",
-      "jar-honey-12-a8c697e93dcf.webp",
-      "jar-honey-13-554c894a959e.webp",
-      "jar-honey-14-74209ddf2530.webp",
-      "jar-honey-15-55c69536b280.webp",
-      "jar-honey-16-40282e38c2d6.webp",
-      "jar-honey-17-e91bc734dc7c.webp",
-      "jar-honey-18-28a8dc278d55.webp",
-      "jar-honey-19-e3a97008143a.webp",
-      "jar-honey-20-9fc5235856ee.webp"
-    ]
+    "shadow": "jar-shadow-5cf35cdae9b8.webp",
+    "honey": {
+      "center": [
+        2.7,
+        4.6,
+        1.7048
+      ],
+      "a": 1.1851,
+      "b": 1.0545,
+      "bottom": 0.6503,
+      "top": 2.5416
+    }
   },
   "jar_map": {
     "ground": "jarmap-environment-jar-ffbfc3740690.webp",
