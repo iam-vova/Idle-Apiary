@@ -41,7 +41,7 @@ export async function createBlenderScene(
   onSelect?: (selection: SceneSelection | null) => void,
   onProgress?: (share: number) => void,
 ) {
-  const pack = availableFarmPack()
+  const pack = availableFarmPack(initial.jar ? 'jar' : undefined)
   if (!pack) throw new Error('Комплект первой главы не установлен.')
   // Доля для загрузочного экрана: сколько картинок карты уже пришло из ожидаемых.
   const expected =
@@ -49,7 +49,7 @@ export async function createBlenderScene(
     pack.water.length +
     pack.lanterns.length +
     pack.objects.reduce((n, o) => n + 2 + (o.wet ? 1 : 0) + o.levels.length * 2, 0) +
-    (initial.jar && pack.jar ? 2 + pack.jar.honey.length : 0)
+    (initial.jar && pack.jar ? 3 + pack.jar.honey.length : 0)
   let loaded = 0
   /** Где в кадре карты стоит обрезанный слой; без записи картинка — во весь кадр. */
   const placement = new WeakMap<Picture, { x: number; y: number }>()
@@ -87,6 +87,7 @@ export async function createBlenderScene(
     initial.jar && pack.jar
       ? {
           image: await fetchImage(pack.jar.image),
+          back: await fetchImage(pack.jar.back),
           shadow: await fetchImage(pack.jar.shadow),
           honey: await Promise.all(pack.jar.honey.map(fetchImage)),
         }
@@ -310,7 +311,7 @@ export async function createBlenderScene(
   const jarArt =
     jarPack &&
     (() => {
-      const all = [jarPack.image, ...jarPack.honey]
+      const all = [jarPack.image, jarPack.back, ...jarPack.honey]
       const at = (p: Picture) => placement.get(p)!
       const x0 = Math.min(...all.map((p) => at(p).x)),
         y0 = Math.min(...all.map((p) => at(p).y))
@@ -331,6 +332,7 @@ export async function createBlenderScene(
         g.drawImage(p, at(p).x - x0, at(p).y - y0)
         g.globalAlpha = 1
       }
+      put(hit, jarPack.back)
       put(hit, jarPack.honey.at(-1)!)
       put(hit, jarPack.image)
       let drawn = ''
@@ -345,6 +347,8 @@ export async function createBlenderScene(
         if (key !== drawn) {
           drawn = key
           view.getContext('2d')!.clearRect(0, 0, view.width, view.height)
+          // задний слой (опора и горловина за полостью) — под мёдом, стекло и передняя опора — поверх
+          put(view, jarPack.back)
           put(view, jarPack.honey[lower]!)
           if (step > 0 && lower < levels) put(view, jarPack.honey[lower + 1]!, step / JAR_STEPS)
           put(view, jarPack.image)
@@ -368,7 +372,7 @@ export async function createBlenderScene(
       if (production.extractor) put('extractor')
       if (production.shop) put('shop')
       if (interaction.festival && interaction.festival !== 'none') put('festival')
-      // Банка стоит на месте площадки фестиваля и сортируется по глубине вместе с постройками.
+      // Банка стоит на точке площадки фестиваля (в планировке сценария — на месте колодца) и сортируется по глубине.
       const place = layerById.get('festival')
       if (jarArt && jarFill !== null && place) {
         const key = jarArt.paint(jarFill)

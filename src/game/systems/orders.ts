@@ -1,6 +1,7 @@
 import { CONFIG, marketHoneyPrice, VARIETIES, type Config, type Variety } from '../model/config'
 import { emit } from '../commands/events'
 import type { GameState, Hive, Order } from '../model/state'
+import { jarDemand, saturatedSale } from '../slice/jar'
 
 // Заказы: заказчик просит мёд определённых сортов и платит больше обычной продажи.
 // Активный заказ один. Собранный мёд (рукой или лавкой) сначала идёт в него, остальное продаётся сразу.
@@ -76,9 +77,14 @@ export function collectHoney(state: GameState, hive: Hive, by: 'hand' | 'shop', 
     state.jar.carry -= toJar
     state.jar.filled += toJar
   }
-  const coins = Math.round(
-    (amount - toOrder - toJar) * marketHoneyPrice(cfg, v, state.shop?.level ?? 0) * (state.jar?.price ?? 1),
-  )
+  // в «Большой банке» лавка насыщается: чем больше мёда продано за последнюю минуту, тем дешевле следующий
+  const sold = amount - toOrder - toJar
+  let value = sold
+  if (state.jar) {
+    value = saturatedSale(sold, state.jar.sold, jarDemand(state.shop?.level ?? 0))
+    state.jar.sold += sold
+  }
+  const coins = Math.round(value * marketHoneyPrice(cfg, v, state.shop?.level ?? 0) * (state.jar?.price ?? 1))
   hive.honey = 0
   state.coins += coins
   state.stats.coinsEarned += coins

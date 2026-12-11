@@ -62,10 +62,20 @@ export interface FarmManifest {
    */
   lanterns?: { image: string; chapter: number; base: [number, number] }[]
   /**
-   * Большая банка (сценарий «Большая банка») на месте площадки фестиваля: банка со стеклом, её тень и мёд
+   * Большая банка (сценарий «Большая банка»; точка — jar в jar_map): банка со стеклом, её тень и мёд
    * внутри по уровням (последний — полная банка). Место в кадре — в offsets.
    */
-  jar?: { image: string; shadow: string; honey: string[] }
+  jar?: { image: string; back: string; shadow: string; honey: string[] }
+  /**
+   * Своя планировка сценария «Большая банка»: та же долина, другая расстановка. Окружение (без фестиваля и доски),
+   * точки построек (банка — id jar, на месте колодца; колодец — на опушке), дорожки и слои перенесённых построек.
+   */
+  jar_map?: {
+    ground: string
+    objects: { id: string; anchor: Landmark; access: Landmark; footprint_half_m: [number, number]; variety?: string }[]
+    paths: { chapter: number; world: [number, number][] }[]
+    layers: Record<string, { image: string; shadow: string; wet?: string }>
+  }
   /** Слои построек обрезаны до непрозрачного: где вырез стоит в кадре карты. Нет записи — слой во весь кадр. */
   offsets?: Record<string, [number, number]>
   objects: FarmObject[]
@@ -198,6 +208,7 @@ export function parseFarmManifest(value: unknown): FarmManifest {
     !(
       record(value.jar) &&
       file(value.jar.image) &&
+      file(value.jar.back) &&
       file(value.jar.shadow) &&
       Array.isArray(value.jar.honey) &&
       value.jar.honey.length > 0 &&
@@ -205,6 +216,23 @@ export function parseFarmManifest(value: unknown): FarmManifest {
     )
   )
     return fail('неверные слои большой банки.')
+  const map = value.jar_map
+  if (
+    map !== undefined &&
+    !(
+      record(map) &&
+      file(map.ground) &&
+      Array.isArray(map.objects) &&
+      map.objects.every((o) => record(o) && typeof o.id === 'string' && landmark(o.anchor) && landmark(o.access)) &&
+      map.objects.some((o) => record(o) && o.id === 'jar') &&
+      Array.isArray(map.paths) &&
+      record(map.layers) &&
+      Object.values(map.layers).every(
+        (v) => record(v) && file(v.image) && file(v.shadow) && (v.wet === undefined || file(v.wet)),
+      )
+    )
+  )
+    return fail('неверная планировка большой банки.')
   const bee = value.bee
   if (
     !record(bee) ||
@@ -224,6 +252,7 @@ export function parseFarmManifest(value: unknown): FarmManifest {
     camera = farmCamera(manifest)
   for (const p of [
     ...Object.values(manifest.points),
+    ...(manifest.jar_map?.objects ?? []).flatMap((o) => [o.anchor, o.access]),
     ...manifest.objects.flatMap((o) => [
       o.anchor,
       o.access,
@@ -303,10 +332,42 @@ export function farmGeometry(manifest: FarmManifest) {
   }
 }
 
-export function availableFarmPack() {
+/**
+ * Манифест в планировке сценария «Большая банка»: точки и слои перенесённых построек подменяются, банка встаёт
+ * на место площадки фестиваля (её слой карта не рисует — только точку), окружение одно на все главы,
+ * фонари — те, что стоят в окружении сценария (до главы 4).
+ */
+export function jarLayout(manifest: FarmManifest): FarmManifest {
+  const map = manifest.jar_map
+  if (!map) return manifest
+  const spot = new Map(map.objects.map((o) => [o.id === 'jar' ? 'festival' : o.id, o]))
+  return {
+    ...manifest,
+    ground: map.ground,
+    grounds: {},
+    paths: map.paths,
+    lanterns: (manifest.lanterns ?? []).filter((l) => l.chapter <= 4).map((l) => ({ ...l, chapter: 1 })),
+    objects: manifest.objects.map((o) => {
+      const at = spot.get(o.id),
+        art = map.layers[o.id]
+      if (!at) return o
+      return {
+        ...o,
+        anchor: at.anchor,
+        access: at.access,
+        footprint_half_m: at.footprint_half_m,
+        variety: at.variety ?? o.variety,
+        ...(art ? { image: art.image, shadow: art.shadow, wet: art.wet, levels: undefined, exported: true } : {}),
+      }
+    }),
+  }
+}
+
+export function availableFarmPack(scenario?: 'jar') {
   const raw = Object.values(manifests)[0]
   if (raw === undefined) return null
-  const manifest = parseFarmManifest(raw)
+  const parsed = parseFarmManifest(raw)
+  const manifest = scenario === 'jar' ? jarLayout(parsed) : parsed
   const url = (name: string) => {
     const value = images[`../../assets/blender/farm-layers/${name}`]
     if (!value) throw new Error(`Не найден слой хозяйства: ${name}`)
@@ -324,7 +385,12 @@ export function availableFarmPack() {
     water: [manifest.water.water, manifest.water.fall, manifest.water.foam].map(url),
     lanterns: (manifest.lanterns ?? []).map((l) => ({ image: url(l.image), chapter: l.chapter, base: l.base })),
     jar: manifest.jar
-      ? { image: url(manifest.jar.image), shadow: url(manifest.jar.shadow), honey: manifest.jar.honey.map(url) }
+      ? {
+          image: url(manifest.jar.image),
+          back: url(manifest.jar.back),
+          shadow: url(manifest.jar.shadow),
+          honey: manifest.jar.honey.map(url),
+        }
       : null,
     atlas: url(manifest.bee.image),
     objects: manifest.objects

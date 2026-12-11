@@ -59,7 +59,7 @@ export function createJarProduction(): BlenderProduction {
   buildBlenderWorkshop(session, 'shop')
   game.purchasedBeeCount = 0
   game.coins = JAR_RULES.startCoins
-  game.jar = { filled: 0, share: 0, carry: 0, price: JAR_RULES.price }
+  game.jar = { filled: 0, share: 0, carry: 0, price: JAR_RULES.price, sold: 0 }
   drainEvents(game)
   return session
 }

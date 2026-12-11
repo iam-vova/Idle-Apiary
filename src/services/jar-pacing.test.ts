@@ -14,6 +14,7 @@ import {
   setJarShare,
   useJarEconomy,
 } from './jar-production'
+import { jarDemand, steadySale } from '../game/slice/jar'
 
 type Act = { name: string; cost: number; run: (s: BlenderProduction) => unknown }
 const honeyRate = (s: BlenderProduction) => s.game.hives.reduce((n, h) => n + hiveThroughput(s.game, h).honeyPerMin, 0)
@@ -79,16 +80,23 @@ function actions(s: BlenderProduction): Act[] {
   return out
 }
 
-/** Ценность покупки: прирост «дохода-эквивалента» в минуту (мёд × цена) на монету; оценка по пропускной способности. */
-function best(s: BlenderProduction) {
-  const base = softRate(s) * price(s)
+/** Доход в минуту при доле share в банку — с насыщением лавки. */
+const income = (s: BlenderProduction, share: number) =>
+  steadySale(softRate(s) * (1 - share), jarDemand(s.game.shop?.level ?? 0)) * price(s)
+
+/**
+ * Ценность покупки: прирост «дохода-эквивалента» в минуту на монету; оценка по пропускной способности.
+ * Доход считается при продаже по доле sell (а не 100%): при насыщенной лавке новые ульи окупаются хуже, чем спрос.
+ */
+function best(s: BlenderProduction, share = 0) {
+  const base = income(s, share)
   let top: { act: Act; payback: number } | null = null
   for (const act of actions(s)) {
     const c = structuredClone(s)
     c.game.coins = 1e9
     const r = act.run(c) as { ok: boolean }
     if (!r.ok) continue
-    let gain = softRate(c) * price(c) - base
+    let gain = income(c, share) - base
     // колодец: полив без участия игрока — считаем как +10% к нектару сверху (бот и так поливает)
     if (act.name.startsWith('колодец')) gain = base * 0.04
     if (gain <= 0) continue

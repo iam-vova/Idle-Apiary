@@ -1,26 +1,30 @@
-"""Большая банка на карте (сценарий «Большая банка») — на месте площадки фестиваля. Запуск в отдельном процессе с bpy:
-python3 export_jar.py <папка farm_stages_v3> <банка.glb из jar_glass.py> <папка_вывода> [--levels 24] [--samples 40] [--height 4.0]
-    [--ground map_ground_s5.png — если его нет рядом с .blend]
+"""Большая банка на карте (сценарий «Большая банка») — на месте колодца, в своей планировке сценария. Запуск в отдельном процессе с bpy:
+python3 export_jar.py <папка farm_stages_v3> <банка.glb из jar_glass.py> <папка_вывода> [--levels 24] [--samples 40] [--height 3.1]
+    [--ground map_ground_jar.png] [--plan plan_jar.json --at jar — где стоит банка] [--stage 4 — объекты окружения до этой главы]
+    [--stand подставка.glb — по умолчанию honeycomb_cradle.glb рядом с банкой]
+По умолчанию — планировка сценария (export_jar_map.py): банка на месте колодца, окружение главы 4.
 
-Исходный .blend только читается. Банка ставится на якорь площадки фестиваля, высотой --height метров (улей — около 1,8 м),
+Исходный .blend только читается. Банка ставится на точку jar из плана сценария, высотой --height метров (улей — около 1,8 м),
 и поворачивается к камере карты той же стороной, что на карточке сценария. Слои (общая рамка, PNG с альфой):
-  jar.png          — банка: дерево, крышка, верёвка и стекло (стекло полупрозрачное — сквозь него виден мёд);
+  jar.png          — банка спереди: дерево, крышка, верёвка и стекло; всё, что за полостью, вырезано;
+  jar-back.png     — опора и крышка целиком: то, что видно сквозь стекло позади полости, — под мёдом;
   jar-shadow.png   — тень банки на землю, как у построек;
   jar-honey-NN.png — мёд на уровне NN из --levels (по объёму: 00 — пустая банка, последний — полная).
-Порядок на карте: тень → мёд (два соседних уровня с плавным переходом) → банка со стеклом.
-Полость банки — пустая стеклянная сфера: непрозрачная «чаша» модели внутри подставки удаляется. Окружение закрывает банку (holdout),
+Порядок на карте: тень → задний слой → мёд (два соседних уровня с плавным переходом) → банка со стеклом.
+Полость банки — пустая стеклянная сфера; подставка — отдельная модель снаружи корпуса. Окружение закрывает банку (holdout),
 опора и крышка закрывают мёд. Результат: jar.json с файлами, рамкой в кадре и якорем.
 """
 import bpy, bmesh, sys, os, json, math
 import numpy as np
-from mathutils import Vector
+from mathutils import Vector, Matrix
 from PIL import Image
 
 SRC, GLB, OUT = sys.argv[1:4]
 arg = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
-LEVELS, SAMPLES, HEIGHT = int(arg('--levels', 24)), int(arg('--samples', 40)), float(arg('--height', 4.0))
+LEVELS, SAMPLES, HEIGHT = int(arg('--levels', 24)), int(arg('--samples', 40)), float(arg('--height', 3.1))
 os.makedirs(OUT, exist_ok=True)
-plan = json.load(open(os.path.join(SRC, 'plan.json')))
+plan = json.load(open(arg('--plan', os.path.join(SRC, 'plan_jar.json'))))
+AT, STAGE = arg('--at', 'jar'), int(arg('--stage', 4))
 bpy.ops.wm.open_mainfile(filepath=os.path.abspath(os.path.join(SRC, 'farm_stages_v3.blend')))
 scene, D = bpy.context.scene, bpy.data
 r = scene.render
@@ -32,13 +36,13 @@ r.image_settings.file_format, r.image_settings.color_mode = 'PNG', 'RGBA'
 scene.cycles.samples, scene.cycles.device = SAMPLES, 'CPU'
 scene.cycles.transmission_bounces = scene.cycles.transparent_max_bounces = 16
 tex = D.materials['Map_Ground'].node_tree.nodes['Image Texture']
-tex.image = D.images.load(os.path.abspath(arg('--ground', os.path.join(SRC, 'map_ground_s5.png'))))
+tex.image = D.images.load(os.path.abspath(arg('--ground', os.path.join(SRC, 'map_ground_jar.png'))))
 
 meshes = [o for o in scene.objects if o.type == 'MESH']
 HIDDEN = [o for o in meshes if '_Cut' in o.name or o.name == 'Stage_Ground']
 water_all = [D.objects[n] for n in ('River_Water', 'Waterfall_Stream', 'Waterfall_Sheet', 'Waterfall_Foam')]
 cottage = set(D.collections['Cottage'].objects)
-STATIC = [o for o in meshes if o not in HIDDEN and o not in water_all and (o['role'] != 'interactive' or o in cottage)]
+STATIC = [o for o in meshes if o not in HIDDEN and o not in water_all and o['stage'] <= STAGE and (o['role'] != 'interactive' or o in cottage)]
 
 # --- банка ---
 before = set(D.objects)
@@ -89,18 +93,26 @@ HONEY_MAT = principled('JarHoney', **{'Base Color': (1.0, 0.42, 0.01, 1), 'Rough
 # эллипсоид корпуса в координатах модели (подобран jar_glass.py) и рамка модели
 C, A, B = 0.023, 0.826, 0.735
 S_IN = 0.955
-# Полость банки — пустая сфера. У модели Meshy низ корпуса — непрозрачная «чаша», раскрашенная под мёд, внутри
-# подставки: её грани (центр ближе 0,62 к оси и ниже −0,3) и всё внутри корпуса удаляются, а снизу полость закрывает стеклянное
-# донышко — нижняя часть того же эллипсоида корпуса с тем же стеклом.
+# Подставка Meshy под банкой собрана под непрозрачный корпус: внутри — полые оболочки без торцов, сквозь стекло это
+# видно. Поэтому от модели банки остаются только крышка, верёвка и бирка (всё выше z = 0,15 снаружи корпуса), а под
+# банку ставится отдельная подставка (--stand, «Honeycomb Cradle» из Meshy): её рамка проходит снаружи эллипсоида,
+# банка лежит на верхней кромке реек. Снизу полость закрывает стеклянное донышко.
 import bmesh as _bm
-_b = _bm.new(); _b.from_mesh(jar.data)
 _mw = jar.matrix_world.copy()
-# заодно — всё, что модель Meshy держит внутри корпуса (горловина крышки, куски подставки): d < 0,97 эллипсоида
-_inside = lambda p: (p.x * p.x + p.y * p.y) / (A * A) + (p.z - C) ** 2 / (B * B) < 0.97 ** 2
-_cut = [f for f in _b.faces if (lambda p: (math.hypot(p.x, p.y) < 0.62 and p.z < -0.3) or _inside(p))(_mw @ f.calc_center_median())]
-print('ВЫРЕЗАНО граней', len(_cut))
-_bm.ops.delete(_b, geom=_cut, context='FACES')
+_keep = lambda p: p.z > 0.15 and (p.x * p.x + p.y * p.y) / (A * A) + (p.z - C) ** 2 / (B * B) > 0.97 ** 2
+_b = _bm.new(); _b.from_mesh(jar.data)
+_bm.ops.delete(_b, geom=[f for f in _b.faces if not _keep(_mw @ f.calc_center_median())], context='FACES')
 _b.to_mesh(jar.data); _b.free()
+STAND_SCALE, STAND_Z = 1.0, -0.725  # подобрано: рейки не входят в эллипсоид (запас 1 %), низ на −1,11
+before = set(D.objects)
+bpy.ops.import_scene.gltf(filepath=os.path.abspath(arg('--stand', os.path.join(os.path.dirname(GLB), 'honeycomb_cradle.glb'))))
+stand = next(o for o in D.objects if o not in before and o.type == 'MESH')
+for o in [o for o in D.objects if o not in before and o is not stand]: D.objects.remove(o)
+_sw = stand.matrix_world.copy()
+stand.parent = None
+stand.matrix_world = Matrix.Translation((0, 0, STAND_Z)) @ Matrix.Scale(STAND_SCALE, 4) @ _sw
+stand.parent = ROOT  # ROOT пока единичный — мировые координаты сохраняются
+posts = [stand]
 _b = _bm.new()
 _bm.ops.create_uvsphere(_b, u_segments=96, v_segments=48, radius=1.0)
 for v in _b.verts: v.co = Vector((v.co.x * A, v.co.y * A, C + v.co.z * B))
@@ -111,15 +123,25 @@ bottom = D.objects.new('JarBottom', _me); scene.collection.objects.link(bottom)
 _me.materials.append(gm)
 bottom.parent = ROOT
 bottom.visible_shadow = False
-pts = [o.matrix_world @ Vector(c) for o in (jar, glass) for c in o.bound_box]
+# Полость — замкнутый эллипсоид чуть меньше стекла: holdout в переднем слое банки. Всё, что видно сквозь стекло
+# позади полости (задние стойки подставки, горловина), уходит в задний слой — под мёд, а не поверх него.
+_b = _bm.new()
+_bm.ops.create_uvsphere(_b, u_segments=64, v_segments=32, radius=1.0)
+for v in _b.verts: v.co = Vector((v.co.x * A * 0.985, v.co.y * A * 0.985, C + v.co.z * B * 0.985))
+_me = D.meshes.new('JarCavity'); _b.to_mesh(_me); _b.free()
+cavity = D.objects.new('JarCavity', _me); scene.collection.objects.link(cavity)
+cavity.parent = ROOT
+pts = [o.matrix_world @ Vector(c) for o in (jar, glass, stand) for c in o.bound_box]
 zmin, zmax = min(p.z for p in pts), max(p.z for p in pts)
 scale = HEIGHT / (zmax - zmin)
-anchor = next(o for o in plan['objects'] if o['id'] == 'festival')
+anchor = next(o for o in plan['objects'] if o['id'] == AT)
 ax, ay = anchor['x'], anchor['y']
 m = cam.matrix_world
 RIGHT, UP, BACK = (np.array(m.col[i].xyz) for i in range(3))
 # лицом к камере: на карточке камера смотрела из (0,55; −0,75) — та же сторона банки к камере карты
 yaw = math.atan2(BACK[1], BACK[0]) - math.atan2(-0.75, 0.55)
+# подставка — по осям карты, как грядки и ограды вокруг; поворачивается только банка
+stand.matrix_world = Matrix.Rotation(-yaw, 4, 'Z') @ stand.matrix_world
 ROOT.rotation_euler = (0, 0, yaw)
 ROOT.scale = (scale, scale, scale)
 ROOT.location = (ax, ay, -zmin * scale)
@@ -173,7 +195,7 @@ def render(name):
 # общая рамка: банка и её тень
 sun = -np.array(D.objects['Rig_Sun_TopLeft'].matrix_world.col[2].xyz)
 corners = [np.array(o.matrix_world @ Vector(c)) for o in (jar, glass) for c in o.bound_box]
-JAR = [jar, glass, bottom]
+JAR = [jar, glass, bottom] + posts
 px = np.array([project(p) for p in corners] + [project(p + sun * (p[2] / -sun[2])) for p in corners])
 box = [int(max(0, px[:, 0].min() - 60)), int(max(0, px[:, 1].min() - 60)), int(min(W, px[:, 0].max() + 60)), int(min(H, px[:, 1].max() + 60))]
 x0, y0, x1, y1 = box
@@ -186,12 +208,14 @@ def save(name, arr):
     files[name] = True
 
 
-setup(visible=JAR, holdout=STATIC + water_all, border=box)
+setup(visible=JAR, holdout=STATIC + water_all + [cavity], border=box)
 save('jar.png', render('_jar.png'))
+setup(visible=[jar] + posts, holdout=STATIC + water_all, border=box)
+save('jar-back.png', render('_jar.png'))
 half = honey_at(0.5)
 setup(visible=STATIC, transparent=False, border=box)
 base = render('_base.png')[..., :3].astype(np.float32)
-setup(visible=STATIC, casters=[jar, half], transparent=False, border=box)
+setup(visible=STATIC, casters=[jar, half] + posts, transparent=False, border=box)
 lit = render('_lit.png')[..., :3].astype(np.float32)
 a = np.clip(1 - (lit.sum(-1) + 1) / (base.sum(-1) + 1), 0, 1)
 a = np.clip((a - 0.06) / 0.94, 0, 1)
@@ -201,7 +225,7 @@ D.objects.remove(half)
 # Уровень 00 — пустая банка (пустой слой); опора и крышка закрывают мёд, стекло — нет.
 for n in range(0, LEVELS + 1):
     o = honey_at(n / LEVELS) if n else None
-    setup(visible=[o] if o else [], holdout=STATIC + water_all + [jar], border=box)
+    setup(visible=[o] if o else [], holdout=STATIC + water_all + [jar] + posts, border=box)
     save(f'jar-honey-{n:02d}.png', render('_honey.png'))
     if o:
         D.objects.remove(o)

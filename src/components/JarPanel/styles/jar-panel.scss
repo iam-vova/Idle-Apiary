@@ -41,7 +41,11 @@
     border-radius: 14px;
   }
   &__share {
-    height: 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 42px;
     font: inherit;
     font-size: 13px;
     font-weight: 800;
@@ -50,6 +54,12 @@
     border: 0;
     border-radius: 10px;
     cursor: pointer;
+    // прогноз монет/мин при этой доле
+    small {
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.75;
+    }
     &--on {
       color: #fff3d6;
       background: #5a3a1e;
