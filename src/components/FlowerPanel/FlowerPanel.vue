@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
-import { missingCoins, WATER_EFFECT, type FarmView } from '../../view-models/blender-farm'
+import { WATER_EFFECT, type FarmView } from '../../view-models/blender-farm'
 import type { TutorialHint } from '../../view-models/blender-hint'
 import { formatDuration } from '../../view-models/slice-orders'
 import PanelHead from '../PanelHead/PanelHead.vue'
@@ -83,7 +83,6 @@ const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n') || 'У
       title="Улучшить цветник"
       :text="upgradeText"
       :price="farm.bedUpgrade"
-      :warning="missingCoins(farm.coins, farm.bedUpgrade)"
       :hint="hint === 'bed-care'"
       :disabled="!ready || farm.bedUpgrade === null || farm.coins < farm.bedUpgrade"
       @click="$emit('upgrade')"

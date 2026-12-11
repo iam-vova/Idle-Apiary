@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
-import { missingCoins, perMinute, type FarmView } from '../../view-models/blender-farm'
+import { perMinute, type FarmView } from '../../view-models/blender-farm'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
 import { workshopUpgradeStats } from '../../view-models/upgrade-offers'
@@ -53,14 +53,13 @@ const pips = computed(() => ({
       :title="extractor ? 'Улучшить медогонку' : 'Улучшить лавку'"
       :text="nextEffect"
       :price="price"
-      :warning="missingCoins(farm.coins, price)"
       :disabled="!ready || farm.coins < price"
       @click="$emit('upgrade')"
     >
       <i class="game-icon" :class="extractor ? 'game-icon--jar' : 'game-icon--box'" aria-hidden="true"></i>
     </RowButton>
     <p v-else class="game-panel__text">Максимальный уровень.</p>
-    <p v-if="!extractor" class="game-panel__text">Заказы с доски покупатели забирают здесь.</p>
+    <p v-if="!extractor && !farm.jar" class="game-panel__text">Заказы с доски покупатели забирают здесь.</p>
   </div>
 </template>
 

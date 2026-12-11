@@ -96,7 +96,7 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
           v-for="option in open"
           :key="option.kind"
           :title="option.title"
-          :text="option.locked ?? (short(option) ? `Не хватает ${short(option)} монет` : option.text)"
+          :text="option.locked ?? option.text"
           :price="option.price"
           :picked="picked === option.kind"
           :hint="hint === `row-${option.kind}`"
@@ -133,7 +133,6 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
             Построить · {{ formatCoins(price) }}
             <i class="game-icon game-icon--coin" aria-hidden="true"></i>
           </button>
-          <p v-if="coins < price" class="game-panel__warning">Не хватает {{ formatCoins(price - coins) }} монет</p>
         </template>
         <div v-else-if="allBuilt" class="build-panel__done">
           <span class="build-panel__done-badge"><i class="game-icon game-icon--star" aria-hidden="true"></i></span>

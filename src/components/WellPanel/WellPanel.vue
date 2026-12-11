@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { CONFIG, wellOf } from '../../game/model/config'
-import { missingCoins } from '../../view-models/blender-farm'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
 import { wellUpgrade } from '../../view-models/upgrade-offers'
@@ -56,7 +55,6 @@ const doneText = computed(() =>
       :title="nextTitle"
       :text="next === null ? doneText : nextText"
       :price="next"
-      :warning="missingCoins(coins, next)"
       :disabled="!ready || next === null || coins < next"
       @click="$emit('upgrade')"
     >

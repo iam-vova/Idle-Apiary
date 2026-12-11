@@ -54,7 +54,7 @@ import {
   useJarEconomy,
 } from '../../services/jar-production'
 import { decodeJar, encodeJar } from '../../services/jar-save'
-import { jarView } from '../../view-models/jar-view'
+import { JAR_MILESTONES, jarView } from '../../view-models/jar-view'
 import JarCard from '../JarCard/JarCard.vue'
 import JarPanel from '../JarPanel/JarPanel.vue'
 import JarFinale from '../JarFinale/JarFinale.vue'
@@ -385,7 +385,16 @@ const {
 // «Большая банка»: проданный мёд — монетами к плашке, мёд для банки — баночками в саму банку на карте.
 // Банка прибавляет мёд, когда баночки долетают: пока они в полёте, их мёд «придержан».
 const jarPoint = ref<Point>({ x: -999, y: -999 })
-const { flights: jarFlights, fly: flyJar, land: landJar } = useCoinFlights(host, () => jarPoint.value)
+const {
+  flights: jarFlights,
+  fly: flyJar,
+  land: landJar,
+} = useCoinFlights(
+  host,
+  () => jarPoint.value,
+  0,
+  () => sfx.jarDrop(),
+)
 let jarHeld = 0,
   jarShown: number | null = null
 const JAR_FLIGHT_MS = 900
@@ -610,6 +619,27 @@ function openJar() {
     persist()
   }
   scene?.focusPlace('festival')
+}
+/**
+ * Банка прошла отметку: праздник у банки и на плашке банки на несколько секунд — что открылось.
+ * Новые постройки сами видны в магазине: счётчик на его кнопке растёт.
+ */
+const jarUnlocked = ref('')
+let jarUnlockTimer: ReturnType<typeof setTimeout> | undefined
+/** Наполнение на прошлом кадре: мёд в банку льётся и в шаге игры, и при сборе вручную. */
+let jarSeen: number | null = null
+function noteJarUnlock() {
+  const target = JAR_RULES.target,
+    after = session.game.jar?.filled ?? 0,
+    before = jarSeen ?? after
+  jarSeen = after
+  const passed = JAR_MILESTONES.filter((m) => before < m.at * target && after >= m.at * target).at(-1)
+  if (!passed) return
+  sfx.expand()
+  scene?.celebrate('festival')
+  jarUnlocked.value = passed.text[0]!.toUpperCase() + passed.text.slice(1)
+  clearTimeout(jarUnlockTimer)
+  jarUnlockTimer = setTimeout(() => (jarUnlocked.value = ''), 6000)
 }
 /** Банка наполнена: рекорд, праздник у банки и итог. Проверяется в игровом цикле. */
 const jarFinale = ref<{ time: string; best: string; record: boolean } | null>(null)
@@ -855,6 +885,7 @@ function step(now: number) {
   previous = now
   syncProduction()
   if (JAR && !jarWasDone && jar.value.done) finishJar()
+  else if (JAR) noteJarUnlock()
   if (quests.advance(now)) persist()
 
   // Доска достроена, заказ сменил этап или оплачен — отклик и сохранение.
@@ -970,7 +1001,7 @@ onBeforeUnmount(() => {
     />
 
     <div class="blender-pilot__goals">
-      <JarCard v-if="JAR" :jar="jar" :tip="!session.game.jar?.opened" @open="openJar" />
+      <JarCard v-if="JAR" :jar="jar" :tip="!session.game.jar?.opened" :unlocked="jarUnlocked" @open="openJar" />
       <Transition v-else name="blender-pilot-pop">
         <QuestCard
           v-if="festivalCard && !guideHidden"
