@@ -17,11 +17,12 @@ export interface CoinGain extends Point {
 
 /**
  * Монеты (или мёд) летят от места, где появились, к плашке — вместо текстовых уведомлений.
- * Координаты считаются внутри `host`; `plate` — плашка, куда прилетают; `inset` — где на ней значок, от левого края.
+ * Координаты считаются внутри `host`; `plate` — плашка, куда прилетают (или точка внутри `host`, например банка
+ * на карте); `inset` — где на плашке значок, от левого края.
  */
 export function useCoinFlights(
   host: Readonly<Ref<HTMLElement | undefined>>,
-  plate: Readonly<Ref<HTMLElement | undefined>>,
+  plate: Readonly<Ref<HTMLElement | undefined>> | (() => Point | null),
   inset = 23,
   /** Каждая долетевшая монета (звук). */
   onLand?: () => void,
@@ -41,10 +42,15 @@ export function useCoinFlights(
       gains.value = gains.value.filter((g) => g.id !== gain)
     }, 1100)
 
-    const target = plate.value?.getBoundingClientRect()
     const root = host.value?.getBoundingClientRect()
-    if (calm || !target || !root) return
-    const to = { x: target.left - root.left + inset, y: target.top - root.top + target.height / 2 }
+    const target = typeof plate === 'function' ? null : plate.value?.getBoundingClientRect()
+    const to =
+      typeof plate === 'function'
+        ? plate()
+        : target && root
+          ? { x: target.left - root.left + inset, y: target.top - root.top + target.height / 2 }
+          : null
+    if (calm || !to) return
     const count = Math.min(8, Math.max(3, Math.ceil(amount / 3)))
     const coins = Array.from({ length: count }, (_, i) => {
       const x = from.x + ((i % 3) - 1) * 14
