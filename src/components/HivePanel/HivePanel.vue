@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
-import { missingCoins, perMinute, type FarmView } from '../../view-models/blender-farm'
+import { perMinute, type FarmView } from '../../view-models/blender-farm'
 import type { TutorialHint } from '../../view-models/blender-hint'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
@@ -96,15 +96,19 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n') || '�
       :disabled="!ready || farm.honey === 0"
       @click="$emit('harvest')"
     >
-      {{ farm.honeyReserved ? 'Собрать мёд' : 'Продать мёд' }}
+      {{ farm.honeyReserved || farm.jar ? 'Собрать мёд' : 'Продать мёд' }}
       <span v-if="farm.honeyValue > 0">
         +{{ farm.honeyValue }}
         <i class="game-icon game-icon--coin" aria-hidden="true"></i>
       </span>
+      <span v-if="farm.honeyToJar > 0">
+        +{{ farm.honeyToJar }}
+        <i class="game-icon game-icon--jar" aria-hidden="true"></i>
+      </span>
     </button>
     <p v-if="farm.honeyReserved" class="game-panel__text">В заказ уйдёт: {{ farm.honeyReserved }}</p>
 
-    <p v-if="farm.shortAdvice" class="game-panel__advice" :title="farm.advice">
+    <p v-if="farm.shortAdvice && !farm.jar" class="game-panel__advice" :title="farm.advice">
       {{ farm.shortAdvice }}
       <button v-if="farm.bedLimited" class="hive-panel__link" @click="$emit('flower')">
         {{ bedBuilt ? 'К цветнику' : 'Построить' }} →
@@ -117,7 +121,6 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n') || '�
       :text="full ? 'Улей полон' : `Сборщиц: ${farm.crew} → ${farm.crew + 1}`"
       :price="farm.beePrice"
       :show-price="!full"
-      :warning="full ? '' : missingCoins(farm.coins, farm.beePrice)"
       :hint="hint === 'bee'"
       :disabled="!ready || full || farm.coins < farm.beePrice"
       @click="$emit('bee')"
@@ -128,7 +131,6 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n') || '�
       :title="farm.hiveUpgrade === null ? 'Уровень улья' : `Уровень ${farm.level + 1}`"
       :text="upgradeText"
       :price="farm.hiveUpgrade"
-      :warning="missingCoins(farm.coins, farm.hiveUpgrade)"
       :hint="hint === 'upgrade'"
       :disabled="!ready || farm.hiveUpgrade === null || farm.coins < farm.hiveUpgrade"
       @click="$emit('upgrade')"

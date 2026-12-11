@@ -32,6 +32,19 @@
   &--tip {
     animation: jar-card-tip 1.6s ease-in-out infinite;
   }
+  // банка прошла отметку — что открылось
+  &--unlocked {
+    background: #fff8dc;
+    border-color: #e0a020;
+    animation: jar-card-tip 0.8s ease-in-out 3;
+  }
+  &__unlocked {
+    margin-top: 3px;
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 800;
+    color: #3f7d2a;
+  }
   &__tip {
     margin-top: 3px;
     font-size: 12px;

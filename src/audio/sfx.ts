@@ -139,9 +139,8 @@ function tone(freq: number, dur: number, type: OscillatorType = 'triangle', vol 
   o.stop(t + dur + 0.02)
 }
 
-function noise(dur: number, vol = 0.15, band = 1800, delay = 0) {
+function noise(dur: number, vol = 0.15, band = 1800) {
   if (!ctx || !sfxBus || !enabled) return
-  const t = ctx.currentTime + delay
   const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate)
   const d = buf.getChannelData(0)
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
@@ -152,10 +151,10 @@ function noise(dur: number, vol = 0.15, band = 1800, delay = 0) {
   f.frequency.value = band
   f.Q.value = 0.8
   const g = ctx.createGain()
-  g.gain.setValueAtTime(vol, t)
-  g.gain.exponentialRampToValueAtTime(0.001, t + dur)
+  g.gain.setValueAtTime(vol, ctx.currentTime)
+  g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur)
   s.connect(f).connect(g).connect(sfxBus)
-  s.start(t)
+  s.start()
 }
 
 /** Не чаще раза в minMs: 18 пчёл не превращают сдачу мёда в пулемёт. */
@@ -184,12 +183,10 @@ export const sfx = {
   },
   /** Монета долетела до счёта: короткий металлический «дзынь», каждый раз чуть другой высоты. */
   coinClink: () => {
-    // «Монета в копилку»: звон, а следом глухой стук о дно.
-    const f = 1900 + Math.random() * 300
-    tone(f, 0.12, 'triangle', 0.04)
-    tone(f * 1.33, 0.08, 'sine', 0.025, 0, 0.01)
-    noise(0.04, 0.05, 900, 0.06)
-    tone(300, 0.05, 'sine', 0.05, -80, 0.06)
+    // Аркадный «динь-дилинь»: две ноты вверх (B5 → E6), лёгкий разброс высоты.
+    const k = 0.97 + Math.random() * 0.06
+    tone(988 * k, 0.07, 'square', 0.025)
+    tone(1319 * k, 0.18, 'square', 0.025, 0, 0.065)
   },
   /** Полив: плеск и капли. */
   splash: () => {
@@ -210,6 +207,12 @@ export const sfx = {
   },
   /** Открыт участок: восходящее арпеджио. */
   expand: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.16, 0, i * 0.08)),
+  /** Баночка мёда долетела до большой банки: короткий «блоп» лопнувшего пузырька, каждый раз чуть другой высоты. */
+  jarDrop: () => {
+    const k = 0.95 + Math.random() * 0.1
+    tone(260 * k, 0.09, 'sine', 0.28, 520)
+    tone(700 * k, 0.04, 'sine', 0.05, 200, 0.05)
+  },
   /** В улье готов мёд — тихий «блик», не чаще раза в 1.5 с. */
   comb: limited(1500, () => tone(1318, 0.09, 'sine', 0.06)),
   /** Фестиваль: весёлая мелодия на ~4 с с басом и хлопушками. */

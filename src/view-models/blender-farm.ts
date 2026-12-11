@@ -121,6 +121,9 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
   const honeyRate = (h: typeof hive) => hiveThroughput(game, h).honeyPerMin
   const shopLevel = game.shop?.level ?? 0
 
+  const jarPart = game.jar
+    ? Math.min(hive.honey - reserved, Math.floor((hive.honey - reserved) * game.jar.share + game.jar.carry + 1e-9))
+    : 0
   return {
     coins: availableCoins(trade),
     balance: game.coins,
@@ -136,7 +139,15 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     honey: hive.honey,
     honeyMax: honeyCapacity(CONFIG, hive),
     honeyReserved: reserved,
-    honeyValue: Math.round((hive.honey - reserved) * marketHoneyPrice(CONFIG, hive.variety, game.shop?.level ?? 0)),
+    // «Большая банка»: при сборе доля мёда уходит в банку — монеты только за остальное, по цене сценария
+    honeyToJar: jarPart,
+    honeyValue: Math.round(
+      (hive.honey - reserved - jarPart) *
+        marketHoneyPrice(CONFIG, hive.variety, game.shop?.level ?? 0) *
+        (game.jar?.price ?? 1),
+    ),
+    /** Сценарий «Большая банка»: мёд не только продаётся, но и льётся в банку. */
+    jar: !!game.jar,
     nectar: hive.nectar,
     nectarMax: nectarCapacity(CONFIG, hive),
     reserved: hive.reservedNectar,
@@ -155,7 +166,10 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     /** Мёда в минуту у выбранного улья и у всей пасеки (оценка), доход от продажи в минуту. */
     honeyPerMin: crew ? honeyRate(hive) : 0,
     farmHoneyPerMin: game.hives.reduce((n, h) => n + honeyRate(h), 0),
-    incomePerMin: game.hives.reduce((n, h) => n + honeyRate(h) * marketHoneyPrice(CONFIG, h.variety, shopLevel), 0),
+    // в «Большой банке» продаётся только доля мёда не в банку — по цене сценария
+    incomePerMin:
+      game.hives.reduce((n, h) => n + honeyRate(h) * marketHoneyPrice(CONFIG, h.variety, shopLevel), 0) *
+      (game.jar ? (1 - game.jar.share) * game.jar.price : 1),
     /** Сколько нектара цветник восстанавливает за минуту сейчас, с поливом. */
     flowerPerMin: Math.round(bedRegen(CONFIG, flower) * (flower.water > 0 ? CONFIG.waterRegenFactor : 1) * 60),
 
@@ -243,7 +257,3 @@ export const coins = (n: number) => new Intl.NumberFormat('ru-RU').format(Math.r
 
 /** Темп в минуту: до десятых, с запятой. */
 export const perMinute = (n: number) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(n)
-
-/** Подпись под ценой, когда монет не хватает; пусто, если хватает или покупать нечего. */
-export const missingCoins = (coins: number, price: number | null) =>
-  price !== null && coins < price ? `Не хватает ${price - coins} монет` : ''
