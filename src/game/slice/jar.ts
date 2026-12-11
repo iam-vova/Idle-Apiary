@@ -3,50 +3,53 @@
  * Вся развилка — доля мёда в банку: проданный мёд — монеты на развитие, мёд в банке — прогресс.
  */
 export const JAR_RULES = {
-  target: 1500,
+  target: 1000,
   startCoins: 150,
   startBees: 4,
   /** Мёд в лавке дороже, чем в кампании: заказов нет, продажа — единственный доход. */
   price: 2.5,
   /** Шаги ползунка распределения. */
   shares: [0, 0.25, 0.5, 0.75, 1] as const,
-  /**
-   * Насыщение лавки: спрос (мёда/мин) по уровню лавки. Пока продаётся меньше спроса, цена почти полная;
-   * чем больше поток, тем дешевле каждая следующая единица — до floor от цены. Нагрузка — мёд, проданный
-   * примерно за последнюю минуту (затухает с постоянной fadeSec).
-   */
-  demand: [15, 22, 32, 45, 60],
-  floor: 0.25,
-  fadeSec: 60,
 }
 
-export const jarDemand = (shopLevel: number) =>
-  JAR_RULES.demand[Math.min(JAR_RULES.demand.length, Math.max(1, shopLevel)) - 1]!
-
-/** Цена следующей единицы мёда в долях полной при нагрузке load (мёда за последнюю минуту). */
-export const saturation = (load: number, demand: number) =>
-  JAR_RULES.floor + (1 - JAR_RULES.floor) * Math.exp(-load / demand)
-
-/** Выручка за amount мёда при нагрузке load, в единицах полной цены: цена падает по ходу продажи. */
-export const saturatedSale = (amount: number, load: number, demand: number) =>
-  JAR_RULES.floor * amount +
-  (1 - JAR_RULES.floor) * demand * (Math.exp(-load / demand) - Math.exp(-(load + amount) / demand))
-
-/** Доход в минуту при ровной продаже perMin мёда/мин, в единицах полной цены (нагрузка тогда ≈ perMin). */
-export const steadySale = (perMin: number, demand: number) => perMin * saturation(perMin, demand)
+/** Что разрешено в хозяйстве: число ульев и цветников, потолки уровней; 0 у постройки — её ещё нельзя построить. */
+export type JarCaps = {
+  hives: number
+  hive: number
+  beds: number
+  bed: number
+  extractor: number
+  shop: number
+  well: number
+}
 
 /**
- * Потолки уровней по наполнению банки (доля 0…1): отметки 25, 50 и 75% открывают следующие улучшения.
- * Причина начать лить мёд в банку раньше, а не сперва прокачать всё хозяйство. До 25% лавки нет:
- * мёд собирается и продаётся вручную, лавка — первая награда банки.
+ * Всё развитие сценария открывается по мере наполнения банки: на старте два улья, два цветника и сбор мёда руками,
+ * каждая отметка добавляет постройки и уровни. Причина лить мёд в банку с самого начала, а не сперва прокачать всё.
  */
-export function jarCaps(fill: number) {
-  return {
-    shopOpen: fill >= 0.25,
-    hive: fill >= 0.75 ? 5 : fill >= 0.25 ? 4 : 3,
-    bed: fill >= 0.5 ? 3 : 2,
-    extractor: fill >= 0.5 ? 3 : 1,
-    shop: fill >= 0.5 ? 5 : 3,
-    well: fill >= 0.75 ? 5 : 3,
-  }
+export const JAR_UNLOCKS: readonly { at: number; text: string; caps: Partial<JarCaps> }[] = [
+  { at: 0, text: '', caps: { hives: 2, hive: 2, beds: 2, bed: 1, extractor: 0, shop: 0, well: 0 } },
+  { at: 0.1, text: 'колодец и третий цветник', caps: { well: 2, beds: 3 } },
+  { at: 0.25, text: 'лавка, третий улей и 3-й уровень ульев', caps: { shop: 2, hives: 3, hive: 3 } },
+  { at: 0.4, text: 'медогонка, четвёртый цветник и 2-й уровень цветников', caps: { extractor: 2, beds: 4, bed: 2 } },
+  {
+    at: 0.5,
+    text: 'четвёртый улей, 4-й уровень ульев и лавки',
+    caps: { hives: 4, hive: 4, shop: 4, well: 3 },
+  },
+  {
+    at: 0.65,
+    text: 'пятый и шестой цветники, 3-й уровень цветников и медогонки',
+    caps: { beds: 6, bed: 3, extractor: 3, well: 4 },
+  },
+  { at: 0.75, text: '5-й уровень ульев и лавки, автополив', caps: { hive: 5, shop: 5, well: 5 } },
+]
+
+/** Потолки при наполнении fill (0…1): все открытые отметки по порядку. */
+export function jarCaps(fill: number): JarCaps {
+  return Object.assign({}, ...JAR_UNLOCKS.filter((u) => fill >= u.at).map((u) => u.caps)) as JarCaps
 }
+
+/** Наполнение, при котором впервые выполняется условие (например, «можно второй улей»); null — никогда. */
+export const jarUnlockAt = (test: (caps: JarCaps) => boolean) =>
+  JAR_UNLOCKS.find((u) => test(jarCaps(u.at)))?.at ?? null

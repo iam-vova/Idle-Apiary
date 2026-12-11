@@ -14,7 +14,6 @@ import {
   setJarShare,
   useJarEconomy,
 } from './jar-production'
-import { jarDemand, steadySale } from '../game/slice/jar'
 
 type Act = { name: string; cost: number; run: (s: BlenderProduction) => unknown }
 const honeyRate = (s: BlenderProduction) => s.game.hives.reduce((n, h) => n + hiveThroughput(s.game, h).honeyPerMin, 0)
@@ -80,13 +79,12 @@ function actions(s: BlenderProduction): Act[] {
   return out
 }
 
-/** Доход в минуту при доле share в банку — с насыщением лавки. */
-const income = (s: BlenderProduction, share: number) =>
-  steadySale(softRate(s) * (1 - share), jarDemand(s.game.shop?.level ?? 0)) * price(s)
+/** Доход в минуту при доле share в банку. */
+const income = (s: BlenderProduction, share: number) => softRate(s) * (1 - share) * price(s)
 
 /**
  * Ценность покупки: прирост «дохода-эквивалента» в минуту на монету; оценка по пропускной способности.
- * Доход считается при продаже по доле sell (а не 100%): при насыщенной лавке новые ульи окупаются хуже, чем спрос.
+ * Доход считается при продаже по доле share (а не 100%).
  */
 function best(s: BlenderProduction, share = 0) {
   const base = income(s, share)
@@ -136,17 +134,21 @@ function run(share: (s: BlenderProduction, t: number, payback: number) => number
 const leftMin = (s: BlenderProduction) => (JAR_RULES.target - s.game.jar!.filled) / Math.max(1, honeyRate(s))
 
 describe('Сценарий «Большая банка»: темп', () => {
+  // Развитие открывается отметками банки, поэтому разумные стратегии идут вровень, а ни одна простая не обгоняет все.
   it('вкладываться, пока покупка окупается до финиша, — 30–50 минут', { timeout: 300_000 }, () => {
-    const minutes = run((s, _t, pb) => (pb < leftMin(s) ? 0 : 1))
-    expect(minutes).toBeGreaterThan(30)
-    expect(minutes).toBeLessThan(50)
+    const pure = run((s, _t, pb) => (pb < leftMin(s) ? 0 : 1))
+    const mixed = run((s, _t, pb) => (pb < leftMin(s) ? 0.25 : 1))
+    expect(pure).toBeGreaterThan(30)
+    expect(pure).toBeLessThan(50)
+    // «сначала всё на продажу» не выигрывает у распределения с первых минут
+    expect(mixed).toBeLessThan(pure * 1.1)
   })
-  it('половина в банку всё время — заметно дольше, но проходится за 50–80 минут', { timeout: 300_000 }, () => {
+  it('половина в банку всё время — дольше, но проходится за 45–80 минут', { timeout: 300_000 }, () => {
     const minutes = run(() => 0.5)
-    expect(minutes).toBeGreaterThan(50)
+    expect(minutes).toBeGreaterThan(45)
     expect(minutes).toBeLessThan(80)
   })
-  it('всё в банку почти сразу — без вложений банка наполняется больше часа', { timeout: 300_000 }, () => {
-    expect(run((_s, t) => (t < 120 ? 0 : 1))).toBeGreaterThan(60)
+  it('всё в банку почти сразу — медленнее, чем с вложениями', { timeout: 300_000 }, () => {
+    expect(run((_s, t) => (t < 120 ? 0 : 1))).toBeGreaterThan(run((s, _t, pb) => (pb < leftMin(s) ? 0.25 : 1)))
   })
 })

@@ -12,7 +12,6 @@ import {
   wellOf,
 } from '../model/config'
 import { collectHoney } from './orders'
-import { JAR_RULES } from '../slice/jar'
 import type { Bee, FlowerBed, GameState, Hive, Id } from '../model/state'
 import { centerOf, distance, objectDistance } from '../world/grid'
 
@@ -38,7 +37,6 @@ export function tick(state: GameState, dt = CONFIG.simulationDtMs / 1000, cfg: C
     if (flower.water <= 0 && wellOf(cfg, state.wellLevel)?.auto) flower.water = waterDurationOf(cfg, state.wellLevel)
   }
   for (const bee of state.bees) assignBee(bee, hives, state.flowers, cfg)
-  if (state.jar) state.jar.sold *= Math.exp(-dt / JAR_RULES.fadeSec)
 
   state.time += dt
 }

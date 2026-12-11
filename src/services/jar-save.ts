@@ -32,14 +32,12 @@ export function decodeJar(raw: string | null): JarParse {
     if (!core.ok) return { ok: false, reason: core.reason }
     const game = core.data.state
     const jar = game.jar
-    if (object(jar) && jar.sold === undefined) jar.sold = 0 // сохранения до насыщения лавки
     if (
       !object(jar) ||
       !number(jar.filled) ||
       jar.filled > JAR_RULES.target * 2 ||
       !(JAR_RULES.shares as readonly number[]).includes(jar.share) ||
       !number(jar.carry) ||
-      !number(jar.sold) ||
       jar.carry >= 1 + 1e-6 ||
       jar.price !== JAR_RULES.price
     )
