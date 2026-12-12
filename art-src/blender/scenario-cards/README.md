@@ -10,4 +10,6 @@
   обрезка и 320×320 WebP. Получившийся GLB (стекло — `KHR_materials_transmission`) в репозиторий тоже не кладём.
 - `jar.webp` сейчас — `jar_card.py <банка.glb из jar_glass.py> <honeycomb_cradle.glb> <card.png>`: та же банка, что
   на карте, на подставке Honeycomb Cradle (Meshy, в репозиторий не кладём); обрезка, квадрат, 320×320 WebP.
+- `statue.webp` — статуя под покрывалом на подставке: `glb_card.py Meshy_AI_Royal_Honey_Veil_20261212_texture.glb <out.png> 0 96`
+  (модель Meshy, в репозиторий не кладём); обрезка по краям, квадрат, 320×320 WebP.
 - `cards.py` — прежние временные картинки из примитивов.

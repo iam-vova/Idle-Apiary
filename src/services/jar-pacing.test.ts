@@ -12,6 +12,7 @@ import {
   jarDone,
   jarUpgrade,
   setJarShare,
+  type GoalScenario,
   JAR_CONFIG,
 } from './jar-production'
 
@@ -117,8 +118,8 @@ function best(s: BlenderProduction, share = 0) {
  * Бот сценария «Большая банка»: раз в 10 с покупает самое быстро окупающееся улучшение, поливает сухие клумбы,
  * а долю мёда в банку ведёт по стратегии. Ценность покупки — прирост пропускной способности пасеки × цена мёда.
  */
-function run(share: (s: BlenderProduction, t: number, payback: number) => number) {
-  const s = createJarProduction()
+function run(share: (s: BlenderProduction, t: number, payback: number) => number, scenario: GoalScenario = 'jar') {
+  const s = createJarProduction(scenario)
   for (let t = 0; t < 3 * 3600; t++) {
     advanceBlenderProduction(s, 1000)
     if (t % 20 === 0 && !(JAR_CONFIG.wellLevels[s.game.wellLevel - 1]?.auto ?? false))
@@ -154,5 +155,13 @@ describe('Сценарий «Большая банка»: темп', () => {
   })
   it('всё в банку почти сразу — медленнее, чем с вложениями', { timeout: 300_000 }, () => {
     expect(run((_s, t) => (t < 120 ? 0 : 1))).toBeGreaterThan(run((s, _t, pb) => (pb < leftMin(s) ? 0.25 : 1)))
+  })
+})
+
+describe('Сценарий «Восковой шедевр»: темп', () => {
+  it('вкладываться в окупающееся — 30–50 минут', { timeout: 300_000 }, () => {
+    const invest = run(() => 0, 'statue')
+    expect(invest).toBeGreaterThan(30)
+    expect(invest).toBeLessThan(50)
   })
 })

@@ -2,6 +2,7 @@
 import hive from '../../assets/scenarios/hive.webp'
 import jar from '../../assets/scenarios/jar.webp'
 import statue from '../../assets/scenarios/statue.webp'
+import type { ScenarioId } from '../../services/scenario-records'
 
 /** play — можно начать, continue — уже начат, done — пройден (можно вернуться), locked — закрыт, soon — откроется в обновлении. */
 export type ScenarioState = 'play' | 'continue' | 'done' | 'locked' | 'soon'
@@ -13,7 +14,7 @@ const props = defineProps<{
   /** Меню при запуске, карта ещё не загружена: фон — картинка долины, как у загрузочного экрана. */
   cover?: boolean
 }>()
-defineEmits<{ play: [id: 'apiary' | 'jar'] }>()
+defineEmits<{ play: [id: ScenarioId] }>()
 
 const cards = [
   { id: 'apiary', title: 'Маленькая пасека', text: 'Обустройте пасеку и устройте медовый фестиваль', image: hive },
@@ -27,8 +28,7 @@ const label: Record<ScenarioState, string> = {
   locked: 'Откроется после «Маленькой пасеки»',
   soon: 'Скоро',
 }
-const playable = (id: string): id is 'apiary' | 'jar' =>
-  (id === 'apiary' || id === 'jar') && !['locked', 'soon'].includes(props.states[id])
+const playable = (id: ScenarioId) => !['locked', 'soon'].includes(props.states[id])
 </script>
 
 <template>

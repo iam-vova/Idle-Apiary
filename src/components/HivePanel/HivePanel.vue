@@ -96,7 +96,7 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n') || '�
       :disabled="!ready || farm.honey === 0"
       @click="$emit('harvest')"
     >
-      {{ farm.honeyReserved || farm.jar ? 'Собрать мёд' : 'Продать мёд' }}
+      {{ farm.honeyReserved || (farm.jar && !farm.wax) ? 'Собрать мёд' : 'Продать мёд' }}
       <span v-if="farm.honeyValue > 0">
         +{{ farm.honeyValue }}
         <i class="game-icon game-icon--coin" aria-hidden="true"></i>

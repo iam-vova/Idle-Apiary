@@ -5,7 +5,8 @@ const KEY = 'idle-apiary.scenario'
 
 export function currentScenario(): ScenarioId {
   try {
-    return localStorage.getItem(KEY) === 'jar' ? 'jar' : 'apiary'
+    const id = localStorage.getItem(KEY)
+    return id === 'jar' || id === 'statue' ? id : 'apiary'
   } catch {
     return 'apiary'
   }

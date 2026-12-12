@@ -75,6 +75,12 @@ export interface FarmManifest {
    */
   jar?: { image: string; back: string; shadow: string; honey: JarHoney }
   /**
+   * Восковая статуя (сценарий «Восковой шедевр», на месте банки): подставка и её тень, статуя целиком, высота её
+   * поверхности в каждом пикселе (0 — низ, 255 — верх; игра показывает статую до нынешней высоты, выше — контуром)
+   * и тень статуи.
+   */
+  statue?: StatueLayers
+  /**
    * Своя планировка сценария «Большая банка»: та же долина, другая расстановка. Окружение (без фестиваля и доски),
    * точки построек (банка — id jar, на месте колодца; колодец — на опушке), дорожки и слои перенесённых построек.
    */
@@ -119,6 +125,9 @@ export function farmCamera(manifest: Pick<FarmManifest, 'camera' | 'width' | 'he
 }
 
 /** Validate coordinates and exported layers; future chapter metadata does not create buildings. */
+const STATUE_FILES = ['stand', 'standShadow', 'image', 'height', 'shadow'] as const
+export type StatueLayers = Record<(typeof STATUE_FILES)[number], string>
+
 export function parseFarmManifest(value: unknown): FarmManifest {
   const fail = (message: string): never => {
     throw new Error(`Комплект хозяйства: ${message}`)
@@ -227,6 +236,11 @@ export function parseFarmManifest(value: unknown): FarmManifest {
     )
   )
     return fail('неверные слои большой банки.')
+  if (
+    value.statue !== undefined &&
+    !(record(value.statue) && STATUE_FILES.every((k) => file((value.statue as Record<string, unknown>)[k])))
+  )
+    return fail('неверные слои восковой статуи.')
   const map = value.jar_map
   if (
     map !== undefined &&
@@ -374,11 +388,11 @@ export function jarLayout(manifest: FarmManifest): FarmManifest {
   }
 }
 
-export function availableFarmPack(scenario?: 'jar') {
+export function availableFarmPack(scenario?: 'jar' | 'statue') {
   const raw = Object.values(manifests)[0]
   if (raw === undefined) return null
   const parsed = parseFarmManifest(raw)
-  const manifest = scenario === 'jar' ? jarLayout(parsed) : parsed
+  const manifest = scenario ? jarLayout(parsed) : parsed
   const url = (name: string) => {
     const value = images[`../../assets/blender/farm-layers/${name}`]
     if (!value) throw new Error(`Не найден слой хозяйства: ${name}`)
@@ -402,6 +416,9 @@ export function availableFarmPack(scenario?: 'jar') {
           shadow: url(manifest.jar.shadow),
           honey: manifest.jar.honey,
         }
+      : null,
+    statue: manifest.statue
+      ? (Object.fromEntries(Object.entries(manifest.statue).map(([k, v]) => [k, url(v)])) as StatueLayers)
       : null,
     atlas: url(manifest.bee.image),
     objects: manifest.objects

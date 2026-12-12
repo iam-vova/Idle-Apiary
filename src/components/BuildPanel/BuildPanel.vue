@@ -21,6 +21,8 @@ const props = defineProps<{
   upgrades: UpgradeCard[] | null
   /** Без глав (сценарий «Большая банка»): когда всё построено, просто «Всё построено» — без заданий главы. */
   noChapters?: boolean
+  /** Подпись групп закрытых построек: чем они открываются («Наполнение банки», «Готовность статуи»). */
+  lockedLabel?: string
 }>()
 defineEmits<{
   pick: [kind: BuildOption['kind']]
@@ -111,7 +113,7 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
         </RowButton>
 
         <template v-for="group in choice ? [] : later" :key="group.at">
-          <p class="build-panel__group">Наполнение банки · {{ Math.round(group.at * 100) }}%</p>
+          <p class="build-panel__group">{{ lockedLabel ?? 'Наполнение банки' }} · {{ Math.round(group.at * 100) }}%</p>
           <RowButton
             v-for="option in group.options"
             :key="option.kind"

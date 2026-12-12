@@ -31,14 +31,7 @@ import { buildOptions } from '../../services/blender-build'
 import { decodeFarm, encodeFarm, savedQuestProgress, type FarmProgress } from '../../services/blender-save'
 import { createSnapshotPersistence } from '../../services/storage'
 import { currentScenario, skipMenuOnce, switchScenario, takeSkipMenu } from '../../services/scenario-choice'
-import {
-  JAR_RULES,
-  jarCaps,
-  jarUnlockAt,
-  createJarProduction,
-  jarBuildOptions,
-  setJarShare,
-} from '../../services/jar-production'
+import { jarCaps, jarUnlockAt, createJarProduction, jarBuildOptions, setJarShare } from '../../services/jar-production'
 import { decodeJar, encodeJar } from '../../services/jar-save'
 import { JAR_MILESTONES, jarView } from '../../view-models/jar-view'
 import JarCard from '../JarCard/JarCard.vue'
@@ -70,13 +63,20 @@ import QuestCard from '../QuestCard/QuestCard.vue'
 type Scene = Awaited<ReturnType<typeof createBlenderScene>>
 type Point = { x: number; y: number }
 
-/** Загруженный сценарий: «Маленькая пасека» (кампания) или «Большая банка». Смена сценария перезагружает страницу. */
+/** Загруженный сценарий: «Маленькая пасека» (кампания), «Большая банка» или «Восковой шедевр». Смена — перезагрузка. */
 const SCENARIO = currentScenario()
-const JAR = SCENARIO === 'jar'
+/** Сценарий с целью на карте (банка или статуя): у них общий двигатель, отметки открытий и плашка цели. */
+const JAR = SCENARIO !== 'apiary'
+const GOAL = SCENARIO === 'statue' ? 'statue' : 'jar'
+/** Слова плашки, карточки и подсказок: банка или статуя. */
+const GOAL_TEXT =
+  GOAL === 'statue'
+    ? { of: 'статуи', unlock: 'когда статуя будет готова на' }
+    : { of: 'банки', unlock: 'когда банка наполнится на' }
 /** Правила сценария: места стройки, стройка и покупки. Экономика банки живёт в конфиге её сессии. */
 const RULES = JAR ? JAR_SCENARIO_RULES : CAMPAIGN_RULES
 const CAMPAIGN_KEYS = { main: 'idle-apiary.farm.save', backup: 'idle-apiary.farm.save.backup' }
-const SAVE_KEYS = JAR ? { main: 'idle-apiary.jar.save', backup: 'idle-apiary.jar.save.backup' } : CAMPAIGN_KEYS
+const SAVE_KEYS = JAR ? { main: `idle-apiary.${GOAL}.save`, backup: `idle-apiary.${GOAL}.save.backup` } : CAMPAIGN_KEYS
 const SAVE_WARNINGS: Record<string, string> = {
   memory: 'Без сохранения · хранилище недоступно',
   blocked: 'Сохранение не прочитано · исходная запись защищена',
@@ -86,13 +86,13 @@ const SAVE_WARNINGS: Record<string, string> = {
 
 // --- Сохранение и состояние игры ---
 const persistence = JAR
-  ? createSnapshotPersistence(SAVE_KEYS, { decode: decodeJar })
+  ? createSnapshotPersistence(SAVE_KEYS, { decode: (raw) => decodeJar(raw, GOAL) })
   : createSnapshotPersistence(SAVE_KEYS, { decode: decodeFarm })
 const restored = persistence?.loaded?.data
 const saved = (restored as { progress?: FarmProgress } | undefined)?.progress
 const saveStatus = ref<string>(persistence?.status ?? 'memory')
 
-const session = restored?.session ?? (JAR ? createJarProduction() : createBlenderProduction(true))
+const session = restored?.session ?? (JAR ? createJarProduction(GOAL) : createBlenderProduction(true))
 // Предложения доски из сохранения — по нынешним видам заказов (малый, обычный, крупный).
 if (restored && !JAR) refreshOffers(session.homestead)
 /** Состояние игры не реактивно: счётчик говорит Vue, что оно изменилось. */
@@ -220,8 +220,8 @@ const savedAt = (key: string) => {
 // Истории открыты все сразу: банку можно проверять, не проходя кампанию.
 const scenarioStates = computedFromGame((): Record<ScenarioId, ScenarioState> => ({
   apiary: records.value.apiary ? 'done' : savedAt(CAMPAIGN_KEYS.main) ? 'continue' : 'play',
-  jar: JAR && jar.value.done ? 'done' : savedAt('idle-apiary.jar.save') ? 'continue' : 'play',
-  statue: 'soon',
+  jar: records.value.jar ? 'done' : savedAt('idle-apiary.jar.save') ? 'continue' : 'play',
+  statue: records.value.statue ? 'done' : savedAt('idle-apiary.statue.save') ? 'continue' : 'play',
 }))
 function playScenario(id: ScenarioId) {
   if (id !== SCENARIO) {
@@ -425,7 +425,7 @@ function showJarSales(events: GameEvent[], now: number) {
 }
 /** Видимое наполнение банки: плавно догоняет долетевший мёд. */
 function jarDisplay(dt: number) {
-  const target = Math.max(0, (session.game.jar?.filled ?? 0) - jarHeld) / JAR_RULES.target
+  const target = Math.max(0, (session.game.jar?.filled ?? 0) - jarHeld) / jar.value.target
   jarShown = jarShown === null ? target : jarShown + (target - jarShown) * Math.min(1, dt / 350)
   if (Math.abs(target - jarShown) < 1e-4) jarShown = target
   return Math.min(1, jarShown)
@@ -466,7 +466,7 @@ let saveTimer: ReturnType<typeof setInterval> | undefined
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
 
 function sceneOptions(): SceneOptions {
-  return { playing: playing.value, jar: JAR }
+  return { playing: playing.value, jar: GOAL === 'jar' && JAR, statue: GOAL === 'statue' }
 }
 /** Глава для окружения карты: текущая (или последняя пройденная). */
 const mapStage = computed(() => {
@@ -511,7 +511,7 @@ watch([selected, building, siteChosen, buildKind, revision], syncInteraction)
 let resetting = false
 function persist() {
   if (!persistence || resetting) return
-  if (JAR) persistence.persist(encodeJar(session))
+  if (JAR) persistence.persist(encodeJar(session, GOAL))
   else
     persistence.persist(
       encodeFarm(session, savedQuestProgress(questCard.value, { ...quests.progress(), playing: playing.value })),
@@ -553,7 +553,7 @@ function finishFirstChapter(target: typeof session) {
 }
 /** Чит «Глава 2 с нуля»: новое хозяйство в начале второй главы вместо текущего сохранения. */
 function startChapterTwo() {
-  if (JAR) return say('В «Большой банке» глав нет')
+  if (JAR) return say('В этой истории глав нет')
   if (!confirm('Начать со второй главы? Текущий прогресс кампании сотрётся.')) return
   const fresh = createBlenderProduction(true)
   finishFirstChapter(fresh)
@@ -580,7 +580,7 @@ function startChapterTwo() {
  * чтобы цели второй главы было на чём проверять; монеты остаются прежними.
  */
 function skipChapter() {
-  if (JAR) return say('В «Большой банке» глав нет')
+  if (JAR) return say('В этой истории глав нет')
   if (chapterIndex.value === 0) finishFirstChapter(session)
   if (!quests.skipChapter()) say('Это последняя глава')
 }
@@ -677,7 +677,7 @@ let jarUnlockTimer: ReturnType<typeof setTimeout> | undefined
 /** Наполнение на прошлом кадре: мёд в банку льётся и в шаге игры, и при сборе вручную. */
 let jarSeen: number | null = null
 function noteJarUnlock() {
-  const target = JAR_RULES.target,
+  const target = jar.value.target,
     after = session.game.jar?.filled ?? 0,
     before = jarSeen ?? after
   jarSeen = after
@@ -694,20 +694,20 @@ const wellCap = computed(() => {
   if (!JAR) return { cap: CONFIG.wellLevels.length - Number(!festivalChapter.value), unlock: 'в главе 5' }
   const cap = jarCaps(jar.value.fill).well
   const at = jarUnlockAt((c) => c.well > Math.max(cap, farm.value.wellLevel))
-  return { cap, unlock: at === null ? '' : `на ${Math.round(at * 100)}% банки` }
+  return { cap, unlock: at === null ? '' : `на ${Math.round(at * 100)}% ${GOAL_TEXT.of}` }
 })
 /** Банка наполнена: рекорд, праздник у банки и итог. Проверяется в игровом цикле. */
 const jarFinale = ref<{ time: string; best: string; record: boolean } | null>(null)
 function finishJar() {
-  const before = records.value.jar?.bestMs
-  records.value = recordFinish('jar', session.elapsedMs)
+  const before = records.value[GOAL]?.bestMs
+  records.value = recordFinish(GOAL, session.elapsedMs)
   scene?.focusPlace('festival', 1.6)
   scene?.celebrate('festival')
   sfx.festival()
   // Итог запоминается в момент наполнения; окно — по кнопке «Завершить сценарий» в карточке банки.
   jarResult = {
     time: formatPlayTime(session.elapsedMs),
-    best: formatPlayTime(records.value.jar!.bestMs),
+    best: formatPlayTime(records.value[GOAL]!.bestMs),
     record: before === undefined || session.elapsedMs < before,
   }
   openJar()
@@ -715,7 +715,7 @@ function finishJar() {
 }
 let jarResult: { time: string; best: string; record: boolean } | null = null
 function showJarFinale() {
-  const best = records.value.jar?.bestMs
+  const best = records.value[GOAL]?.bestMs
   jarFinale.value = jarResult ?? {
     time: formatPlayTime(session.elapsedMs),
     best: best === undefined ? '' : formatPlayTime(best),
@@ -788,7 +788,7 @@ function act(action: FarmAction) {
     sfx.error()
     say(
       JAR && result.error === 'maxLevel' && jar.value.next
-        ? `Откроется, когда банка наполнится на ${jar.value.next.at * 100}%`
+        ? `Откроется, ${GOAL_TEXT.unlock} ${jar.value.next.at * 100}%`
         : ERROR_TEXT[result.error],
     )
   } else if (action.kind === 'water') sfx.splash()
@@ -1027,7 +1027,13 @@ onBeforeUnmount(() => {
     />
 
     <div class="blender-pilot__goals">
-      <JarCard v-if="JAR" :jar="jar" :tip="!session.game.jar?.opened" :unlocked="jarUnlocked" @open="openJar" />
+      <JarCard
+        v-if="JAR"
+        :jar="jar"
+        :tip="!jar.statue && !session.game.jar?.opened"
+        :unlocked="jarUnlocked"
+        @open="openJar"
+      />
       <Transition v-else name="blender-pilot-pop">
         <QuestCard
           v-if="festivalCard && !guideHidden"
@@ -1189,6 +1195,7 @@ onBeforeUnmount(() => {
         :hint="hint"
         :upgrades="upgradeItems"
         :no-chapters="JAR"
+        :locked-label="`Готовность ${GOAL_TEXT.of}`"
         @pick="openBuild"
         @open="openUpgrade"
         @upgrade="act"
@@ -1288,7 +1295,7 @@ onBeforeUnmount(() => {
       :best="scenarioBest"
       @play="playScenario"
     />
-    <JarFinale v-if="jarFinale" v-bind="jarFinale" @close="leaveJar" />
+    <JarFinale v-if="jarFinale" v-bind="jarFinale" :statue="jar.statue" @close="leaveJar" />
     <FestivalFinale v-if="finale" :stats="finaleStats" @close="finale = false" />
   </div>
 </template>

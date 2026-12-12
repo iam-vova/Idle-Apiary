@@ -1,6 +1,6 @@
 import { CONFIG, marketHoneyPrice, type Config } from '../game/model/config'
 import type { GameState } from '../game/model/state'
-import { JAR_RULES, JAR_UNLOCKS, jarCaps } from '../game/slice/jar'
+import { JAR_UNLOCKS, goalRules, jarCaps } from '../game/slice/jar'
 import { hiveThroughput } from './hive-status'
 
 /** Отметки банки и что они открывают. */
@@ -15,16 +15,21 @@ export function jarView(game: GameState, cfg: Config = CONFIG) {
   const honeyPerMin = game.hives.reduce((n, h) => n + hiveThroughput(game, h, cfg).honeyPerMin, 0)
   const toJarPerMin = honeyPerMin * jar.share
   const price = marketHoneyPrice(cfg, 'clover', game.shop?.level ?? 0) * jar.price
-  const fill = Math.min(1, jar.filled / JAR_RULES.target)
+  const { target } = goalRules(jar)
+  const fill = Math.min(1, jar.filled / target)
   return {
-    filled: Math.min(JAR_RULES.target, jar.filled),
-    target: JAR_RULES.target,
+    /** Восковая статуя вместо банки: прогресс — воск, весь мёд продаётся. */
+    statue: !!jar.wax,
+    filled: Math.min(target, jar.filled),
+    target,
     fill,
     share: jar.share,
     honeyPerMin,
     toJarPerMin,
+    /** Статуя: воск копится с каждой сваренной порцией мёда. */
+    waxPerMin: jar.wax ? honeyPerMin : 0,
     coinsPerMin: honeyPerMin * (1 - jar.share) * price,
-    done: jar.filled >= JAR_RULES.target,
+    done: jar.filled >= target,
     caps: jarCaps(fill),
     next: JAR_MILESTONES.find((m) => fill < m.at) ?? null,
   }

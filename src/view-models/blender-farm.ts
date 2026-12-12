@@ -148,6 +148,8 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     ),
     /** Сценарий «Большая банка»: мёд не только продаётся, но и льётся в банку. */
     jar: !!game.jar,
+    /** «Восковой шедевр»: весь мёд продаётся, воск копится сам. */
+    wax: !!game.jar?.wax,
     nectar: hive.nectar,
     nectarMax: nectarCapacity(cfg, hive),
     reserved: hive.reservedNectar,

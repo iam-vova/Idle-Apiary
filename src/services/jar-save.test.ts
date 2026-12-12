@@ -21,6 +21,18 @@ describe('Сохранение «Большой банки»', () => {
     expect(back.data.session.elapsedMs).toBe(s.elapsedMs)
     expect(back.data.session.homestead.config).toBe(JAR_CONFIG)
   })
+  it('статуя: воск копится со сваренного мёда, сохранение отдельное от банки', () => {
+    const s = createJarProduction('statue')
+    for (let i = 0; i < 300; i++) advanceBlenderProduction(s, 1000)
+    expect(s.game.jar).toMatchObject({ wax: true, share: 0 })
+    expect(s.game.jar!.filled).toBe(s.game.stats.honeyProduced)
+    expect(s.game.jar!.filled).toBeGreaterThan(0)
+    const raw = encodeJar(s, 'statue')
+    const back = decodeJar(raw, 'statue')
+    expect(back.ok && back.data.session.game.jar).toEqual(s.game.jar)
+    expect(decodeJar(raw).ok).toBe(false)
+    expect(decodeJar(encodeJar(createJarProduction()), 'statue').ok).toBe(false)
+  })
   it('экономика банки — конфиг её сессии, общий CONFIG не меняется', () => {
     const s = createJarProduction()
     expect(s.homestead.config.flowerRegen).not.toBe(CONFIG.flowerRegen)

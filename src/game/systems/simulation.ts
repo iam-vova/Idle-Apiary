@@ -137,6 +137,7 @@ function processHive(state: GameState, hive: Hive, dt: number, cfg: Config): voi
     hive.honey += 1
     state.stats.honeyProduced += 1
     state.stats.honeyByVariety[hive.variety] += 1
+    if (state.jar?.wax) state.jar.filled += 1 // воск — побочный продукт варки мёда
   }
 
   // лавка сама забирает мёд: сначала в активный заказ, остальное — в продажу

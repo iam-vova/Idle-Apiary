@@ -2325,6 +2325,26 @@
     "foam-s1-45fe05ba04fd.webp": [
       369,
       1339
+    ],
+    "statue-image-ef0cc5d8cced.webp": [
+      1817,
+      370
+    ],
+    "statue-stand-8b6e1a982407.webp": [
+      1732,
+      492
+    ],
+    "statue-stand-shadow-35276c07a252.webp": [
+      1716,
+      411
+    ],
+    "statue-height-b180a0c433f7.webp": [
+      1817,
+      370
+    ],
+    "statue-shadow-8e6335440232.webp": [
+      1687,
+      246
     ]
   },
   "grounds": {
@@ -3038,5 +3058,12 @@
         "wet": "jarmap-bed_buckwheat_8-wet-48326ac08cbe.webp"
       }
     }
+  },
+  "statue": {
+    "stand": "statue-stand-8b6e1a982407.webp",
+    "standShadow": "statue-stand-shadow-35276c07a252.webp",
+    "image": "statue-image-ef0cc5d8cced.webp",
+    "height": "statue-height-b180a0c433f7.webp",
+    "shadow": "statue-shadow-8e6335440232.webp"
   }
 }

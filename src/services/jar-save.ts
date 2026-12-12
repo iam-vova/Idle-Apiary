@@ -3,7 +3,7 @@ import { createHomestead, type Homestead, type Task } from '../game/slice/homest
 import { actor, point } from './blender-save'
 import { createBlenderWorld } from './blender-world'
 import type { BlenderProduction } from './blender-production'
-import { JAR_CONFIG, JAR_RULES } from './jar-production'
+import { JAR_CONFIG, JAR_RULES, goalRules, type GoalScenario } from './jar-production'
 
 /** Сохранение сценария «Большая банка»: ядро (с банкой), часы сессии и состояние пасечника. Заказов и заданий нет. */
 export const JAR_SAVE_VERSION = 1
@@ -14,10 +14,10 @@ const object = (v: unknown): v is Record<string, any> => v !== null && typeof v 
 const number = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
 const integer = (v: unknown): v is number => number(v) && Number.isSafeInteger(v)
 
-export function encodeJar(session: BlenderProduction): string {
+export function encodeJar(session: BlenderProduction, scenario: GoalScenario = 'jar'): string {
   return JSON.stringify({
     version: JAR_SAVE_VERSION,
-    scenario: 'jar',
+    scenario,
     core: JSON.parse(serialize({ state: session.game, hintsDone: [] })),
     elapsedMs: session.elapsedMs,
     homestead: runtime(session.homestead),
@@ -27,7 +27,7 @@ export function encodeJar(session: BlenderProduction): string {
 /** future — запись новее этой версии игры: хранилище её не перезаписывает, даже если загрузилась резервная. */
 export type JarParse =
   { ok: true; data: { session: BlenderProduction } } | { ok: false; reason: string; future?: boolean }
-export function decodeJar(raw: string | null): JarParse {
+export function decodeJar(raw: string | null, scenario: GoalScenario = 'jar'): JarParse {
   if (!raw) return { ok: false, reason: 'empty' }
   try {
     const v: unknown = JSON.parse(raw)
@@ -37,7 +37,7 @@ export function decodeJar(raw: string | null): JarParse {
       (object(v.core) && number(v.core.version) && v.core.version > CURRENT_VERSION)
     )
       return { ok: false, reason: 'newer version', future: true }
-    if (v.version !== JAR_SAVE_VERSION || v.scenario !== 'jar' || !number(v.elapsedMs))
+    if (v.version !== JAR_SAVE_VERSION || v.scenario !== scenario || !number(v.elapsedMs))
       return { ok: false, reason: 'bad envelope' }
     const core = parse(JSON.stringify(v.core))
     if (!core.ok) return { ok: false, reason: core.reason }
@@ -47,15 +47,18 @@ export function decodeJar(raw: string | null): JarParse {
       !object(jar) ||
       !number(jar.filled) ||
       jar.filled < 0 ||
-      !(JAR_RULES.shares as readonly number[]).includes(jar.share) ||
+      (scenario === 'statue'
+        ? jar.wax !== true || jar.share !== 0
+        : jar.wax !== undefined || !(JAR_RULES.shares as readonly number[]).includes(jar.share)) ||
       !number(jar.carry) ||
       jar.carry >= 1 + 1e-6
     )
       return { ok: false, reason: 'bad jar' }
     // Цена и объём банки — правила сценария, а не прогресс: сохранения прежних версий (другая цена, лишние поля,
     // банка больше нынешней) загружаются по нынешним правилам, налитое сверх объёма — полная банка.
-    jar.price = JAR_RULES.price
-    jar.filled = Math.min(jar.filled, JAR_RULES.target)
+    const rules = goalRules(jar)
+    jar.price = rules.price
+    jar.filled = Math.min(jar.filled, rules.target)
     delete (jar as { sold?: number }).sold
     if (game.hives.some((h) => h.variety !== 'clover') || game.flowers.some((f) => f.variety !== 'clover'))
       return { ok: false, reason: 'bad layout' }

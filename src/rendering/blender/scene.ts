@@ -23,6 +23,8 @@ export interface SceneOptions {
   playing: boolean
   /** Сценарий «Большая банка»: загрузить слои банки (в кампании они не нужны). */
   jar?: boolean
+  /** Сценарий «Восковой шедевр»: та же планировка, на месте банки — подставка со статуей. */
+  statue?: boolean
   /** Только при создании: глава окружения и хозяйство, чтобы загрузить сразу нужные слои, а не все. */
   stage?: number
   state?: GameState | null
@@ -44,7 +46,7 @@ export async function createBlenderScene(
   onSelect?: (selection: SceneSelection | null) => void,
   onProgress?: (share: number) => void,
 ) {
-  const pack = availableFarmPack(initial.jar ? 'jar' : undefined)
+  const pack = availableFarmPack(initial.jar ? 'jar' : initial.statue ? 'statue' : undefined)
   if (!pack) throw new Error('Комплект первой главы не установлен.')
   const frame = farmCamera(pack.manifest),
     atlasInfo = pack.manifest.bee
@@ -165,7 +167,13 @@ export async function createBlenderScene(
   const firstGround = firstStage === 1 ? stageOneGround : groundUrls[firstStage]!
   const first = startUrls(initial.state)
   // Доля для загрузочного экрана: сколько картинок карты уже пришло из ожидаемых.
-  const expected = 2 + pack.water.length + pack.lanterns.length + first.length + (initial.jar && pack.jar ? 3 : 0)
+  const expected =
+    2 +
+    pack.water.length +
+    pack.lanterns.length +
+    first.length +
+    (initial.jar && pack.jar ? 3 : 0) +
+    (initial.statue && pack.statue ? 5 : 0)
   let loaded = 0
   const counted = (url: string, layer = true) =>
     fetchImage(url, layer).then((image) => {
@@ -189,6 +197,16 @@ export async function createBlenderScene(
           honey: pack.jar.honey,
         }
       : null
+  const statueUrls = initial.statue ? pack.statue : null
+  const statuePack = statueUrls
+    ? {
+        stand: await counted(statueUrls.stand, false),
+        standShadow: await counted(statueUrls.standShadow, false),
+        image: await counted(statueUrls.image, false),
+        height: await counted(statueUrls.height, false),
+        shadow: await counted(statueUrls.shadow, false),
+      }
+    : null
   const keeperPack = availableKeeperPack()
   // Атласы пасечника тяжелее остальных: сцена не ждёт их, пасечник появится, когда загрузятся.
   let keeperSheets: Record<KeeperAnim, HTMLImageElement> | null = null
@@ -499,6 +517,92 @@ export async function createBlenderScene(
         rect: { x: x0, y: y0, width: view.width, height: view.height },
       }
     })()
+  // --- Восковая статуя: подставка сразу, статуя растёт снизу вверх по карте высот, тень проявляется вместе с ней ---
+  const statueArt =
+    statuePack &&
+    (() => {
+      const { stand, standShadow, image, height, shadow } = statuePack
+      const all = [stand, standShadow, image, shadow]
+      const at = (p: Picture) => placement.get(p)!
+      const x0 = Math.min(...all.map((p) => at(p).x)),
+        y0 = Math.min(...all.map((p) => at(p).y))
+      const x1 = Math.max(...all.map((p) => at(p).x + p.width)),
+        y1 = Math.max(...all.map((p) => at(p).y + p.height))
+      const make = (w = x1 - x0, h = y1 - y0, x = x0, y = y0) => {
+        const c = document.createElement('canvas')
+        c.width = w
+        c.height = h
+        placement.set(c, { x, y })
+        return c
+      }
+      const view = make(),
+        shade = make(),
+        hit = make()
+      const put = (target: HTMLCanvasElement, p: Picture, alpha = 1) => {
+        const g = target.getContext('2d')!
+        g.globalAlpha = alpha
+        g.drawImage(p, at(p).x - x0, at(p).y - y0)
+        g.globalAlpha = 1
+      }
+      put(hit, stand)
+      put(hit, image)
+      const pixels = (p: Picture) => {
+        const c = make(p.width, p.height, 0, 0),
+          g = c.getContext('2d', { willReadFrequently: true })!
+        g.drawImage(p, 0, 0)
+        return g.getImageData(0, 0, p.width, p.height)
+      }
+      const color = pixels(image).data,
+        levels = pixels(height).data
+      const cut = make(image.width, image.height, at(image).x, at(image).y)
+      const cutCtx = cut.getContext('2d')!
+      const frame = cutCtx.createImageData(image.width, image.height)
+      // Готовность переводится в высоту среза так, чтобы видимая доля статуи росла вровень с ней.
+      const shown = new Float64Array(257)
+      for (let i = 0; i < color.length; i += 4) shown[levels[i]! + 1]! += color[i + 3]!
+      for (let k = 1; k <= 256; k++) shown[k]! += shown[k - 1]!
+      const cutAt = (fill: number) => {
+        const want = fill * shown[256]!
+        let k = 0
+        while (k < 256 && shown[k + 1]! < want) k++
+        return k / 255
+      }
+      /** Свежий воск у кромки роста — светлее и теплее. Выше среза — будущая статуя бледным контуром. */
+      const RIM = 0.03,
+        GHOST = 0.35
+      let drawn = ''
+      const paint = (fill: number) => {
+        const f = Math.max(0, Math.min(1, fill))
+        const key = Math.round(f * 600).toString()
+        if (key === drawn) return key
+        drawn = key
+        const h = f >= 1 ? 2 : f <= 0 ? -1 : cutAt(f)
+        const out = frame.data
+        for (let i = 0; i < out.length; i += 4) {
+          const z = levels[i]! / 255,
+            t = Math.max(0, Math.min(1, (h - z) * 85 + 0.5)),
+            glow = z <= h && z > h - RIM ? 0.55 * (1 - (h - z) / RIM) : 0
+          out[i + 3] = color[i + 3]! * (t + (1 - t) * GHOST)
+          for (let c = 0; c < 3; c++) {
+            const base = color[i + c]!,
+              solid = base + ([255, 236, 170][c]! - base) * glow,
+              ghost = base + ([255, 246, 220][c]! - base) * 0.6
+            out[i + c] = t * solid + (1 - t) * ghost
+          }
+        }
+        cutCtx.putImageData(frame, 0, 0)
+        view.getContext('2d')!.clearRect(0, 0, view.width, view.height)
+        put(view, stand)
+        put(view, cut)
+        shade.getContext('2d')!.clearRect(0, 0, shade.width, shade.height)
+        put(shade, standShadow)
+        put(shade, shadow, f)
+        return key
+      }
+      return { view, hit, paint, shadow: shade, rect: { x: x0, y: y0, width: view.width, height: view.height } }
+    })()
+  /** Цель на карте: банка или статуя — у них общий порядок отрисовки и частичная перерисовка. */
+  const goalArt = jarArt ?? statueArt
   const pictureIds = new WeakMap<Picture, number>()
   let pictureCount = 0
   const pictureId = (p: Picture) => pictureIds.get(p) ?? pictureIds.set(p, ++pictureCount).get(p)!
@@ -538,8 +642,8 @@ export async function createBlenderScene(
       // Банка стоит на точке площадки фестиваля (в планировке сценария — на месте колодца) и сортируется по глубине.
       const place = layerById.get('festival')
       // Холст банки один на все уровни мёда: наполнение перерисовывает его и только его место на карте.
-      if (jarArt && jarFill !== null && place)
-        list.push({ layer: place, skin: { image: jarArt.view, shadow: jarArt.shadow }, key: 'jar', hit: jarArt.hit })
+      if (goalArt && jarFill !== null && place)
+        list.push({ layer: place, skin: { image: goalArt.view, shadow: goalArt.shadow }, key: 'jar', hit: goalArt.hit })
     }
     // Дальние постройки рисуются раньше ближних.
     const depth = (p: Placed) => projectPoint(anchorOf(p.layer.id!)).y
@@ -1194,7 +1298,7 @@ export async function createBlenderScene(
     const scene = placed()
     const staticKey = [placedMemo!.key, boardVisible(), selectionKey(), groundStage].join(',')
     // Мёд в банке меняется без смены построек: перерисовывается только место банки в статичном слое.
-    const jarKey = jarArt && jarFill !== null ? jarArt.paint(jarFill) : ''
+    const jarKey = goalArt && jarFill !== null ? goalArt.paint(jarFill) : ''
     const jarChanged = jarKey !== jarComposed
     if (jarChanged) invalidation.invalidateView()
     const plan = invalidation.plan(staticKey, cameraMoving, options.playing)
@@ -1214,7 +1318,7 @@ export async function createBlenderScene(
     if (plan.rebuildStatic) {
       composeStatic(scene)
       staticBuilds++
-    } else if (jarChanged && jarArt) composeStatic(scene, jarArt.rect)
+    } else if (jarChanged && goalArt) composeStatic(scene, goalArt.rect)
     jarComposed = jarKey
     if (plan.background) {
       backgroundCtx.setTransform(dpr, 0, 0, dpr, 0, 0)

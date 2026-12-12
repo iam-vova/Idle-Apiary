@@ -13,9 +13,9 @@ import { buildSlot, JAR_SITES } from '../game/world/build-sites'
 import type { BuildOption } from './blender-build'
 import { CONFIG, hiveBees, wellPrice, type Config } from '../game/model/config'
 import type { FarmAction } from '../view-models/upgrade-offers'
-import { JAR_RULES, jarCaps, jarUnlockAt, type JarCaps } from '../game/slice/jar'
+import { JAR_RULES, STATUE_RULES, goalRules, jarCaps, jarUnlockAt, type JarCaps } from '../game/slice/jar'
 
-export { JAR_RULES, jarCaps, jarUnlockAt }
+export { JAR_RULES, STATUE_RULES, goalRules, jarCaps, jarUnlockAt }
 
 /**
  * Своя экономика сценария: заказов нет, мёд — единственный доход. Конфиг сессии банки; CONFIG кампании не меняется.
@@ -27,11 +27,18 @@ export const JAR_CONFIG: Config = Object.freeze({
   prices: Object.freeze({ ...CONFIG.prices, beeGrowth: 1.25 }),
 })
 
-export const jarFill = (session: BlenderProduction) => Math.min(1, (session.game.jar?.filled ?? 0) / JAR_RULES.target)
-export const jarDone = (session: BlenderProduction) => (session.game.jar?.filled ?? 0) >= JAR_RULES.target
+export const jarFill = (session: BlenderProduction) =>
+  Math.min(1, (session.game.jar?.filled ?? 0) / goalRules(session.game.jar).target)
+export const jarDone = (session: BlenderProduction) =>
+  (session.game.jar?.filled ?? 0) >= goalRules(session.game.jar).target
+/** Сценарии с целью на карте: банка мёда или восковая статуя. Двигатель у них общий. */
+export type GoalScenario = 'jar' | 'statue'
 
-/** Старт: домик, улей с четырьмя пчёлами, два цветника клевера и пустая банка; лавки нет — мёд собирается вручную. */
-export function createJarProduction(): BlenderProduction {
+/**
+ * Старт: домик, улей с четырьмя пчёлами, два цветника клевера и пустая банка (или подставка без статуи);
+ * лавки нет — мёд собирается вручную.
+ */
+export function createJarProduction(scenario: GoalScenario = 'jar'): BlenderProduction {
   const session = createBlenderProduction(true, JAR_CONFIG)
   const game = session.game
   for (const plot of game.plots) plot.unlocked = true
@@ -45,7 +52,10 @@ export function createJarProduction(): BlenderProduction {
   placeBuilding(game, 'flower', JAR_SITES.flower[1]!, JAR_CONFIG, 'clover')
   game.purchasedBeeCount = 0
   game.coins = JAR_RULES.startCoins
-  game.jar = { filled: 0, share: JAR_RULES.startShare, carry: 0, price: JAR_RULES.price }
+  game.jar =
+    scenario === 'statue'
+      ? { filled: 0, share: 0, carry: 0, price: STATUE_RULES.price, wax: true }
+      : { filled: 0, share: JAR_RULES.startShare, carry: 0, price: JAR_RULES.price }
   drainEvents(game)
   return session
 }
@@ -98,7 +108,8 @@ export function jarUpgrade(session: BlenderProduction, action: FarmAction): Comm
 
 /** Доля мёда в банку — только шагами ползунка. */
 export function setJarShare(session: BlenderProduction, share: number) {
-  if (session.game.jar && (JAR_RULES.shares as readonly number[]).includes(share)) session.game.jar.share = share
+  const jar = session.game.jar
+  if (jar && !jar.wax && (JAR_RULES.shares as readonly number[]).includes(share)) jar.share = share
 }
 
 /** Подпись закрытой постройки: на какой отметке банки она откроется. */
