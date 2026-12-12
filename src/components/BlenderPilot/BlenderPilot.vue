@@ -42,9 +42,11 @@ import { upgradeCards, upgradeRows, type UpgradeAction } from '../../view-models
 import { buildOptions } from '../../services/blender-build'
 import { decodeFarm, encodeFarm, savedQuestProgress, type FarmProgress } from '../../services/blender-save'
 import { createSnapshotPersistence } from '../../services/storage'
-import { currentScenario, switchScenario } from '../../services/scenario-choice'
+import { currentScenario, skipMenuOnce, switchScenario, takeSkipMenu } from '../../services/scenario-choice'
 import {
   JAR_RULES,
+  jarCaps,
+  jarUnlockAt,
   buildJarBed,
   buildJarHive,
   createJarProduction,
@@ -217,7 +219,12 @@ const settings = ref(false)
 /** Выбор сценария при запуске; пока открыт, игра стоит. Второй и третий откроются после фестиваля. */
 // Сценарии в разработке: меню есть только при локальной разработке (vite dev), в сборку оно не попадает.
 const ScenarioMenu = import.meta.env.DEV ? defineAsyncComponent(() => import('../ScenarioMenu/ScenarioMenu.vue')) : null
-const scenarioMenu = ref(!!ScenarioMenu)
+// Меню — до загрузки: сначала выбор, потом один лоадер нужной истории. После перехода в другую историю
+// (перезагрузка страницы) меню не повторяется — сразу загрузка.
+const menuFirst = !!ScenarioMenu && !takeSkipMenu()
+const scenarioMenu = ref(menuFirst)
+/** Карта начала грузиться: до этого на экране только меню историй. */
+const sceneStarted = ref(!menuFirst)
 const records = ref(loadRecords())
 const scenarioBest = computed(() =>
   Object.fromEntries(Object.entries(records.value).map(([id, r]) => [id, formatPlayTime(r!.bestMs)])),
@@ -238,8 +245,12 @@ const scenarioStates = live((): Record<ScenarioId, ScenarioState> => ({
 function playScenario(id: ScenarioId) {
   scenarioMenu.value = false
   if (id !== SCENARIO) {
-    persist()
+    if (ready.value) persist()
+    skipMenuOnce()
     switchScenario(id)
+  } else if (!sceneStarted.value) {
+    sceneStarted.value = true
+    void mountScene()
   }
 }
 /** Множитель игрового времени из читов; не сохраняется. */
@@ -641,6 +652,13 @@ function noteJarUnlock() {
   clearTimeout(jarUnlockTimer)
   jarUnlockTimer = setTimeout(() => (jarUnlocked.value = ''), 6000)
 }
+/** Сколько ступеней колодца открыто и когда следующая: в кампании — автополив с главы 5, в банке — по отметкам. */
+const wellCap = computed(() => {
+  if (!JAR) return { cap: CONFIG.wellLevels.length - Number(!festivalChapter.value), unlock: 'в главе 5' }
+  const cap = jarCaps(jar.value.fill).well
+  const at = jarUnlockAt((c) => c.well > Math.max(cap, farm.value.wellLevel))
+  return { cap, unlock: at === null ? '' : `на ${Math.round(at * 100)}% банки` }
+})
 /** Банка наполнена: рекорд, праздник у банки и итог. Проверяется в игровом цикле. */
 const jarFinale = ref<{ time: string; best: string; record: boolean } | null>(null)
 function finishJar() {
@@ -944,7 +962,7 @@ function onVisibility() {
   if (document.hidden) persist()
 }
 onMounted(() => {
-  void mountScene()
+  if (sceneStarted.value) void mountScene()
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('pagehide', persist)
   window.addEventListener('keydown', onKey)
@@ -977,7 +995,7 @@ onBeforeUnmount(() => {
   >
     <div ref="host" class="blender-pilot__canvas"></div>
     <Transition name="loading-screen">
-      <LoadingScreen v-if="loadingShown" :progress="loadingBar" :failure="failure" />
+      <LoadingScreen v-if="sceneStarted && loadingShown" :progress="loadingBar" :failure="failure" />
     </Transition>
 
     <div class="blender-pilot__resources">
@@ -1162,6 +1180,7 @@ onBeforeUnmount(() => {
         :ready="ready"
         :hint="hint"
         :upgrades="upgradeItems"
+        :no-chapters="JAR"
         @pick="openBuild"
         @open="openUpgrade"
         @upgrade="buyUpgrade"
@@ -1195,7 +1214,8 @@ onBeforeUnmount(() => {
         :coins="farm.coins"
         :price="farm.wellPrice"
         :ready="ready"
-        :festival="festivalChapter"
+        :cap="wellCap.cap"
+        :unlock="wellCap.unlock"
         @upgrade="act('well')"
         @close="closePanel"
       />
@@ -1254,7 +1274,8 @@ onBeforeUnmount(() => {
       @close="settings = false"
     />
     <ScenarioMenu
-      v-if="ScenarioMenu && scenarioMenu && !loadingShown"
+      v-if="ScenarioMenu && scenarioMenu && (!sceneStarted || !loadingShown)"
+      :cover="!sceneStarted"
       :states="scenarioStates"
       :best="scenarioBest"
       @play="playScenario"

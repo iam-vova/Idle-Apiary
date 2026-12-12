@@ -16,7 +16,7 @@ import type { BuildOption } from './blender-build'
 import { CONFIG, hiveBees, wellPrice, type WorkshopKind } from '../game/model/config'
 import { JAR_RULES, jarCaps, jarUnlockAt, type JarCaps } from '../game/slice/jar'
 
-export { JAR_RULES, jarCaps }
+export { JAR_RULES, jarCaps, jarUnlockAt }
 
 /**
  * Своя экономика сценария: заказов нет, мёд — единственный доход. Значения подменяют CONFIG только на время

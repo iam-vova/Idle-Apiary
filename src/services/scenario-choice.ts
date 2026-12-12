@@ -22,3 +22,22 @@ export function switchScenario(id: ScenarioId) {
   location.reload()
   return true
 }
+
+/** Переход в другую историю перезагружает страницу: меню уже выбрано — после перезагрузки сразу загрузка. */
+const SKIP = 'idle-apiary.skip-menu'
+export function skipMenuOnce() {
+  try {
+    sessionStorage.setItem(SKIP, '1')
+  } catch {
+    // без sessionStorage меню просто покажется ещё раз
+  }
+}
+export function takeSkipMenu() {
+  try {
+    const skip = sessionStorage.getItem(SKIP) === '1'
+    sessionStorage.removeItem(SKIP)
+    return skip
+  } catch {
+    return false
+  }
+}

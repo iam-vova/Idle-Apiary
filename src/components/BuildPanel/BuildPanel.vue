@@ -19,6 +19,8 @@ const props = defineProps<{
   hint: TutorialHint
   /** Улучшения построек; null — вкладка ещё не открыта (до второго улья). */
   upgrades: UpgradeCard[] | null
+  /** Без глав (сценарий «Большая банка»): когда всё построено, просто «Всё построено» — без заданий главы. */
+  noChapters?: boolean
 }>()
 defineEmits<{
   pick: [kind: BuildOption['kind']]
@@ -136,9 +138,12 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
         </template>
         <div v-else-if="allBuilt" class="build-panel__done">
           <span class="build-panel__done-badge"><i class="game-icon game-icon--star" aria-hidden="true"></i></span>
-          <b>Все постройки главы готовы!</b>
-          <p>Выполните задания главы — новые постройки откроются в следующей.</p>
-          <button class="game-button game-button--plain" @click="$emit('goals')">Цели главы</button>
+          <b v-if="noChapters">Всё построено!</b>
+          <template v-else>
+            <b>Все постройки главы готовы!</b>
+            <p>Выполните задания главы — новые постройки откроются в следующей.</p>
+            <button class="game-button game-button--plain" @click="$emit('goals')">Цели главы</button>
+          </template>
         </div>
       </template>
     </div>
