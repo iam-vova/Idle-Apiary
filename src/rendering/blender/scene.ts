@@ -23,6 +23,9 @@ export interface SceneOptions {
   playing: boolean
   /** Сценарий «Большая банка»: загрузить слои банки (в кампании они не нужны). */
   jar?: boolean
+  /** Только при создании: глава окружения и хозяйство, чтобы загрузить сразу нужные слои, а не все. */
+  stage?: number
+  state?: GameState | null
 }
 /** Картинка слоя: загруженная или собранная на холсте (банка с мёдом нужного уровня). */
 type Picture = HTMLImageElement | HTMLCanvasElement
@@ -43,52 +46,146 @@ export async function createBlenderScene(
 ) {
   const pack = availableFarmPack(initial.jar ? 'jar' : undefined)
   if (!pack) throw new Error('Комплект первой главы не установлен.')
-  // Доля для загрузочного экрана: сколько картинок карты уже пришло из ожидаемых.
-  const expected =
-    2 +
-    pack.water.length +
-    pack.lanterns.length +
-    pack.objects.reduce((n, o) => n + 2 + (o.wet ? 1 : 0) + o.levels.length * 2, 0) +
-    (initial.jar && pack.jar ? 3 : 0)
-  let loaded = 0
+  const frame = farmCamera(pack.manifest),
+    atlasInfo = pack.manifest.bee
   /** Где в кадре карты стоит обрезанный слой; без записи картинка — во весь кадр. */
   const placement = new WeakMap<Picture, { x: number; y: number }>()
-  const fetchImage = (url: string) =>
+  /** Спрайты со своим местом и размером (доска, анимация медогонки): не слои во весь кадр. */
+  const sprites = new Set([
+    standaloneBoard.image,
+    standaloneBoard.shadow,
+    ...pack.objects.flatMap((o) => (o.animation ? [o.animation.image] : [])),
+  ])
+  /** layer — слой карты: без записи о месте он должен быть во весь кадр. */
+  const fetchImage = (url: string, layer = true) =>
     load(url).then((image) => {
       const at = pack.offsets.get(url)
       if (at) placement.set(image, { x: at[0], y: at[1] })
+      else if (layer && !sprites.has(url) && (image.width !== frame.width || image.height !== frame.height))
+        throw new Error('Размеры слоёв карты не совпадают с манифестом.')
+      return image
+    })
+
+  // --- Слои построек грузятся по мере надобности: при старте — только те, что стоят в сохранении ---
+  type Src = { image: string; shadow: string }
+  const objects: Layer[] = pack.objects.map((o) => ({ ...o, src: { image: o.image, shadow: o.shadow } }))
+  if (!objects.some((o) => o.kind === 'board'))
+    // Доска пока не снята слоем хозяйства: свободный спрайт board-pilot переносится в её точку.
+    objects.push({
+      kind: 'board',
+      src: { image: standaloneBoard.image, shadow: standaloneBoard.shadow },
+      wet: null,
+      levels: [],
+      animation: null,
+      ...boardPlacement(standaloneBoard.anchor, farmGeometry(pack.manifest).board, frame),
+    })
+  const layerById = new Map(objects.filter((o) => o.id).map((o) => [o.id!, o]))
+  const boardLayer = objects.find((o) => o.kind === 'board')!
+  /** Вид постройки, который нужен для уровня улья: если слоя уровня нет — ближайший нижний. */
+  const variants = (layer: Layer, level?: number): Src[] => [
+    ...[...layer.levels].sort((a, b) => b.level - a.level).filter((v) => v.level <= hiveModel(level)),
+    layer.src,
+  ]
+  const art = new Map<string, HTMLImageElement>()
+  const pending = new Set<string>()
+  /** Растёт с каждой догруженной картинкой: статичный слой карты перерисовывается с ней. */
+  let artVersion = 0
+  function request(url: string) {
+    if (art.has(url) || pending.has(url)) return
+    pending.add(url)
+    fetchImage(url)
+      .then((image) => {
+        art.set(url, image)
+        artVersion++
+        invalidation.invalidateActors()
+      })
+      .catch(() => undefined)
+      .finally(() => pending.delete(url))
+  }
+  const pic = (url: string) => {
+    const image = art.get(url)
+    if (!image) request(url)
+    return image
+  }
+  const ready = (src: Src): Skin | undefined => {
+    const image = art.get(src.image),
+      shadow = art.get(src.shadow)
+    return image && shadow ? { image, shadow } : undefined
+  }
+  /** Вид постройки сейчас: нужный, если загружен; пока грузится — прежний загруженный (нижний уровень, сухая). */
+  function look(layer: Layer, level?: number, wet = false): Skin | undefined {
+    const want = variants(layer, level)
+    if (wet && layer.wet) {
+      const image = pic(layer.wet),
+        shadow = pic(layer.src.shadow)
+      if (image && shadow) return { image, shadow }
+    }
+    pic(want[0]!.image)
+    pic(want[0]!.shadow)
+    // заранее — следующий уровень улья и политая клумба: улучшение и полив не ждут сети
+    const next = layer.levels.find((v) => v.level === hiveModel(level) + 1)
+    if (next) [next.image, next.shadow].forEach(request)
+    if (layer.wet) request(layer.wet)
+    for (const src of want) {
+      const skin = ready(src)
+      if (skin) return skin
+    }
+    return undefined
+  }
+  /** Картинки, без которых хозяйство из сохранения не показать: их ждёт загрузочный экран. */
+  function startUrls(state: GameState | null | undefined) {
+    const urls = [boardLayer.src.image, boardLayer.src.shadow]
+    const add = (id: string | undefined, level?: number, wet = false) => {
+      const layer = id ? layerById.get(id) : undefined
+      if (!layer) return
+      const src = variants(layer, level)[0]!
+      urls.push(src.image, src.shadow)
+      if (wet && layer.wet) urls.push(layer.wet)
+      if (layer.animation) urls.push(layer.animation.image)
+    }
+    for (const hive of state?.hives ?? []) add(layerOf(hive), hive.level)
+    for (const bed of state?.flowers ?? []) add(layerOf(bed), undefined, bed.water > 0)
+    if (state?.wellLevel) add('well')
+    if (state?.extractor) add('extractor')
+    if (state?.shop) add('shop')
+    return [...new Set(urls)]
+  }
+
+  // Окружение — сразу той главы, с которой начинается игра: не грузим первое, чтобы тут же заменить.
+  const groundUrls = pack.grounds
+  const groundFor = (n: number) =>
+    Math.max(
+      1,
+      ...Object.keys(groundUrls)
+        .map(Number)
+        .filter((k) => k <= n),
+    )
+  const firstStage = groundFor(initial.stage ?? 1)
+  const stageOneGround = pack.ground
+  const firstGround = firstStage === 1 ? stageOneGround : groundUrls[firstStage]!
+  const first = startUrls(initial.state)
+  // Доля для загрузочного экрана: сколько картинок карты уже пришло из ожидаемых.
+  const expected = 2 + pack.water.length + pack.lanterns.length + first.length + (initial.jar && pack.jar ? 3 : 0)
+  let loaded = 0
+  const counted = (url: string, layer = true) =>
+    fetchImage(url, layer).then((image) => {
       loaded += 1
       onProgress?.(Math.min(1, loaded / expected))
       return image
     })
-  const [ground, water, lanterns, objects, atlas] = await Promise.all([
-    fetchImage(pack.ground),
-    Promise.all(pack.water.map(fetchImage)),
-    Promise.all(pack.lanterns.map(async (l) => ({ ...l, image: await fetchImage(l.image) }))),
-    Promise.all(
-      pack.objects.map(async (obj) => ({
-        ...obj,
-        image: await fetchImage(obj.image),
-        shadow: await fetchImage(obj.shadow),
-        wet: obj.wet ? await fetchImage(obj.wet) : null,
-        animation: obj.animation ? { ...obj.animation, image: await fetchImage(obj.animation.image) } : null,
-        levels: await Promise.all(
-          obj.levels.map(async (v) => ({
-            level: v.level,
-            image: await fetchImage(v.image),
-            shadow: await fetchImage(v.shadow),
-          })),
-        ),
-      })),
-    ),
-    fetchImage(pack.atlas),
+  const [ground, water, lanterns, , atlas] = await Promise.all([
+    counted(firstGround),
+    Promise.all(pack.water.map((url) => counted(url))),
+    Promise.all(pack.lanterns.map(async (l) => ({ ...l, image: await counted(l.image, false) }))),
+    Promise.all(first.map(async (url) => art.set(url, await counted(url)))),
+    counted(pack.atlas, false),
   ])
   const jarPack =
     initial.jar && pack.jar
       ? {
-          image: await fetchImage(pack.jar.image),
-          back: await fetchImage(pack.jar.back),
-          shadow: await fetchImage(pack.jar.shadow),
+          image: await counted(pack.jar.image, false),
+          back: await counted(pack.jar.back, false),
+          shadow: await counted(pack.jar.shadow, false),
           honey: pack.jar.honey,
         }
       : null
@@ -101,21 +198,6 @@ export async function createBlenderScene(
         keeperSheets = Object.fromEntries(list) as Record<KeeperAnim, HTMLImageElement>
       })
       .catch(() => undefined)
-  const frame = farmCamera(pack.manifest),
-    atlasInfo = pack.manifest.bee
-  if (
-    [
-      ground,
-      ...water,
-      ...objects.flatMap((o) => [
-        o.image,
-        o.shadow,
-        ...(o.wet ? [o.wet] : []),
-        ...o.levels.flatMap((v) => [v.image, v.shadow]),
-      ]),
-    ].some((image) => !placement.has(image) && (image.width !== frame.width || image.height !== frame.height))
-  )
-    throw new Error('Размеры PNG первой главы не совпадают с манифестом.')
   const farm = farmGeometry(pack.manifest)
   /** Слой во всю карту: обрезанный ставится на своё место. */
   const blitLayer = (context: CanvasRenderingContext2D, image: Picture) => {
@@ -133,15 +215,17 @@ export async function createBlenderScene(
     if (x1 > x0 && y1 > y0) context.drawImage(image, x0 - at.x, y0 - at.y, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0)
   }
   type Skin = { image: Picture; shadow: Picture }
-  type Layer = Skin & {
+  type Layer = {
     kind: LayerKind
     offset: { x: number; y: number }
     size?: { width: number; height: number }
     id?: string
-    wet?: HTMLImageElement | null
-    levels?: (Skin & { level: number })[]
-    animation?: {
-      image: HTMLImageElement
+    /** Адреса картинок: сам слой, политая клумба, уровни улья, анимация. Загружаются по надобности. */
+    src: { image: string; shadow: string }
+    wet: string | null
+    levels: { level: number; image: string; shadow: string }[]
+    animation: {
+      image: string
       x: number
       y: number
       width: number
@@ -150,19 +234,13 @@ export async function createBlenderScene(
       fps: number
     } | null
   }
-  const layers: { ground: HTMLImageElement; objects: Layer[] } = { ground, objects }
+  const layers: { ground: HTMLImageElement } = { ground }
   // Окружение главы грузится, когда глава открывается; до загрузки остаётся прежнее.
-  let stage = 1,
-    groundStage = 1
-  const groundUrls = pack.grounds
-  const grounds = new Map<number, HTMLImageElement>([[1, ground]])
+  let stage = initial.stage ?? 1,
+    groundStage = firstStage
+  const grounds = new Map<number, HTMLImageElement>([[firstStage, ground]])
   function useStage(next: number) {
-    const want = Math.max(
-      1,
-      ...Object.keys(groundUrls)
-        .map(Number)
-        .filter((n) => n <= next),
-    )
+    const want = groundFor(next)
     stage = next
     if (want === groundStage) return
     const ready = grounds.get(want)
@@ -173,19 +251,11 @@ export async function createBlenderScene(
       for (const key of [...grounds.keys()]) if (key !== want) grounds.delete(key)
       return
     }
-    void load(groundUrls[want]!).then((image) => {
+    void load(want === 1 ? stageOneGround : groundUrls[want]!).then((image) => {
       grounds.set(want, image)
       if (stage >= want) useStage(stage)
     })
   }
-  // Доска пока не снята слоем хозяйства: свободный спрайт board-pilot переносится в её точку.
-  if (!layers.objects.some((o) => o.kind === 'board'))
-    layers.objects.push({
-      kind: 'board',
-      image: await load(standaloneBoard.image),
-      shadow: await load(standaloneBoard.shadow),
-      ...boardPlacement(standaloneBoard.anchor, farm.board, frame),
-    })
   const projectPoint = (p: Point3) => project(p, frame)
   const [fw, fh] = atlasInfo.frame as [number, number]
   if (atlas.width !== fw * 8 || atlas.height !== fh * 8)
@@ -247,8 +317,6 @@ export async function createBlenderScene(
       crop: { x: minX, y: minY, width: Math.max(0, maxX - minX + 1), height: Math.max(0, maxY - minY + 1) },
     }
   }
-  const layerById = new Map(layers.objects.filter((o) => o.id).map((o) => [o.id!, o]))
-  const boardLayer = layers.objects.find((o) => o.kind === 'board')!
   // Маски нажатия строятся при первом обращении: у каждого вида постройки (уровень улья, мокрая клумба) своя.
   const masks = new Map<Picture, ReturnType<typeof hitMask>>()
   /** Пересекает ли непрозрачная часть постройки прямоугольник кадра: лишние drawImage дороги. */
@@ -270,7 +338,7 @@ export async function createBlenderScene(
       by + (c.height / mask.height) * mask.renderHeight > y
     )
   }
-  const maskOf = (layer: Layer, image = layer.image) =>
+  const maskOf = (layer: Layer, image: Picture) =>
     masks.get(image) ??
     masks
       .set(
@@ -290,10 +358,7 @@ export async function createBlenderScene(
         ),
       )
       .get(image)!
-  const boardMask = maskOf(boardLayer)
-  // Если слоя этого уровня нет, берём ближайший нижний: улей не «откатывается» к первому виду.
-  const skin = (layer: Layer, level?: number): Skin =>
-    [...(layer.levels ?? [])].sort((a, b) => b.level - a.level).find((v) => v.level <= hiveModel(level)) ?? layer
+  const boardMask = maskOf(boardLayer, art.get(boardLayer.src.image)!)
   const anchorOf = (id: string) => farm.places.get(id)!.anchor
   /** Постройка на карте: слой, её вид (уровень улья, политая клумба) и объект игры. */
   interface Placed {
@@ -426,15 +491,42 @@ export async function createBlenderScene(
         }
         return key
       }
-      return { view, hit, paint, shadow: jarPack.shadow }
+      return {
+        view,
+        hit,
+        paint,
+        shadow: jarPack.shadow,
+        rect: { x: x0, y: y0, width: view.width, height: view.height },
+      }
     })()
+  const pictureIds = new WeakMap<Picture, number>()
+  let pictureCount = 0
+  const pictureId = (p: Picture) => pictureIds.get(p) ?? pictureIds.set(p, ++pictureCount).get(p)!
+  /** Постройки меняются редко, а спрашивают их много раз за кадр: список пересобирается, только когда меняется их вид. */
+  let placedMemo: { signature: string; list: Placed[]; key: string } | null = null
+  const placedSignature = () => {
+    if (!production) return `-:${artVersion}`
+    const p = production
+    let sig = `${artVersion}|${p.wellLevel}|${!!p.extractor}|${!!p.shop}|${interaction.festival ?? ''}|${jarFill !== null}|`
+    for (const h of p.hives) sig += `h${h.id}:${h.x},${h.y}:${hiveModel(h.level)};`
+    for (const b of p.flowers) sig += `f${b.id}:${b.x},${b.y}:${b.water > 0};`
+    return sig
+  }
   function placed(): Placed[] {
+    const signature = placedSignature()
+    if (placedMemo?.signature === signature) return placedMemo.list
+    const list = buildPlaced()
+    // В ключе статичного слоя — какие картинки показаны: догруженный заранее уровень улья его не меняет.
+    placedMemo = { signature, list, key: list.map((p) => `${p.key}#${pictureId(p.skin.image)}`).join(';') }
+    return list
+  }
+  function buildPlaced(): Placed[] {
     const list: Placed[] = []
     const put = (id: string | undefined, gameId?: number, level?: number, wet = false) => {
       const layer = id ? layerById.get(id) : undefined
       if (!layer) return
-      const look = wet && layer.wet ? { image: layer.wet, shadow: layer.shadow } : skin(layer, level)
-      list.push({ layer, gameId, skin: look, key: `${id}:${hiveModel(level)}:${wet}` })
+      const skin = look(layer, level, wet)
+      if (skin) list.push({ layer, gameId, skin, key: `${id}:${hiveModel(level)}:${wet}` })
     }
     if (production) {
       for (const hive of production.hives) put(layerOf(hive), hive.id, hive.level)
@@ -445,15 +537,9 @@ export async function createBlenderScene(
       if (interaction.festival && interaction.festival !== 'none') put('festival')
       // Банка стоит на точке площадки фестиваля (в планировке сценария — на месте колодца) и сортируется по глубине.
       const place = layerById.get('festival')
-      if (jarArt && jarFill !== null && place) {
-        const key = jarArt.paint(jarFill)
-        list.push({
-          layer: place,
-          skin: { image: jarArt.view, shadow: jarArt.shadow },
-          key: `jar:${key}`,
-          hit: jarArt.hit,
-        })
-      }
+      // Холст банки один на все уровни мёда: наполнение перерисовывает его и только его место на карте.
+      if (jarArt && jarFill !== null && place)
+        list.push({ layer: place, skin: { image: jarArt.view, shadow: jarArt.shadow }, key: 'jar', hit: jarArt.hit })
     }
     // Дальние постройки рисуются раньше ближних.
     const depth = (p: Placed) => projectPoint(anchorOf(p.layer.id!)).y
@@ -698,7 +784,8 @@ export async function createBlenderScene(
   }
   const constructionMask = () => {
     const layer = siteLayer()
-    return layer ? maskOf(layer) : undefined
+    const image = layer && pic(layer.src.image)
+    return layer && image ? maskOf(layer, image) : undefined
   }
   const canBuildHere = () =>
     interaction.building &&
@@ -778,9 +865,11 @@ export async function createBlenderScene(
   function drawExtractor() {
     const anim = layerById.get('extractor')?.animation
     if (!anim || !production?.extractor || !production.hives.some((h) => h.processingProgress !== null)) return
+    const image = pic(anim.image)
+    if (!image) return
     const f = Math.floor(seconds * anim.fps) % anim.frames
     coverActor(anim.x, anim.y, anim.width, anim.height)
-    ctx!.drawImage(anim.image, f * anim.width, 0, anim.width, anim.height, anim.x, anim.y, anim.width, anim.height)
+    ctx!.drawImage(image, f * anim.width, 0, anim.width, anim.height, anim.x, anim.y, anim.width, anim.height)
   }
   function drawWatering() {
     if (!production) return
@@ -1053,6 +1142,34 @@ export async function createBlenderScene(
       metricCpu = metricFrames = metricSlow = 0
     }
   }
+  let jarComposed = ''
+  /** Статичный слой карты: земля, вода, выделение, тени и постройки. rect — пересобрать только этот кусок. */
+  function composeStatic(scene: Placed[], rect?: { x: number; y: number; width: number; height: number }) {
+    const g = staticCtx
+    g.save()
+    if (rect) {
+      g.beginPath()
+      g.rect(rect.x, rect.y, rect.width, rect.height)
+      g.clip()
+      g.clearRect(rect.x, rect.y, rect.width, rect.height)
+    } else g.clearRect(0, 0, frame.width, frame.height)
+    const put = (image: Picture) =>
+      rect ? blitPart(g, image, rect.x, rect.y, rect.width, rect.height) : blitLayer(g, image)
+    put(layers.ground)
+    for (const image of water) put(image)
+    drawSelection(g)
+    for (const item of scene) put(item.skin.shadow)
+    if (boardVisible())
+      g.drawImage(
+        art.get(boardLayer.src.shadow)!,
+        boardLayer.offset.x,
+        boardLayer.offset.y,
+        boardLayer.size?.width ?? frame.width,
+        boardLayer.size?.height ?? frame.height,
+      )
+    for (const item of scene) put(item.skin.image)
+    g.restore()
+  }
   function paint(now: number) {
     if (disposed) return
     raf = requestAnimationFrame(paint)
@@ -1075,7 +1192,11 @@ export async function createBlenderScene(
       }
     }
     const scene = placed()
-    const staticKey = [scene.map((p) => p.key).join(';'), boardVisible(), true, selectionKey(), groundStage].join(',')
+    const staticKey = [placedMemo!.key, boardVisible(), selectionKey(), groundStage].join(',')
+    // Мёд в банке меняется без смены построек: перерисовывается только место банки в статичном слое.
+    const jarKey = jarArt && jarFill !== null ? jarArt.paint(jarFill) : ''
+    const jarChanged = jarKey !== jarComposed
+    if (jarChanged) invalidation.invalidateView()
     const plan = invalidation.plan(staticKey, cameraMoving, options.playing)
     if (!plan.actors) {
       metrics(now)
@@ -1091,22 +1212,10 @@ export async function createBlenderScene(
     ctx!.imageSmoothingEnabled = true
     ctx!.imageSmoothingQuality = 'high'
     if (plan.rebuildStatic) {
-      staticCtx.clearRect(0, 0, frame.width, frame.height)
-      blitLayer(staticCtx, layers.ground)
-      for (const image of water) blitLayer(staticCtx, image)
-      drawSelection(staticCtx)
-      for (const item of scene) blitLayer(staticCtx, item.skin.shadow)
-      if (boardVisible())
-        staticCtx.drawImage(
-          boardLayer.shadow,
-          boardLayer.offset.x,
-          boardLayer.offset.y,
-          boardLayer.size?.width ?? frame.width,
-          boardLayer.size?.height ?? frame.height,
-        )
-      for (const item of scene) blitLayer(staticCtx, item.skin.image)
+      composeStatic(scene)
       staticBuilds++
-    }
+    } else if (jarChanged && jarArt) composeStatic(scene, jarArt.rect)
+    jarComposed = jarKey
     if (plan.background) {
       backgroundCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
       backgroundCtx.clearRect(0, 0, width, height)
@@ -1283,6 +1392,8 @@ export async function createBlenderScene(
       const p = projectPoint({ ...farm.board, z: 1.75 })
       return { x: camera.x + p.x * camera.scale, y: camera.y + p.y * camera.scale }
     },
+    /** Положение камеры одной строкой: значки над постройками пересчитываются, только когда она меняется. */
+    viewKey: () => `${camera.x}|${camera.y}|${camera.scale}`,
     /** Экранные точки для значков над постройками: верх каждого улья и цветник. */
     markerPoints() {
       const screen = (p: Point3) => {
