@@ -1,5 +1,5 @@
 import type { BuildingType, GameState, Point } from '../model/state'
-import { CONFIG, VARIETIES, type Variety } from '../model/config'
+import { CONFIG, VARIETIES, type Config, type Variety } from '../model/config'
 import * as commands from '../commands/commands'
 import { freeSlots, slotOf } from '../world/slots'
 import { orderBaseValue, orderNeed, orderReady } from '../systems/orders'
@@ -56,6 +56,8 @@ export interface Homestead {
   game: GameState
   world: HomesteadMap
   variety: Variety
+  /** Экономика этой сессии: у каждого сценария своя (кампания — CONFIG). В сохранение не пишется. */
+  config: Config
   board: boolean
   /** Площадка фестиваля: не построена, построена, праздник состоялся. */
   festival: FestivalStage
@@ -95,11 +97,13 @@ export function createHomestead(
   game: GameState,
   world = DEFAULT_HOMESTEAD_MAP,
   variety: Variety = 'lavender',
+  config: Config = CONFIG,
 ): Homestead {
   return {
     game,
     world,
     variety,
+    config,
     board: false,
     festival: 'none',
     unread: true,
@@ -182,7 +186,7 @@ export function inspectBoard(s: Homestead) {
   })
 }
 export function requestBuild(s: Homestead, kind: BuildingType, slot: string) {
-  const price = commands.buildingPrice(s.game, kind, CONFIG, s.variety)
+  const price = commands.buildingPrice(s.game, kind, s.config, s.variety)
   if (
     tasks(s).some((t) => t.building === kind) ||
     !freeSlots(s.game, kind).some((p) => p.id === slot) ||
@@ -238,13 +242,13 @@ export function refreshOffers(s: Homestead) {
     const variety = made.length ? made[turn % made.length]! : s.variety
     const second = made.length > 1 ? made[(turn + 1) % made.length]! : null
     offer.wants = kind.name === 'Крупный' && second ? { [variety]: 5, [second]: 4 } : { [variety]: kind.amount }
-    offer.reward = Math.round(orderBaseValue(offer.wants, CONFIG, s.game.shop?.level ?? 0) * kind.premium)
+    offer.reward = Math.round(orderBaseValue(offer.wants, s.config, s.game.shop?.level ?? 0) * kind.premium)
   }
 }
 export function takeOrder(s: Homestead, id: number) {
   if (!s.board || s.phase !== 'idle') return false
   const before = new Set(s.game.orders.offers.map((o) => o.id))
-  if (!commands.acceptOrder(s.game, id).ok) return false
+  if (!commands.acceptOrder(s.game, id, s.config).ok) return false
   // Новое предложение того же вида, что взятое: на доске остаются все три вида.
   const fresh = s.game.orders.offers.find((o) => !before.has(o.id))
   if (fresh) {
@@ -297,7 +301,7 @@ export function startFestival(s: Homestead) {
 export function declineOrder(s: Homestead) {
   if (s.phase !== 'gathering' || !s.game.orders.active) return false
   const orderId = s.game.orders.active.id
-  commands.cancelOrder(s.game)
+  commands.cancelOrder(s.game, s.config)
   s.queue = s.queue.filter((t) => t.orderId !== orderId)
   if (s.current?.orderId === orderId) {
     s.current = null
@@ -344,18 +348,18 @@ function move(a: Actor, dt: number, speed: number) {
 function finish(s: Homestead, t: Task) {
   const g = s.game
   if (t.kind === 'harvest' && t.id !== undefined) {
-    commands.harvestHive(g, t.id)
+    commands.harvestHive(g, t.id, s.config)
     log(s, 'Пасечник собрал мёд.')
   }
-  if (t.kind === 'water' && t.id !== undefined && commands.waterFlower(g, t.id).ok) log(s, 'Цветник полит.')
+  if (t.kind === 'water' && t.id !== undefined && commands.waterFlower(g, t.id, s.config).ok) log(s, 'Цветник полит.')
   if (t.kind === 'board') {
     g.coins -= t.cost
     s.board = true
     log(s, 'Доска готова. Есть новые объявления!')
   }
   if (t.kind === 'build' && t.building && t.slot) {
-    if (commands.placeBuilding(g, t.building, t.slot, CONFIG, s.variety).ok) {
-      if (t.building === 'hive') commands.setHiveVariety(g, g.nextId - 1, s.variety)
+    if (commands.placeBuilding(g, t.building, t.slot, s.config, s.variety).ok) {
+      if (t.building === 'hive') commands.setHiveVariety(g, g.nextId - 1, s.variety, s.config)
       log(s, `${t.label} — готово.`)
     } else log(s, 'Строительство не удалось. Резерв монет освобождён.')
   }
@@ -398,7 +402,7 @@ function finish(s: Homestead, t: Task) {
 function step(s: Homestead, at: number) {
   const dt = 0.05
   s.clockMs = at
-  catchUp(s.game, at)
+  catchUp(s.game, at, s.config)
   if (s.phase === 'gathering' && s.game.orders.active) {
     if (!s.game.shop)
       for (const h of s.game.hives)

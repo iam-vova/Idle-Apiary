@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { CONFIG, marketHoneyPrice, wellPrice, workshopUpgradePrice, bedUpgradePrice } from '../game/model/config'
+import { marketHoneyPrice, wellPrice, workshopUpgradePrice, bedUpgradePrice } from '../game/model/config'
 import { beePrice, harvestHive, hivePrice, upgradePrice, buildingPrice } from '../game/commands/commands'
 import { hiveThroughput } from '../view-models/hive-status'
+import { buildSlot, JAR_SITES } from '../game/world/build-sites'
 import { advanceBlenderProduction, type BlenderProduction } from './blender-production'
 import {
   JAR_RULES,
@@ -10,13 +11,13 @@ import {
   createJarProduction,
   jarDone,
   jarUpgrade,
-  nextJarBuild,
   setJarShare,
-  useJarEconomy,
+  JAR_CONFIG,
 } from './jar-production'
 
 type Act = { name: string; cost: number; run: (s: BlenderProduction) => unknown }
-const honeyRate = (s: BlenderProduction) => s.game.hives.reduce((n, h) => n + hiveThroughput(s.game, h).honeyPerMin, 0)
+const honeyRate = (s: BlenderProduction) =>
+  s.game.hives.reduce((n, h) => n + hiveThroughput(s.game, h, JAR_CONFIG).honeyPerMin, 0)
 /**
  * Пропускная способность всей пасеки: пчёлы летят на любую клумбу клевера, поэтому звенья складываются по пасеке
  * (пчёлы всех ульев, все клумбы, переработка всех ульев). Мягкий минимум: расширение не самого узкого звена
@@ -27,7 +28,7 @@ const softRate = (s: BlenderProduction) => {
     beds = 0,
     proc = 0
   for (const h of s.game.hives) {
-    const f = hiveThroughput(s.game, h)
+    const f = hiveThroughput(s.game, h, JAR_CONFIG)
     bees += Number.isFinite(f.bees) ? f.bees : 0
     beds = f.beds * s.game.hives.length
     proc += f.processing
@@ -37,45 +38,53 @@ const softRate = (s: BlenderProduction) => {
   const m = Math.min(...xs)
   return (m - k * Math.log(xs.reduce((a, x) => a + Math.exp(-(x - m) / k), 0))) / 10
 }
-const price = (s: BlenderProduction) => marketHoneyPrice(CONFIG, 'clover', s.game.shop?.level ?? 0)
+const price = (s: BlenderProduction) => marketHoneyPrice(JAR_CONFIG, 'clover', s.game.shop?.level ?? 0)
 
 function actions(s: BlenderProduction): Act[] {
   const g = s.game,
     out: Act[] = []
   for (const h of g.hives) {
-    const bp = beePrice(g, CONFIG, h.id)
-    if (bp !== null && g.bees.filter((b) => b.hiveId === h.id).length < CONFIG.hiveLevels[h.level - 1]!.bees)
-      out.push({ name: 'пчела', cost: bp, run: (x) => jarUpgrade(x, 'bee', h.id) })
-    const up = upgradePrice(h)
-    if (up !== null) out.push({ name: `улей ур.${h.level + 1}`, cost: up, run: (x) => jarUpgrade(x, 'hive', h.id) })
+    const bp = beePrice(g, JAR_CONFIG, h.id)
+    if (bp !== null && g.bees.filter((b) => b.hiveId === h.id).length < JAR_CONFIG.hiveLevels[h.level - 1]!.bees)
+      out.push({ name: 'пчела', cost: bp, run: (x) => jarUpgrade(x, { kind: 'bee', hiveId: h.id }) })
+    const up = upgradePrice(h, JAR_CONFIG)
+    if (up !== null)
+      out.push({ name: `улей ур.${h.level + 1}`, cost: up, run: (x) => jarUpgrade(x, { kind: 'hive', hiveId: h.id }) })
   }
   for (const f of g.flowers) {
-    const p = bedUpgradePrice(CONFIG, f)
-    if (p !== null) out.push({ name: `цветник ур.${f.level + 1}`, cost: p, run: (x) => jarUpgrade(x, 'bed', f.id) })
+    const p = bedUpgradePrice(JAR_CONFIG, f)
+    if (p !== null)
+      out.push({ name: `цветник ур.${f.level + 1}`, cost: p, run: (x) => jarUpgrade(x, { kind: 'bed', bedId: f.id }) })
   }
-  if (nextJarBuild(s, 'hive'))
+  if (buildSlot(g, 'hive', JAR_SITES))
     out.push({
       name: 'новый улей',
-      cost: hivePrice(g) + 30,
+      cost: hivePrice(g, JAR_CONFIG) + 30,
       run: (x) => {
         const r = buildJarHive(x)
-        if (r.ok) jarUpgrade(x, 'bee', x.game.hives.at(-1)!.id)
+        if (r.ok) jarUpgrade(x, { kind: 'bee', hiveId: x.game.hives.at(-1)!.id })
         return r
       },
     })
-  if (nextJarBuild(s, 'flower'))
-    out.push({ name: 'новый цветник', cost: buildingPrice(g, 'flower', CONFIG, 'clover'), run: buildJarBed })
+  if (buildSlot(g, 'flower', JAR_SITES))
+    out.push({ name: 'новый цветник', cost: buildingPrice(g, 'flower', JAR_CONFIG, 'clover'), run: buildJarBed })
   if (!g.extractor)
-    out.push({ name: 'медогонка', cost: CONFIG.prices.extractor, run: (x) => jarUpgrade(x, 'extractor') })
+    out.push({ name: 'медогонка', cost: JAR_CONFIG.prices.extractor, run: (x) => jarUpgrade(x, { kind: 'extractor' }) })
   else {
-    const p = workshopUpgradePrice(CONFIG, 'extractor', g.extractor.level)
+    const p = workshopUpgradePrice(JAR_CONFIG, 'extractor', g.extractor.level)
     if (p !== null)
-      out.push({ name: `медогонка ур.${g.extractor.level + 1}`, cost: p, run: (x) => jarUpgrade(x, 'extractor') })
+      out.push({
+        name: `медогонка ур.${g.extractor.level + 1}`,
+        cost: p,
+        run: (x) => jarUpgrade(x, { kind: 'extractor' }),
+      })
   }
-  const sp = g.shop ? workshopUpgradePrice(CONFIG, 'shop', g.shop.level) : null
-  if (sp !== null) out.push({ name: `лавка ур.${g.shop!.level + 1}`, cost: sp, run: (x) => jarUpgrade(x, 'shop') })
-  const wp = wellPrice(CONFIG, g.wellLevel)
-  if (wp !== null) out.push({ name: `колодец ${g.wellLevel + 1}`, cost: wp, run: (x) => jarUpgrade(x, 'well') })
+  const sp = g.shop ? workshopUpgradePrice(JAR_CONFIG, 'shop', g.shop.level) : null
+  if (sp !== null)
+    out.push({ name: `лавка ур.${g.shop!.level + 1}`, cost: sp, run: (x) => jarUpgrade(x, { kind: 'shop' }) })
+  const wp = wellPrice(JAR_CONFIG, g.wellLevel)
+  if (wp !== null)
+    out.push({ name: `колодец ${g.wellLevel + 1}`, cost: wp, run: (x) => jarUpgrade(x, { kind: 'well' }) })
   return out
 }
 
@@ -109,27 +118,22 @@ function best(s: BlenderProduction, share = 0) {
  * а долю мёда в банку ведёт по стратегии. Ценность покупки — прирост пропускной способности пасеки × цена мёда.
  */
 function run(share: (s: BlenderProduction, t: number, payback: number) => number) {
-  const restore = useJarEconomy()
-  try {
-    const s = createJarProduction()
-    for (let t = 0; t < 3 * 3600; t++) {
-      advanceBlenderProduction(s, 1000)
-      if (t % 20 === 0 && !(CONFIG.wellLevels[s.game.wellLevel - 1]?.auto ?? false))
-        for (const f of s.game.flowers) if (f.water <= 0) jarUpgrade(s, 'water', f.id)
-      if (t % 10 === 0) {
-        // до лавки мёд собирается вручную; лавку игрок открывает, как только можно
-        if (!s.game.shop) for (const h of s.game.hives) harvestHive(s.game, h.id)
-        if (!s.game.shop && s.game.coins >= CONFIG.prices.shop) jarUpgrade(s, 'shop')
-        const b = best(s)
-        setJarShare(s, share(s, t, b ? b.payback : Infinity))
-        if (b && s.game.coins >= b.act.cost) b.act.run(s)
-      }
-      if (jarDone(s)) return t / 60
+  const s = createJarProduction()
+  for (let t = 0; t < 3 * 3600; t++) {
+    advanceBlenderProduction(s, 1000)
+    if (t % 20 === 0 && !(JAR_CONFIG.wellLevels[s.game.wellLevel - 1]?.auto ?? false))
+      for (const f of s.game.flowers) if (f.water <= 0) jarUpgrade(s, { kind: 'water', bedId: f.id })
+    if (t % 10 === 0) {
+      // до лавки мёд собирается вручную; лавку игрок открывает, как только можно
+      if (!s.game.shop) for (const h of s.game.hives) harvestHive(s.game, h.id, JAR_CONFIG)
+      if (!s.game.shop && s.game.coins >= JAR_CONFIG.prices.shop) jarUpgrade(s, { kind: 'shop' })
+      const b = best(s)
+      setJarShare(s, share(s, t, b ? b.payback : Infinity))
+      if (b && s.game.coins >= b.act.cost) b.act.run(s)
     }
-    return Infinity
-  } finally {
-    restore()
+    if (jarDone(s)) return t / 60
   }
+  return Infinity
 }
 const leftMin = (s: BlenderProduction) => (JAR_RULES.target - s.game.jar!.filled) / Math.max(1, honeyRate(s))
 

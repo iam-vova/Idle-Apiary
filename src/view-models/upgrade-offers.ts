@@ -56,6 +56,8 @@ export function wellUpgrade(level: number, duration: number, all: boolean) {
 
 export type UpgradeAction =
   { kind: 'hive' | 'bee'; hiveId: number } | { kind: 'bed'; bedId: number } | { kind: 'well' | 'extractor' | 'shop' }
+/** Действие игрока над хозяйством: улучшения и полив — каждое со своей целью (улей или клумба). */
+export type FarmAction = UpgradeAction | { kind: 'water'; bedId: number }
 /** Одна покупка внутри карточки: что меняется (было → станет) и цена. */
 export interface UpgradeRow {
   key: string

@@ -22,7 +22,7 @@ const progress = { questIndex: 0, largestOrder: 0, guideHidden: false, playing: 
 function chapterFive() {
   const s = createBlenderProduction()
   s.game.coins = 5000
-  s.trade.board = true
+  s.homestead.board = true
   buyLavenderSeeds(s)
   buildBlenderHive(s, 'clover')
   buildBlenderBed(s, 'lavender')
@@ -61,28 +61,28 @@ describe('глава 5 «Медовый фестиваль»', () => {
     const festival = (goalsDone: boolean) => buildOptions(s, 4, goalsDone).find((o) => o.kind === 'festival')!
     expect(festival(false).locked).toBeTruthy()
     expect(festival(true)).toMatchObject({ price: FESTIVAL.price, locked: undefined })
-    expect(startFestival(s.trade)).toBe(false)
+    expect(startFestival(s.homestead)).toBe(false)
     const coins = s.game.coins
-    expect(buildFestival(s.trade)).toBe(true)
+    expect(buildFestival(s.homestead)).toBe(true)
     expect(s.game.coins).toBe(coins - FESTIVAL.price)
     expect(festival(true).price).toBeNull()
-    expect(startFestival(s.trade)).toBe(true)
+    expect(startFestival(s.homestead)).toBe(true)
     expect(s.game.orders.active).toMatchObject({ id: FESTIVAL.orderId, wants: FESTIVAL.wants, reward: 0 })
     // Сохранение посреди сбора набора читается обратно.
     advanceBlenderProduction(s, 60_000)
     const mid = decodeFarm(encodeFarm(s, progress))
     expect(mid).toMatchObject({ ok: true })
-    if (mid.ok) expect(mid.data.session.trade.festival).toBe('built')
+    if (mid.ok) expect(mid.data.session.homestead.festival).toBe('built')
     // Лавка сама кладёт мёд в набор; гости приходят и забирают его.
-    for (let i = 0; i < 60 && s.trade.festival !== 'done'; i++) {
+    for (let i = 0; i < 60 && s.homestead.festival !== 'done'; i++) {
       for (const bed of s.game.flowers) bed.water = CONFIG.waterDuration
       advanceBlenderProduction(s, 30_000)
     }
-    expect(s.trade.festival).toBe('done')
+    expect(s.homestead.festival).toBe('done')
     expect(s.game.orders.active).toBeNull()
     const done = decodeFarm(encodeFarm(s, progress))
     expect(done).toMatchObject({ ok: true })
-    if (done.ok) expect(done.data.session.trade.festival).toBe('done')
+    if (done.ok) expect(done.data.session.homestead.festival).toBe('done')
   })
   it('старое сохранение без площадки читается: фестиваля ещё нет', () => {
     const s = chapterFive()
@@ -90,6 +90,6 @@ describe('глава 5 «Медовый фестиваль»', () => {
     delete raw.homestead.festival
     const restored = decodeFarm(JSON.stringify(raw))
     expect(restored).toMatchObject({ ok: true })
-    if (restored.ok) expect(restored.data.session.trade.festival).toBe('none')
+    if (restored.ok) expect(restored.data.session.homestead.festival).toBe('none')
   })
 })

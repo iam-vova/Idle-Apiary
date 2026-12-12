@@ -3,6 +3,7 @@ import {
   bedSlots,
   collectTimeOf,
   CONFIG,
+  type Config,
   honeyCapacity,
   nectarCapacity,
   processDuration,
@@ -69,31 +70,31 @@ export interface HiveThroughput {
  * Грядки: восстановление нектара, но не больше, чем успевают собрать 3 места; грядку делят ульи её сорта.
  * Переработка: 5 нектара за партию. Это оценка, а не симуляция: склады и очереди не учитываются.
  */
-export function hiveThroughput(state: GameState, hive: Hive): HiveThroughput {
+export function hiveThroughput(state: GameState, hive: Hive, cfg: Config = CONFIG): HiveThroughput {
   const perMin = 60
   const own = state.flowers.filter((f) => f.variety === hive.variety)
   const center = centerOf(hive)
   const nearest = Math.min(...own.map((f) => distance(center, centerOf(f))))
   const collect = (f: { water: number }) =>
-    collectTimeOf(CONFIG, hive.variety) * (f.water > 0 ? CONFIG.waterCollectFactor : 1)
+    collectTimeOf(cfg, hive.variety) * (f.water > 0 ? cfg.waterCollectFactor : 1)
   const crew = state.bees.filter((b) => b.hiveId === hive.id).length
-  const trip = own.length ? collect(own[0]!) + (2 * nearest) / CONFIG.beeSpeed : Infinity
-  const bees = (crew * CONFIG.beeCapacity * perMin) / trip
+  const trip = own.length ? collect(own[0]!) + (2 * nearest) / cfg.beeSpeed : Infinity
+  const bees = (crew * cfg.beeCapacity * perMin) / trip
 
   const sharing = state.hives.filter((h) => h.variety === hive.variety).length
   const beds =
     own.reduce((sum, f) => {
-      const regen = bedRegen(CONFIG, f) * (f.water > 0 ? CONFIG.waterRegenFactor : 1)
-      const picking = (bedSlots(CONFIG, f) * CONFIG.beeCapacity) / collect(f)
+      const regen = bedRegen(cfg, f) * (f.water > 0 ? cfg.waterRegenFactor : 1)
+      const picking = (bedSlots(cfg, f) * cfg.beeCapacity) / collect(f)
       return sum + Math.min(regen, picking) * perMin
     }, 0) / sharing
 
-  const processing = (CONFIG.nectarPerHoney * perMin) / processDuration(CONFIG, state.extractor?.level ?? 0, hive)
+  const processing = (cfg.nectarPerHoney * perMin) / processDuration(cfg, state.extractor?.level ?? 0, hive)
   const nectar = Math.min(bees, beds, processing)
   // нет грядок своего сорта — пчёлам и лететь некуда: упирается в грядки
   const limit: HiveLimit =
     own.length === 0 ? 'beds' : nectar === bees ? 'bees' : nectar === beds ? 'beds' : 'processing'
-  return { bees, beds, processing, limit, honeyPerMin: nectar / CONFIG.nectarPerHoney }
+  return { bees, beds, processing, limit, honeyPerMin: nectar / cfg.nectarPerHoney }
 }
 
 /** Что сделать, чтобы расширить узкое звено. */

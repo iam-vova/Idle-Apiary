@@ -1,5 +1,5 @@
 import { advanceHomestead, createHomestead, demoOffers, availableCoins, refreshOffers } from '../game/slice/homestead'
-import { buildSlot } from '../rendering/blender/farm-layout'
+import { buildSlot } from '../game/world/build-sites'
 import { createBlenderWorld } from './blender-world'
 import { drainEvents, type GameEvent } from '../game/commands/events'
 import { createSliceSession } from './slice-session'
@@ -26,6 +26,7 @@ import {
   gladePrice,
   wellPrice,
   workshopUpgradePrice,
+  type Config,
   type Variety,
   type WorkshopKind,
 } from '../game/model/config'
@@ -38,7 +39,7 @@ export const FRESH_COINS = 100
  * fresh — начало игры: пустая поляна, игрок сам строит первый улей, селит пчелу и разбивает цветник.
  * Без fresh — обжитое хозяйство (улей, две пчёлы, цветник): на нём проверяется механика.
  */
-export function createBlenderProduction(fresh = false) {
+export function createBlenderProduction(fresh = false, config: Config = CONFIG) {
   const game = createSliceSession(0)
   // Farm chapter one contains clover. Keep this isolated from the older lavender demo.
   for (const hive of game.hives) hive.variety = 'clover'
@@ -55,20 +56,23 @@ export function createBlenderProduction(fresh = false) {
     game.coins = FRESH_COINS
   }
   demoOffers(game, 'clover')
-  return { game, trade: createHomestead(game, createBlenderWorld(), 'clover'), elapsedMs: 0 }
+  return { game, homestead: createHomestead(game, createBlenderWorld(), 'clover', config), elapsedMs: 0 }
 }
 export type BlenderProduction = ReturnType<typeof createBlenderProduction>
 
-/** events — сюда складываются события игры за шаг (сбор мёда и т. п.), если они нужны для анимаций. */
+/**
+ * Шаг игры на deltaMs. Возвращает, сколько 100-мс интервалов пересечено (0 — экран можно не обновлять; очередь
+ * пасечника внутри шагает по 50 мс). events — сюда складываются события игры за шаг, если они нужны для анимаций.
+ */
 export function advanceBlenderProduction(session: BlenderProduction, deltaMs: number, events?: GameEvent[]) {
   if (!Number.isFinite(deltaMs) || deltaMs <= 0) return 0
   const previous = Math.floor(session.elapsedMs / 100)
   session.elapsedMs += deltaMs
-  advanceHomestead(session.trade, session.elapsedMs)
-  const ticks = Math.floor(session.elapsedMs / 100) - previous
+  advanceHomestead(session.homestead, session.elapsedMs)
+  const elapsed100msIntervals = Math.floor(session.elapsedMs / 100) - previous
   const drained = drainEvents(session.game)
   events?.push(...drained)
-  return ticks
+  return elapsed100msIntervals
 }
 
 const HIVE_KIND = { clover: 'hive', lavender: 'lavenderHive', buckwheat: 'buckwheatHive' } as const
@@ -79,11 +83,11 @@ export function buildBlenderHive(session: BlenderProduction, variety: Variety = 
   const game = session.game
   const slot = buildSlot(game, HIVE_KIND[variety])
   if (!slot) return { ok: false, error: 'slotTaken' }
-  if (availableCoins(session.trade) < hivePrice(game)) return { ok: false, error: 'notEnoughCoins' }
+  if (availableCoins(session.homestead) < hivePrice(game)) return { ok: false, error: 'notEnoughCoins' }
   const result = placeBuilding(game, 'hive', slot)
   if (result.ok) {
     setHiveVariety(game, game.nextId - 1, variety)
-    refreshOffers(session.trade)
+    refreshOffers(session.homestead)
   }
   drainEvents(game)
   return result
@@ -94,7 +98,7 @@ export function buildBlenderBed(session: BlenderProduction, variety: Variety = '
   const game = session.game
   const slot = buildSlot(game, BED_KIND[variety])
   if (!slot) return { ok: false, error: 'slotTaken' }
-  if (availableCoins(session.trade) < buildingPrice(game, 'flower', CONFIG, variety))
+  if (availableCoins(session.homestead) < buildingPrice(game, 'flower', CONFIG, variety))
     return { ok: false, error: 'notEnoughCoins' }
   const result = placeBuilding(game, 'flower', slot, CONFIG, variety)
   drainEvents(game)
@@ -106,7 +110,7 @@ export const LAVENDER_SEEDS = gladePrice(CONFIG, 'g1')
 /** Семена лаванды открывают сорт: после них можно сажать лаванду и ставить её улей. */
 export function buyLavenderSeeds(session: BlenderProduction): CommandResult {
   const game = session.game
-  if (availableCoins(session.trade) < LAVENDER_SEEDS) return { ok: false, error: 'notEnoughCoins' }
+  if (availableCoins(session.homestead) < LAVENDER_SEEDS) return { ok: false, error: 'notEnoughCoins' }
   // Ядро само выставляет новые предложения; доска возвращает им свой вид.
   const offers = structuredClone(game.orders.offers)
   const result = unlockPlot(game, 'g1')
@@ -119,7 +123,7 @@ export function buyLavenderSeeds(session: BlenderProduction): CommandResult {
 export const BUCKWHEAT_SEEDS = gladePrice(CONFIG, 'g2')
 export function buyBuckwheatSeeds(session: BlenderProduction): CommandResult {
   const game = session.game
-  if (availableCoins(session.trade) < BUCKWHEAT_SEEDS) return { ok: false, error: 'notEnoughCoins' }
+  if (availableCoins(session.homestead) < BUCKWHEAT_SEEDS) return { ok: false, error: 'notEnoughCoins' }
   const offers = structuredClone(game.orders.offers)
   const result = unlockPlot(game, 'g2')
   if (result.ok) game.orders.offers = offers
@@ -132,7 +136,7 @@ export function buildBlenderWorkshop(session: BlenderProduction, kind: 'extracto
   const game = session.game
   const slot = buildSlot(game, kind)
   if (!slot) return { ok: false, error: 'slotTaken' }
-  if (availableCoins(session.trade) < buildingPrice(game, kind)) return { ok: false, error: 'notEnoughCoins' }
+  if (availableCoins(session.homestead) < buildingPrice(game, kind)) return { ok: false, error: 'notEnoughCoins' }
   const result = placeBuilding(game, kind, slot)
   drainEvents(game)
   return result
@@ -143,9 +147,9 @@ export function upgradeBlenderWorkshop(session: BlenderProduction, kind: Worksho
   const workshop = session.game[kind]
   if (!workshop) return { ok: false, error: 'notFound' }
   const price = workshopUpgradePrice(CONFIG, kind, workshop.level)
-  if (price !== null && availableCoins(session.trade) < price) return { ok: false, error: 'notEnoughCoins' }
+  if (price !== null && availableCoins(session.homestead) < price) return { ok: false, error: 'notEnoughCoins' }
   const result = upgradeWorkshop(session.game, kind)
-  if (result.ok && kind === 'shop') refreshOffers(session.trade)
+  if (result.ok && kind === 'shop') refreshOffers(session.homestead)
   drainEvents(session.game)
   return result
 }
@@ -153,30 +157,33 @@ export function upgradeBlenderWorkshop(session: BlenderProduction, kind: Worksho
 /** Колодец и его ступени: полив держится дольше, потом одна лейка на все цветники, в конце — автополив. */
 export function upgradeBlenderWell(session: BlenderProduction): CommandResult {
   const price = wellPrice(CONFIG, session.game.wellLevel)
-  if (price !== null && availableCoins(session.trade) < price) return { ok: false, error: 'notEnoughCoins' }
+  if (price !== null && availableCoins(session.homestead) < price) return { ok: false, error: 'notEnoughCoins' }
   return upgradeWell(session.game)
 }
 
-/** Respect the coins already committed to a queued physical task. */
+/** Пчела, уровень улья, уровень клумбы или полив — у каждого своя цель. Монеты, отложенные на работы пасечника, не тратятся. */
 export function purchaseBlenderUpgrade(
   session: BlenderProduction,
-  kind: 'bee' | 'hive' | 'bed' | 'water',
-  hiveId: number,
-  bedId?: number,
+  action: { kind: 'bee' | 'hive'; hiveId: number } | { kind: 'bed' | 'water'; bedId: number },
 ): CommandResult {
   const game = session.game,
-    hive = game.hives.find((h) => h.id === hiveId),
-    bed = game.flowers.find((f) => f.id === bedId) ?? game.flowers[0]
-  if (kind === 'bed' || kind === 'water') {
+    cfg = session.homestead.config,
+    coins = availableCoins(session.homestead)
+  if ('bedId' in action) {
+    const bed = game.flowers.find((f) => f.id === action.bedId)
     if (!bed) return { ok: false, error: 'notFound' }
-    if (kind === 'bed' && availableCoins(session.trade) < (bedUpgradePrice(CONFIG, bed) ?? 0))
-      return { ok: false, error: 'notEnoughCoins' }
-    return kind === 'bed' ? upgradeBed(game, bed.id) : waterFlower(game, bed.id)
+    if (action.kind === 'water') return waterFlower(game, bed.id, cfg)
+    if (coins < (bedUpgradePrice(cfg, bed) ?? 0)) return { ok: false, error: 'notEnoughCoins' }
+    return upgradeBed(game, bed.id, cfg)
   }
+  const hive = game.hives.find((h) => h.id === action.hiveId)
   if (!hive) return { ok: false, error: 'notFound' }
-  if (availableCoins(session.trade) < (kind === 'bee' ? beePrice(game, CONFIG, hiveId) : (upgradePrice(hive) ?? 0)))
-    return { ok: false, error: 'notEnoughCoins' }
-  return kind === 'bee' ? purchaseBee(game, hiveId) : upgradeHive(game, hiveId)
+  if (action.kind === 'bee') {
+    if (coins < beePrice(game, cfg, hive.id)) return { ok: false, error: 'notEnoughCoins' }
+    return purchaseBee(game, hive.id, cfg)
+  }
+  if (coins < (upgradePrice(hive, cfg) ?? 0)) return { ok: false, error: 'notEnoughCoins' }
+  return upgradeHive(game, hive.id, cfg)
 }
 
 /** Награда за выполненное задание: монеты сразу на счёт. */

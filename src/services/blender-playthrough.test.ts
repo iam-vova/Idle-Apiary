@@ -22,8 +22,8 @@ describe('first chapter with normal earnings and periodic reloads', () => {
       largestOrder = 0
     const completed: { id: string; seconds: number }[] = []
     for (let seconds = 0; seconds <= 3600 && index < THREE_CHAPTERS; seconds++) {
-      largestOrder = Math.max(largestOrder, ...s.trade.receipts.map((r) => r.amount))
-      const goal = blenderQuest(s.game, s.trade.board, index, largestOrder)!
+      largestOrder = Math.max(largestOrder, ...s.homestead.receipts.map((r) => r.amount))
+      const goal = blenderQuest(s.game, s.homestead.board, index, largestOrder)!
       if (goal.complete) {
         completed.push({ id: goal.id, seconds })
         index++
@@ -36,42 +36,42 @@ describe('first chapter with normal earnings and periodic reloads', () => {
         switch (goal.id) {
           case 'bee':
           case 'full-family':
-            purchaseBlenderUpgrade(s, 'bee', hive.id)
+            purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: hive.id })
             break
           case 'water':
-            purchaseBlenderUpgrade(s, 'water', hive.id)
+            purchaseBlenderUpgrade(s, { kind: 'water', bedId: s.game.flowers[0]!.id })
             break
           case 'bed-care':
           case 'garden-three':
-            purchaseBlenderUpgrade(s, 'bed', hive.id)
+            purchaseBlenderUpgrade(s, { kind: 'bed', bedId: s.game.flowers[0]!.id })
             break
           case 'board':
-            if (!boardPending(s.trade)) buildBoard(s.trade)
+            if (!boardPending(s.homestead)) buildBoard(s.homestead)
             break
           case 'accept':
           case 'order':
           case 'regulars':
           case 'big-order': {
-            if (s.trade.phase !== 'idle') break
+            if (s.homestead.phase !== 'idle') break
             const offers = s.game.orders.offers
             const offer = goal.id === 'big-order' ? offers.find((o) => o.wants.clover === 9) : offers[0]
-            if (offer) takeOrder(s.trade, offer.id)
+            if (offer) takeOrder(s.homestead, offer.id)
             break
           }
           case 'upgrade':
           case 'hive-three':
-            purchaseBlenderUpgrade(s, 'hive', hive.id)
+            purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: hive.id })
             break
           case 'two-upgrades': {
             const weaker = [...s.game.hives].sort((a, b) => a.level - b.level)[0]!
-            purchaseBlenderUpgrade(s, 'hive', weaker.id)
+            purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: weaker.id })
             break
           }
           case 'second-home':
             buildBlenderHive(s)
             break
           case 'second-family':
-            purchaseBlenderUpgrade(s, 'bee', s.game.hives[1]!.id)
+            purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: s.game.hives[1]!.id })
             break
           case 'extractor':
             buildBlenderWorkshop(s, 'extractor')

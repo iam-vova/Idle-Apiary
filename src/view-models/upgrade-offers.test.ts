@@ -20,7 +20,7 @@ describe('вкладка «Улучшения»', () => {
 
   it('держит постоянный порядок: ульи по порядку постройки, затем цветники', () => {
     const s = farm()
-    const keys = upgradeOffers(s.trade, false).map((o) => o.key)
+    const keys = upgradeOffers(s.homestead, false).map((o) => o.key)
     const [first, second] = s.game.hives
     expect(keys.slice(0, 4)).toEqual([
       `hive:${first!.id}`,
@@ -29,9 +29,9 @@ describe('вкладка «Улучшения»', () => {
       `bee:${second!.id}`,
     ])
     // После покупки порядок прежний: меняются только цены и эффекты.
-    purchaseBlenderUpgrade(s, 'hive', second!.id)
+    purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: second!.id })
     expect(
-      upgradeOffers(s.trade, false)
+      upgradeOffers(s.homestead, false)
         .map((o) => o.key)
         .slice(0, 4),
     ).toEqual(keys.slice(0, 4))
@@ -41,15 +41,15 @@ describe('вкладка «Улучшения»', () => {
     const s = farm()
     const hive = s.game.hives[0]!
     hive.level = CONFIG.hiveLevels.length
-    expect(upgradeOffers(s.trade, false).some((o) => o.key === `hive:${hive.id}`)).toBe(false)
+    expect(upgradeOffers(s.homestead, false).some((o) => o.key === `hive:${hive.id}`)).toBe(false)
   })
 
   it('цена в списке та же, что в игровой логике', () => {
     const s = farm()
     const hive = s.game.hives[0]!
     const before = s.game.coins
-    const offer = upgradeOffers(s.trade, false).find((o) => o.key === `hive:${hive.id}`)!
-    expect(purchaseBlenderUpgrade(s, 'hive', hive.id).ok).toBe(true)
+    const offer = upgradeOffers(s.homestead, false).find((o) => o.key === `hive:${hive.id}`)!
+    expect(purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: hive.id }).ok).toBe(true)
     expect(before - s.game.coins).toBe(offer.price)
   })
 })

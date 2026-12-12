@@ -1,7 +1,7 @@
 import * as commands from '../game/commands/commands'
 import { bedPriceOf, CONFIG, hiveBees, waterDurationOf, wellPrice } from '../game/model/config'
 import { FESTIVAL, SLICE_RULES, boardPending } from '../game/slice/homestead'
-import { buildSlot, type BuildKind } from '../rendering/blender/farm-layout'
+import { buildSlot, type BuildKind } from '../game/world/build-sites'
 import { BUCKWHEAT_SEEDS, LAVENDER_SEEDS, type BlenderProduction } from './blender-production'
 
 /** Строка меню стройки. price: null — уже построено, строить нечего; locked — почему пока нельзя. */
@@ -41,7 +41,7 @@ export function buildOptions(session: BlenderProduction, chapter: number, festiv
   const game = session.game
   const free = (kind: BuildKind) => buildSlot(game, kind) !== null
   const clover = game.flowers.filter((f) => f.variety === 'clover').length
-  const board = session.trade.board ? 'owned' : boardPending(session.trade) ? 'pending' : 'none'
+  const board = session.homestead.board ? 'owned' : boardPending(session.homestead) ? 'pending' : 'none'
   const seeds = lavenderOpen(session)
   const lavender = game.flowers.filter((f) => f.variety === 'lavender').length
   const options: BuildOption[] = [
@@ -123,7 +123,7 @@ export function buildOptions(session: BlenderProduction, chapter: number, festiv
   if (chapter < 4) return options
   const buckwheat = buckwheatOpen(session),
     beds = game.flowers.filter((f) => f.variety === 'buckwheat').length,
-    stage = session.trade.festival
+    stage = session.homestead.festival
   const needSeeds = buckwheat ? undefined : 'Нужны семена гречихи'
   if (!buckwheat)
     options.push({

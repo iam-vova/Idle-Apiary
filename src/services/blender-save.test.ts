@@ -44,14 +44,14 @@ describe('farm save and restore', () => {
     const s = createBlenderProduction()
     s.game.coins = 1000
     buildBlenderHive(s)
-    purchaseBlenderUpgrade(s, 'bee', s.game.hives[1]!.id)
-    purchaseBlenderUpgrade(s, 'hive', s.game.hives[0]!.id)
-    purchaseBlenderUpgrade(s, 'bed', s.game.hives[0]!.id)
-    purchaseBlenderUpgrade(s, 'water', s.game.hives[0]!.id)
+    purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: s.game.hives[1]!.id })
+    purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: s.game.hives[0]!.id })
+    purchaseBlenderUpgrade(s, { kind: 'bed', bedId: s.game.flowers[0]!.id })
+    purchaseBlenderUpgrade(s, { kind: 'water', bedId: s.game.flowers[0]!.id })
     advanceBlenderProduction(s, 12345.67)
     const loaded = restore(s)
     expect(loaded.session).toEqual(s)
-    expect(loaded.session.trade.game).toBe(loaded.session.game)
+    expect(loaded.session.homestead.game).toBe(loaded.session.game)
     expect(loaded.progress).toEqual({ ...progress, rewardsClaimed: progress.questIndex }) // старое сохранение: все награды уже выданы
     advanceBlenderProduction(s, 17654.33)
     advanceBlenderProduction(loaded.session, 17654.33)
@@ -61,22 +61,22 @@ describe('farm save and restore', () => {
   it('restores a built board without charging it again', () => {
     const s = createBlenderProduction()
     const before = s.game.coins
-    expect(buildBoard(s.trade)).toBe(true)
+    expect(buildBoard(s.homestead)).toBe(true)
     expect(s.game.coins).toBe(before - 45)
     const paid = restore(s).session
     advanceBlenderProduction(paid, 60_000)
     expect(paid.game.coins).toBe(before - 45)
-    expect(buildBoard(paid.trade)).toBe(false)
+    expect(buildBoard(paid.homestead)).toBe(false)
   })
   it('restores every delivery phase with reserved honey and no second payment, then permits cancellation and another order', () => {
     const s = createBlenderProduction()
-    s.trade.board = true
-    expect(takeOrder(s.trade, 101)).toBe(true)
+    s.homestead.board = true
+    expect(takeOrder(s.homestead, 101)).toBe(true)
     const phases = new Map<string, ReturnType<typeof createBlenderProduction>>()
     for (let i = 0; i < 2000 && s.game.stats.ordersShipped === 0; i++) {
-      if (!phases.has(s.trade.phase)) {
-        if (s.trade.phase === 'arriving') inspectBoard(s.trade) // Keeper is busy when the buyer reaches home.
-        phases.set(s.trade.phase, restore(s).session)
+      if (!phases.has(s.homestead.phase)) {
+        if (s.homestead.phase === 'arriving') inspectBoard(s.homestead) // Keeper is busy when the buyer reaches home.
+        phases.set(s.homestead.phase, restore(s).session)
       }
       advanceBlenderProduction(s, 50)
     }
@@ -95,14 +95,14 @@ describe('farm save and restore', () => {
       advanceBlenderProduction(reloaded, 60_000)
       expect(reloaded.game.coins).toBe(coins)
       expect(reloaded.game.stats.ordersShipped).toBe(1)
-      expect(reloaded.trade.receipts).toHaveLength(1)
+      expect(reloaded.homestead.receipts).toHaveLength(1)
       expect(checkInvariants(reloaded.game)).toEqual([])
     }
     const cancelled = phases.get('gathering')!
     // Use a fresh accepted order, not a phase that has already been advanced above.
-    expect(takeOrder(cancelled.trade, cancelled.game.orders.offers[0]!.id)).toBe(true)
-    expect(declineOrder(cancelled.trade)).toBe(true)
-    expect(restore(cancelled).session.trade.phase).toBe('idle')
+    expect(takeOrder(cancelled.homestead, cancelled.game.orders.offers[0]!.id)).toBe(true)
+    expect(declineOrder(cancelled.homestead)).toBe(true)
+    expect(restore(cancelled).session.homestead.phase).toBe('idle')
   })
   it('normalizes completed pop-up clocks and preserves the last paid large order', () => {
     expect(savedQuestIndex({ index: 4, phase: 'done', until: 99999 })).toBe(5)

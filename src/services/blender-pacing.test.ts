@@ -59,7 +59,7 @@ export function playthrough(rewards: boolean, cadence: number) {
     last = 0,
     lastReceipt = 0
   const income = { sales: 0, orders: 0, quests: 0 }
-  const coins = () => availableCoins(s.trade)
+  const coins = () => availableCoins(s.homestead)
   const wait = (why: string) => {
     waits[why] = (waits[why] ?? 0) + cadence
   }
@@ -92,7 +92,7 @@ export function playthrough(rewards: boolean, cadence: number) {
       g.flowers.length > 0 &&
       price * 2 <= target &&
       coins() >= price &&
-      purchaseBlenderUpgrade(s, 'bee', hive.id).ok
+      purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: hive.id }).ok
     )
   }
   const afford = (price: number | null, act: () => unknown, why: string) => {
@@ -101,33 +101,33 @@ export function playthrough(rewards: boolean, cadence: number) {
     else if (!invest(price)) wait(why)
   }
   const order = (big = false) => {
-    if (!s.trade.board) return
-    if (g.orders.active || s.trade.phase !== 'idle') {
+    if (!s.homestead.board) return
+    if (g.orders.active || s.homestead.phase !== 'idle') {
       wait('заказ выполняется')
       return
     }
     const offer = big
       ? g.orders.offers.find((o) => o.wants.clover === 9)
       : [...g.orders.offers].sort((a, b) => (a.wants.clover ?? 0) - (b.wants.clover ?? 0))[0]
-    if (offer) takeOrder(s.trade, offer.id)
+    if (offer) takeOrder(s.homestead, offer.id)
     else wait('нет подходящего заказа')
   }
   for (let t = 0; t <= 7200 && done.length < END; t++) {
-    largest = Math.max(largest, ...s.trade.receipts.map((r) => r.amount))
-    const receipt = s.trade.receipts[0]
+    largest = Math.max(largest, ...s.homestead.receipts.map((r) => r.amount))
+    const receipt = s.homestead.receipts[0]
     if (receipt && receipt.id !== lastReceipt) {
       lastReceipt = receipt.id
       income.orders += receipt.reward
     }
     if (index < FREE) {
-      const quest = blenderQuest(g, s.trade.board, index, largest)!
+      const quest = blenderQuest(g, s.homestead.board, index, largest)!
       if (quest.complete) {
         complete(quest, t)
         index++
       }
     } else
       for (let i = FREE; i < END; i++) {
-        const quest = blenderQuest(g, s.trade.board, i, largest)!
+        const quest = blenderQuest(g, s.homestead.board, i, largest)!
         if (quest.complete && !claimedFree.has(quest.id)) {
           claimedFree.add(quest.id)
           complete(quest, t)
@@ -151,27 +151,27 @@ export function playthrough(rewards: boolean, cadence: number) {
         else if (id === 'bee')
           afford(
             commands.beePrice(g, CONFIG, first!.id),
-            () => purchaseBlenderUpgrade(s, 'bee', first!.id),
+            () => purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: first!.id }),
             'монеты на пчелу',
           )
         else if (id === 'first-bed')
           afford(commands.buildingPrice(g, 'flower', CONFIG, 'clover'), () => buildBlenderBed(s), 'монеты на цветник')
         else if (id === 'harvest' || id === 'honey-five') wait('производство мёда')
-        else if (id === 'water') purchaseBlenderUpgrade(s, 'water', first!.id)
+        else if (id === 'water') purchaseBlenderUpgrade(s, { kind: 'water', bedId: s.game.flowers[0]!.id })
         else if (id === 'bed-care')
           afford(
             bedUpgradePrice(CONFIG, bed!),
-            () => purchaseBlenderUpgrade(s, 'bed', first!.id),
+            () => purchaseBlenderUpgrade(s, { kind: 'bed', bedId: s.game.flowers[0]!.id }),
             'монеты на уход за цветником',
           )
         else if (id === 'board') {
-          if (boardPending(s.trade)) wait('установка доски')
-          else afford(SLICE_RULES.boardPrice, () => buildBoard(s.trade), 'монеты на доску')
+          if (boardPending(s.homestead)) wait('установка доски')
+          else afford(SLICE_RULES.boardPrice, () => buildBoard(s.homestead), 'монеты на доску')
         } else if (id === 'accept' || id === 'order') order()
         else if (id === 'upgrade')
           afford(
             commands.upgradePrice(first!),
-            () => purchaseBlenderUpgrade(s, 'hive', first!.id),
+            () => purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: first!.id }),
             'монеты на надставку',
           )
       } else {
@@ -181,32 +181,32 @@ export function playthrough(rewards: boolean, cadence: number) {
         if (second && !claimedFree.has('second-family'))
           options.push({
             price: commands.beePrice(g, CONFIG, second.id),
-            act: () => purchaseBlenderUpgrade(s, 'bee', second.id),
+            act: () => purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: second.id }),
             why: 'монеты на пчёл',
           })
         else if (!claimedFree.has('full-family') && crew(first!.id) < 6)
           options.push({
             price: commands.beePrice(g, CONFIG, first!.id),
-            act: () => purchaseBlenderUpgrade(s, 'bee', first!.id),
+            act: () => purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: first!.id }),
             why: 'монеты на пчёл',
           })
         if (!claimedFree.has('garden-three'))
           options.push({
             price: bedUpgradePrice(CONFIG, bed!),
-            act: () => purchaseBlenderUpgrade(s, 'bed', first!.id),
+            act: () => purchaseBlenderUpgrade(s, { kind: 'bed', bedId: s.game.flowers[0]!.id }),
             why: 'монеты на уход за цветником',
           })
         if (!claimedFree.has('two-upgrades')) {
           const weak = [...g.hives].sort((a, b) => a.level - b.level)[0]!
           options.push({
             price: commands.upgradePrice(weak),
-            act: () => purchaseBlenderUpgrade(s, 'hive', weak.id),
+            act: () => purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: weak.id }),
             why: 'монеты на надставки',
           })
         } else if (!claimedFree.has('hive-three'))
           options.push({
             price: commands.upgradePrice(first!),
-            act: () => purchaseBlenderUpgrade(s, 'hive', first!.id),
+            act: () => purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: first!.id }),
             why: 'монеты на надставки',
           })
         if (!claimedFree.has('extractor'))
@@ -219,7 +219,7 @@ export function playthrough(rewards: boolean, cadence: number) {
         if (pick) afford(pick.price, pick.act, pick.why)
         else wait('производство мёда')
         if (bed && bed.water <= 0 && g.hives.some((h) => hiveThroughput(g, h).limit === 'beds'))
-          purchaseBlenderUpgrade(s, 'water', first!.id)
+          purchaseBlenderUpgrade(s, { kind: 'water', bedId: s.game.flowers[0]!.id })
       }
     }
     advanceBlenderProduction(s, 1000)
@@ -266,16 +266,16 @@ function gardenRun(cadence: number) {
     g = s.game
   const done: { id: string; at: number }[] = []
   const income = { sales: 0, orders: 0 }
-  let lastReceipt = s.trade.receipts[0]?.id ?? 0
+  let lastReceipt = s.homestead.receipts[0]?.id ?? 0
   const has = (id: string) => done.some((d) => d.id === id)
   for (let t = 0; t <= 3600 && done.length < GARDEN_QUESTS.length; t++) {
-    const receipt = s.trade.receipts[0]
+    const receipt = s.homestead.receipts[0]
     if (receipt && receipt.id !== lastReceipt) {
       lastReceipt = receipt.id
       income.orders += receipt.reward
     }
     for (const quest of GARDEN_QUESTS)
-      if (!has(quest.id) && quest.progress(g, s.trade.board, 0) >= quest.target) {
+      if (!has(quest.id) && quest.progress(g, s.homestead.board, 0) >= quest.target) {
         done.push({ id: quest.id, at: t })
         grantQuestReward(s, quest.reward)
       }
@@ -287,10 +287,10 @@ function gardenRun(cadence: number) {
           income.sales += g.coins - before
         }
       for (const bed of g.flowers) if (bed.water <= 0) commands.waterFlower(g, bed.id)
-      if (s.trade.board && !g.orders.active && s.trade.phase === 'idle') {
+      if (s.homestead.board && !g.orders.active && s.homestead.phase === 'idle') {
         const lavender = g.orders.offers.find((o) => o.wants.lavender)
         const offer = (!has('lavender-order') && lavender) || g.orders.offers[0]
-        if (offer) takeOrder(s.trade, offer.id)
+        if (offer) takeOrder(s.homestead, offer.id)
       }
       const lavenderHive = g.hives.find((h) => h.variety === 'lavender')
       const crew = lavenderHive ? g.bees.filter((b) => b.hiveId === lavenderHive.id).length : 0
@@ -306,12 +306,12 @@ function gardenRun(cadence: number) {
       if (lavenderHive && crew < 4)
         options.push({
           price: commands.beePrice(g, CONFIG, lavenderHive.id),
-          act: () => purchaseBlenderUpgrade(s, 'bee', lavenderHive.id),
+          act: () => purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: lavenderHive.id }),
         })
       if (!has('second-bed')) options.push({ price: bedPriceOf(CONFIG, 'clover'), act: () => buildBlenderBed(s) })
       if (!has('deep-well')) options.push({ price: wellPrice(CONFIG, g.wellLevel), act: () => upgradeBlenderWell(s) })
       const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
-      if (pick && availableCoins(s.trade) >= pick.price!) pick.act()
+      if (pick && availableCoins(s.homestead) >= pick.price!) pick.act()
     }
     advanceBlenderProduction(s, 1000)
   }
@@ -350,19 +350,24 @@ function festivalRun(cadence: number) {
     finishedAt = 0
   for (let t = 0; t <= 3600 && !finishedAt; t++) {
     for (const quest of FESTIVAL_QUESTS)
-      if (!has(quest.id) && quest.progress(g, s.trade.board, 0) >= quest.target) {
+      if (!has(quest.id) && quest.progress(g, s.homestead.board, 0) >= quest.target) {
         done.push({ id: quest.id, at: t })
         grantQuestReward(s, quest.reward)
       }
-    if (s.trade.festival === 'done') finishedAt = t
+    if (s.homestead.festival === 'done') finishedAt = t
     if (t % cadence === 0) {
       if (!g.shop) for (const hive of g.hives) if (hive.honey > 0) commands.harvestHive(g, hive.id)
       for (const bed of g.flowers) if (bed.water <= 0) commands.waterFlower(g, bed.id)
       const all = done.length === FESTIVAL_QUESTS.length
-      if (s.trade.festival === 'built' && !g.orders.active && s.trade.phase === 'idle' && startFestival(s.trade))
+      if (
+        s.homestead.festival === 'built' &&
+        !g.orders.active &&
+        s.homestead.phase === 'idle' &&
+        startFestival(s.homestead)
+      )
         startedAt = t
-      if (!all && s.trade.board && !g.orders.active && s.trade.phase === 'idle' && g.orders.offers[0])
-        takeOrder(s.trade, g.orders.offers[0].id)
+      if (!all && s.homestead.board && !g.orders.active && s.homestead.phase === 'idle' && g.orders.offers[0])
+        takeOrder(s.homestead, g.orders.offers[0].id)
       const buckwheatHive = g.hives.find((h) => h.variety === 'buckwheat')
       const crew = buckwheatHive ? g.bees.filter((b) => b.hiveId === buckwheatHive.id).length : 0
       const options: { price: number | null; act: () => unknown }[] = []
@@ -375,22 +380,22 @@ function festivalRun(cadence: number) {
       if (buckwheatHive && crew < 6)
         options.push({
           price: commands.beePrice(g, CONFIG, buckwheatHive.id),
-          act: () => purchaseBlenderUpgrade(s, 'bee', buckwheatHive.id),
+          act: () => purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: buckwheatHive.id }),
         })
       if (!g.extractor)
         options.push({ price: CONFIG.prices.extractor, act: () => buildBlenderWorkshop(s, 'extractor') })
       if (!g.shop) options.push({ price: CONFIG.prices.shop, act: () => buildBlenderWorkshop(s, 'shop') })
       if (g.wellLevel < CONFIG.wellLevels.length)
         options.push({ price: wellPrice(CONFIG, g.wellLevel), act: () => upgradeBlenderWell(s) })
-      if (all && s.trade.festival === 'none')
+      if (all && s.homestead.festival === 'none')
         options.push({
           price: FESTIVAL.price,
           act: () => {
-            if (buildFestival(s.trade)) builtAt = t
+            if (buildFestival(s.homestead)) builtAt = t
           },
         })
       const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
-      if (pick && availableCoins(s.trade) >= pick.price!) pick.act()
+      if (pick && availableCoins(s.homestead) >= pick.price!) pick.act()
     }
     advanceBlenderProduction(s, 1000)
   }
@@ -412,7 +417,7 @@ describe('темп главы 5 «Медовый фестиваль»', () => {
     const progress = { questIndex: chapterStart(4), largestOrder: 9, guideHidden: false, playing: true }
     const restored = decodeFarm(encodeFarm(run.session, progress))
     expect(restored).toMatchObject({ ok: true })
-    if (restored.ok) expect(restored.data.session.trade.festival).toBe('done')
+    if (restored.ok) expect(restored.data.session.homestead.festival).toBe('done')
   })
 })
 
@@ -428,19 +433,25 @@ function masterRun(cadence: number) {
         grantQuestReward(s, quest.reward)
       }
     if (t % cadence === 0) {
-      if (s.trade.board && !g.orders.active && s.trade.phase === 'idle' && g.orders.offers[2])
-        takeOrder(s.trade, g.orders.offers[2].id)
+      if (s.homestead.board && !g.orders.active && s.homestead.phase === 'idle' && g.orders.offers[2])
+        takeOrder(s.homestead, g.orders.offers[2].id)
       const options: { price: number | null; act: () => unknown }[] = []
       for (const hive of g.hives) {
-        options.push({ price: commands.upgradePrice(hive), act: () => purchaseBlenderUpgrade(s, 'hive', hive.id) })
+        options.push({
+          price: commands.upgradePrice(hive),
+          act: () => purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: hive.id }),
+        })
         if (g.bees.filter((b) => b.hiveId === hive.id).length < CONFIG.hiveLevels[hive.level - 1]!.bees)
           options.push({
             price: commands.beePrice(g, CONFIG, hive.id),
-            act: () => purchaseBlenderUpgrade(s, 'bee', hive.id),
+            act: () => purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: hive.id }),
           })
       }
       for (const bed of g.flowers)
-        options.push({ price: bedUpgradePrice(CONFIG, bed), act: () => purchaseBlenderUpgrade(s, 'bed', 0, bed.id) })
+        options.push({
+          price: bedUpgradePrice(CONFIG, bed),
+          act: () => purchaseBlenderUpgrade(s, { kind: 'bed', bedId: bed.id }),
+        })
       if (g.flowers.filter((f) => f.variety === 'lavender').length < 2)
         options.push({ price: bedPriceOf(CONFIG, 'lavender'), act: () => buildBlenderBed(s, 'lavender') })
       for (const kind of ['shop', 'extractor'] as const)
@@ -450,7 +461,7 @@ function masterRun(cadence: number) {
             act: () => upgradeBlenderWorkshop(s, kind),
           })
       const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
-      if (pick && availableCoins(s.trade) >= pick.price!) pick.act()
+      if (pick && availableCoins(s.homestead) >= pick.price!) pick.act()
     }
     advanceBlenderProduction(s, 1000)
   }

@@ -5,7 +5,7 @@ import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './p
 import { availableFarmPack, farmCamera, farmGeometry, farmStartView, hiveModel, type LayerKind } from './farm'
 import { standaloneBoard, boardPlacement } from './board'
 import { FrameInvalidation } from './frame-cache'
-import { SLOT_LAYER, buildSlot, layerOf, type FarmInteraction, type SceneSelection } from './farm-layout'
+import { SLOT_LAYER, layerOf, type FarmInteraction, type SceneSelection } from './farm-layout'
 import { availableKeeperPack, createKeeper, pathGraph, type Ground, type KeeperAnim } from './keeper'
 
 /** Пчёлы крупнее настоящего масштаба: в кадре всего хозяйства иначе теряются. */
@@ -689,7 +689,7 @@ export async function createBlenderScene(
     const kind = interaction.buildKind
     if (!kind) return undefined
     if (kind === 'board') return boardLayer
-    const slot = buildSlot(production, kind)
+    const slot = interaction.buildSite
     return slot ? layerById.get(SLOT_LAYER[slot]!) : undefined
   }
   const constructionSite = () => {
@@ -707,7 +707,7 @@ export async function createBlenderScene(
       ? !interaction.boardOwned && !interaction.boardPending
       : interaction.buildKind === 'festival'
         ? (interaction.festival ?? 'none') === 'none'
-        : buildSlot(production, interaction.buildKind) !== null)
+        : !!interaction.buildSite)
   function drawGhost(context: CanvasRenderingContext2D, mask: ReturnType<typeof hitMask>) {
     const c = mask.crop
     context.drawImage(
@@ -990,7 +990,7 @@ export async function createBlenderScene(
         const dx = (x - site.x) / ((frame.width / frame.ortho) * 0.8),
           dy = (y - site.y) / ((frame.width / frame.ortho) * 0.5)
         if (dx * dx + dy * dy <= 1) {
-          onSelect({ kind: 'site', slotId: buildSlot(production, interaction.buildKind!)! })
+          onSelect({ kind: 'site', slotId: interaction.buildSite! })
           pointer = null
           return
         }

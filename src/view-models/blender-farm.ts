@@ -64,24 +64,24 @@ export const WATER_EFFECT = `Сбор ×${1 / CONFIG.waterCollectFactor}, нек
 
 /** Всё, что интерфейс показывает о хозяйстве: счёт, выбранный улей и цветник (или первые), колодец. */
 export function farmView(trade: Homestead, hiveId: number | null, flowerId: number | null = null) {
-  const game = trade.game
+  const game = trade.game,
+    cfg = trade.config
   const hive = game.hives.find((h) => h.id === hiveId) ?? game.hives[0] ?? NO_HIVE
   const flower = game.flowers.find((f) => f.id === flowerId) ?? game.flowers[0] ?? NO_BED
-  const flow = hiveThroughput(game, hive)
-  const upgrade = commands.upgradePrice(hive)
+  const flow = hiveThroughput(game, hive, cfg)
+  const upgrade = commands.upgradePrice(hive, cfg)
   const crew = game.bees.filter((b) => b.hiveId === hive.id).length
   const problem = hiveProblem(game, hive)
   const reserved = reservedInHive(trade, hive.id)
   const bedLimited =
-    crew > 0 && hive.honey < honeyCapacity(CONFIG, hive) && (flow.limit === 'beds' || problem === 'fewBeds')
-  const bedMaxed = flower.level >= maxBedLevel(CONFIG)
+    crew > 0 && hive.honey < honeyCapacity(cfg, hive) && (flow.limit === 'beds' || problem === 'fewBeds')
+  const bedMaxed = flower.level >= maxBedLevel(cfg)
 
   // Что сдерживает улей и что купить: свободные места — пчела, места кончились — уровень улья.
-  const crewMax = hiveBees(CONFIG, hive)
+  const crewMax = hiveBees(cfg, hive)
   const roomy = crew < crewMax
   // Переработку ускоряют медогонка (сразу для всех ульев) и уровень улья.
-  const extractorUpgradable =
-    !!game.extractor && workshopUpgradePrice(CONFIG, 'extractor', game.extractor.level) !== null
+  const extractorUpgradable = !!game.extractor && workshopUpgradePrice(cfg, 'extractor', game.extractor.level) !== null
   const slowProcessing = extractorUpgradable
     ? 'Не успевает перерабатывать — улучшите медогонку'
     : upgrade === null
@@ -118,7 +118,7 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     advice = 'Улей не успевает перерабатывать нектар. Медогонка и новый уровень улья ускорят производство.'
 
   // Производство в минуту: мёд — оценка по самому узкому звену улья, нектар цветника — точно.
-  const honeyRate = (h: typeof hive) => hiveThroughput(game, h).honeyPerMin
+  const honeyRate = (h: typeof hive) => hiveThroughput(game, h, cfg).honeyPerMin
   const shopLevel = game.shop?.level ?? 0
 
   const jarPart = game.jar
@@ -131,35 +131,35 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
 
     hiveId: hive.id,
     hiveNumber: game.hives.indexOf(hive) + 1,
-    honeyName: CONFIG.varieties[hive.variety].honey,
+    honeyName: cfg.varieties[hive.variety].honey,
     level: hive.level,
-    levelMax: maxHiveLevel(CONFIG),
+    levelMax: maxHiveLevel(cfg),
     crew,
     crewMax,
     honey: hive.honey,
-    honeyMax: honeyCapacity(CONFIG, hive),
+    honeyMax: honeyCapacity(cfg, hive),
     honeyReserved: reserved,
     // «Большая банка»: при сборе доля мёда уходит в банку — монеты только за остальное, по цене сценария
     honeyToJar: jarPart,
     honeyValue: Math.round(
       (hive.honey - reserved - jarPart) *
-        marketHoneyPrice(CONFIG, hive.variety, game.shop?.level ?? 0) *
+        marketHoneyPrice(cfg, hive.variety, game.shop?.level ?? 0) *
         (game.jar?.price ?? 1),
     ),
     /** Сценарий «Большая банка»: мёд не только продаётся, но и льётся в банку. */
     jar: !!game.jar,
     nectar: hive.nectar,
-    nectarMax: nectarCapacity(CONFIG, hive),
+    nectarMax: nectarCapacity(cfg, hive),
     reserved: hive.reservedNectar,
     processing:
       hive.processingProgress === null
         ? null
-        : Math.min(1, hive.processingProgress / processDuration(CONFIG, game.extractor?.level ?? 0, hive)),
-    nextCrewMax: upgrade === null ? null : hiveBees(CONFIG, { level: hive.level + 1 }),
-    nextHoneyMax: upgrade === null ? null : honeyCapacity(CONFIG, { level: hive.level + 1 }),
+        : Math.min(1, hive.processingProgress / processDuration(cfg, game.extractor?.level ?? 0, hive)),
+    nextCrewMax: upgrade === null ? null : hiveBees(cfg, { level: hive.level + 1 }),
+    nextHoneyMax: upgrade === null ? null : honeyCapacity(cfg, { level: hive.level + 1 }),
     /** Скорость переработки улья (множитель уровня) сейчас и после надставки. */
-    hiveSpeed: levelOf(CONFIG, hive).speed,
-    nextHiveSpeed: upgrade === null ? null : levelOf(CONFIG, { level: hive.level + 1 }).speed,
+    hiveSpeed: levelOf(cfg, hive).speed,
+    nextHiveSpeed: upgrade === null ? null : levelOf(cfg, { level: hive.level + 1 }).speed,
     bedLimited,
     shortAdvice,
     advice,
@@ -168,53 +168,53 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     farmHoneyPerMin: game.hives.reduce((n, h) => n + honeyRate(h), 0),
     // в «Большой банке» продаётся только доля мёда не в банку — по цене сценария
     incomePerMin:
-      game.hives.reduce((n, h) => n + honeyRate(h) * marketHoneyPrice(CONFIG, h.variety, shopLevel), 0) *
+      game.hives.reduce((n, h) => n + honeyRate(h) * marketHoneyPrice(cfg, h.variety, shopLevel), 0) *
       (game.jar ? (1 - game.jar.share) * game.jar.price : 1),
     /** Сколько нектара цветник восстанавливает за минуту сейчас, с поливом. */
-    flowerPerMin: Math.round(bedRegen(CONFIG, flower) * (flower.water > 0 ? CONFIG.waterRegenFactor : 1) * 60),
+    flowerPerMin: Math.round(bedRegen(cfg, flower) * (flower.water > 0 ? cfg.waterRegenFactor : 1) * 60),
 
-    varietyName: CONFIG.varieties[flower.variety].name,
+    varietyName: cfg.varieties[flower.variety].name,
     flowerVariety: flower.variety,
     flowerLevel: flower.level,
-    flowerLevelMax: maxBedLevel(CONFIG),
+    flowerLevelMax: maxBedLevel(cfg),
     flowerNectar: flower.nectar,
-    flowerMax: bedCapacity(CONFIG, flower),
-    flowerSlots: bedSlots(CONFIG, flower),
+    flowerMax: bedCapacity(cfg, flower),
+    flowerSlots: bedSlots(cfg, flower),
     occupied: flower.reservedSlots,
     water: flower.water,
     flowerId: flower.id,
     hiveVariety: hive.variety,
     /** Сколько держится полив: зависит от колодца. */
-    waterDuration: waterDurationOf(CONFIG, game.wellLevel),
+    waterDuration: waterDurationOf(cfg, game.wellLevel),
     wellLevel: game.wellLevel,
-    autoWater: wellOf(CONFIG, game.wellLevel)?.auto ?? false,
+    autoWater: wellOf(cfg, game.wellLevel)?.auto ?? false,
     /** Колодец со второй ступени поливает одной лейкой все сухие цветники. */
-    waterAll: wellOf(CONFIG, game.wellLevel)?.all ?? false,
-    wellPrice: wellPrice(CONFIG, game.wellLevel),
+    waterAll: wellOf(cfg, game.wellLevel)?.all ?? false,
+    wellPrice: wellPrice(cfg, game.wellLevel),
     shopOwned: game.shop !== null,
     shopLevel: game.shop?.level ?? 0,
-    shopLevelMax: maxWorkshopLevel(CONFIG, 'shop'),
-    shopUpgrade: game.shop ? workshopUpgradePrice(CONFIG, 'shop', game.shop.level) : null,
-    shopPriceMultiplier: shopPriceMultiplier(CONFIG, game.shop?.level ?? 0),
-    shopNextPriceMultiplier: game.shop ? shopPriceMultiplier(CONFIG, game.shop.level + 1) : null,
+    shopLevelMax: maxWorkshopLevel(cfg, 'shop'),
+    shopUpgrade: game.shop ? workshopUpgradePrice(cfg, 'shop', game.shop.level) : null,
+    shopPriceMultiplier: shopPriceMultiplier(cfg, game.shop?.level ?? 0),
+    shopNextPriceMultiplier: game.shop ? shopPriceMultiplier(cfg, game.shop.level + 1) : null,
     extractorLevel: game.extractor?.level ?? 0,
-    extractorLevelMax: maxWorkshopLevel(CONFIG, 'extractor'),
-    extractorUpgrade: game.extractor ? workshopUpgradePrice(CONFIG, 'extractor', game.extractor.level) : null,
-    extractorSpeed: extractorSpeedMultiplier(CONFIG, game.extractor?.level ?? 0),
-    extractorNextSpeed: game.extractor ? extractorSpeedMultiplier(CONFIG, game.extractor.level + 1) : null,
-    nextFlowerMax: bedMaxed ? null : bedCapacity(CONFIG, { variety: flower.variety, level: flower.level + 1 }),
-    nextFlowerSlots: bedMaxed ? null : bedSlots(CONFIG, { level: flower.level + 1 }),
+    extractorLevelMax: maxWorkshopLevel(cfg, 'extractor'),
+    extractorUpgrade: game.extractor ? workshopUpgradePrice(cfg, 'extractor', game.extractor.level) : null,
+    extractorSpeed: extractorSpeedMultiplier(cfg, game.extractor?.level ?? 0),
+    extractorNextSpeed: game.extractor ? extractorSpeedMultiplier(cfg, game.extractor.level + 1) : null,
+    nextFlowerMax: bedMaxed ? null : bedCapacity(cfg, { variety: flower.variety, level: flower.level + 1 }),
+    nextFlowerSlots: bedMaxed ? null : bedSlots(cfg, { level: flower.level + 1 }),
     /** Сколько нектара клумба восстанавливает за минуту без полива: главное, что даёт уход. */
-    flowerRegen: Math.round(bedRegen(CONFIG, flower) * 60),
+    flowerRegen: Math.round(bedRegen(cfg, flower) * 60),
     nextFlowerRegen: bedMaxed
       ? null
-      : Math.round(bedRegen(CONFIG, { variety: flower.variety, level: flower.level + 1 }) * 60),
+      : Math.round(bedRegen(cfg, { variety: flower.variety, level: flower.level + 1 }) * 60),
 
-    beePrice: commands.beePrice(game, CONFIG, hive.id),
-    hivePrice: commands.hivePrice(game),
-    bedPrice: commands.buildingPrice(game, 'flower', CONFIG, 'clover'),
+    beePrice: commands.beePrice(game, cfg, hive.id),
+    hivePrice: commands.hivePrice(game, cfg),
+    bedPrice: commands.buildingPrice(game, 'flower', cfg, 'clover'),
     hiveUpgrade: upgrade,
-    bedUpgrade: bedUpgradePrice(CONFIG, flower),
+    bedUpgrade: bedUpgradePrice(cfg, flower),
   }
 }
 export type FarmView = ReturnType<typeof farmView>
