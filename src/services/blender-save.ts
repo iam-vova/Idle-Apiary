@@ -19,8 +19,9 @@ export interface RestoredFarm {
   session: BlenderProduction
   progress: FarmProgress
 }
-type Runtime = Omit<Homestead, 'game' | 'world' | 'variety'>
-const runtime = ({ game: _game, world: _world, variety: _variety, ...rest }: Homestead): Runtime => rest
+type Runtime = Omit<Homestead, 'game' | 'world' | 'variety' | 'config'>
+const runtime = ({ game: _game, world: _world, variety: _variety, config: _config, ...rest }: Homestead): Runtime =>
+  rest
 const object = (v: unknown): v is Record<string, any> => v !== null && typeof v === 'object' && !Array.isArray(v)
 const number = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
 const integer = (v: unknown): v is number => number(v) && Number.isSafeInteger(v)
@@ -79,7 +80,7 @@ export function encodeFarm(session: BlenderProduction, progress: FarmProgress): 
     version: FARM_SAVE_VERSION,
     core: JSON.parse(serialize({ state: session.game, hintsDone: [] })),
     elapsedMs: session.elapsedMs,
-    homestead: runtime(session.trade),
+    homestead: runtime(session.homestead),
     progress,
   })
 }
@@ -293,13 +294,13 @@ export function decodeFarm(raw: string | null): FarmParse {
     )
       return { ok: false, reason: 'orphan delivery' }
     if (game.stats.ordersShipped > 0 && !h.board) return { ok: false, reason: 'missing board' }
-    const trade = createHomestead(game, createBlenderWorld(), 'clover')
+    const homestead = createHomestead(game, createBlenderWorld(), 'clover')
     // Only known fields are restored. Map and game references always come from this build.
-    for (const key of Object.keys(runtime(trade)) as (keyof Runtime)[]) (trade as any)[key] = h[key]
+    for (const key of Object.keys(runtime(homestead)) as (keyof Runtime)[]) (homestead as any)[key] = h[key]
     return {
       ok: true,
       data: {
-        session: { game, trade, elapsedMs: v.elapsedMs },
+        session: { game, homestead, elapsedMs: v.elapsedMs },
         progress: {
           questIndex: p.questIndex,
           largestOrder: Math.max(p.largestOrder, ...h.receipts.map((r: any) => Math.min(9, r.amount))),

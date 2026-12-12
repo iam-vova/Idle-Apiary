@@ -8,8 +8,6 @@ import { drainEvents, type GameEvent } from '../../game/commands/events'
 import { CONFIG, VARIETIES, honeyCapacity, waterDurationOf, type Variety } from '../../game/model/config'
 import {
   boardPending,
-  buildBoard,
-  buildFestival,
   declineOrder,
   inspectBoard,
   isFestivalOrder,
@@ -18,27 +16,17 @@ import {
   FESTIVAL,
   takeOrder,
 } from '../../game/slice/homestead'
-import {
-  buildSlot,
-  layerOf,
-  secondHive,
-  type BuildKind,
-  type SceneSelection,
-} from '../../rendering/blender/farm-layout'
+import { layerOf, secondHive, type SceneSelection } from '../../rendering/blender/farm-layout'
+import { buildSlot, type BuildKind } from '../../game/world/build-sites'
 import { createBlenderScene, type SceneOptions } from '../../rendering/blender/scene'
 import {
   advanceBlenderProduction,
-  buildBlenderBed,
-  buildBlenderHive,
   createBlenderProduction,
   buyLavenderSeeds,
   buyBuckwheatSeeds,
-  buildBlenderWorkshop,
-  purchaseBlenderUpgrade,
-  upgradeBlenderWell,
-  upgradeBlenderWorkshop,
 } from '../../services/blender-production'
-import { upgradeCards, upgradeRows, type UpgradeAction } from '../../view-models/upgrade-offers'
+import { upgradeCards, upgradeRows, type FarmAction, type UpgradeAction } from '../../view-models/upgrade-offers'
+import { CAMPAIGN_RULES, JAR_SCENARIO_RULES } from '../../services/scenario-rules'
 import { buildOptions } from '../../services/blender-build'
 import { decodeFarm, encodeFarm, savedQuestProgress, type FarmProgress } from '../../services/blender-save'
 import { createSnapshotPersistence } from '../../services/storage'
@@ -47,13 +35,9 @@ import {
   JAR_RULES,
   jarCaps,
   jarUnlockAt,
-  buildJarBed,
-  buildJarHive,
   createJarProduction,
   jarBuildOptions,
-  jarUpgrade,
   setJarShare,
-  useJarEconomy,
 } from '../../services/jar-production'
 import { decodeJar, encodeJar } from '../../services/jar-save'
 import { JAR_MILESTONES, jarView } from '../../view-models/jar-view'
@@ -89,8 +73,8 @@ type Point = { x: number; y: number }
 /** Загруженный сценарий: «Маленькая пасека» (кампания) или «Большая банка». Смена сценария перезагружает страницу. */
 const SCENARIO = currentScenario()
 const JAR = SCENARIO === 'jar'
-// У банки своя экономика: подменяет настройки на всё время страницы.
-if (JAR) useJarEconomy()
+/** Правила сценария: места стройки, стройка и покупки. Экономика банки живёт в конфиге её сессии. */
+const RULES = JAR ? JAR_SCENARIO_RULES : CAMPAIGN_RULES
 const CAMPAIGN_KEYS = { main: 'idle-apiary.farm.save', backup: 'idle-apiary.farm.save.backup' }
 const SAVE_KEYS = JAR ? { main: 'idle-apiary.jar.save', backup: 'idle-apiary.jar.save.backup' } : CAMPAIGN_KEYS
 const SAVE_WARNINGS: Record<string, string> = {
@@ -110,11 +94,12 @@ const saveStatus = ref<string>(persistence?.status ?? 'memory')
 
 const session = restored?.session ?? (JAR ? createJarProduction() : createBlenderProduction(true))
 // Предложения доски из сохранения — по нынешним видам заказов (малый, обычный, крупный).
-if (restored && !JAR) refreshOffers(session.trade)
+if (restored && !JAR) refreshOffers(session.homestead)
 /** Состояние игры не реактивно: счётчик говорит Vue, что оно изменилось. */
 const revision = ref(0)
 /** Вычисление по состоянию игры: пересчитывается при каждом его изменении. */
-const live = <T,>(read: () => T) => computed(() => (void revision.value, read()))
+/** Вычисление по состоянию игры: пересчитывается, когда игра сообщает об изменении (revision). */
+const computedFromGame = <T,>(read: () => T) => computed(() => (void revision.value, read()))
 const playing = ref(saved?.playing ?? !matchMedia('(prefers-reduced-motion: reduce)').matches)
 
 // --- Сцена ---
@@ -147,35 +132,35 @@ const siteChosen = ref(false)
 const buildKind = ref<BuildKind>('hive')
 const notice = ref('')
 
-const trade = live(() => tradeView(session.trade))
-const farm = live(() =>
+const trade = computedFromGame(() => tradeView(session.homestead))
+const farm = computedFromGame(() =>
   farmView(
-    session.trade,
+    session.homestead,
     selected.value?.kind === 'hive' ? selected.value.id : null,
     selected.value?.kind === 'flower' ? selected.value.id : null,
   ),
 )
-const extraHive = live(() => secondHive(session.game))
-const hivesBuilt = live(() => buildSlot(session.game, 'hive') === null)
-const bedBuilt = live(() => session.game.flowers.some((f) => f.variety === farm.value.hiveVariety))
+const extraHive = computedFromGame(() => secondHive(session.game))
+const hasFreeCloverHiveSlot = computedFromGame(() => buildSlot(session.game, 'hive', RULES.sites) !== null)
+const bedBuilt = computedFromGame(() => session.game.flowers.some((f) => f.variety === farm.value.hiveVariety))
 const boardState = computed(() => (trade.value.owned ? 'owned' : trade.value.pending ? 'pending' : 'none'))
-const buildMenuItems = live(() =>
+const buildMenuItems = computedFromGame(() =>
   JAR ? jarBuildOptions(session) : buildOptions(session, chapterIndex.value, festivalGoalsDone.value),
 )
 /** Большая банка: прогресс, доля и темп — для плашки и карточки. */
-const jar = live(() => jarView(session.game))
+const jar = computedFromGame(() => jarView(session.game, session.homestead.config))
 const jarOpen = ref(false)
 /** Сколько построек доступно и по карману прямо сейчас — число на кнопке «Магазин». */
 /** Вкладка «Улучшения» в магазине: открывается со вторым ульем, до этого улучшать почти нечего. */
-const upgradeItems = live(() =>
+const upgradeItems = computedFromGame(() =>
   JAR
-    ? upgradeCards(session.trade, false, jar.value.caps)
+    ? upgradeCards(session.homestead, false, jar.value.caps)
     : session.game.hives.length >= 2
-      ? upgradeCards(session.trade, festivalChapter.value)
+      ? upgradeCards(session.homestead, festivalChapter.value)
       : null,
 )
 /** Число на кнопке «Магазин»: постройки и улучшения, на которые хватает монет. */
-const affordableBuilds = live(
+const affordableBuilds = computedFromGame(
   () =>
     buildMenuItems.value.filter(
       (o) => o.price !== null && !o.locked && o.lockedAt === undefined && o.price <= farm.value.coins,
@@ -199,15 +184,10 @@ function openUpgrade(action: UpgradeAction) {
     select({ kind: action.kind })
   }
 }
-function buyUpgrade(action: UpgradeAction) {
-  if (action.kind === 'hive' || action.kind === 'bee') act(action.kind, action.hiveId)
-  else if (action.kind === 'bed') act('bed', farm.value.hiveId, action.bedId)
-  else act(action.kind)
-}
 const buildChoice = computed(() => buildMenuItems.value.find((o) => o.kind === buildKind.value))
 const buildUnavailable = computed(() => {
   if (buildKind.value === 'board') return boardState.value !== 'none'
-  return buildSlot(session.game, buildKind.value) === null
+  return buildSlot(session.game, buildKind.value, RULES.sites) === null
 })
 const panelOpen = computed(
   () => buildMenu.value || building.value || jarOpen.value || (!!selected.value && selected.value.kind !== 'site'),
@@ -237,7 +217,7 @@ const savedAt = (key: string) => {
   }
 }
 // Меню сценариев есть только при разработке: банку можно проверять, не проходя кампанию.
-const scenarioStates = live((): Record<ScenarioId, ScenarioState> => ({
+const scenarioStates = computedFromGame((): Record<ScenarioId, ScenarioState> => ({
   apiary: records.value.apiary ? 'done' : savedAt(CAMPAIGN_KEYS.main) ? 'continue' : 'play',
   jar: JAR && jar.value.done ? 'done' : savedAt('idle-apiary.jar.save') ? 'continue' : 'play',
   statue: 'soon',
@@ -266,7 +246,7 @@ const quests = useQuestJourney(
   saved,
   revision,
   () => trade.value.owned,
-  () => session.trade.festival === 'done',
+  () => session.homestead.festival === 'done',
 )
 const { card: questCard, hidden: guideHidden, guide, cardGuide, claimable, claimTotal, chapters, journey } = quests
 /** Текущая глава (с нуля); после последней — последняя пройденная. От неё зависит меню стройки. */
@@ -276,23 +256,23 @@ const chapterIndex = computed(
 /** Глава 5 «Медовый фестиваль»: гречиха, автополив и площадка праздника. */
 const festivalChapter = computed(() => chapters.value.some((c) => c.index >= 4 && (c.current || c.done)))
 /** Все цели главы 5 выполнены — открывается площадка фестиваля. */
-const festivalGoalsDone = live(() =>
+const festivalGoalsDone = computedFromGame(() =>
   FESTIVAL_QUESTS.every((_, i) => blenderQuest(session.game, trade.value.owned, chapterStart(4) + i)?.complete),
 )
 
 // --- Фестиваль ---
-const festivalStage = live(() => session.trade.festival)
-const festivalOrder = live(() => {
+const festivalStage = computedFromGame(() => session.homestead.festival)
+const festivalOrder = computedFromGame(() => {
   const order = session.game.orders.active
   return isFestivalOrder(order) ? { ...order!.got } : null
 })
-const honeyStock = live(() => {
+const honeyStock = computedFromGame(() => {
   const stock: Partial<Record<Variety, number>> = {}
   for (const hive of session.game.hives) stock[hive.variety] = (stock[hive.variety] ?? 0) + hive.honey
   return stock
 })
 const finale = ref(false)
-const finaleStats = live((): FinaleStats => {
+const finaleStats = computedFromGame((): FinaleStats => {
   const g = session.game
   return {
     seconds: g.time,
@@ -327,7 +307,7 @@ function festivalAction() {
   scene?.focusPlace('festival')
 }
 function beginFestival() {
-  if (!startFestival(session.trade)) return say('Набор можно начать, когда нет другого заказа.')
+  if (!startFestival(session.homestead)) return say('Набор можно начать, когда нет другого заказа.')
   sfx.build()
   commit()
 }
@@ -359,11 +339,11 @@ const hint = computed(() =>
     boardOrdered: boardState.value !== 'none',
   }),
 )
-const honeyBubbles = live(() =>
+const honeyBubbles = computedFromGame(() =>
   session.game.hives.filter((h) => h.honey > 0).map((h) => ({ id: h.id, honey: h.honey, point: hivePoint(h.id) })),
 )
 /** Лейки над всеми сухими цветниками: полить можно прямо с карты. */
-const waterBubbles = live(() =>
+const waterBubbles = computedFromGame(() =>
   session.game.flowers.filter((bed) => bed.water <= 0).map((bed) => ({ id: bed.id, point: flowerPoint(bed.id) })),
 )
 const mapPointer = computed(() => {
@@ -484,7 +464,7 @@ let previous: number | null = null
 let saveTimer: ReturnType<typeof setInterval> | undefined
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
 
-function options(): SceneOptions {
+function sceneOptions(): SceneOptions {
   return { playing: playing.value, jar: JAR }
 }
 /** Глава для окружения карты: текущая (или последняя пройденная). */
@@ -505,9 +485,10 @@ function syncInteraction() {
     building: building.value,
     siteChosen: siteChosen.value,
     buildKind: buildKind.value,
+    buildSite: buildSlot(session.game, buildKind.value, RULES.sites),
     boardOwned: trade.value.owned,
     boardPending: trade.value.pending,
-    festival: session.trade.festival,
+    festival: session.homestead.festival,
   })
 }
 /** После действия игрока: перерисовать сцену и сохранить. */
@@ -519,7 +500,7 @@ function commit() {
 }
 watch(playing, () => {
   previous = null
-  scene?.setOptions(options())
+  scene?.setOptions(sceneOptions())
   syncProduction()
   syncInteraction()
 })
@@ -575,8 +556,8 @@ function select(value: SceneSelection | null) {
   building.value = false
   siteChosen.value = false
   if (value.kind !== 'board') return
-  if (session.trade.board && session.trade.unread) {
-    inspectBoard(session.trade)
+  if (session.homestead.board && session.homestead.unread) {
+    inspectBoard(session.homestead)
     revision.value++
   }
   persist()
@@ -713,107 +694,70 @@ function openFlower(variety: Variety = 'clover') {
 }
 /** Место на карте одно, поэтому выбор и подтверждение — одно нажатие. */
 function confirmBuild() {
-  const slotId = buildSlot(session.game, buildKind.value)
+  const slotId = buildSlot(session.game, buildKind.value, RULES.sites)
   if (!slotId || buildUnavailable.value) return
   select({ kind: 'site', slotId })
   const game = session.game
   const kind = buildKind.value
   const newest = <T extends { id: number }>(list: T[]) => list.reduce((a, b) => (b.id > a.id ? b : a))
-  const BED: Partial<Record<BuildKind, Variety>> = {
-    flower: 'clover',
-    lavenderBed: 'lavender',
-    buckwheatBed: 'buckwheat',
-  }
-  const HIVE: Partial<Record<BuildKind, Variety>> = {
-    hive: 'clover',
-    lavenderHive: 'lavender',
-    buckwheatHive: 'buckwheat',
-  }
-  if (kind === 'board') {
-    if (buildBoard(session.trade)) select({ kind: 'board' })
-    else say('Не удалось заказать доску. Проверьте свободные монеты.')
-  } else if (kind === 'festival') {
-    if (buildFestival(session.trade)) {
-      sfx.build()
-      select({ kind: 'festival' })
-    } else say(ERROR_TEXT.notEnoughCoins)
-  } else {
-    const result =
-      kind === 'well' || kind === 'extractor' || kind === 'shop'
-        ? JAR
-          ? jarUpgrade(session, kind) // в банке постройки открываются по отметкам банки
-          : kind === 'well'
-            ? upgradeBlenderWell(session)
-            : buildBlenderWorkshop(session, kind)
-        : BED[kind]
-          ? JAR
-            ? buildJarBed(session)
-            : buildBlenderBed(session, BED[kind])
-          : JAR
-            ? buildJarHive(session)
-            : buildBlenderHive(session, HIVE[kind])
-    if (!result.ok) say(ERROR_TEXT[result.error])
-    else {
-      sfx.build()
-      if (kind === 'well') select({ kind: 'well' })
-      else if (kind === 'extractor' || kind === 'shop') select({ kind })
-      else if (BED[kind]) select({ kind: 'flower', id: newest(game.flowers).id })
-      else select({ kind: 'hive', id: newest(game.hives).id })
-    }
+  const flowersBefore = game.flowers.length,
+    hivesBefore = game.hives.length
+  const result = RULES.build(session, kind)
+  if (!result.ok)
+    say(kind === 'board' ? 'Не удалось заказать доску. Проверьте свободные монеты.' : ERROR_TEXT[result.error])
+  else {
+    if (kind !== 'board') sfx.build()
+    if (kind === 'board' || kind === 'festival' || kind === 'well' || kind === 'extractor' || kind === 'shop')
+      select({ kind })
+    else if (game.flowers.length > flowersBefore) select({ kind: 'flower', id: newest(game.flowers).id })
+    else if (game.hives.length > hivesBefore) select({ kind: 'hive', id: newest(game.hives).id })
   }
   commit()
 }
 
 // --- Действия игрока ---
-function act(
-  kind: 'bee' | 'hive' | 'bed' | 'water' | 'harvest' | 'well' | 'extractor' | 'shop',
-  hiveId = farm.value.hiveId,
-  bedId = farm.value.flowerId,
-) {
+function harvest(hiveId = farm.value.hiveId) {
   const game = session.game
-  if (kind === 'harvest') {
-    const before = game.coins,
-      order = orderSnapshot()
-    const jarBefore = game.jar?.filled ?? 0
-    commands.harvestHive(game, hiveId)
-    flyOrderHoney(order)
-    if (JAR) flyToJar(hiveId, (game.jar?.filled ?? 0) - jarBefore)
-    const earned = game.coins - before
-    if (earned > 0) {
-      sfx.coins(earned)
-      flyCoins(hivePoint(hiveId), earned)
-    }
-  } else {
-    // В банке у улучшений потолок по наполнению: покупка идёт через его проверку.
-    const result = JAR
-      ? jarUpgrade(session, kind, kind === 'bed' || kind === 'water' ? bedId : hiveId)
-      : kind === 'well'
-        ? upgradeBlenderWell(session)
-        : kind === 'extractor' || kind === 'shop'
-          ? upgradeBlenderWorkshop(session, kind)
-          : purchaseBlenderUpgrade(session, kind, hiveId, bedId)
-    if (!result.ok) {
-      sfx.error()
-      say(
-        JAR && result.error === 'maxLevel' && jar.value.next
-          ? `Откроется, когда банка наполнится на ${jar.value.next.at * 100}%`
-          : ERROR_TEXT[result.error],
-      )
-    } else if (kind === 'water') sfx.splash()
-    else if (kind === 'bee') sfx.bee()
-    else sfx.build()
+  const before = game.coins,
+    order = orderSnapshot()
+  const jarBefore = game.jar?.filled ?? 0
+  commands.harvestHive(game, hiveId, session.homestead.config)
+  flyOrderHoney(order)
+  if (JAR) flyToJar(hiveId, (game.jar?.filled ?? 0) - jarBefore)
+  const earned = game.coins - before
+  if (earned > 0) {
+    sfx.coins(earned)
+    flyCoins(hivePoint(hiveId), earned)
   }
-  drainEvents(game)
+  afterAction()
+}
+/** Покупка или полив; правила сценария решают, можно ли (в банке — потолки по наполнению). */
+function act(action: FarmAction) {
+  const result = RULES.act(session, action)
+  if (!result.ok) {
+    sfx.error()
+    say(
+      JAR && result.error === 'maxLevel' && jar.value.next
+        ? `Откроется, когда банка наполнится на ${jar.value.next.at * 100}%`
+        : ERROR_TEXT[result.error],
+    )
+  } else if (action.kind === 'water') sfx.splash()
+  else if (action.kind === 'bee') sfx.bee()
+  else sfx.build()
+  afterAction()
+}
+function afterAction() {
+  drainEvents(session.game)
   revision.value++
   syncProduction()
   persist()
 }
 function acceptOrder(id: number) {
-  takeOrder(session.trade, id)
+  takeOrder(session.homestead, id)
   commit()
 }
 function cancelOrder() {
-  declineOrder(session.trade)
+  declineOrder(session.homestead)
   commit()
 }
 function claimRewards(button: HTMLElement) {
@@ -848,7 +792,7 @@ function guideAction() {
     case 'flower':
       return openFlower()
     case 'build-hive': {
-      if (!hivesBuilt.value) return openBuild('hive')
+      if (hasFreeCloverHiveSlot.value) return openBuild('hive')
       return select({ kind: 'hive', id: (extraHive.value ?? game.hives[0]!).id })
     }
     default: {
@@ -888,15 +832,15 @@ function trackMarkers() {
 }
 /** Состояние доски и заказа одной строкой: по её смене видно, что пора сохраниться. */
 function checkpoint() {
-  const { board, phase, receipts, festival } = session.trade
-  return `${board}:${boardPending(session.trade)}:${phase}:${receipts[0]?.id ?? ''}:${festival}`
+  const { board, phase, receipts, festival } = session.homestead
+  return `${board}:${boardPending(session.homestead)}:${phase}:${receipts[0]?.id ?? ''}:${festival}`
 }
 function step(now: number) {
   if (disposed) return
   const before = checkpoint()
-  const hadBoard = session.trade.board
-  const festivalBefore = session.trade.festival
-  const receiptId = session.trade.receipts[0]?.id
+  const hadBoard = session.homestead.board
+  const festivalBefore = session.homestead.festival
+  const receiptId = session.homestead.receipts[0]?.id
   const jarWasDone = JAR && jar.value.done
   // игра стоит, пока карта грузится (и если загрузка не удалась), пока открыто меню историй и вкладка скрыта
   if (previous !== null && playing.value && !loadingShown.value && !scenarioMenu.value && !document.hidden) {
@@ -914,15 +858,15 @@ function step(now: number) {
   if (quests.advance(now)) persist()
 
   // Доска достроена, заказ сменил этап или оплачен — отклик и сохранение.
-  const receipt = session.trade.receipts[0]
+  const receipt = session.homestead.receipts[0]
   // Пока панель доски открыта, новые предложения сразу считаются просмотренными.
-  if (selected.value?.kind === 'board' && session.trade.board && session.trade.unread) {
-    inspectBoard(session.trade)
+  if (selected.value?.kind === 'board' && session.homestead.board && session.homestead.unread) {
+    inspectBoard(session.homestead)
     revision.value++
   }
   if (checkpoint() !== before) {
-    if (!hadBoard && session.trade.board) sfx.build()
-    if (festivalBefore !== 'done' && session.trade.festival === 'done') {
+    if (!hadBoard && session.homestead.board) sfx.build()
+    if (festivalBefore !== 'done' && session.homestead.festival === 'done') {
       // Праздник: камера к площадке, через миг — итоги и титры.
       scene?.focusPlace('festival', 1.6)
       scene?.celebrate('festival')
@@ -950,13 +894,13 @@ async function mountScene() {
   scene?.destroy()
   scene = undefined
   try {
-    const next = await createBlenderScene(host.value!, options(), select, (share) => {
+    const next = await createBlenderScene(host.value!, sceneOptions(), select, (share) => {
       if (request === sceneRequest) loadProgress.value = share
     })
     if (disposed || request !== sceneRequest) return next.destroy()
     scene = next
     scene.setStage(mapStage.value)
-    scene.setOptions(options())
+    scene.setOptions(sceneOptions())
     syncProduction()
     syncInteraction()
     ready.value = true
@@ -1081,8 +1025,8 @@ onBeforeUnmount(() => {
       :pointer="mapPointer"
       :site="site"
       :hint="hint"
-      @harvest="act('harvest', $event)"
-      @water="act('water', undefined, $event)"
+      @harvest="harvest($event)"
+      @water="act({ kind: 'water', bedId: $event })"
       @board="select({ kind: 'board' })"
       @build="confirmBuild"
     />
@@ -1190,7 +1134,7 @@ onBeforeUnmount(() => {
         :no-chapters="JAR"
         @pick="openBuild"
         @open="openUpgrade"
-        @upgrade="buyUpgrade"
+        @upgrade="act"
         @confirm="confirmBuild"
         @close="closePanel"
         @goals="openGoals"
@@ -1209,8 +1153,8 @@ onBeforeUnmount(() => {
         :water-duration="farm.waterDuration"
         :ready="ready"
         :hint="hint"
-        @water="act('water')"
-        @upgrade="act('bed')"
+        @water="act({ kind: 'water', bedId: farm.flowerId })"
+        @upgrade="act({ kind: 'bed', bedId: farm.flowerId })"
         @close="closePanel"
       />
       <WellPanel
@@ -1223,7 +1167,7 @@ onBeforeUnmount(() => {
         :ready="ready"
         :cap="wellCap.cap"
         :unlock="wellCap.unlock"
-        @upgrade="act('well')"
+        @upgrade="act({ kind: 'well' })"
         @close="closePanel"
       />
       <WorkshopPanel
@@ -1231,7 +1175,7 @@ onBeforeUnmount(() => {
         :kind="selected.kind"
         :farm="farm"
         :ready="ready"
-        @upgrade="act(selected.kind)"
+        @upgrade="act({ kind: selected.kind })"
         @close="closePanel"
       />
       <FestivalPanel
@@ -1251,9 +1195,9 @@ onBeforeUnmount(() => {
         :bed-built="bedBuilt"
         :ready="ready"
         :hint="hint"
-        @harvest="act('harvest')"
-        @bee="act('bee')"
-        @upgrade="act('hive')"
+        @harvest="harvest()"
+        @bee="act({ kind: 'bee', hiveId: farm.hiveId })"
+        @upgrade="act({ kind: 'hive', hiveId: farm.hiveId })"
         @flower="openFlower(farm.hiveVariety)"
         @close="closePanel"
       />

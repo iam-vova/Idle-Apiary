@@ -1,7 +1,6 @@
 import { placeBuilding, purchaseBee, setHiveVariety } from '../game/commands/commands'
 import { drainEvents } from '../game/commands/events'
 import { availableCoins } from '../game/slice/homestead'
-import { findSlot, occupant } from '../game/world/slots'
 import {
   createBlenderProduction,
   purchaseBlenderUpgrade,
@@ -11,51 +10,40 @@ import {
   type BlenderProduction,
 } from './blender-production'
 import { buildingPrice, hivePrice, type CommandResult } from '../game/commands/commands'
-import type { BuildKind } from '../rendering/blender/farm-layout'
+import { buildSlot, JAR_SITES } from '../game/world/build-sites'
 import type { BuildOption } from './blender-build'
-import { CONFIG, hiveBees, wellPrice, type WorkshopKind } from '../game/model/config'
+import { CONFIG, hiveBees, wellPrice, type Config } from '../game/model/config'
+import type { FarmAction } from '../view-models/upgrade-offers'
 import { JAR_RULES, jarCaps, jarUnlockAt, type JarCaps } from '../game/slice/jar'
 
 export { JAR_RULES, jarCaps, jarUnlockAt }
 
 /**
- * Своя экономика сценария: заказов нет, мёд — единственный доход. Значения подменяют CONFIG только на время
- * сценария (useJarEconomy → функция возврата), кампания их не видит.
+ * Своя экономика сценария: заказов нет, мёд — единственный доход. Конфиг сессии банки; CONFIG кампании не меняется.
+ * Подобрано ботом (jar-pacing.test.ts).
  */
-// Подобрано ботом (jar-pacing.test.ts): активная игра — 38–43 мин, «50% всё время» — около часа,
-// «всё в банку сразу» — больше двух часов.
-export const JAR_ECONOMY = { beeGrowth: 1.25, flowerRegen: 1.6 }
-export function useJarEconomy(economy = JAR_ECONOMY) {
-  const before = { beeGrowth: CONFIG.prices.beeGrowth, flowerRegen: CONFIG.flowerRegen }
-  const mutable = CONFIG as { flowerRegen: number; prices: { beeGrowth: number } }
-  mutable.prices.beeGrowth = economy.beeGrowth
-  mutable.flowerRegen = economy.flowerRegen
-  return () => {
-    mutable.prices.beeGrowth = before.beeGrowth
-    mutable.flowerRegen = before.flowerRegen
-  }
-}
-
-/** Все места сорта клевер: в этом сценарии лавандовые и гречишные места тоже под клевер. */
-const HIVE_SLOTS = ['g0:h1', 'g0:h2', 'g1:h1', 'g2:h1']
-const BED_SLOTS = ['g0:f1', 'g0:f2', 'g1:f1', 'g1:f2', 'g2:f1', 'g2:f2']
+export const JAR_CONFIG: Config = Object.freeze({
+  ...CONFIG,
+  flowerRegen: 1.6,
+  prices: Object.freeze({ ...CONFIG.prices, beeGrowth: 1.25 }),
+})
 
 export const jarFill = (session: BlenderProduction) => Math.min(1, (session.game.jar?.filled ?? 0) / JAR_RULES.target)
 export const jarDone = (session: BlenderProduction) => (session.game.jar?.filled ?? 0) >= JAR_RULES.target
 
 /** Старт: домик, улей с четырьмя пчёлами, два цветника клевера и пустая банка; лавки нет — мёд собирается вручную. */
 export function createJarProduction(): BlenderProduction {
-  const session = createBlenderProduction(true)
+  const session = createBlenderProduction(true, JAR_CONFIG)
   const game = session.game
   for (const plot of game.plots) plot.unlocked = true
   game.orders.offers = []
   game.coins = 1_000_000
-  placeBuilding(game, 'hive', HIVE_SLOTS[0]!)
+  placeBuilding(game, 'hive', JAR_SITES.hive[0]!, JAR_CONFIG)
   const hive = game.hives[0]!
-  setHiveVariety(game, hive.id, 'clover')
-  for (let i = 0; i < JAR_RULES.startBees; i++) purchaseBee(game, hive.id)
-  placeBuilding(game, 'flower', BED_SLOTS[0]!, undefined, 'clover')
-  placeBuilding(game, 'flower', BED_SLOTS[1]!, undefined, 'clover')
+  setHiveVariety(game, hive.id, 'clover', JAR_CONFIG)
+  for (let i = 0; i < JAR_RULES.startBees; i++) purchaseBee(game, hive.id, JAR_CONFIG)
+  placeBuilding(game, 'flower', JAR_SITES.flower[0]!, JAR_CONFIG, 'clover')
+  placeBuilding(game, 'flower', JAR_SITES.flower[1]!, JAR_CONFIG, 'clover')
   game.purchasedBeeCount = 0
   game.coins = JAR_RULES.startCoins
   game.jar = { filled: 0, share: JAR_RULES.startShare, carry: 0, price: JAR_RULES.price }
@@ -63,74 +51,58 @@ export function createJarProduction(): BlenderProduction {
   return session
 }
 
-const freeSlot = (session: BlenderProduction, slots: string[]) =>
-  slots.find((id) => !occupant(session.game, findSlot(id)!)) ?? null
-
-/** Цена и место следующего улья или цветника; null — все места заняты. */
-export function nextJarBuild(session: BlenderProduction, kind: 'hive' | 'flower') {
-  return freeSlot(session, kind === 'hive' ? HIVE_SLOTS : BED_SLOTS)
-}
-
 export function buildJarHive(session: BlenderProduction): CommandResult {
-  const slot = nextJarBuild(session, 'hive')
+  const slot = buildSlot(session.game, 'hive', JAR_SITES)
   if (!slot) return { ok: false, error: 'slotTaken' }
   if (session.game.hives.length >= jarCaps(jarFill(session)).hives) return { ok: false, error: 'maxLevel' }
-  const result = placeBuilding(session.game, 'hive', slot)
-  if (result.ok) setHiveVariety(session.game, session.game.nextId - 1, 'clover')
+  const result = placeBuilding(session.game, 'hive', slot, JAR_CONFIG)
+  if (result.ok) setHiveVariety(session.game, session.game.nextId - 1, 'clover', JAR_CONFIG)
   drainEvents(session.game)
   return result
 }
 export function buildJarBed(session: BlenderProduction): CommandResult {
-  const slot = nextJarBuild(session, 'flower')
+  const slot = buildSlot(session.game, 'flower', JAR_SITES)
   if (!slot) return { ok: false, error: 'slotTaken' }
   if (session.game.flowers.length >= jarCaps(jarFill(session)).beds) return { ok: false, error: 'maxLevel' }
-  const result = placeBuilding(session.game, 'flower', slot, undefined, 'clover')
+  const result = placeBuilding(session.game, 'flower', slot, JAR_CONFIG, 'clover')
   drainEvents(session.game)
   return result
 }
 
 /** Улучшения с потолком по наполнению банки; покупка — теми же командами, что и в основной игре. */
-export function jarUpgrade(
-  session: BlenderProduction,
-  kind: 'bee' | 'hive' | 'bed' | 'water' | 'well' | WorkshopKind,
-  id = 0,
-): CommandResult {
+export function jarUpgrade(session: BlenderProduction, action: FarmAction): CommandResult {
   const game = session.game
   const caps = jarCaps(jarFill(session))
   const capped = { ok: false, error: 'maxLevel' } as const
-  if (kind === 'hive' && (game.hives.find((h) => h.id === id)?.level ?? 0) >= caps.hive) return capped
-  if (kind === 'bed' && (game.flowers.find((f) => f.id === id)?.level ?? 0) >= caps.bed) return capped
-  if (kind === 'extractor' && (game.extractor?.level ?? 0) >= caps.extractor) return capped
-  if (kind === 'shop' && !game.shop) return caps.shop > 0 ? buildBlenderWorkshop(session, 'shop') : capped
-  if (kind === 'shop' && (game.shop?.level ?? 0) >= caps.shop) return capped
-  if (kind === 'well') return game.wellLevel >= caps.well ? capped : upgradeBlenderWell(session)
-  if (kind === 'extractor' && !game.extractor) return buildBlenderWorkshop(session, 'extractor')
-  if (kind === 'extractor' || kind === 'shop') return upgradeBlenderWorkshop(session, kind)
-  if (kind === 'bed' || kind === 'water') return purchaseBlenderUpgrade(session, kind, game.hives[0]?.id ?? 0, id)
-  return purchaseBlenderUpgrade(session, kind, id)
+  switch (action.kind) {
+    case 'hive':
+      if ((game.hives.find((h) => h.id === action.hiveId)?.level ?? 0) >= caps.hive) return capped
+      return purchaseBlenderUpgrade(session, action)
+    case 'bed':
+      if ((game.flowers.find((f) => f.id === action.bedId)?.level ?? 0) >= caps.bed) return capped
+      return purchaseBlenderUpgrade(session, action)
+    case 'bee':
+    case 'water':
+      return purchaseBlenderUpgrade(session, action)
+    case 'well':
+      return game.wellLevel >= caps.well ? capped : upgradeBlenderWell(session)
+    case 'shop':
+    case 'extractor': {
+      const level = game[action.kind]?.level ?? 0
+      if (level >= caps[action.kind]) return capped
+      return game[action.kind]
+        ? upgradeBlenderWorkshop(session, action.kind)
+        : buildBlenderWorkshop(session, action.kind)
+    }
+  }
 }
 
 /** Доля мёда в банку — только шагами ползунка. */
 export function setJarShare(session: BlenderProduction, share: number) {
   if (session.game.jar && (JAR_RULES.shares as readonly number[]).includes(share)) session.game.jar.share = share
 }
-export const jarCoins = (session: BlenderProduction) => availableCoins(session.trade)
+export const jarCoins = (session: BlenderProduction) => availableCoins(session.homestead)
 
-/** Вид постройки для карты: на месте лаванды и гречихи в этом сценарии строится клевер, но место — их. */
-const HIVE_KIND: Record<string, BuildKind> = {
-  'g0:h1': 'hive',
-  'g0:h2': 'hive',
-  'g1:h1': 'lavenderHive',
-  'g2:h1': 'buckwheatHive',
-}
-const BED_KIND: Record<string, BuildKind> = {
-  'g0:f1': 'flower',
-  'g0:f2': 'flower',
-  'g1:f1': 'lavenderBed',
-  'g1:f2': 'lavenderBed',
-  'g2:f1': 'buckwheatBed',
-  'g2:f2': 'buckwheatBed',
-}
 /** Подпись закрытой постройки: на какой отметке банки она откроется. */
 function lockedUntil(session: BlenderProduction, open: (caps: JarCaps) => boolean) {
   if (open(jarCaps(jarFill(session)))) return {}
@@ -141,23 +113,23 @@ function lockedUntil(session: BlenderProduction, open: (caps: JarCaps) => boolea
 /** Магазин сценария: ульи и цветники клевера, медогонка, колодец и лавка — по отметкам банки. Доски и семян нет. */
 export function jarBuildOptions(session: BlenderProduction): BuildOption[] {
   const game = session.game
-  const hiveSlot = nextJarBuild(session, 'hive'),
-    bedSlot = nextJarBuild(session, 'flower')
+  const hiveSlot = buildSlot(game, 'hive', JAR_SITES),
+    bedSlot = buildSlot(game, 'flower', JAR_SITES)
   return [
     {
-      kind: hiveSlot ? HIVE_KIND[hiveSlot]! : 'hive',
+      kind: 'hive',
       icon: 'hive',
       title: 'Улей',
-      text: hiveSlot ? `Дом для пчёл, до ${hiveBees(CONFIG, { level: 1 })} пчёл` : 'Все места заняты',
-      price: hiveSlot ? hivePrice(game) : null,
+      text: hiveSlot ? `Дом для пчёл, до ${hiveBees(JAR_CONFIG, { level: 1 })} пчёл` : 'Все места заняты',
+      price: hiveSlot ? hivePrice(game, JAR_CONFIG) : null,
       ...(hiveSlot ? lockedUntil(session, (c) => c.hives > game.hives.length) : {}),
     },
     {
-      kind: bedSlot ? BED_KIND[bedSlot]! : 'flower',
+      kind: 'flower',
       icon: 'flower',
       title: 'Цветник клевера',
       text: bedSlot ? 'Нектар для пчёл' : 'Все места заняты',
-      price: bedSlot ? buildingPrice(game, 'flower', CONFIG, 'clover') : null,
+      price: bedSlot ? buildingPrice(game, 'flower', JAR_CONFIG, 'clover') : null,
       ...(bedSlot ? lockedUntil(session, (c) => c.beds > game.flowers.length) : {}),
     },
     {

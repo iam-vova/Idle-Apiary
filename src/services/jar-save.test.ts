@@ -1,33 +1,37 @@
 import { describe, expect, it } from 'vitest'
 import { harvestHive } from '../game/commands/commands'
 import { advanceBlenderProduction } from './blender-production'
-import { JAR_RULES, createJarProduction, setJarShare, useJarEconomy } from './jar-production'
+import { CONFIG } from '../game/model/config'
+import { JAR_CONFIG, JAR_RULES, createJarProduction, setJarShare } from './jar-production'
 import { decodeJar, encodeJar } from './jar-save'
 import { createSnapshotPersistence } from './storage'
 
 describe('Сохранение «Большой банки»', () => {
   it('банка, доля и хозяйство переживают сохранение', () => {
-    const restore = useJarEconomy()
     const s = createJarProduction()
     setJarShare(s, 0.5)
     for (let i = 0; i < 300; i++) advanceBlenderProduction(s, 1000)
     harvestHive(s.game, s.game.hives[0]!.id) // лавки ещё нет — мёд собирается вручную
     const back = decodeJar(encodeJar(s))
-    restore()
     expect(back.ok).toBe(true)
     if (!back.ok) return
     expect(back.data.session.game.jar).toEqual(s.game.jar)
     expect(back.data.session.game.jar!.filled).toBeGreaterThan(0)
     expect(back.data.session.game.hives.length).toBe(1)
     expect(back.data.session.elapsedMs).toBe(s.elapsedMs)
+    expect(back.data.session.homestead.config).toBe(JAR_CONFIG)
+  })
+  it('экономика банки — конфиг её сессии, общий CONFIG не меняется', () => {
+    const s = createJarProduction()
+    expect(s.homestead.config.flowerRegen).not.toBe(CONFIG.flowerRegen)
+    expect(s.homestead.config.prices.beeGrowth).not.toBe(CONFIG.prices.beeGrowth)
+    expect(Object.isFrozen(JAR_CONFIG)).toBe(true)
   })
   it('сохранение кампании не читается как банка', () => {
     expect(decodeJar(JSON.stringify({ version: 5, core: {} })).ok).toBe(false)
   })
   it('сохранение прежней версии (другая цена мёда, лишние поля) загружается по нынешним правилам', () => {
-    const restore = useJarEconomy()
     const raw = JSON.parse(encodeJar(createJarProduction()))
-    restore()
     Object.assign(raw.core.state.jar, { price: 2, sold: 3, filled: 5000 })
     const back = decodeJar(JSON.stringify(raw))
     expect(back.ok).toBe(true)
@@ -36,9 +40,7 @@ describe('Сохранение «Большой банки»', () => {
     expect(back.data.session.game.jar).not.toHaveProperty('sold')
   })
   it('битый пасечник — запись отклоняется, и загружается исправная резервная', () => {
-    const restore = useJarEconomy()
     const good = encodeJar(createJarProduction())
-    restore()
     const broken = JSON.parse(good)
     delete broken.homestead.keeper.path
     const store = new Map([
@@ -55,9 +57,7 @@ describe('Сохранение «Большой банки»', () => {
     expect(p.loaded?.source).toBe('backup')
   })
   it('запись новее этой версии игры не перезаписывается резервной', () => {
-    const restore = useJarEconomy()
     const good = encodeJar(createJarProduction())
-    restore()
     const newer = { ...JSON.parse(good), version: 99 }
     expect(decodeJar(JSON.stringify(newer))).toMatchObject({ ok: false, future: true })
     const store = new Map([
