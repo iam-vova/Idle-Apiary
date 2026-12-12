@@ -10,6 +10,8 @@ const props = defineProps<{
   states: Record<'apiary' | 'jar' | 'statue', ScenarioState>
   /** Лучшее время прохождения, уже в словах («1 ч 05 мин»). */
   best: Partial<Record<'apiary' | 'jar' | 'statue', string>>
+  /** Меню при запуске, карта ещё не загружена: фон — картинка долины, как у загрузочного экрана. */
+  cover?: boolean
 }>()
 defineEmits<{ play: [id: 'apiary' | 'jar'] }>()
 
@@ -30,7 +32,7 @@ const playable = (id: string): id is 'apiary' | 'jar' =>
 </script>
 
 <template>
-  <div class="scenario-menu">
+  <div class="scenario-menu" :class="{ 'scenario-menu--cover': cover }">
     <section class="scenario-menu__window" role="dialog" aria-modal="true" aria-label="Медовые истории">
       <h2 class="scenario-menu__title">Медовые истории</h2>
       <ul class="scenario-menu__cards">

@@ -17,18 +17,19 @@ const props = defineProps<{
   /** Цена следующей ступени; null — дальше нельзя. */
   price: number | null
   ready: boolean
-  /** Глава 5 началась: открыта пятая ступень — автополив. */
-  festival: boolean
+  /** Какая ступень доступна сейчас: в кампании автополив — с главы 5, в «Большой банке» — с отметки банки. */
+  cap: number
+  /** Когда откроется следующая ступень, например «в главе 5» или «на 75% банки». */
+  unlock: string
 }>()
 defineEmits<{ upgrade: []; close: [] }>()
 
-// Автополив — последняя ступень — открывается в главе 5.
-const maxLevel = computed(() => Math.max(props.level, CONFIG.wellLevels.length - Number(!props.festival)))
+const maxLevel = computed(() => Math.max(props.level, Math.min(props.cap, CONFIG.wellLevels.length)))
 const pips = computed(() => ({
   level: props.level,
   max: maxLevel.value,
   label: 'Ступень',
-  hint: 'Полив держится дольше с каждым улучшением; автополив откроется в главе 5',
+  hint: `Полив держится дольше с каждым улучшением; дальше — ${props.unlock}`,
 }))
 const effect = computed(() => {
   if (wellOf(CONFIG, props.level)?.auto) return 'Автополив включён: цветники поливаются сами.'
@@ -40,7 +41,7 @@ const nextTitle = computed(() => wellUpgrade(props.level, props.duration, props.
 const nextText = computed(() => wellUpgrade(props.level, props.duration, props.all).stats.join('\n'))
 const next = computed(() => (props.level < maxLevel.value ? props.price : null))
 const doneText = computed(() =>
-  props.level >= CONFIG.wellLevels.length ? 'Колодец улучшен полностью' : 'Автополив откроется в главе 5',
+  props.level >= CONFIG.wellLevels.length ? 'Колодец улучшен полностью' : `Откроется ${props.unlock}`,
 )
 </script>
 

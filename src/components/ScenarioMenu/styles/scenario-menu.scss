@@ -8,6 +8,11 @@
   padding: 16px;
   overflow-y: auto;
   background: rgba(40, 24, 8, 0.55);
+  &--cover {
+    background:
+      linear-gradient(rgba(40, 24, 8, 0.35), rgba(40, 24, 8, 0.35)),
+      #6f9a3a url('../../../assets/blender/loading/bg-wide.webp') center / cover no-repeat;
+  }
   &__window {
     width: min(880px, 100%);
     padding: 18px 22px 24px;
