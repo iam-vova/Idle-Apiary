@@ -197,11 +197,12 @@ const panelOpen = computed(
 const questLog = ref(false)
 const settings = ref(false)
 /** Выбор сценария при запуске; пока открыт, игра стоит. Второй и третий откроются после фестиваля. */
-// Сценарии в разработке: меню есть только при локальной разработке (vite dev), в сборку оно не попадает.
-const ScenarioMenu = import.meta.env.DEV ? defineAsyncComponent(() => import('../ScenarioMenu/ScenarioMenu.vue')) : null
+// Меню открывается из настроек везде; при запуске — только при локальной разработке (vite dev).
+const ScenarioMenu = defineAsyncComponent(() => import('../ScenarioMenu/ScenarioMenu.vue'))
 // Меню — до загрузки: сначала выбор, потом один лоадер нужной истории. После перехода в другую историю
 // (перезагрузка страницы) меню не повторяется — сразу загрузка.
-const menuFirst = !!ScenarioMenu && !takeSkipMenu()
+const skipMenu = takeSkipMenu()
+const menuFirst = import.meta.env.DEV && !skipMenu
 const scenarioMenu = ref(menuFirst)
 /** Карта начала грузиться: до этого на экране только меню историй. */
 const sceneStarted = ref(!menuFirst)
@@ -216,7 +217,7 @@ const savedAt = (key: string) => {
     return false
   }
 }
-// Меню сценариев есть только при разработке: банку можно проверять, не проходя кампанию.
+// Истории открыты все сразу: банку можно проверять, не проходя кампанию.
 const scenarioStates = computedFromGame((): Record<ScenarioId, ScenarioState> => ({
   apiary: records.value.apiary ? 'done' : savedAt(CAMPAIGN_KEYS.main) ? 'continue' : 'play',
   jar: JAR && jar.value.done ? 'done' : savedAt('idle-apiary.jar.save') ? 'continue' : 'play',
@@ -532,28 +533,55 @@ function cheat(kind: Cheat) {
   if (kind === 'honey') for (const hive of game.hives) hive.honey = honeyCapacity(CONFIG, hive)
   if (kind === 'water') for (const bed of game.flowers) bed.water = waterDurationOf(CONFIG, game.wellLevel)
   if (kind === 'chapter') skipChapter()
+  if (kind === 'chapter2') return startChapterTwo()
   commit()
 }
 
+/** Итог первой главы: улей с пчелой и цветник клевера 2-го уровня. Монеты остаются прежними. */
+function finishFirstChapter(target: typeof session) {
+  const game = target.game,
+    coins = game.coins
+  game.coins = 1_000_000
+  if (!game.hives.length) CAMPAIGN_RULES.build(target, 'hive')
+  const hive = game.hives[0]
+  if (hive && !game.bees.some((b) => b.hiveId === hive.id)) CAMPAIGN_RULES.act(target, { kind: 'bee', hiveId: hive.id })
+  if (!game.flowers.length) CAMPAIGN_RULES.build(target, 'flower')
+  const bed = game.flowers[0]
+  if (bed && bed.level < 2) CAMPAIGN_RULES.act(target, { kind: 'bed', bedId: bed.id })
+  game.coins = coins
+  drainEvents(game)
+}
+/** Чит «Глава 2 с нуля»: новое хозяйство в начале второй главы вместо текущего сохранения. */
+function startChapterTwo() {
+  if (JAR) return say('В «Большой банке» глав нет')
+  if (!confirm('Начать со второй главы? Текущий прогресс кампании сотрётся.')) return
+  const fresh = createBlenderProduction(true)
+  finishFirstChapter(fresh)
+  const start = chapterStart(1)
+  const raw = encodeFarm(fresh, {
+    questIndex: start,
+    rewardsClaimed: start,
+    largestOrder: 0,
+    guideHidden: false,
+    playing: true,
+  })
+  resetting = true
+  try {
+    localStorage.setItem(SAVE_KEYS.main, raw)
+    localStorage.removeItem(SAVE_KEYS.backup)
+  } catch {
+    return say('Хранилище недоступно')
+  }
+  skipMenuOnce()
+  location.reload()
+}
 /**
  * Чит «Следующая глава». Из первой главы хозяйство доводится до её итога (улей с пчелой, цветник 2-го уровня),
  * чтобы цели второй главы было на чём проверять; монеты остаются прежними.
  */
 function skipChapter() {
   if (JAR) return say('В «Большой банке» глав нет')
-  const game = session.game
-  if (chapterIndex.value === 0) {
-    const coins = game.coins
-    game.coins = 1_000_000
-    if (!game.hives.length) RULES.build(session, 'hive')
-    const hive = game.hives[0]
-    if (hive && !game.bees.some((b) => b.hiveId === hive.id)) RULES.act(session, { kind: 'bee', hiveId: hive.id })
-    if (!game.flowers.length) RULES.build(session, 'flower')
-    const bed = game.flowers[0]
-    if (bed && bed.level < 2) RULES.act(session, { kind: 'bed', bedId: bed.id })
-    game.coins = coins
-    drainEvents(game)
-  }
+  if (chapterIndex.value === 0) finishFirstChapter(session)
   if (!quests.skipChapter()) say('Это последняя глава')
 }
 function say(text: string) {
@@ -1249,12 +1277,12 @@ onBeforeUnmount(() => {
       v-model:speed="speed"
       @cheat="cheat"
       @reset="resetProgress"
-      :scenarios="!!ScenarioMenu"
+      :scenarios="true"
       @scenarios="((settings = false), (scenarioMenu = true))"
       @close="settings = false"
     />
     <ScenarioMenu
-      v-if="ScenarioMenu && scenarioMenu && (!sceneStarted || !loadingShown)"
+      v-if="scenarioMenu && (!sceneStarted || !loadingShown)"
       :cover="!sceneStarted"
       :states="scenarioStates"
       :best="scenarioBest"
