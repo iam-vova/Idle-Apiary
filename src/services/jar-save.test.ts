@@ -3,6 +3,7 @@ import { harvestHive } from '../game/commands/commands'
 import { advanceBlenderProduction } from './blender-production'
 import { JAR_RULES, createJarProduction, setJarShare, useJarEconomy } from './jar-production'
 import { decodeJar, encodeJar } from './jar-save'
+import { createSnapshotPersistence } from './storage'
 
 describe('Сохранение «Большой банки»', () => {
   it('банка, доля и хозяйство переживают сохранение', () => {
@@ -33,5 +34,44 @@ describe('Сохранение «Большой банки»', () => {
     if (!back.ok) return
     expect(back.data.session.game.jar).toMatchObject({ price: JAR_RULES.price, filled: JAR_RULES.target })
     expect(back.data.session.game.jar).not.toHaveProperty('sold')
+  })
+  it('битый пасечник — запись отклоняется, и загружается исправная резервная', () => {
+    const restore = useJarEconomy()
+    const good = encodeJar(createJarProduction())
+    restore()
+    const broken = JSON.parse(good)
+    delete broken.homestead.keeper.path
+    const store = new Map([
+      ['main', JSON.stringify(broken)],
+      ['backup', good],
+    ])
+    const kv = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    }
+    expect(decodeJar(JSON.stringify(broken)).ok).toBe(false)
+    const p = createSnapshotPersistence({ main: 'main', backup: 'backup' }, { decode: decodeJar }, kv)
+    expect(p.loaded?.source).toBe('backup')
+  })
+  it('запись новее этой версии игры не перезаписывается резервной', () => {
+    const restore = useJarEconomy()
+    const good = encodeJar(createJarProduction())
+    restore()
+    const newer = { ...JSON.parse(good), version: 99 }
+    expect(decodeJar(JSON.stringify(newer))).toMatchObject({ ok: false, future: true })
+    const store = new Map([
+      ['main', JSON.stringify(newer)],
+      ['backup', good],
+    ])
+    const kv = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    }
+    const p = createSnapshotPersistence({ main: 'main', backup: 'backup' }, { decode: decodeJar }, kv)
+    expect(p.loaded).toBeNull()
+    expect(p.persist(good)).toBe(false)
+    expect(store.get('main')).toBe(JSON.stringify(newer))
   })
 })
