@@ -24,9 +24,9 @@ const runtime = ({ game: _game, world: _world, variety: _variety, ...rest }: Hom
 const object = (v: unknown): v is Record<string, any> => v !== null && typeof v === 'object' && !Array.isArray(v)
 const number = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
 const integer = (v: unknown): v is number => number(v) && Number.isSafeInteger(v)
-const point = (v: unknown) =>
+export const point = (v: unknown) =>
   object(v) && ['x', 'y'].every((k) => typeof v[k] === 'number' && Number.isFinite(v[k]) && Math.abs(v[k]) < 100_000)
-const actor = (v: unknown): v is Actor =>
+export const actor = (v: unknown): v is Actor =>
   object(v) &&
   point(v.point) &&
   Array.isArray(v.path) &&

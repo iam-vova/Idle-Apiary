@@ -243,12 +243,18 @@ const scenarioStates = live((): Record<ScenarioId, ScenarioState> => ({
   statue: 'soon',
 }))
 function playScenario(id: ScenarioId) {
-  scenarioMenu.value = false
   if (id !== SCENARIO) {
     if (ready.value) persist()
     skipMenuOnce()
-    switchScenario(id)
-  } else if (!sceneStarted.value) {
+    // выбор не сохранился (браузер не дал записать) — меню остаётся, иначе не будет ни меню, ни карты
+    if (!switchScenario(id)) {
+      takeSkipMenu()
+      say('Не удалось переключить историю')
+    }
+    return
+  }
+  scenarioMenu.value = false
+  if (!sceneStarted.value) {
     sceneStarted.value = true
     void mountScene()
   }
@@ -892,7 +898,8 @@ function step(now: number) {
   const festivalBefore = session.trade.festival
   const receiptId = session.trade.receipts[0]?.id
   const jarWasDone = JAR && jar.value.done
-  if (previous !== null && playing.value && !scenarioMenu.value && !document.hidden) {
+  // игра стоит, пока карта грузится (и если загрузка не удалась), пока открыто меню историй и вкладка скрыта
+  if (previous !== null && playing.value && !loadingShown.value && !scenarioMenu.value && !document.hidden) {
     const order = orderSnapshot()
     const events: GameEvent[] = []
     if (advanceBlenderProduction(session, (now - previous) * speed.value, events)) revision.value++

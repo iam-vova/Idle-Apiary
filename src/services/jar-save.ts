@@ -1,5 +1,6 @@
-import { parse, serialize } from '../game/save/save'
-import { createHomestead, type Homestead } from '../game/slice/homestead'
+import { CURRENT_VERSION, parse, serialize } from '../game/save/save'
+import { createHomestead, type Homestead, type Task } from '../game/slice/homestead'
+import { actor, point } from './blender-save'
 import { createBlenderWorld } from './blender-world'
 import type { BlenderProduction } from './blender-production'
 import { JAR_RULES } from './jar-production'
@@ -10,6 +11,7 @@ type Runtime = Omit<Homestead, 'game' | 'world' | 'variety'>
 const runtime = ({ game: _game, world: _world, variety: _variety, ...rest }: Homestead): Runtime => rest
 const object = (v: unknown): v is Record<string, any> => v !== null && typeof v === 'object' && !Array.isArray(v)
 const number = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
+const integer = (v: unknown): v is number => number(v) && Number.isSafeInteger(v)
 
 export function encodeJar(session: BlenderProduction): string {
   return JSON.stringify({
@@ -21,12 +23,20 @@ export function encodeJar(session: BlenderProduction): string {
   })
 }
 
-export type JarParse = { ok: true; data: { session: BlenderProduction } } | { ok: false; reason: string }
+/** future — запись новее этой версии игры: хранилище её не перезаписывает, даже если загрузилась резервная. */
+export type JarParse =
+  { ok: true; data: { session: BlenderProduction } } | { ok: false; reason: string; future?: boolean }
 export function decodeJar(raw: string | null): JarParse {
   if (!raw) return { ok: false, reason: 'empty' }
   try {
     const v: unknown = JSON.parse(raw)
-    if (!object(v) || v.version !== JAR_SAVE_VERSION || v.scenario !== 'jar' || !number(v.elapsedMs))
+    if (!object(v)) return { ok: false, reason: 'not an object' }
+    if (
+      (number(v.version) && v.version > JAR_SAVE_VERSION) ||
+      (object(v.core) && number(v.core.version) && v.core.version > CURRENT_VERSION)
+    )
+      return { ok: false, reason: 'newer version', future: true }
+    if (v.version !== JAR_SAVE_VERSION || v.scenario !== 'jar' || !number(v.elapsedMs))
       return { ok: false, reason: 'bad envelope' }
     const core = parse(JSON.stringify(v.core))
     if (!core.ok) return { ok: false, reason: core.reason }
@@ -48,8 +58,52 @@ export function decodeJar(raw: string | null): JarParse {
     delete (jar as { sold?: number }).sold
     if (game.hives.some((h) => h.variety !== 'clover') || game.flowers.some((f) => f.variety !== 'clover'))
       return { ok: false, reason: 'bad layout' }
+    // Пасечник и его очередь проверяются до того, как запись принята: битая запись должна уступить резервной,
+    // а не уронить симуляцию на первом тике. В банке нет доски, заказов и покупателей.
     const h = v.homestead
-    if (!object(h) || !object(h.keeper) || !Array.isArray(h.queue)) return { ok: false, reason: 'bad homestead' }
+    if (!object(h) || !actor(h.keeper) || h.buyer !== null || h.phase !== 'idle' || h.run !== null)
+      return { ok: false, reason: 'bad homestead' }
+    const task = (t: unknown): t is Task =>
+      object(t) &&
+      ['visit', 'harvest', 'water', 'rest'].includes(t.kind) &&
+      typeof t.label === 'string' &&
+      point(t.point) &&
+      t.cost === 0 &&
+      number(t.work) &&
+      t.work > 0 &&
+      t.work <= 10 &&
+      t.slot === undefined &&
+      t.building === undefined &&
+      t.orderId === undefined &&
+      (t.id === undefined || integer(t.id)) &&
+      (t.kind !== 'harvest' || game.hives.some((x) => x.id === t.id)) &&
+      (t.kind !== 'water' || game.flowers.some((x) => x.id === t.id))
+    if (
+      !Array.isArray(h.queue) ||
+      h.queue.length > 32 ||
+      !h.queue.every(task) ||
+      !(h.current === null || task(h.current)) ||
+      !number(h.working) ||
+      (h.current ? h.working > h.current.work : h.working !== 0)
+    )
+      return { ok: false, reason: 'bad task queue' }
+    if (
+      !number(h.lastAt) ||
+      Math.abs(h.lastAt - v.elapsedMs) > 0.001 ||
+      !number(h.accumulator) ||
+      h.accumulator >= 50 ||
+      !number(h.clockMs) ||
+      Math.abs(h.clockMs + h.accumulator - v.elapsedMs) > 0.001 ||
+      !Array.isArray(h.history) ||
+      h.history.length > 5 ||
+      !h.history.every((x: unknown) => typeof x === 'string') ||
+      !(h.deliveryPoint === null || point(h.deliveryPoint)) ||
+      !Array.isArray(h.departing) ||
+      h.departing.length > 0 ||
+      !Array.isArray(h.receipts) ||
+      h.receipts.length > 0
+    )
+      return { ok: false, reason: 'bad task clock' }
     const trade = createHomestead(game, createBlenderWorld(), 'clover')
     for (const key of Object.keys(runtime(trade)) as (keyof Runtime)[]) if (key in h) (trade as any)[key] = h[key]
     return { ok: true, data: { session: { game, trade, elapsedMs: v.elapsedMs } } }

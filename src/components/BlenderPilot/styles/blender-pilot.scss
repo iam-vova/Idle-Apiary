@@ -150,7 +150,7 @@
     position: absolute;
     left: 50%;
     top: 78px;
-    z-index: 3;
+    z-index: 6; // поверх меню историй: ошибка переключения видна там же
     max-width: min(420px, calc(100% - 48px));
     padding: 9px 18px;
     transform: translateX(-50%);
