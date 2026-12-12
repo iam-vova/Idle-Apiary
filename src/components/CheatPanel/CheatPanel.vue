@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Читы для локальной разработки: монеты, мёд, полив, переход к следующей главе и скорость игрового времени.
-export type Cheat = 'coins100' | 'coins1000' | 'honey' | 'water' | 'chapter'
+export type Cheat = 'coins100' | 'coins1000' | 'honey' | 'water' | 'chapter' | 'chapter2'
 
 defineEmits<{ cheat: [kind: Cheat] }>()
 const speed = defineModel<number>('speed', { required: true })
@@ -16,6 +16,7 @@ const SPEEDS = [1, 5, 20]
       <button class="game-button game-button--plain" @click="$emit('cheat', 'honey')">Ульи полны мёда</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'water')">Полить всё</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'chapter')">Следующая глава</button>
+      <button class="game-button game-button--plain" @click="$emit('cheat', 'chapter2')">Глава 2 с нуля</button>
     </div>
     <div class="cheat-panel__row" role="group" aria-label="Скорость времени">
       <span class="cheat-panel__caption">Скорость</span>

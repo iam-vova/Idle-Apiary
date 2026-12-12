@@ -6,7 +6,7 @@ import type { Cheat } from '../CheatPanel/CheatPanel.vue'
 /** Читы только при локальной разработке (vite dev): в сборку панель не попадает. */
 const CheatPanel = import.meta.env.DEV ? defineAsyncComponent(() => import('../CheatPanel/CheatPanel.vue')) : null
 
-/** scenarios — показать кнопку «Медовые истории» (пока только в разработке). */
+/** scenarios — показать кнопку «Медовые истории» (выбор режима игры). */
 defineProps<{ scenarios?: boolean }>()
 defineEmits<{ close: []; reset: []; scenarios: []; cheat: [kind: Cheat] }>()
 /** Множитель игрового времени из читов. */
