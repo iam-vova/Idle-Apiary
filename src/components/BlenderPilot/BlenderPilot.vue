@@ -809,8 +809,13 @@ function guideAction() {
 // --- Игровой цикл ---
 const moved = (a: Point, b: Point) => Math.abs(a.x - b.x) > 0.1 || Math.abs(a.y - b.y) > 0.1
 /** Значки следуют за постройками, когда камера двигается. */
+/** Камера, состояние игры и стройка одной строкой: если не изменились, экранные точки значков прежние. */
+let markersKey = ''
 function trackMarkers() {
   if (!scene) return
+  const key = `${scene.viewKey()}|${revision.value}|${building.value}|${buildKind.value}|${selected.value?.kind ?? ''}`
+  if (key === markersKey) return
+  markersKey = key
   const points = scene.markerPoints()
   const old = markers.value
   const changed = (a: Record<number, Point>, b: Record<number, Point>) =>
@@ -894,11 +899,13 @@ async function mountScene() {
   scene?.destroy()
   scene = undefined
   try {
-    const next = await createBlenderScene(host.value!, sceneOptions(), select, (share) => {
+    const options = { ...sceneOptions(), stage: mapStage.value, state: session.game }
+    const next = await createBlenderScene(host.value!, options, select, (share) => {
       if (request === sceneRequest) loadProgress.value = share
     })
     if (disposed || request !== sceneRequest) return next.destroy()
     scene = next
+    markersKey = ''
     scene.setStage(mapStage.value)
     scene.setOptions(sceneOptions())
     syncProduction()

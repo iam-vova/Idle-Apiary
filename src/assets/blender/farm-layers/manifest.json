@@ -67,11 +67,11 @@
     "shadows",
     "objects"
   ],
-  "ground": "environment-s1-30895c282d12.png",
+  "ground": "environment-s1-580d45ddd085.webp",
   "water": {
-    "water": "water-s1-a62becb112df.png",
-    "fall": "fall-s1-0185d3a97396.png",
-    "foam": "foam-s1-8cb144140fe8.png"
+    "water": "water-s1-cda9860c9466.webp",
+    "fall": "fall-s1-862035d462ce.webp",
+    "foam": "foam-s1-45fe05ba04fd.webp"
   },
   "water_note": "слои воды сняты для окружения этой главы: вырезы под камни, мост, камыш",
   "shadow_blend": "обычное наложение, чёрный с прозрачностью",
@@ -2313,6 +2313,18 @@
     "jarmap-bed_buckwheat_8-wet-48326ac08cbe.webp": [
       582,
       842
+    ],
+    "water-s1-cda9860c9466.webp": [
+      0,
+      931
+    ],
+    "fall-s1-862035d462ce.webp": [
+      375,
+      1161
+    ],
+    "foam-s1-45fe05ba04fd.webp": [
+      369,
+      1339
     ]
   },
   "grounds": {
