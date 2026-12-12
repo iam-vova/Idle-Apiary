@@ -531,9 +531,31 @@ function cheat(kind: Cheat) {
   if (kind === 'coins100' || kind === 'coins1000') game.coins += kind === 'coins100' ? 100 : 1000
   if (kind === 'honey') for (const hive of game.hives) hive.honey = honeyCapacity(CONFIG, hive)
   if (kind === 'water') for (const bed of game.flowers) bed.water = waterDurationOf(CONFIG, game.wellLevel)
+  if (kind === 'chapter') skipChapter()
   commit()
 }
 
+/**
+ * Чит «Следующая глава». Из первой главы хозяйство доводится до её итога (улей с пчелой, цветник 2-го уровня),
+ * чтобы цели второй главы было на чём проверять; монеты остаются прежними.
+ */
+function skipChapter() {
+  if (JAR) return say('В «Большой банке» глав нет')
+  const game = session.game
+  if (chapterIndex.value === 0) {
+    const coins = game.coins
+    game.coins = 1_000_000
+    if (!game.hives.length) RULES.build(session, 'hive')
+    const hive = game.hives[0]
+    if (hive && !game.bees.some((b) => b.hiveId === hive.id)) RULES.act(session, { kind: 'bee', hiveId: hive.id })
+    if (!game.flowers.length) RULES.build(session, 'flower')
+    const bed = game.flowers[0]
+    if (bed && bed.level < 2) RULES.act(session, { kind: 'bed', bedId: bed.id })
+    game.coins = coins
+    drainEvents(game)
+  }
+  if (!quests.skipChapter()) say('Это последняя глава')
+}
 function say(text: string) {
   notice.value = text
   clearTimeout(noticeTimer)
