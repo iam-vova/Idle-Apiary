@@ -9,11 +9,9 @@ import {
   advanceHomestead,
   availableCoins,
   buildBoard,
-  cancelQueued,
   createHomestead,
   declineOrder,
   inspectBoard,
-  prioritizeTask,
   orderTask,
   requestBuild,
   reservedInHive,
@@ -99,16 +97,13 @@ describe('живая долина: поручения и выдача', () => {
     expect(declineOrder(s)).toBe(true)
     expect(reservedInHive(s, h.id)).toBe(0)
   })
-  it('строительство выполняется у места, не сразу; отмена освобождает резерв', () => {
+  it('строительство выполняется у места, не сразу; монеты отложены до постройки', () => {
     const s = setup(),
       before = s.game.coins
     expect(requestBuild(s, 'hive', 'g0:h2')).toBe(true)
     expect(requestBuild(s, 'hive', 'g1:h1')).toBe(false)
     expect(s.game.hives).toHaveLength(1)
     expect(availableCoins(s)).toBe(before - CONFIG.prices.firstExtraHive)
-    expect(cancelQueued(s, 0)).toBe(true)
-    expect(availableCoins(s)).toBe(before)
-    expect(requestBuild(s, 'hive', 'g0:h2')).toBe(true)
     advance(s, 30)
     expect(s.game.hives).toHaveLength(2)
     expect(s.game.coins).toBe(before - CONFIG.prices.firstExtraHive)
@@ -176,20 +171,6 @@ describe('управление очередью и непрерывный цик
     expect(s.queue).toEqual([])
     expect(s.current).toBeNull()
   })
-  it('стрелка меняет следующее поручение, сохраняя текущую работу и денежный резерв', () => {
-    const s = setup()
-    orderTask(s, 'water', s.game.flowers[0]!.id)
-    advance(s, 0.1)
-    orderTask(s, 'harvest', s.game.hives[0]!.id)
-    requestBuild(s, 'hive', 'g0:h2')
-    const current = s.current,
-      before = availableCoins(s)
-    expect(prioritizeTask(s, 1)).toBe(true)
-    expect(s.queue[0]?.kind).toBe('build')
-    expect(s.current).toBe(current)
-    expect(availableCoins(s)).toBe(before)
-    expect(prioritizeTask(s, -1)).toBe(false)
-  })
   it('отмена заказа удаляет его автоматический сбор, сохраняя ручные поручения', () => {
     const s = setup()
     orderTask(s, 'water', s.game.flowers[0]!.id)
@@ -197,8 +178,6 @@ describe('управление очередью и непрерывный цик
     takeOrder(s, 101)
     advance(s, 0.05)
     expect(s.queue.some((t) => t.orderId === 101)).toBe(true)
-    const index = s.queue.findIndex((t) => t.orderId === 101)
-    expect(cancelQueued(s, index)).toBe(false)
     expect(declineOrder(s)).toBe(true)
     expect(s.queue.some((t) => t.orderId === 101)).toBe(false)
     expect(s.current?.kind).toBe('water')

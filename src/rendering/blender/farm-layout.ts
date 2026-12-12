@@ -1,7 +1,6 @@
 import type { GameState, GridObject, Hive } from '../../game/model/state'
 import { slotOf } from '../../game/world/slots'
 import { BOARD_SITE, FESTIVAL_SITE, WELL_SITE, type BuildKind } from '../../game/world/build-sites'
-import type { Point3 } from './flight'
 
 export const HIVE_SITE = { slotId: 'g0:h2', position: { x: 0.65, y: 1.65, z: 0 } } as const
 /** Слой карты Blender для места ядра. */
@@ -46,5 +45,3 @@ export interface FarmInteraction {
 }
 export const secondHive = (game: GameState | null): Hive | undefined =>
   game?.hives.find((hive) => slotOf(hive)?.id === HIVE_SITE.slotId)
-export const hiveEntrance = (hive: Hive, entrance: Point3, site: Point3 = HIVE_SITE.position): Point3 =>
-  slotOf(hive)?.id === HIVE_SITE.slotId ? { x: entrance.x + site.x, y: entrance.y + site.y, z: entrance.z } : entrance

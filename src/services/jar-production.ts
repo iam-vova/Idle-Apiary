@@ -1,6 +1,5 @@
 import { placeBuilding, purchaseBee, setHiveVariety } from '../game/commands/commands'
 import { drainEvents } from '../game/commands/events'
-import { availableCoins } from '../game/slice/homestead'
 import {
   createBlenderProduction,
   purchaseBlenderUpgrade,
@@ -101,7 +100,6 @@ export function jarUpgrade(session: BlenderProduction, action: FarmAction): Comm
 export function setJarShare(session: BlenderProduction, share: number) {
   if (session.game.jar && (JAR_RULES.shares as readonly number[]).includes(share)) session.game.jar.share = share
 }
-export const jarCoins = (session: BlenderProduction) => availableCoins(session.homestead)
 
 /** Подпись закрытой постройки: на какой отметке банки она откроется. */
 function lockedUntil(session: BlenderProduction, open: (caps: JarCaps) => boolean) {

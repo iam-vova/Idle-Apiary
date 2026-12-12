@@ -16,7 +16,6 @@ import {
 import { buildBoard, takeOrder, declineOrder, inspectBoard } from '../game/slice/homestead'
 import { createSnapshotPersistence, safeStorage } from './storage'
 import { checkInvariants } from '../game/systems/invariants'
-import { SAVE_KEY, BACKUP_KEY } from '../game/save/save'
 
 const progress: FarmProgress = { questIndex: 4, largestOrder: 0, guideHidden: true, playing: false }
 const restore = (session: ReturnType<typeof createBlenderProduction>) => {
@@ -38,6 +37,10 @@ function store() {
   }
 }
 const keys = { main: 'idle-apiary.farm.save', backup: 'idle-apiary.farm.save.backup' }
+
+/** Ключи сохранения прежней версии игры: новая запись не должна их трогать. */
+const SAVE_KEY = 'idle-apiary.save',
+  BACKUP_KEY = 'idle-apiary.save.backup'
 
 describe('farm save and restore', () => {
   it('preserves buildings, crew, upgrades, water, active flights, fractional clocks and quests without advancing closed time', () => {

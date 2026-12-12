@@ -102,12 +102,6 @@ export function flightLegPose(
   }
 }
 
-/** SUN direction copied from the source rig. Shadow stays on z=0 as altitude changes. */
-export function groundShadow(p: Point3, sun?: Point3): Point3 {
-  if (sun) return { x: p.x - (p.z * sun.x) / sun.z, y: p.y - (p.z * sun.y) / sun.z, z: 0 }
-  return { x: p.x + (p.z * 2.2) / 4.72, y: p.y + (p.z * 4.2) / 4.72, z: 0 }
-}
-
 export function flightPose(seconds: number, entrance = ENTRANCE, target = FLOWER, departure?: Point3) {
   const time = modulo(seconds, FLIGHT_SECONDS)
   let position = { ...entrance },

@@ -82,7 +82,6 @@ const edges: [number, number][] = [
   [32, 33],
   [33, 26],
 ]
-export const WALKWAYS = edges.map(([a, b]) => [nodes[a]!, nodes[b]!] as const)
 function nearest(p: Point, nodes: readonly Point[]) {
   let index = 0
   for (let i = 1; i < nodes.length; i++) if (distance(p, nodes[i]!) < distance(p, nodes[index]!)) index = i

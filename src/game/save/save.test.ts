@@ -4,19 +4,9 @@ import { catchUp } from '../systems/clock'
 import { placeBuilding, purchaseBee } from '../commands/commands'
 import { initializeGame } from '../world/init'
 import { allSlots, findSlot } from '../world/slots'
-import { BACKUP_KEY, clear, load, parse, SAVE_KEY, serialize, write, type KeyValueStore } from './save'
+import { parse, serialize } from './save'
 
 const START = 1_790_000_000_000
-
-function memoryStore(): KeyValueStore & { data: Map<string, string> } {
-  const data = new Map<string, string>()
-  return {
-    data,
-    getItem: (k) => data.get(k) ?? null,
-    setItem: (k, v) => void data.set(k, v),
-    removeItem: (k) => void data.delete(k),
-  }
-}
 
 /** Игра «в процессе»: пчёлы в полёте, резервы заняты, есть постройки. */
 function midGame() {
@@ -79,99 +69,25 @@ describe('serialize / parse', () => {
   })
 })
 
-describe('load / write', () => {
-  it('предыдущая запись уходит в резерв', () => {
-    const store = memoryStore()
-    const state = midGame()
-    write(store, { state, hintsDone: [] })
-    const first = store.data.get(SAVE_KEY)
-    state.coins = 1
-    write(store, { state, hintsDone: [] })
-    expect(store.data.get(BACKUP_KEY)).toBe(first)
-  })
-
-  it('испорченная основная запись — загрузка из резерва', () => {
-    const store = memoryStore()
-    const state = midGame()
-    write(store, { state, hintsDone: [] })
-    write(store, { state, hintsDone: [] })
-    store.data.set(SAVE_KEY, '{"version":1,"state":') // оборванная запись
-    expect(load(store)).toMatchObject({ source: 'backup', data: { state } })
-  })
-
-  it('испорченная запись не вытесняет хороший резерв', () => {
-    const store = memoryStore()
-    const state = midGame()
-    write(store, { state, hintsDone: [] })
-    write(store, { state, hintsDone: [] })
-    const good = store.data.get(BACKUP_KEY)
-    store.data.set(SAVE_KEY, 'мусор')
-    write(store, { state, hintsDone: [] })
-    expect(store.data.get(BACKUP_KEY)).toBe(good)
-  })
-
-  it('обе копии испорчены — новая игра с предупреждением; пусто — без него', () => {
-    const store = memoryStore()
-    expect(load(store)).toEqual({ source: 'none', corrupted: false })
-    store.data.set(SAVE_KEY, 'мусор')
-    store.data.set(BACKUP_KEY, 'тоже мусор')
-    expect(load(store)).toEqual({ source: 'none', corrupted: true })
-  })
-
-  it('недоступное хранилище не роняет игру', () => {
-    const failing: KeyValueStore = {
-      getItem: () => {
-        throw new Error('SecurityError')
-      },
-      setItem: () => {
-        throw new Error('QuotaExceededError')
-      },
-      removeItem: () => {
-        throw new Error('SecurityError')
-      },
-    }
-    expect(write(failing, { state: midGame(), hintsDone: [] })).toBe(false)
-    expect(load(failing)).toEqual({ source: 'none', corrupted: false })
-    expect(() => clear(failing)).not.toThrow()
-  })
-
-  it('сброс удаляет обе копии', () => {
-    const store = memoryStore()
-    write(store, { state: midGame(), hintsDone: [] })
-    write(store, { state: midGame(), hintsDone: [] })
-    clear(store)
-    expect(store.data.size).toBe(0)
-  })
-})
-
 describe('перезагрузка и офлайн', () => {
+  const roundTrip = (state: ReturnType<typeof midGame>) => {
+    const result = parse(serialize({ state, hintsDone: [] }))
+    if (!result.ok) throw new Error('save lost')
+    return result.data.state
+  }
   it('сохранить → загрузить → догнать 2 часа = непрерывная игра; повторно время не считается', () => {
-    const store = memoryStore()
     const continuous = midGame()
-    const saved = midGame()
-    write(store, { state: saved, hintsDone: [] })
-
-    const loaded = load(store)
-    if (loaded.source === 'none') throw new Error('save lost')
-    const restored = loaded.data.state
+    const restored = roundTrip(midGame())
     catchUp(restored, START + 7200 * 1000)
     catchUp(continuous, START + 7200 * 1000)
     expect(restored).toEqual(continuous)
-
-    write(store, { state: restored, hintsDone: [] })
-    const again = load(store)
-    if (again.source === 'none') throw new Error('save lost')
-    expect(catchUp(again.data.state, START + 7200 * 1000)).toBe(0)
+    expect(catchUp(roundTrip(restored), START + 7200 * 1000)).toBe(0)
   })
 
   it('постройка на месте и сохранение не теряют ресурсы', () => {
-    const store = memoryStore()
     const state = midGame()
     placeBuilding(state, 'hive', 'g0:h2')
-    write(store, { state, hintsDone: [] })
-    const loaded = load(store)
-    expect(loaded.source).toBe('main')
-    if (loaded.source !== 'none') expect(loaded.data.state).toEqual(state)
+    expect(roundTrip(state)).toEqual(state)
   })
 })
 

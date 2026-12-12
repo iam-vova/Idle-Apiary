@@ -131,21 +131,6 @@ function phaseTo(s: Homestead, phase: OrderPhase) {
   }
   s.phase = phase
 }
-export const keeperStatus = (s: Homestead) =>
-  s.current
-    ? (s.keeper.path.length ? 'Идёт: ' : '') + s.current.label
-    : s.keeper.moving
-      ? 'Возвращается к домику'
-      : ['arriving', 'waiting'].includes(s.phase)
-        ? 'Ждёт покупателя'
-        : 'Отдыхает у домика'
-export const canCancelTask = (t: Task) => t.kind !== 'pack' && t.kind !== 'handover' && t.orderId === undefined
-export function prioritizeTask(s: Homestead, index: number) {
-  if (!Number.isInteger(index) || index <= 0 || index >= s.queue.length) return false
-  const task = s.queue.splice(index, 1)[0]!
-  s.queue.unshift(task)
-  return true
-}
 function enqueue(s: Homestead, task: Task) {
   if (tasks(s).some((t) => t.kind === task.kind && t.id === task.id && t.slot === task.slot)) return false
   s.queue.push(task)
@@ -312,12 +297,6 @@ export function declineOrder(s: Homestead) {
   s.phase = 'idle'
   s.run = null
   log(s, 'Заказ отменён, собранный мёд продан.')
-  return true
-}
-export function cancelQueued(s: Homestead, index: number) {
-  const t = s.queue[index]
-  if (!Number.isInteger(index) || !t || !canCancelTask(t)) return false
-  s.queue.splice(index, 1)
   return true
 }
 function move(a: Actor, dt: number, speed: number) {

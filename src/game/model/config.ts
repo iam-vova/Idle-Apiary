@@ -152,7 +152,7 @@ export type Variety = 'clover' | 'lavender' | 'buckwheat'
 export const VARIETIES = ['clover', 'lavender', 'buckwheat'] as const satisfies readonly Variety[]
 const kind = (cfg: Config, v: Variety) => cfg.varieties[v]
 export const flowerCapacityOf = (cfg: Config, v: Variety) => Math.round(cfg.flowerCapacity * kind(cfg, v).capacity)
-export const flowerRegenOf = (cfg: Config, v: Variety) => cfg.flowerRegen * kind(cfg, v).regen
+const flowerRegenOf = (cfg: Config, v: Variety) => cfg.flowerRegen * kind(cfg, v).regen
 export const collectTimeOf = (cfg: Config, v: Variety) => cfg.collectTime * kind(cfg, v).collect
 export const honeyPriceOf = (cfg: Config, v: Variety) => Math.round(cfg.honeyPrice * kind(cfg, v).price)
 export const bedPriceOf = (cfg: Config, v: Variety) => Math.round(cfg.prices.flower * kind(cfg, v).bed)
