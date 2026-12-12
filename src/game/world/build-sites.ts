@@ -18,8 +18,6 @@ export type BuildKind =
 export const BOARD_SITE = 'board',
   WELL_SITE = 'well',
   FESTIVAL_SITE = 'festival'
-export const FIRST_HIVE_SLOT = 'g0:h1',
-  FIRST_BED_SLOT = 'g0:f1'
 
 /** Места ядра по виду постройки, в порядке выбора: строится первое свободное. У каждого сценария — свои. */
 export type BuildSites = Readonly<Record<Exclude<BuildKind, 'board' | 'well' | 'festival'>, readonly string[]>>

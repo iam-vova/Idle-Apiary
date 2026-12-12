@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { beePrice, placeBuilding, purchaseBee, sellHoney, unlockPlot } from './commands'
+import { beePrice, harvestHive, placeBuilding, purchaseBee, unlockPlot } from './commands'
 import { CONFIG } from '../model/config'
 import { initializeGame } from '../world/init'
 import { allSlots, findSlot, freeSlots } from '../world/slots'
@@ -166,7 +166,8 @@ describe('unlockPlot', () => {
   })
 })
 
-describe('sellHoney', () => {
+describe('сбор мёда со всех ульев', () => {
+  const sellHoney = (state: GameState) => state.hives.reduce((sum, h) => sum + harvestHive(state, h.id), 0)
   it('продаёт весь мёд один раз', () => {
     const { state, hive } = rich(0)
     hive.honey = 10

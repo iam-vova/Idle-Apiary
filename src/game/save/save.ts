@@ -4,11 +4,9 @@ import type { GameState } from '../model/state'
 import { fillOffers } from '../systems/orders'
 import { allSlots } from '../world/slots'
 
-// Сохранение по ТЗ 9.1: JSON в localStorage, основная запись + резервная копия предыдущей.
+// Формат сохранения ядра: JSON; запись и резерв — в services/storage (createSnapshotPersistence).
 // Время не трогаем: lastUpdatedAt лежит в сохранении, догоняет обычный catchUp — без двойного учёта.
 
-export const SAVE_KEY = 'idle-apiary.save'
-export const BACKUP_KEY = 'idle-apiary.save.backup'
 export const CURRENT_VERSION = 13
 
 /** Всё, что сохраняется: игра и прогресс подсказок первого входа. */
@@ -329,50 +327,6 @@ export function parse(raw: string | null): ParseResult {
     ? json.hintsDone.filter((h): h is string => typeof h === 'string')
     : []
   return { ok: true, data: { state: json.state as GameState, hintsDone } }
-}
-
-export type LoadResult = { source: 'main' | 'backup'; data: SaveData } | { source: 'none'; corrupted: boolean }
-
-/** Основная запись, при её порче — резервная. corrupted: были данные, но ни одна копия не прошла проверку. */
-export function load(store: KeyValueStore): LoadResult {
-  const main = read(store, SAVE_KEY)
-  const parsedMain = parse(main)
-  if (parsedMain.ok) return { source: 'main', data: parsedMain.data }
-
-  const backup = read(store, BACKUP_KEY)
-  const parsedBackup = parse(backup)
-  if (parsedBackup.ok) return { source: 'backup', data: parsedBackup.data }
-
-  return { source: 'none', corrupted: main !== null || backup !== null }
-}
-
-/** Пишет новую запись, предыдущую основную — в резерв. false — хранилище недоступно или переполнено. */
-export function write(store: KeyValueStore, data: SaveData): boolean {
-  try {
-    const previous = store.getItem(SAVE_KEY)
-    if (previous && parse(previous).ok) store.setItem(BACKUP_KEY, previous)
-    store.setItem(SAVE_KEY, serialize(data))
-    return true
-  } catch {
-    return false
-  }
-}
-
-export function clear(store: KeyValueStore): void {
-  try {
-    store.removeItem(SAVE_KEY)
-    store.removeItem(BACKUP_KEY)
-  } catch {
-    // нечего делать: при следующей загрузке всё равно будет новая игра или старая запись
-  }
-}
-
-function read(store: KeyValueStore, key: string): string | null {
-  try {
-    return store.getItem(key)
-  } catch {
-    return null
-  }
 }
 
 // ── проверка формы ───────────────────────────────────────────────────────────

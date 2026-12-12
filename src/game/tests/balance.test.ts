@@ -5,10 +5,10 @@ import {
   beePrice,
   buildingPrice,
   claimMission,
+  harvestHive,
   placeBuilding,
   shipOrder,
   purchaseBee,
-  sellHoney,
   unlockPlot,
   upgradeBed,
   upgradeHive,
@@ -81,7 +81,7 @@ export function play(cfg: Config, strategy: Strategy, water = true, orders = tru
   const events: { t: number; what: string }[] = []
   for (let t = STEP_MS; t <= MINUTES * 60_000; t += STEP_MS) {
     catchUp(state, t, cfg)
-    sellHoney(state, cfg)
+    for (const hive of state.hives) harvestHive(state, hive.id, cfg)
     if (water) for (const f of state.flowers) waterFlower(state, f.id, cfg)
     while (claimMission(state).ok) events.push({ t: t / 1000, what: 'mission' }) // игрок забирает награду сразу
     // заказы: берёт первый, который может собрать (сорта его ульев), и отправляет, как только готов

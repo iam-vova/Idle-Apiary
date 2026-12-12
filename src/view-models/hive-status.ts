@@ -96,10 +96,3 @@ export function hiveThroughput(state: GameState, hive: Hive, cfg: Config = CONFI
     own.length === 0 ? 'beds' : nectar === bees ? 'bees' : nectar === beds ? 'beds' : 'processing'
   return { bees, beds, processing, limit, honeyPerMin: nectar / cfg.nectarPerHoney }
 }
-
-/** Что сделать, чтобы расширить узкое звено. */
-export const LIMIT_ADVICE: Record<HiveLimit, string> = {
-  bees: 'Упирается в пчёл — купи ещё пчелу',
-  beds: 'Упирается в грядки — посади ещё грядку этого сорта',
-  processing: 'Упирается в переработку — повысь уровень улья или поставь медогонку',
-}

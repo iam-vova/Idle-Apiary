@@ -83,11 +83,3 @@ export const nextPlot = (state: GameState): Plot | undefined => state.plots.find
 
 /** Место, на котором стоит объект (у каждого объекта, поставленного командой, оно есть). */
 export const slotOf = (o: GridObject, cfg: Config = CONFIG) => slotsOf(cfg).find((s) => s.x === o.x && s.y === o.y)
-
-/** Место, в чьи клетки 2×2 попадает клетка (cx, cy). */
-export const slotAt = (cx: number, cy: number, cfg: Config = CONFIG) =>
-  slotsOf(cfg).find((s) => cx >= s.x && cx < s.x + 2 && cy >= s.y && cy < s.y + 2)
-
-/** Номер поляны под клеткой; -1 — лес между полянами или за краем карты. */
-export const plotIndexAt = (cx: number, cy: number, cfg: Config = CONFIG) =>
-  cfg.glades.findIndex((g) => cx >= g.x && cx < g.x + g.w && cy >= g.y && cy < g.y + g.h)

@@ -1450,7 +1450,6 @@ export async function createBlenderScene(
       clampCamera()
     },
     resetCamera,
-    startCamera,
     zoomIn() {
       const p = projectPoint({ x: (farm.first.x + farm.flower.x) / 2, y: (farm.first.y + farm.flower.y) / 2, z: 0.7 })
       zoom = 2

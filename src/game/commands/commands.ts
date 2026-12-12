@@ -222,11 +222,6 @@ export function upgradeWell(state: GameState, cfg: Config = CONFIG): CommandResu
   return ok()
 }
 
-/** Собрать мёд из всех ульев (бот и тесты; у игрока — клик по каждому улью). Возвращает выручку. */
-export function sellHoney(state: GameState, cfg: Config = CONFIG): number {
-  return state.hives.reduce((sum, hive) => sum + harvestHive(state, hive.id, cfg), 0)
-}
-
 /** Забрать награду за выполненное задание и открыть следующее. Награда — не выручка: в coinsEarned не идёт. */
 export function claimMission(state: GameState): CommandResult {
   const current = currentMission(state)

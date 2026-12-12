@@ -9,8 +9,6 @@ let sfxBus: GainNode | null = null // эффекты и пчёлы
 let musicBus: GainNode | null = null // фоновая музыка (music.ts)
 let enabled = readFlag(KEY)
 let musicEnabled = readFlag(MUSIC_KEY)
-let flying = 0
-let nextPass = 0
 
 const SFX_VOLUME = 0.35
 const MUSIC_VOLUME = 0.22
@@ -62,7 +60,6 @@ export function unlockAudio() {
     musicBus = ctx.createGain()
     musicBus.gain.value = musicEnabled ? MUSIC_VOLUME : 0
     musicBus.connect(ctx.destination)
-    setInterval(beePasses, 250)
   }
   if (ctx.state === 'suspended') void ctx.resume()
 }
@@ -72,55 +69,6 @@ export function suspendAudio(hidden: boolean) {
   if (!ctx) return
   if (hidden && ctx.state === 'running') void ctx.suspend()
   if (!hidden && ctx.state === 'suspended') void ctx.resume()
-}
-
-/** Сколько пчёл в полёте — от этого зависит, как часто слышны пролёты. */
-export function setBuzz(flyingBees: number) {
-  flying = flyingBees
-}
-
-/**
- * Пролёт пчелы вместо непрерывного гула: короткое мягкое «ж-ж-ж», которое нарастает и затихает,
- * чуть меняет высоту (эффект Доплера) и проходит слева направо или наоборот.
- * Чем больше пчёл в полёте, тем чаще, но не чаще раза в 2,5 с — это фон, а не шум.
- */
-function beePasses() {
-  if (!ctx || !sfxBus || !enabled || ctx.state !== 'running' || flying === 0) return
-  const now = ctx.currentTime
-  if (now < nextPass) return
-  const gap = Math.max(2.5, 9 - flying * 0.5)
-  nextPass = now + gap * (0.7 + Math.random() * 0.6)
-
-  const dur = 0.9 + Math.random() * 0.6
-  const base = 210 + Math.random() * 50
-  const dir = Math.random() < 0.5 ? -1 : 1
-  const pan = ctx.createStereoPanner()
-  pan.pan.setValueAtTime(-0.7 * dir, now)
-  pan.pan.linearRampToValueAtTime(0.7 * dir, now + dur)
-  const filter = ctx.createBiquadFilter()
-  filter.type = 'lowpass'
-  filter.frequency.value = 650
-  const amp = ctx.createGain()
-  amp.gain.setValueAtTime(0.0001, now)
-  amp.gain.exponentialRampToValueAtTime(0.05, now + dur * 0.45)
-  amp.gain.exponentialRampToValueAtTime(0.0001, now + dur)
-  const flutter = ctx.createOscillator() // взмахи крыльев
-  flutter.frequency.value = 28
-  const flutterDepth = ctx.createGain()
-  flutterDepth.gain.value = 0.015
-  flutter.connect(flutterDepth).connect(amp.gain)
-  for (const detune of [0, 7]) {
-    const o = ctx.createOscillator()
-    o.type = 'triangle'
-    o.frequency.setValueAtTime(base * 1.04 + detune, now)
-    o.frequency.linearRampToValueAtTime(base * 0.96 + detune, now + dur)
-    o.connect(filter)
-    o.start(now)
-    o.stop(now + dur + 0.05)
-  }
-  flutter.start(now)
-  flutter.stop(now + dur + 0.05)
-  filter.connect(amp).connect(pan).connect(sfxBus)
 }
 
 function tone(freq: number, dur: number, type: OscillatorType = 'triangle', vol = 0.25, slide = 0, delay = 0) {

@@ -1,22 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createBlenderProduction, buildBlenderHive } from '../../services/blender-production'
-import { HIVE_SITE, hiveEntrance, secondHive } from './farm-layout'
+import { HIVE_SITE } from './farm-layout'
 import { flightLegPose } from './flight'
 import { PICKING_POINTS } from './production'
 
 describe('independent hive on the Blender meadow', () => {
-  it('binds the second core slot to its own entrance without moving the first hive', () => {
-    const session = createBlenderProduction(),
-      entrance = { x: 0, y: -0.6, z: 0.42 }
-    expect(secondHive(session.game)).toBeUndefined()
-    buildBlenderHive(session)
-    expect(hiveEntrance(session.game.hives[0]!, entrance)).toEqual(entrance)
-    expect(hiveEntrance(secondHive(session.game)!, entrance)).toEqual({
-      x: entrance.x + HIVE_SITE.position.x,
-      y: entrance.y + HIVE_SITE.position.y,
-      z: 0.42,
-    })
-  })
   it('flies around the first hive and keeps the same path back for every picking place', () => {
     const p = HIVE_SITE.position,
       entrance = { x: p.x, y: p.y - 0.6, z: 0.42 },
