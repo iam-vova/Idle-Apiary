@@ -96,6 +96,17 @@ export function useQuestJourney(
   function noteOrder(amount: number) {
     largestOrder.value = Math.max(largestOrder.value, Math.min(9, amount))
   }
+  /** Для читов: перейти к началу следующей главы, награды пропущенных целей считаются выданными. */
+  function skipChapter() {
+    const next = QUEST_CHAPTERS.findIndex((_, i) => chapterStart(i) > card.value.index)
+    if (next < 0) return false
+    const index = chapterStart(next)
+    card.value = { ...createQuestCard(), index }
+    claimed.value = index
+    hidden.value = false
+    revision.value++
+    return true
+  }
   /** Прогресс заданий для сохранения. */
   const progress = () => ({
     largestOrder: largestOrder.value,
@@ -115,6 +126,7 @@ export function useQuestJourney(
     advance,
     claim,
     noteOrder,
+    skipChapter,
     progress,
   }
 }
