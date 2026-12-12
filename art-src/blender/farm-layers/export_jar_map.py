@@ -7,7 +7,8 @@ python3 export_jar_map.py <папка farm_stages_v3> <папка farm_stages_v3
 Слои (2560×1440, совмещены с картой кампании):
   environment-jar.png             — земля и окружение сценария;
   well.png, well-shadow.png       — колодец на новом месте;
-  <bed>.png, -shadow, -wet        — клеверные грядки на местах лаванды и гречихи (ящик тот же, что у bed_clover_1).
+  клеверные грядки на местах лаванды и гречихи — не здесь: pack_jar_map.py сдвигает слои bed_clover_1 кампании
+  (маски — export_jar_bed_masks.py); --render-beds — прежний рендер из .blend (там модель клевера проще).
 Результат: jar_map.json — точки построек и дорожки сценария.
 """
 import bpy, bmesh, sys, os, json, random
@@ -181,14 +182,17 @@ for o in well:
 # клеверные грядки на местах лаванды и гречихи
 src = (was['bed_clover_1']['x'], was['bed_clover_1']['y'])
 BEDS = ['bed_lavender_5', 'bed_lavender_6', 'bed_buckwheat_7', 'bed_buckwheat_8']
-for bid in BEDS:
-    bed = moved('Bed_clover_1', src, (obj[bid]['x'], obj[bid]['y']))
-    layer(bid, bed)
-    wet = wet_copy(bed)
-    setup(visible=wet, holdout=STATIC + WATER)
-    render(f'{bid}-wet.png')
-    for o in wet:
-        D.objects.remove(o)
+# Грядки здесь не рендерятся: модель клевера в .blend проще той, что снята для кампании. pack_jar_map.py берёт слои
+# bed_clover_1 кампании и сдвигает их на новые места; что их заслоняет — маски export_jar_bed_masks.py.
+if '--render-beds' in sys.argv:
+    for bid in BEDS:
+        bed = moved('Bed_clover_1', src, (obj[bid]['x'], obj[bid]['y']))
+        layer(bid, bed)
+        wet = wet_copy(bed)
+        setup(visible=wet, holdout=STATIC + WATER)
+        render(f'{bid}-wet.png')
+        for o in wet:
+            D.objects.remove(o)
 
 pt = lambda p: {'world': [round(float(c), 3) for c in (list(p) + [0.0] * (3 - len(p)))], 'pixel': project(p)}
 json.dump({
