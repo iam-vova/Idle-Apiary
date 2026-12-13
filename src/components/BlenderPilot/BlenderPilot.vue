@@ -747,7 +747,7 @@ function leaveJar() {
   closePanel()
   scenarioMenu.value = true
 }
-// --- Котик-пчёлка: изредка пролетает над пасекой; поймали — монеты примерно за минуту дохода ---
+// --- Котик-пчёлка: изредка пролетает над пасекой; поймали — монеты примерно за 20 секунд дохода ---
 const CAT_FIRST_SEC = [90, 150] as const,
   CAT_EVERY_SEC = [180, 360] as const
 let catTimer: ReturnType<typeof setTimeout> | undefined
@@ -762,7 +762,7 @@ function launchCat() {
   scheduleCat()
 }
 function catchCat(at: { x: number; y: number }) {
-  const coins = Math.max(15, Math.round(farm.value.incomePerMin))
+  const coins = Math.max(10, Math.round(farm.value.incomePerMin / 3))
   session.game.coins += coins
   session.game.stats.coinsEarned += coins
   sfx.coins(coins)
