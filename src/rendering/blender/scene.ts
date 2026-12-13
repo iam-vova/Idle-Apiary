@@ -919,7 +919,7 @@ export async function createBlenderScene(
   let sparks: Spark[] = []
   const catSize = () => ({ w: catImage.width * CAT_SIZE, h: catImage.height * CAT_SIZE })
   function drawSpark(x: number, y: number, r: number, kind: Spark['kind']) {
-    const g = ctx!
+    const g = catCtx // на холсте котика: он очищается целиком каждый кадр
     if (kind === 'heart') {
       g.fillStyle = '#ff7a9a'
       g.strokeStyle = '#fff6f0'
