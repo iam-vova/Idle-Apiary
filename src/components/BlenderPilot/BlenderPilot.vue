@@ -1271,7 +1271,7 @@ onBeforeUnmount(() => {
 
     <div class="blender-pilot__dock">
       <button
-        class="game-button game-button--build blender-pilot__build"
+        class="game-button game-button--pill blender-pilot__build"
         :class="{ 'game-button--hint': hint === 'build' }"
         :disabled="!ready"
         @click="openBuild()"

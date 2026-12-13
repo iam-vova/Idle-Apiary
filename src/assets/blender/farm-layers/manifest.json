@@ -253,8 +253,8 @@
         1.45
       ],
       "exported": true,
-      "image": "festival-34a308cf31eb.png",
-      "shadow": "festival-shadow-bdcaa495d8d4.png"
+      "image": "festival-cba978e91a88.webp",
+      "shadow": "festival-shadow-ae37cebfd467.webp"
     },
     {
       "id": "well",
@@ -1970,14 +1970,6 @@
       1351,
       706
     ],
-    "festival-34a308cf31eb.png": [
-      858,
-      941
-    ],
-    "festival-shadow-bdcaa495d8d4.png": [
-      846,
-      930
-    ],
     "well-8559e9aad005.png": [
       1793,
       554
@@ -2397,6 +2389,14 @@
     "statue-prop-5-shadow-893a54e97ed5.webp": [
       1819,
       699
+    ],
+    "festival-cba978e91a88.webp": [
+      892,
+      883
+    ],
+    "festival-shadow-ae37cebfd467.webp": [
+      856,
+      875
     ]
   },
   "grounds": {
