@@ -41,7 +41,7 @@ import { statueView } from '../../view-models/statue-view'
 import { buildPedestal, partOf, revealStatue, setHiveSpec, startPart, upgradeWorkshop } from '../../game/slice/statue'
 import JarFinale from '../JarFinale/JarFinale.vue'
 import { farmView, tradeView, coins } from '../../view-models/blender-farm'
-import { BUILD_QUESTS, HINT_TEXT, hintWaitText, tutorialHint } from '../../view-models/blender-hint'
+import { BUILD_QUESTS, HINT_TEXT, tutorialHint } from '../../view-models/blender-hint'
 import { ERROR_TEXT } from '../../view-models/errors'
 import { FESTIVAL_QUESTS, blenderQuest, chapterStart } from '../../view-models/blender-quests'
 import BoardPanel from '../BoardPanel/BoardPanel.vue'
@@ -434,16 +434,11 @@ const coach = computed(() => {
     finale.value ||
     !!jarFinale.value
   if (blocked || !(tutorialPhase.value || idle.value)) return null
-  // постройка задания пока не по карману: не зовём в магазин по кругу, а говорим, сколько копить
+  // постройка задания пока не по карману — молчим: игрок копит монеты сам, без подсказок по кругу
   const kind = BUILD_QUESTS[tutorialQuest.value]
   const price = kind ? buildMenuItems.value.find((o) => o.kind === kind)?.price : null
-  const short = price != null && price > farm.value.coins
-  return {
-    text: HINT_TEXT[h],
-    waitText: short ? `Копим монеты: ${coins(farm.value.coins)} из ${price} — продавай мёд` : hintWaitText(h),
-    short,
-    dim: tutorialPhase.value,
-  }
+  if (price != null && price > farm.value.coins) return null
+  return { text: HINT_TEXT[h], dim: tutorialPhase.value }
 })
 /** Цель подсказки за краем экрана (значок над ульем, лейка, доска) — камера подъезжает к ней. */
 function focusHint() {
@@ -1550,15 +1545,7 @@ onBeforeUnmount(() => {
       @play="playScenario"
       @achievements="achievementsOpen = true"
     />
-    <TutorialCoach
-      v-if="coach && root"
-      :root="root"
-      :text="coach.text"
-      :wait-text="coach.waitText"
-      :short="coach.short"
-      :dim="coach.dim"
-      @away="focusHint"
-    />
+    <TutorialCoach v-if="coach && root" :root="root" :text="coach.text" :dim="coach.dim" @away="focusHint" />
     <KeeperLine v-if="keeperLine && !intro" :text="keeperLine" @close="keeperLine = ''" />
     <KeeperDialog
       v-if="intro && ready && !scenarioMenu"

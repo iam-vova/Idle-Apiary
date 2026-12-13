@@ -83,9 +83,3 @@ export const HINT_TEXT: Record<Exclude<TutorialHint, ''>, string> = {
   'map-flower': 'Нажми на цветник',
   'map-board': 'Нажми на доску заказов',
 }
-
-/** Цель есть, но пока недоступна (не хватает монет, мёд не готов): подсказка, чего ждать. */
-export const hintWaitText = (hint: Exclude<TutorialHint, ''>) =>
-  hint === 'harvest'
-    ? 'Мёд ещё не готов — пчёлы несут нектар'
-    : 'Пока не хватает монет — продай мёд, когда он будет готов'
