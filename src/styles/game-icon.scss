@@ -1,73 +1,101 @@
-// Значки интерфейса: SVG в data-URI, размер задаёт сам значок или место, где он стоит.
+// Иллюстрированные пиктограммы интерфейса на прозрачном квадратном холсте.
 .game-icon {
   display: inline-block;
   flex: none;
   width: 24px;
   height: 24px;
   background: center / contain no-repeat;
+
   &--coin {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%2214%22%20fill%3D%22%23f6b93b%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%223%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%228%22%20fill%3D%22none%22%20stroke%3D%22%23c98a1b%22%20stroke-width%3D%222.5%22%2F%3E%3C%2Fsvg%3E');
+    background-image: url('../assets/game-icons/coin.webp');
   }
+
   &--jar {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20x%3D%226%22%20y%3D%229%22%20width%3D%2220%22%20height%3D%2220%22%20rx%3D%226%22%20fill%3D%22%23f2a62b%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%223%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%223%22%20width%3D%2216%22%20height%3D%227%22%20rx%3D%222.5%22%20fill%3D%22%23fff3d6%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M11%2015v8%22%20stroke%3D%22%23ffe08a%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E');
+    background-image: url('../assets/game-icons/jar.webp');
   }
+
   &--bee {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cellipse%20cx%3D%2211%22%20cy%3D%229%22%20rx%3D%226%22%20ry%3D%224.5%22%20fill%3D%22%23e9f6ff%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2221%22%20cy%3D%229%22%20rx%3D%226%22%20ry%3D%224.5%22%20fill%3D%22%23e9f6ff%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%222.5%22%2F%3E%3Cellipse%20cx%3D%2216%22%20cy%3D%2219%22%20rx%3D%2211%22%20ry%3D%228.5%22%20fill%3D%22%23f6b93b%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%223%22%2F%3E%3Cpath%20d%3D%22M12%2011.5v15M20%2011.5v15%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%223.5%22%2F%3E%3C%2Fsvg%3E');
+    background-image: url('../assets/game-icons/bee.webp');
   }
+
   &--drop {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M16%204C22%2012%2026%2016%2026%2021a10%2010%200%200%201-20%200C6%2016%2010%2012%2016%204Z%22%20fill%3D%22%23ffd45e%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E');
+    background-image: url('../assets/game-icons/drop.webp');
   }
+
   &--water {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M16%204C22%2012%2026%2016%2026%2021a10%2010%200%200%201-20%200C6%2016%2010%2012%2016%204Z%22%20fill%3D%22%238fd0f0%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E');
+    background-image: url('../assets/game-icons/water.webp');
   }
+
   &--box {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20x%3D%226%22%20y%3D%2216%22%20width%3D%2220%22%20height%3D%2211%22%20rx%3D%222%22%20fill%3D%22%23f2a62b%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%223%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%2220%22%20height%3D%2210%22%20rx%3D%222%22%20fill%3D%22%23ffd45e%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%223%22%20stroke-dasharray%3D%224%203%22%2F%3E%3C%2Fsvg%3E');
+    background-image: url('../assets/game-icons/box.webp');
   }
+
   &--flower {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%228%22%20r%3D%225%22%20fill%3D%22%23f3a6c4%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%2215%22%20r%3D%225%22%20fill%3D%22%23f3a6c4%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2215%22%20r%3D%225%22%20fill%3D%22%23f3a6c4%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2211%22%20cy%3D%2224%22%20r%3D%225%22%20fill%3D%22%23f3a6c4%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2221%22%20cy%3D%2224%22%20r%3D%225%22%20fill%3D%22%23f3a6c4%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216.5%22%20r%3D%224.5%22%20fill%3D%22%23ffd45e%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%222.5%22%2F%3E%3C%2Fsvg%3E');
+    background-image: url('../assets/game-icons/flower.webp');
   }
+
   &--board {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M9%2012v17M23%2012v17%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%226%22%20width%3D%2224%22%20height%3D%2215%22%20rx%3D%222%22%20fill%3D%22%23e3ad70%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%223%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2210%22%20width%3D%227%22%20height%3D%227%22%20fill%3D%22%23fff3d6%22%2F%3E%3Crect%20x%3D%2218%22%20y%3D%2210%22%20width%3D%226%22%20height%3D%225%22%20fill%3D%22%23fff3d6%22%2F%3E%3C%2Fsvg%3E');
+    background-image: url('../assets/game-icons/board.webp');
   }
-  // Магазин: лавка с полосатым навесом. Светлый — на зелёной кнопке, тёмный — в заголовке панели.
-  &--shop {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M8%2015v12h16V15%22%20fill%3D%22%23fff3d6%22%20stroke%3D%22%232f4a1c%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M13%2027v-7h6v7%22%20fill%3D%22%23f6b93b%22%20stroke%3D%22%232f4a1c%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M5%209l3-5h16l3%205v2a3.2%203.2%200%200%201-5.5%202.2A3.2%203.2%200%200%201%2016%2013a3.2%203.2%200%200%201-5.5.2A3.2%203.2%200%200%201%205%2011z%22%20fill%3D%22%23fff3d6%22%20stroke%3D%22%232f4a1c%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M12%204l-1.5%207M20%204l1.5%207%22%20stroke%3D%22%23f6b93b%22%20stroke-width%3D%222.5%22%2F%3E%3C%2Fsvg%3E');
-  }
+
+  &--shop,
   &--shop-dark {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M8%2015v12h16V15%22%20fill%3D%22%23fff3d6%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M13%2027v-7h6v7%22%20fill%3D%22%23f6b93b%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M5%209l3-5h16l3%205v2a3.2%203.2%200%200%201-5.5%202.2A3.2%203.2%200%200%201%2016%2013a3.2%203.2%200%200%201-5.5.2A3.2%203.2%200%200%201%205%2011z%22%20fill%3D%22%23fff3d6%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M12%204l-1.5%207M20%204l1.5%207%22%20stroke%3D%22%23f6b93b%22%20stroke-width%3D%222.5%22%2F%3E%3C%2Fsvg%3E');
+    background-image: url('../assets/game-icons/shop.webp');
   }
+
   &--star {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%202.5l2.9%206%206.6.9-4.8%204.6%201.200%206.5-5.900-3.200-5.900%203.200%201.200-6.500-4.800-4.600%206.600-.9z%22%20fill%3D%22%23f6b93b%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E');
+    background-image: url('../assets/game-icons/star.webp');
   }
-  &--pause {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M8%205v14M16%205v14%22%20fill%3D%22none%22%20stroke%3D%22%23fff3d6%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E');
+
+  &--trophy {
+    background-image: url('../assets/game-icons/trophy.webp');
   }
-  &--play {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M8%205l11%207-11%207z%22%20fill%3D%22%23fff3d6%22%20stroke%3D%22%23fff3d6%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E');
-  }
-  &--music {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M9%2017V5l10-2v12%22%20fill%3D%22none%22%20stroke%3D%22%23fff3d6%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Ccircle%20cx%3D%226.5%22%20cy%3D%2217.5%22%20r%3D%223%22%20fill%3D%22%23fff3d6%22%2F%3E%3Ccircle%20cx%3D%2216.5%22%20cy%3D%2215.5%22%20r%3D%223%22%20fill%3D%22%23fff3d6%22%2F%3E%3C%2Fsvg%3E');
-  }
-  &--sound {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%209.500h4l5-4.500v14l-5-4.500H4z%22%20fill%3D%22%23fff3d6%22%20stroke%3D%22%23fff3d6%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M16.5%209a4.500%204.500%200%200%201%200%206M19%206.500a8%208%200%200%201%200%2011%22%20fill%3D%22none%22%20stroke%3D%22%23fff3d6%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E');
-  }
-  &--gear {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%227%22%20fill%3D%22none%22%20stroke%3D%22%23fff3d6%22%20stroke-width%3D%224%22%20stroke-dasharray%3D%223.7%203.63%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%224.5%22%20fill%3D%22none%22%20stroke%3D%22%23fff3d6%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E');
-  }
-  &--expand {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M4%209V4h5M20%209V4h-5M4%2015v5h5M20%2015v5h-5%22%20fill%3D%22none%22%20stroke%3D%22%23fff3d6%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E');
-  }
-  // Замок на закрытых карточках.
+
   &--lock {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M10%2014v-3a6%206%200%200%201%2012%200v3%22%20fill%3D%22none%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3Crect%20x%3D%226.5%22%20y%3D%2213.5%22%20width%3D%2219%22%20height%3D%2214%22%20rx%3D%223.5%22%20fill%3D%22%23f6b93b%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2220%22%20r%3D%222.2%22%20fill%3D%22%235a3a1e%22%2F%3E%3C%2Fsvg%3E');
+    background-image: url('../assets/game-icons/lock.webp');
   }
+
+  &--pause {
+    background-image: url('../assets/game-icons/pause.webp');
+  }
+
+  &--play {
+    background-image: url('../assets/game-icons/play.webp');
+  }
+
+  &--music {
+    background-image: url('../assets/game-icons/music.webp');
+  }
+
+  &--sound {
+    background-image: url('../assets/game-icons/sound.webp');
+  }
+
+  &--gear {
+    background-image: url('../assets/game-icons/gear.webp');
+  }
+
+  &--expand {
+    background-image: url('../assets/game-icons/expand.webp');
+  }
+
   &--close {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M5%205l14%2014M19%205L5%2019%22%20fill%3D%22none%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E');
+    background-image: url('../assets/game-icons/close.webp');
   }
+
   &--check {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M5%2013l5%205%209-11%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E');
+    background-image: url('../assets/game-icons/check.webp');
   }
+
   &--arrow {
-    background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M5%2012h13M12%206l6%206-6%206%22%20fill%3D%22none%22%20stroke%3D%22%235a3a1e%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E');
+    background-image: url('../assets/game-icons/arrow.webp');
+  }
+
+  &--alert {
+    background-image: url('../assets/game-icons/alert.webp');
+  }
+
+  &--question {
+    background-image: url('../assets/game-icons/question.webp');
   }
 }

@@ -20,16 +20,10 @@
     0 14px 30px rgba(20, 12, 4, 0.4);
   transform: translateX(-50%);
   animation: achievement-toast-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
-  &__cup {
-    display: grid;
-    place-items: center;
+  &__icon {
     flex: none;
-    width: 48px;
-    height: 48px;
-    font-size: 28px;
-    background: radial-gradient(#ffe38a, #f6b93b);
-    border: 3px solid #7a4a1a;
-    border-radius: 50%;
+    width: 64px;
+    height: 64px;
   }
   &__text {
     display: flex;

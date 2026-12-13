@@ -24,7 +24,7 @@ export const ACHIEVEMENT_GROUPS: Record<AchievementGroup, string> = {
 }
 
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'first-honey', group: 'farm', title: 'Сладкое начало', text: 'Сварить первый мёд' },
+  { id: 'first-honey', group: 'farm', title: 'Сладкое начало', text: 'Произвести первый мёд' },
   { id: 'full-hive', group: 'farm', title: 'Дружная семья', text: 'Полностью заселить улей' },
   { id: 'flower-paradise', group: 'farm', title: 'Цветущий рай', text: 'Улучшить до предела все цветники (от трёх)' },
   { id: 'honey-tycoon', group: 'farm', title: 'Медовый магнат', text: 'Заработать 100 000 монет за прохождение' },
@@ -35,7 +35,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'jar-sprint', group: 'stories', title: 'Медовый спринт', text: 'Пройти «Большую банку» быстрее 40 минут' },
   { id: 'all-stories', group: 'stories', title: 'Счастливый финал', text: 'Завершить все три медовые истории' },
   { id: 'cat-first', group: 'cat', title: 'Это точно пчела?', text: 'Поймать летающего котика' },
-  { id: 'cat-ten', group: 'cat', title: 'Котопчеловод', text: 'Поймать котика 10 раз' },
+  { id: 'cat-ten', group: 'cat', title: 'Котопчеловод', text: 'Поймать летающего котика 10 раз' },
   { id: 'jar-no-shop', group: 'secret', title: 'Без посредников', text: 'Заполнить большую банку без лавки' },
   {
     id: 'jar-two-hives',
@@ -45,6 +45,15 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   { id: 'cat-thirty', group: 'secret', title: 'Кошачий магнит', text: 'Поймать котика 30 раз' },
 ]
+
+const ICONS = import.meta.glob<string>('../assets/achievements/*.webp', { eager: true, import: 'default' })
+const icon = (name: string) => ICONS[`../assets/achievements/${name}.webp`]
+/**
+ * Картинка значка: файл назван id достижения. Пока закрыто — вариант «-locked», если он есть
+ * (статуя под покрывалом), а у секретных — общий знак вопроса.
+ */
+export const achievementIcon = (a: Achievement, open = true) =>
+  open ? icon(a.id) : a.group === 'secret' ? icon('secret') : (icon(`${a.id}-locked`) ?? icon(a.id))
 
 export interface AchievementStore {
   /** Открытые достижения и когда (мс). */
@@ -100,6 +109,16 @@ const RULES: Record<string, (c: AchievementContext) => boolean> = {
   'jar-no-shop': ({ scenario, done, game }) => scenario === 'jar' && done && !game.shop,
   'jar-two-hives': ({ scenario, done, game }) => scenario === 'jar' && done && game.hives.length <= 2,
   'cat-thirty': ({ cats }) => cats >= 30,
+}
+
+/** Сколько набрано у накопительных достижений: «3 / 10». Монеты — за текущее прохождение. */
+export function achievementProgress(store: AchievementStore, game: GameState) {
+  const progress: Record<string, { now: number; goal: number }> = {
+    'honey-tycoon': { now: game.stats.coinsEarned, goal: 100_000 },
+    'cat-ten': { now: store.cats, goal: 10 },
+  }
+  for (const p of Object.values(progress)) p.now = Math.min(Math.floor(p.now), p.goal)
+  return progress
 }
 
 /** Новые достижения: открывает их в store (сохранять — вызывающему) и возвращает. */

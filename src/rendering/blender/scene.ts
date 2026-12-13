@@ -297,6 +297,13 @@ export async function createBlenderScene(
   for (const surface of [backgroundCanvas, canvas])
     Object.assign(surface.style, { position: 'absolute', left: '0', top: '0' })
   const backgroundCtx = backgroundCanvas.getContext('2d')!
+  // Котик-пчёлка летит над значками построек (доска заказов, мёд): у него свой холст выше слоя значков
+  // и под панелями интерфейса; щелчки проходят насквозь к карте.
+  const catCanvas = document.createElement('canvas')
+  catCanvas.setAttribute('aria-hidden', 'true')
+  Object.assign(catCanvas.style, { position: 'absolute', left: '0', top: '0', zIndex: '2', pointerEvents: 'none' })
+  const catCtx = catCanvas.getContext('2d')!
+  let catPainted = false
   const staticCanvas = document.createElement('canvas')
   staticCanvas.width = frame.width
   staticCanvas.height = frame.height
@@ -639,7 +646,7 @@ export async function createBlenderScene(
     return list.sort((a, b) => depth(a) - depth(b))
   }
   const boardVisible = () => interaction.boardOwned === true
-  host.append(backgroundCanvas, canvas)
+  host.append(backgroundCanvas, canvas, catCanvas)
   let options = { ...initial },
     seconds = 1.6,
     previous: number | null = null,
@@ -947,7 +954,16 @@ export async function createBlenderScene(
       p.x += (p.vx ?? 0) * dt
     }
     sparks = sparks.filter((p) => p.life > 0)
+    const g = catCtx
+    const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    if (catPainted) g.clearRect(0, 0, catCanvas.width, catCanvas.height)
+    catPainted = false
     if (!cat && !sparks.length) return
+    catPainted = true
+    g.setTransform(dpr * camera.scale, 0, 0, dpr * camera.scale, dpr * camera.x, dpr * camera.y)
+    g.imageSmoothingEnabled = true
+    g.imageSmoothingQuality = 'high'
     if (cat) {
       cat.t += dt
       if (cat.caught !== null) cat.caught += dt
@@ -955,17 +971,6 @@ export async function createBlenderScene(
         cat = null
         trail = []
       }
-    }
-    const g = ctx!
-    let x0 = Infinity,
-      y0 = Infinity,
-      x1 = -Infinity,
-      y1 = -Infinity
-    const cover = (x: number, y: number, r: number) => {
-      x0 = Math.min(x0, x - r)
-      y0 = Math.min(y0, y - r)
-      x1 = Math.max(x1, x + r)
-      y1 = Math.max(y1, y + r)
     }
     if (cat) {
       const u = cat.t / cat.duration,
@@ -1018,7 +1023,6 @@ export async function createBlenderScene(
           g.moveTo(a.x, a.y)
           g.lineTo(b.x, b.y)
           g.stroke()
-          cover(b.x, b.y, 0.2 * m)
         }
         g.restore()
       }
@@ -1029,7 +1033,6 @@ export async function createBlenderScene(
       glow.addColorStop(1, 'rgba(255, 226, 120, 0)')
       g.fillStyle = glow
       g.fillRect(cat.x - w, cat.y - w, w * 2, w * 2)
-      cover(cat.x, cat.y, w * 1.3)
       g.save()
       g.globalAlpha = 1 - fade
       g.translate(cat.x, cat.y)
@@ -1068,10 +1071,8 @@ export async function createBlenderScene(
     for (const p of sparks) {
       g.globalAlpha = Math.min(1, p.life)
       drawSpark(p.x, p.y, p.size, p.kind)
-      cover(p.x, p.y, p.size * 1.5)
     }
     g.globalAlpha = 1
-    if (x1 > x0) coverActor(x0, y0, x1 - x0, y1 - y0)
     invalidation.invalidateActors()
   }
   /** Поймал ли щелчок (в координатах карты) котика. */
@@ -1314,7 +1315,7 @@ export async function createBlenderScene(
     width = host.clientWidth
     height = host.clientHeight
     const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
-    for (const surface of [backgroundCanvas, canvas]) {
+    for (const surface of [backgroundCanvas, canvas, catCanvas]) {
       surface.width = Math.round(width * dpr)
       surface.height = Math.round(height * dpr)
       surface.style.width = `${width}px`
@@ -1832,6 +1833,7 @@ export async function createBlenderScene(
       canvas.removeEventListener('lostpointercapture', cancel)
       canvas.remove()
       backgroundCanvas.remove()
+      catCanvas.remove()
       staticCanvas.width = staticCanvas.height = 1
     },
   }

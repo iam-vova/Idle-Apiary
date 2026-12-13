@@ -24,7 +24,7 @@ const cards = [
 const label: Record<ScenarioState, string> = {
   play: 'Играть',
   continue: 'Продолжить',
-  done: '✓ Пройдено',
+  done: 'Пройдено',
   locked: 'Откроется после «Маленькой пасеки»',
   soon: 'Скоро',
 }
@@ -35,7 +35,9 @@ const playable = (id: ScenarioId) => !['locked', 'soon'].includes(props.states[i
   <div class="scenario-menu" :class="{ 'scenario-menu--cover': cover }">
     <section class="scenario-menu__window" role="dialog" aria-modal="true" aria-label="Медовые истории">
       <h2 class="scenario-menu__title">Медовые истории</h2>
-      <button class="scenario-menu__trophy" aria-label="Достижения" @click="$emit('achievements')">🏆</button>
+      <button class="scenario-menu__trophy" aria-label="Достижения" @click="$emit('achievements')">
+        <i class="game-icon game-icon--trophy" aria-hidden="true"></i>
+      </button>
       <ul class="scenario-menu__cards">
         <li
           v-for="card in cards"
@@ -51,7 +53,7 @@ const playable = (id: ScenarioId) => !['locked', 'soon'].includes(props.states[i
               aria-label="Закрыто"
             ></i>
             <span v-else-if="states[card.id] === 'done'" class="scenario-menu__badge scenario-menu__badge--done">
-              ✓
+              <i class="game-icon game-icon--check" aria-hidden="true"></i>
             </span>
           </div>
           <h3>{{ card.title }}</h3>

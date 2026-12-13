@@ -43,7 +43,10 @@ const { musicOn, toggleMusic, soundOn, toggleSound } = useAudioControls()
         <button v-if="scenarios" class="game-button game-button--plain" @click="$emit('scenarios')">
           Медовые истории
         </button>
-        <button class="game-button game-button--plain" @click="$emit('achievements')">🏆 Достижения</button>
+        <button class="game-button game-button--plain" @click="$emit('achievements')">
+          <i class="game-icon game-icon--trophy" aria-hidden="true"></i>
+          Достижения
+        </button>
         <button class="game-button game-button--plain game-button--danger" @click="$emit('reset')">
           Сбросить прогресс
         </button>

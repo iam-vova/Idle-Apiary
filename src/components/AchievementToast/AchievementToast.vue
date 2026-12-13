@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Achievement } from '../../services/achievements'
+import { achievementIcon, type Achievement } from '../../services/achievements'
 
 /** Открыто достижение: плашка сверху на несколько секунд, игру не прерывает. */
 defineProps<{ achievement: Achievement }>()
@@ -7,7 +7,7 @@ defineProps<{ achievement: Achievement }>()
 
 <template>
   <div class="achievement-toast" role="status">
-    <span class="achievement-toast__cup" aria-hidden="true">🏆</span>
+    <img class="achievement-toast__icon" :src="achievementIcon(achievement)" alt="" />
     <span class="achievement-toast__text">
       <small>Достижение открыто</small>
       <b>{{ achievement.title }}</b>

@@ -58,7 +58,13 @@ import JourneyModal from '../JourneyModal/JourneyModal.vue'
 import SettingsModal from '../SettingsModal/SettingsModal.vue'
 import type { ScenarioState } from '../ScenarioMenu/ScenarioMenu.vue'
 import { formatPlayTime, loadRecords, recordFinish, type ScenarioId } from '../../services/scenario-records'
-import { loadAchievements, saveAchievements, unlockAchievements, type Achievement } from '../../services/achievements'
+import {
+  achievementProgress,
+  loadAchievements,
+  saveAchievements,
+  unlockAchievements,
+  type Achievement,
+} from '../../services/achievements'
 import AchievementToast from '../AchievementToast/AchievementToast.vue'
 import AchievementsPanel from '../AchievementsPanel/AchievementsPanel.vue'
 import type { Cheat } from '../CheatPanel/CheatPanel.vue'
@@ -1417,7 +1423,12 @@ onBeforeUnmount(() => {
       @play="playScenario"
       @achievements="achievementsOpen = true"
     />
-    <AchievementsPanel v-if="achievementsOpen" :store="achievements" @close="achievementsOpen = false" />
+    <AchievementsPanel
+      v-if="achievementsOpen"
+      :store="achievements"
+      :progress="achievementProgress(achievements, session.game)"
+      @close="achievementsOpen = false"
+    />
     <AchievementToast v-if="achievementToasts[0]" :key="achievementToasts[0].id" :achievement="achievementToasts[0]" />
     <JarFinale v-if="jarFinale" v-bind="jarFinale" :statue="jar.statue" @close="leaveJar" />
     <FestivalFinale v-if="finale" :stats="finaleStats" @close="finale = false" />

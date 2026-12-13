@@ -66,7 +66,7 @@ const pointerHigh = computed(() => {
       aria-label="Доска объявлений: новые заказы"
       @click="$emit('board')"
     >
-      !
+      <i class="game-icon game-icon--alert" aria-hidden="true"></i>
     </button>
     <i
       v-if="pointer"
