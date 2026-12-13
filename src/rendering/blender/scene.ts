@@ -9,6 +9,7 @@ import catBodyUrl from '../../assets/blender/cat/cat-body.webp'
 import catWingFarUrl from '../../assets/blender/cat/cat-wing-far.webp'
 import catWingNearUrl from '../../assets/blender/cat/cat-wing-near.webp'
 import catRig from '../../assets/blender/cat/cat.json'
+import { JAR_MAP_GRADE, gradeImage } from './color-grade'
 import { SLOT_LAYER, layerOf, type FarmInteraction, type SceneSelection } from './farm-layout'
 import { availableKeeperPack, createKeeper, pathGraph, type Ground, type KeeperAnim } from './keeper'
 
@@ -63,8 +64,12 @@ export async function createBlenderScene(
     ...pack.objects.flatMap((o) => (o.animation ? [o.animation.image] : [])),
   ])
   /** layer — слой карты: без записи о месте он должен быть во весь кадр. */
-  const fetchImage = (url: string, layer = true) =>
-    load(url).then((image) => {
+  // В «Большой банке» и «Восковом шедевре» фон с цветокоррекцией: остальные слои подгоняются к нему при загрузке.
+  const grade = initial.jar || initial.statue ? JAR_MAP_GRADE : null
+  const grounds_ = new Set([pack.ground, ...Object.values(pack.grounds)])
+  const fetchImage = (url: string, layer = true): Promise<Picture> =>
+    load(url).then((loaded) => {
+      const image = grade && !grounds_.has(url) ? gradeImage(loaded, grade) : loaded
       const at = pack.offsets.get(url)
       if (at) placement.set(image, { x: at[0], y: at[1] })
       else if (layer && !sprites.has(url) && (image.width !== frame.width || image.height !== frame.height))
@@ -92,7 +97,7 @@ export async function createBlenderScene(
     ...[...layer.levels].sort((a, b) => b.level - a.level).filter((v) => v.level <= hiveModel(level)),
     layer.src,
   ]
-  const art = new Map<string, HTMLImageElement>()
+  const art = new Map<string, Picture>()
   const pending = new Set<string>()
   /** Растёт с каждой догруженной картинкой: статичный слой карты перерисовывается с ней. */
   let artVersion = 0
@@ -259,11 +264,11 @@ export async function createBlenderScene(
       fps: number
     } | null
   }
-  const layers: { ground: HTMLImageElement } = { ground }
+  const layers: { ground: Picture } = { ground }
   // Окружение главы грузится, когда глава открывается; до загрузки остаётся прежнее.
   let stage = initial.stage ?? 1,
     groundStage = firstStage
-  const grounds = new Map<number, HTMLImageElement>([[firstStage, ground]])
+  const grounds = new Map<number, Picture>([[firstStage, ground]])
   function useStage(next: number) {
     const want = groundFor(next)
     stage = next
