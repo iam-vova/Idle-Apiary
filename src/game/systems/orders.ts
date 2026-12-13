@@ -1,3 +1,4 @@
+import { specOf, takeComb } from '../slice/statue'
 import { CONFIG, marketHoneyPrice, VARIETIES, type Config, type Variety } from '../model/config'
 import { emit } from '../commands/events'
 import type { GameState, Hive, Order } from '../model/state'
@@ -76,13 +77,18 @@ export function collectHoney(state: GameState, hive: Hive, by: 'hand' | 'shop', 
     state.jar.carry -= toJar
     state.jar.filled += toJar
   }
+  // «Восковой шедевр»: улей на мёд даёт мёд получше (дороже), улей на воск — больше сот, а мёд дешевле
   const coins = Math.round(
-    (amount - toOrder - toJar) * marketHoneyPrice(cfg, v, state.shop?.level ?? 0) * (state.jar?.price ?? 1),
+    (amount - toOrder - toJar) *
+      marketHoneyPrice(cfg, v, state.shop?.level ?? 0) *
+      (state.jar?.price ?? 1) *
+      (state.statue ? specOf(hive).honey : 1),
   )
   hive.honey = 0
   state.coins += coins
   state.stats.coinsEarned += coins
-  emit(state, { type: 'honey', hiveId: hive.id, variety: v, toOrder, toJar, coins, by })
+  const comb = takeComb(state, hive)
+  emit(state, { type: 'honey', hiveId: hive.id, variety: v, toOrder, toJar, coins, by, ...(comb ? { comb } : {}) })
   if (order && toOrder > 0 && orderReady(order)) emit(state, { type: 'orderReady' })
   return coins
 }

@@ -1,3 +1,4 @@
+import { hiveWaxCap } from '../game/slice/statue'
 import * as commands from '../game/commands/commands'
 import {
   bedCapacity,
@@ -148,8 +149,11 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     ),
     /** Сценарий «Большая банка»: мёд не только продаётся, но и льётся в банку. */
     jar: !!game.jar,
-    /** «Восковой шедевр»: весь мёд продаётся, воск копится сам. */
+    /** «Восковой шедевр»: соты в улье и его направление (мёд — дороже мёд, воск — больше сот). */
     wax: !!game.jar?.wax,
+    comb: Math.floor(hive.wax ?? 0),
+    combMax: game.statue ? hiveWaxCap(hive) : 0,
+    spec: hive.spec ?? null,
     nectar: hive.nectar,
     nectarMax: nectarCapacity(cfg, hive),
     reserved: hive.reservedNectar,

@@ -26,8 +26,6 @@ export function jarView(game: GameState, cfg: Config = CONFIG) {
     share: jar.share,
     honeyPerMin,
     toJarPerMin,
-    /** Статуя: воск копится с каждой сваренной порцией мёда. */
-    waxPerMin: jar.wax ? honeyPerMin : 0,
     coinsPerMin: honeyPerMin * (1 - jar.share) * price,
     done: jar.filled >= target,
     caps: jarCaps(fill),

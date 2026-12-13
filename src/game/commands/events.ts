@@ -1,12 +1,23 @@
 import type { Variety } from '../model/config'
-import type { BuildingType, GameState, Id } from '../model/state'
+import type { BuildingType, GameState, Id, StatuePartId } from '../model/state'
 
 // События игры — «что произошло» для звука, эффектов и сообщений. Пишут их команды и тик,
 // читает слой отклика (src/app/feedback.ts) раз в кадр. В сохранение не попадают и на логику не влияют:
 // очередь живёт рядом со state в WeakMap, а не в нём.
 
 export type GameEvent =
-  | { type: 'honey'; hiveId: Id; variety: Variety; toOrder: number; toJar: number; coins: number; by: 'hand' | 'shop' }
+  | {
+      type: 'honey'
+      hiveId: Id
+      variety: Variety
+      toOrder: number
+      toJar: number
+      coins: number
+      by: 'hand' | 'shop'
+      /** «Восковой шедевр»: соты, ушедшие из улья в мастерскую. */
+      comb?: number
+    }
+  | { type: 'statuePart'; part: StatuePartId }
   | { type: 'built'; id: Id; kind: BuildingType }
   | { type: 'bee'; hiveId: Id }
   | { type: 'watered'; flowerId: Id }

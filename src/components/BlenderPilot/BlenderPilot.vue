@@ -26,7 +26,7 @@ import {
   buyBuckwheatSeeds,
 } from '../../services/blender-production'
 import { upgradeCards, upgradeRows, type FarmAction, type UpgradeAction } from '../../view-models/upgrade-offers'
-import { CAMPAIGN_RULES, JAR_SCENARIO_RULES } from '../../services/scenario-rules'
+import { CAMPAIGN_RULES, JAR_SCENARIO_RULES, STATUE_SCENARIO_RULES } from '../../services/scenario-rules'
 import { buildOptions } from '../../services/blender-build'
 import { decodeFarm, encodeFarm, savedQuestProgress, type FarmProgress } from '../../services/blender-save'
 import { createSnapshotPersistence } from '../../services/storage'
@@ -36,6 +36,9 @@ import { decodeJar, encodeJar } from '../../services/jar-save'
 import { JAR_MILESTONES, jarView } from '../../view-models/jar-view'
 import JarCard from '../JarCard/JarCard.vue'
 import JarPanel from '../JarPanel/JarPanel.vue'
+import StatuePanel from '../StatuePanel/StatuePanel.vue'
+import { statueView } from '../../view-models/statue-view'
+import { buildPedestal, partOf, revealStatue, setHiveSpec, startPart, upgradeWorkshop } from '../../game/slice/statue'
 import JarFinale from '../JarFinale/JarFinale.vue'
 import { farmView, tradeView, coins } from '../../view-models/blender-farm'
 import { tutorialHint } from '../../view-models/blender-hint'
@@ -74,7 +77,7 @@ const GOAL_TEXT =
     ? { of: 'статуи', unlock: 'когда статуя будет готова на' }
     : { of: 'банки', unlock: 'когда банка наполнится на' }
 /** Правила сценария: места стройки, стройка и покупки. Экономика банки живёт в конфиге её сессии. */
-const RULES = JAR ? JAR_SCENARIO_RULES : CAMPAIGN_RULES
+const RULES = GOAL === 'statue' && JAR ? STATUE_SCENARIO_RULES : JAR ? JAR_SCENARIO_RULES : CAMPAIGN_RULES
 const CAMPAIGN_KEYS = { main: 'idle-apiary.farm.save', backup: 'idle-apiary.farm.save.backup' }
 const SAVE_KEYS = JAR ? { main: `idle-apiary.${GOAL}.save`, backup: `idle-apiary.${GOAL}.save.backup` } : CAMPAIGN_KEYS
 const SAVE_WARNINGS: Record<string, string> = {
@@ -149,6 +152,8 @@ const buildMenuItems = computedFromGame(() =>
 )
 /** Большая банка: прогресс, доля и темп — для плашки и карточки. */
 const jar = computedFromGame(() => jarView(session.game, session.homestead.config))
+/** «Восковой шедевр»: этап, воск, мастерская и детали; в других историях — null. */
+const statue = computedFromGame(() => statueView(session.game))
 const jarOpen = ref(false)
 /** Сколько построек доступно и по карману прямо сейчас — число на кнопке «Магазин». */
 /** Вкладка «Улучшения» в магазине: открывается со вторым ульем, до этого улучшать почти нечего. */
@@ -406,6 +411,12 @@ function flyToJar(hiveId: number, amount: number) {
 const jarSales = new Map<number, { coins: number; toJar: number }>()
 let jarSalesAt = 0
 function showJarSales(events: GameEvent[], now: number) {
+  for (const e of events)
+    if (e.type === 'statuePart') {
+      sfx.expand()
+      scene?.celebrate('festival')
+      say(`Готово: ${partOf(e.part).title}`)
+    }
   for (const e of events) {
     if (e.type !== 'honey') continue
     const sum = jarSales.get(e.hiveId) ?? { coins: 0, toJar: 0 }
@@ -727,6 +738,20 @@ function leaveJar() {
   closePanel()
   scenarioMenu.value = true
 }
+/** Действия «Воскового шедевра»: постамент, мастерская, деталь, направление улья, снятие покрывала. */
+function statueAct(result: commands.CommandResult, sound: () => void = sfx.build) {
+  if (!result.ok) {
+    sfx.error()
+    say(ERROR_TEXT[result.error])
+  } else sound()
+  afterAction()
+}
+function revealMasterpiece() {
+  statueAct(revealStatue(session.game), sfx.festival)
+  scene?.focusPlace('festival', 1.6)
+  scene?.celebrate('festival')
+  setTimeout(showJarFinale, 2600)
+}
 function changeShare(value: number) {
   setJarShare(session, value)
   commit()
@@ -1030,6 +1055,7 @@ onBeforeUnmount(() => {
       <JarCard
         v-if="JAR"
         :jar="jar"
+        :statue="statue"
         :tip="!jar.statue && !session.game.jar?.opened"
         :unlocked="jarUnlocked"
         @open="openJar"
@@ -1185,7 +1211,19 @@ onBeforeUnmount(() => {
     </p>
 
     <aside v-if="panelOpen" class="blender-pilot__panel game-panel" aria-label="Выбранный объект">
-      <JarPanel v-if="jarOpen" :jar="jar" @share="changeShare" @finish="showJarFinale" @close="closePanel" />
+      <StatuePanel
+        v-if="statue && (jarOpen || selected?.kind === 'extractor')"
+        :statue="statue"
+        :coins="farm.coins"
+        :ready="ready"
+        @pedestal="statueAct(buildPedestal(session.game))"
+        @workshop="statueAct(upgradeWorkshop(session.game))"
+        @part="(id) => statueAct(startPart(session.game, id))"
+        @reveal="revealMasterpiece"
+        @finish="showJarFinale"
+        @close="closePanel"
+      />
+      <JarPanel v-else-if="jarOpen" :jar="jar" @share="changeShare" @finish="showJarFinale" @close="closePanel" />
       <BuildPanel
         v-else-if="buildMenu || building"
         :options="buildMenuItems"
@@ -1256,6 +1294,7 @@ onBeforeUnmount(() => {
       <HivePanel
         v-else-if="selected?.kind === 'hive'"
         :farm="farm"
+        @spec="(spec) => statueAct(setHiveSpec(session.game, farm.hiveId, spec), sfx.bee)"
         :bed-built="bedBuilt"
         :ready="ready"
         :hint="hint"

@@ -25,6 +25,7 @@ export interface BuildOption {
     | 'extractor'
     | 'shop'
     | 'festival'
+    | 'workshop'
 }
 
 /** Семена лаванды куплены: в ядре это открытая вторая поляна. */

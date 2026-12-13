@@ -13,9 +13,10 @@ import { buildSlot, JAR_SITES } from '../game/world/build-sites'
 import type { BuildOption } from './blender-build'
 import { CONFIG, hiveBees, wellPrice, type Config } from '../game/model/config'
 import type { FarmAction } from '../view-models/upgrade-offers'
-import { JAR_RULES, STATUE_RULES, goalRules, jarCaps, jarUnlockAt, type JarCaps } from '../game/slice/jar'
+import { JAR_RULES, goalRules, jarCaps, jarUnlockAt, type JarCaps } from '../game/slice/jar'
+import { STATUE_RULES, createStatue } from '../game/slice/statue'
 
-export { JAR_RULES, STATUE_RULES, goalRules, jarCaps, jarUnlockAt }
+export { JAR_RULES, goalRules, jarCaps, jarUnlockAt }
 
 /**
  * Своя экономика сценария: заказов нет, мёд — единственный доход. Конфиг сессии банки; CONFIG кампании не меняется.
@@ -56,6 +57,7 @@ export function createJarProduction(scenario: GoalScenario = 'jar'): BlenderProd
     scenario === 'statue'
       ? { filled: 0, share: 0, carry: 0, price: STATUE_RULES.price, wax: true }
       : { filled: 0, share: JAR_RULES.startShare, carry: 0, price: JAR_RULES.price }
+  if (scenario === 'statue') game.statue = createStatue()
   drainEvents(game)
   return session
 }
@@ -63,7 +65,7 @@ export function createJarProduction(scenario: GoalScenario = 'jar'): BlenderProd
 export function buildJarHive(session: BlenderProduction): CommandResult {
   const slot = buildSlot(session.game, 'hive', JAR_SITES)
   if (!slot) return { ok: false, error: 'slotTaken' }
-  if (session.game.hives.length >= jarCaps(jarFill(session)).hives) return { ok: false, error: 'maxLevel' }
+  if (session.game.hives.length >= goalCaps(session).hives) return { ok: false, error: 'maxLevel' }
   const result = placeBuilding(session.game, 'hive', slot, JAR_CONFIG)
   if (result.ok) setHiveVariety(session.game, session.game.nextId - 1, 'clover', JAR_CONFIG)
   drainEvents(session.game)
@@ -72,7 +74,7 @@ export function buildJarHive(session: BlenderProduction): CommandResult {
 export function buildJarBed(session: BlenderProduction): CommandResult {
   const slot = buildSlot(session.game, 'flower', JAR_SITES)
   if (!slot) return { ok: false, error: 'slotTaken' }
-  if (session.game.flowers.length >= jarCaps(jarFill(session)).beds) return { ok: false, error: 'maxLevel' }
+  if (session.game.flowers.length >= goalCaps(session).beds) return { ok: false, error: 'maxLevel' }
   const result = placeBuilding(session.game, 'flower', slot, JAR_CONFIG, 'clover')
   drainEvents(session.game)
   return result
@@ -81,7 +83,7 @@ export function buildJarBed(session: BlenderProduction): CommandResult {
 /** Улучшения с потолком по наполнению банки; покупка — теми же командами, что и в основной игре. */
 export function jarUpgrade(session: BlenderProduction, action: FarmAction): CommandResult {
   const game = session.game
-  const caps = jarCaps(jarFill(session))
+  const caps = goalCaps(session)
   const capped = { ok: false, error: 'maxLevel' } as const
   switch (action.kind) {
     case 'hive':
@@ -114,9 +116,15 @@ export function setJarShare(session: BlenderProduction, share: number) {
 
 /** Подпись закрытой постройки: на какой отметке банки она откроется. */
 function lockedUntil(session: BlenderProduction, open: (caps: JarCaps) => boolean) {
-  if (open(jarCaps(jarFill(session)))) return {}
+  if (open(goalCaps(session))) return {}
   const at = jarUnlockAt(open)
   return at === null ? {} : { lockedAt: at }
+}
+
+/** Отметки открытий по прогрессу цели. В «Восковом шедевре» на месте медогонки — мастерская, медогонки нет. */
+export function goalCaps(session: BlenderProduction): JarCaps {
+  const caps = jarCaps(jarFill(session))
+  return session.game.statue ? { ...caps, extractor: 0 } : caps
 }
 
 /** Магазин сценария: ульи и цветники клевера, медогонка, колодец и лавка — по отметкам банки. Доски и семян нет. */
@@ -141,14 +149,22 @@ export function jarBuildOptions(session: BlenderProduction): BuildOption[] {
       price: bedSlot ? buildingPrice(game, 'flower', JAR_CONFIG, 'clover') : null,
       ...(bedSlot ? lockedUntil(session, (c) => c.beds > game.flowers.length) : {}),
     },
-    {
-      kind: 'extractor',
-      icon: 'extractor',
-      title: 'Медогонка',
-      text: game.extractor ? 'Уже построена' : 'Переработка нектара быстрее во всех ульях',
-      price: game.extractor ? null : CONFIG.prices.extractor,
-      ...(game.extractor ? {} : lockedUntil(session, (c) => c.extractor > 0)),
-    },
+    game.statue
+      ? {
+          kind: 'extractor',
+          icon: 'workshop',
+          title: 'Восковая мастерская',
+          text: game.statue.workshop ? 'Построена — улучшается в её панели' : 'Переплавляет соты в воск и лепит детали',
+          price: game.statue.workshop ? null : STATUE_RULES.workshop[0]!,
+        }
+      : {
+          kind: 'extractor',
+          icon: 'extractor',
+          title: 'Медогонка',
+          text: game.extractor ? 'Уже построена' : 'Переработка нектара быстрее во всех ульях',
+          price: game.extractor ? null : CONFIG.prices.extractor,
+          ...(game.extractor ? {} : lockedUntil(session, (c) => c.extractor > 0)),
+        },
     {
       kind: 'shop',
       icon: 'shop',

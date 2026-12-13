@@ -33,7 +33,13 @@ export interface Hive extends GridObject {
   honey: number
   /** Секунды текущей партии; null — партии нет. 5 нектара уже списаны. */
   processingProgress: number | null
+  /** «Восковой шедевр»: соты в улье (уходят в мастерскую при сборе мёда) и направление улья. */
+  wax?: number
+  spec?: HiveSpec
 }
+
+/** Специализация улья в «Восковом шедевре»: больше мёда (монет) или больше воска. Нет — поровну. */
+export type HiveSpec = 'honey' | 'wax'
 
 export interface FlowerBed extends GridObject {
   variety: Variety
@@ -137,6 +143,24 @@ export interface GameState {
   stats: Stats
   /** Сценарий «Большая банка»: часть мёда лавка не продаёт, а заливает в банку. Нет — обычная игра. */
   jar?: JarState
+  /** Сценарий «Восковой шедевр»: постамент, мастерская, воск и детали статуи. */
+  statue?: StatueState
+}
+
+export type StatuePartId = 'base' | 'body' | 'head' | 'wings' | 'decor' | 'final'
+
+/**
+ * Статуя собирается по деталям под покрывалом. raw — соты, принесённые в мастерскую; wax — чистый воск после
+ * переплавки (melt — дробный остаток); craft — деталь, над которой работает мастерская; revealed — покрывало снято.
+ */
+export interface StatueState {
+  pedestal: boolean
+  workshop: number
+  raw: number
+  wax: number
+  parts: StatuePartId[]
+  craft: { part: StatuePartId; progress: number } | null
+  revealed: boolean
 }
 
 /** filled — мёда в банке; share — доля мёда в банку (0…1); carry — дробный остаток доли между сборами. */
@@ -149,8 +173,8 @@ export interface JarState {
   /** Игрок уже открывал карточку банки: подсказка про распределение мёда больше не нужна. */
   opened?: boolean
   /**
-   * «Восковой шедевр»: тот же двигатель, но filled — воск для статуи. Каждая сваренная порция мёда даёт порцию воска,
-   * сам мёд целиком идёт на продажу (share = 0).
+   * «Восковой шедевр»: тот же двигатель, но filled — воск, уже вложенный в готовые детали статуи (state.statue);
+   * мёд целиком идёт на продажу (share = 0).
    */
   wax?: boolean
 }

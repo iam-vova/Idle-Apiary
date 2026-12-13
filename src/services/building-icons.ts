@@ -8,8 +8,24 @@ import jar from '../assets/building-icons/jar.webp'
 import lavender from '../assets/building-icons/lavender.webp'
 import shop from '../assets/building-icons/shop.webp'
 import statue from '../assets/building-icons/statue.webp'
+import veil from '../assets/building-icons/veil.webp'
 import well from '../assets/building-icons/well.webp'
+import workshop from '../assets/building-icons/workshop.webp'
 
 /** Миниатюры игровых моделей построек (вырезаны из слоёв фермы) — значки в шапках панелей и в магазине. */
-export const BUILDING_ICONS = { hive, clover, lavender, buckwheat, well, extractor, shop, board, festival, jar, statue }
+export const BUILDING_ICONS = {
+  hive,
+  clover,
+  lavender,
+  buckwheat,
+  well,
+  extractor,
+  shop,
+  board,
+  festival,
+  jar,
+  statue,
+  veil,
+  workshop,
+}
 export type BuildingIcon = keyof typeof BUILDING_ICONS

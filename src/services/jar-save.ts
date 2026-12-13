@@ -4,6 +4,8 @@ import { actor, point } from './blender-save'
 import { createBlenderWorld } from './blender-world'
 import type { BlenderProduction } from './blender-production'
 import { JAR_CONFIG, JAR_RULES, goalRules, type GoalScenario } from './jar-production'
+import { STATUE_PARTS, STATUE_RULES } from '../game/slice/statue'
+import type { GameState } from '../game/model/state'
 
 /** Сохранение сценария «Большая банка»: ядро (с банкой), часы сессии и состояние пасечника. Заказов и заданий нет. */
 export const JAR_SAVE_VERSION = 1
@@ -27,6 +29,28 @@ export function encodeJar(session: BlenderProduction, scenario: GoalScenario = '
 /** future — запись новее этой версии игры: хранилище её не перезаписывает, даже если загрузилась резервная. */
 export type JarParse =
   { ok: true; data: { session: BlenderProduction } } | { ok: false; reason: string; future?: boolean }
+/** Состояние «Воскового шедевра»: этапы, воск, мастерская 0…5, детали без повторов; соты и направления ульев. */
+function validStatue(game: GameState) {
+  const s = game.statue
+  const ids = STATUE_PARTS.map((p) => p.id) as string[]
+  const amount = (v: unknown) => number(v) && v >= 0
+  return (
+    object(s) &&
+    typeof s.pedestal === 'boolean' &&
+    typeof s.revealed === 'boolean' &&
+    Number.isInteger(s.workshop) &&
+    s.workshop >= 0 &&
+    s.workshop <= STATUE_RULES.workshop.length &&
+    amount(s.raw) &&
+    amount(s.wax) &&
+    Array.isArray(s.parts) &&
+    s.parts.every((p) => ids.includes(p)) &&
+    new Set(s.parts).size === s.parts.length &&
+    (s.craft === null || (object(s.craft) && ids.includes(s.craft.part) && amount(s.craft.progress))) &&
+    game.hives.every((h) => (h.wax === undefined || amount(h.wax)) && [undefined, 'honey', 'wax'].includes(h.spec))
+  )
+}
+
 export function decodeJar(raw: string | null, scenario: GoalScenario = 'jar'): JarParse {
   if (!raw) return { ok: false, reason: 'empty' }
   try {
@@ -54,6 +78,8 @@ export function decodeJar(raw: string | null, scenario: GoalScenario = 'jar'): J
       jar.carry >= 1 + 1e-6
     )
       return { ok: false, reason: 'bad jar' }
+    if (scenario === 'statue' ? !validStatue(game) : game.statue !== undefined)
+      return { ok: false, reason: 'bad statue' }
     // Цена и объём банки — правила сценария, а не прогресс: сохранения прежних версий (другая цена, лишние поля,
     // банка больше нынешней) загружаются по нынешним правилам, налитое сверх объёма — полная банка.
     const rules = goalRules(jar)

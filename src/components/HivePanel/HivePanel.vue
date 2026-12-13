@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { perMinute, type FarmView } from '../../view-models/blender-farm'
 import type { TutorialHint } from '../../view-models/blender-hint'
+import type { HiveSpec } from '../../game/model/state'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
 import { hiveUpgradeStats } from '../../view-models/upgrade-offers'
@@ -17,7 +18,13 @@ const props = withDefaults(
   }>(),
   { closable: true },
 )
-defineEmits<{ harvest: []; bee: []; upgrade: []; flower: []; close: [] }>()
+defineEmits<{ harvest: []; bee: []; upgrade: []; flower: []; spec: [spec: HiveSpec | null]; close: [] }>()
+/** «Восковой шедевр»: направление улья — выбор между монетами и материалом для статуи. */
+const SPECS: { id: HiveSpec | null; title: string; text: string }[] = [
+  { id: 'honey', title: 'Мёд', text: 'дороже мёд, мало сот' },
+  { id: null, title: 'Поровну', text: 'мёд и соты' },
+  { id: 'wax', title: 'Воск', text: 'много сот, мёд дешевле' },
+]
 
 const pips = computed(() => ({
   level: props.farm.level,
@@ -56,7 +63,29 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n') || '�
         <b>{{ farm.honey }}</b>
         <small>/ {{ farm.honeyMax }} мёда</small>
       </div>
+      <div v-if="farm.combMax">
+        <i class="game-icon game-icon--box" aria-hidden="true"></i>
+        <b>{{ farm.comb }}</b>
+        <small>/ {{ farm.combMax }} сот</small>
+      </div>
     </div>
+    <template v-if="farm.combMax">
+      <p class="hive-panel__label">Направление улья</p>
+      <div class="hive-panel__specs" role="radiogroup" aria-label="Направление улья">
+        <button
+          v-for="s in SPECS"
+          :key="s.title"
+          class="hive-panel__spec"
+          :class="{ 'hive-panel__spec--on': farm.spec === s.id }"
+          role="radio"
+          :aria-checked="farm.spec === s.id"
+          @click="$emit('spec', s.id)"
+        >
+          <b>{{ s.title }}</b>
+          <small>{{ s.text }}</small>
+        </button>
+      </div>
+    </template>
     <p v-if="farm.crew" class="game-panel__text">Производит ≈ {{ perMinute(farm.honeyPerMin) }} мёда в минуту</p>
     <p v-if="farm.shopOwned" class="game-panel__text">Мёд сразу уходит в заказ или продаётся лавкой</p>
 

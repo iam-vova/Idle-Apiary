@@ -75,9 +75,8 @@ export interface FarmManifest {
    */
   jar?: { image: string; back: string; shadow: string; honey: JarHoney }
   /**
-   * Восковая статуя (сценарий «Восковой шедевр», на месте банки): подставка и её тень, статуя целиком, высота её
-   * поверхности в каждом пикселе (0 — низ, 255 — верх; игра показывает статую до нынешней высоты, выше — контуром)
-   * и тень статуи.
+   * «Восковой шедевр» (на месте банки): подставка, статуя под покрывалом и открытая, предметы работы над ней
+   * (появляются по одному с каждой готовой деталью) и восковая мастерская (на месте медогонки); у каждого — тень.
    */
   statue?: StatueLayers
   /**
@@ -125,8 +124,19 @@ export function farmCamera(manifest: Pick<FarmManifest, 'camera' | 'width' | 'he
 }
 
 /** Validate coordinates and exported layers; future chapter metadata does not create buildings. */
-const STATUE_FILES = ['stand', 'standShadow', 'image', 'height', 'shadow'] as const
-export type StatueLayers = Record<(typeof STATUE_FILES)[number], string>
+const STATUE_FILES = [
+  'stand',
+  'standShadow',
+  'image',
+  'shadow',
+  'veil',
+  'veilShadow',
+  'workshop',
+  'workshopShadow',
+] as const
+export type StatueLayers = Record<(typeof STATUE_FILES)[number], string> & {
+  props: { image: string; shadow: string }[]
+}
 
 export function parseFarmManifest(value: unknown): FarmManifest {
   const fail = (message: string): never => {
@@ -238,7 +248,12 @@ export function parseFarmManifest(value: unknown): FarmManifest {
     return fail('неверные слои большой банки.')
   if (
     value.statue !== undefined &&
-    !(record(value.statue) && STATUE_FILES.every((k) => file((value.statue as Record<string, unknown>)[k])))
+    !(
+      record(value.statue) &&
+      STATUE_FILES.every((k) => file((value.statue as Record<string, unknown>)[k])) &&
+      Array.isArray(value.statue.props) &&
+      value.statue.props.every((p) => record(p) && file(p.image) && file(p.shadow))
+    )
   )
     return fail('неверные слои восковой статуи.')
   const map = value.jar_map
@@ -418,7 +433,13 @@ export function availableFarmPack(scenario?: 'jar' | 'statue') {
         }
       : null,
     statue: manifest.statue
-      ? (Object.fromEntries(Object.entries(manifest.statue).map(([k, v]) => [k, url(v)])) as StatueLayers)
+      ? ({
+          ...(Object.fromEntries(STATUE_FILES.map((k) => [k, url(manifest.statue![k])])) as Record<
+            (typeof STATUE_FILES)[number],
+            string
+          >),
+          props: manifest.statue.props.map((p) => ({ image: url(p.image), shadow: url(p.shadow) })),
+        } satisfies StatueLayers)
       : null,
     atlas: url(manifest.bee.image),
     objects: manifest.objects
@@ -436,6 +457,15 @@ export function availableFarmPack(scenario?: 'jar' | 'statue') {
           image: url(v.image),
           shadow: url(v.shadow),
         })),
+        // «Восковой шедевр»: на месте медогонки — восковая мастерская
+        ...(scenario === 'statue' && o.id === 'extractor' && manifest.statue
+          ? {
+              image: url(manifest.statue.workshop),
+              shadow: url(manifest.statue.workshopShadow),
+              animation: null,
+              levels: [],
+            }
+          : {}),
       })),
   }
 }

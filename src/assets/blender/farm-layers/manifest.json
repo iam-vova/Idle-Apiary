@@ -2326,25 +2326,77 @@
       369,
       1339
     ],
-    "statue-image-ef0cc5d8cced.webp": [
-      1817,
-      370
-    ],
-    "statue-stand-8b6e1a982407.webp": [
+    "statue-stand-c5bf8e30bfa6.webp": [
       1732,
       492
     ],
-    "statue-stand-shadow-35276c07a252.webp": [
-      1716,
+    "statue-stand-shadow-0f7650337eea.webp": [
+      1686,
       411
     ],
-    "statue-height-b180a0c433f7.webp": [
+    "statue-13491c9d217b.webp": [
       1817,
       370
     ],
-    "statue-shadow-8e6335440232.webp": [
-      1687,
-      246
+    "statue-shadow-2faf5a83d993.webp": [
+      1749,
+      375
+    ],
+    "statue-veil-75b7b6ca27fd.webp": [
+      1790,
+      374
+    ],
+    "statue-veil-shadow-139fc36a3a58.webp": [
+      1749,
+      411
+    ],
+    "workshop-fa7ef92c1b7f.webp": [
+      1342,
+      758
+    ],
+    "workshop-shadow-a4cd5b202e14.webp": [
+      1302,
+      762
+    ],
+    "statue-prop-1-2c9ab39e9d33.webp": [
+      1700,
+      642
+    ],
+    "statue-prop-1-shadow-70fea8600d45.webp": [
+      1680,
+      682
+    ],
+    "statue-prop-2-fee571a423b1.webp": [
+      1931,
+      701
+    ],
+    "statue-prop-2-shadow-8a027871636b.webp": [
+      1933,
+      709
+    ],
+    "statue-prop-3-f6c0652f0b5f.webp": [
+      1614,
+      459
+    ],
+    "statue-prop-3-shadow-9455499f7f63.webp": [
+      1617,
+      478
+    ],
+    "statue-prop-4-11da2a29831a.webp": [
+      2082,
+      609
+    ],
+    "statue-prop-4-shadow-bb333a493df8.webp": [
+      2072,
+      578
+    ],
+    "statue-prop-5-ae7ad588a277.webp": [
+      1818,
+      682
+    ],
+    "statue-prop-5-shadow-893a54e97ed5.webp": [
+      1819,
+      699
     ]
   },
   "grounds": {
@@ -3060,10 +3112,35 @@
     }
   },
   "statue": {
-    "stand": "statue-stand-8b6e1a982407.webp",
-    "standShadow": "statue-stand-shadow-35276c07a252.webp",
-    "image": "statue-image-ef0cc5d8cced.webp",
-    "height": "statue-height-b180a0c433f7.webp",
-    "shadow": "statue-shadow-8e6335440232.webp"
+    "stand": "statue-stand-c5bf8e30bfa6.webp",
+    "standShadow": "statue-stand-shadow-0f7650337eea.webp",
+    "image": "statue-13491c9d217b.webp",
+    "shadow": "statue-shadow-2faf5a83d993.webp",
+    "veil": "statue-veil-75b7b6ca27fd.webp",
+    "veilShadow": "statue-veil-shadow-139fc36a3a58.webp",
+    "workshop": "workshop-fa7ef92c1b7f.webp",
+    "workshopShadow": "workshop-shadow-a4cd5b202e14.webp",
+    "props": [
+      {
+        "image": "statue-prop-1-2c9ab39e9d33.webp",
+        "shadow": "statue-prop-1-shadow-70fea8600d45.webp"
+      },
+      {
+        "image": "statue-prop-2-fee571a423b1.webp",
+        "shadow": "statue-prop-2-shadow-8a027871636b.webp"
+      },
+      {
+        "image": "statue-prop-3-f6c0652f0b5f.webp",
+        "shadow": "statue-prop-3-shadow-9455499f7f63.webp"
+      },
+      {
+        "image": "statue-prop-4-11da2a29831a.webp",
+        "shadow": "statue-prop-4-shadow-bb333a493df8.webp"
+      },
+      {
+        "image": "statue-prop-5-ae7ad588a277.webp",
+        "shadow": "statue-prop-5-shadow-893a54e97ed5.webp"
+      }
+    ]
   }
 }

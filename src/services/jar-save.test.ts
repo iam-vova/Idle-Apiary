@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { harvestHive } from '../game/commands/commands'
 import { advanceBlenderProduction } from './blender-production'
 import { CONFIG } from '../game/model/config'
+import { buildPedestal, setHiveSpec, startPart, upgradeWorkshop } from '../game/slice/statue'
 import { JAR_CONFIG, JAR_RULES, createJarProduction, setJarShare } from './jar-production'
 import { decodeJar, encodeJar } from './jar-save'
 import { createSnapshotPersistence } from './storage'
@@ -21,15 +22,22 @@ describe('Сохранение «Большой банки»', () => {
     expect(back.data.session.elapsedMs).toBe(s.elapsedMs)
     expect(back.data.session.homestead.config).toBe(JAR_CONFIG)
   })
-  it('статуя: воск копится со сваренного мёда, сохранение отдельное от банки', () => {
+  it('статуя: соты, мастерская и детали сохраняются; сохранение отдельное от банки', () => {
     const s = createJarProduction('statue')
-    for (let i = 0; i < 300; i++) advanceBlenderProduction(s, 1000)
-    expect(s.game.jar).toMatchObject({ wax: true, share: 0 })
-    expect(s.game.jar!.filled).toBe(s.game.stats.honeyProduced)
-    expect(s.game.jar!.filled).toBeGreaterThan(0)
+    s.game.coins = 10_000
+    expect(buildPedestal(s.game).ok && upgradeWorkshop(s.game).ok).toBe(true)
+    setHiveSpec(s.game, s.game.hives[0]!.id, 'wax')
+    for (let i = 0; i < 300; i++) {
+      advanceBlenderProduction(s, 1000)
+      for (const h of s.game.hives) harvestHive(s.game, h.id, JAR_CONFIG)
+    }
+    expect(s.game.statue!.wax + s.game.statue!.raw).toBeGreaterThan(0)
+    s.game.statue!.wax = 500
+    expect(startPart(s.game, 'base').ok).toBe(true)
     const raw = encodeJar(s, 'statue')
     const back = decodeJar(raw, 'statue')
-    expect(back.ok && back.data.session.game.jar).toEqual(s.game.jar)
+    expect(back.ok && back.data.session.game.statue).toEqual(s.game.statue)
+    expect(back.ok && back.data.session.game.hives[0]!.spec).toBe('wax')
     expect(decodeJar(raw).ok).toBe(false)
     expect(decodeJar(encodeJar(createJarProduction()), 'statue').ok).toBe(false)
   })

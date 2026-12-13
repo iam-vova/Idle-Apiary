@@ -173,7 +173,7 @@ export async function createBlenderScene(
     pack.lanterns.length +
     first.length +
     (initial.jar && pack.jar ? 3 : 0) +
-    (initial.statue && pack.statue ? 5 : 0)
+    (initial.statue && pack.statue ? 6 + 2 * pack.statue.props.length : 0)
   let loaded = 0
   const counted = (url: string, layer = true) =>
     fetchImage(url, layer).then((image) => {
@@ -198,13 +198,16 @@ export async function createBlenderScene(
         }
       : null
   const statueUrls = initial.statue ? pack.statue : null
+  const pair = async (p: { image: string; shadow: string }) => ({
+    image: await counted(p.image, false),
+    shadow: await counted(p.shadow, false),
+  })
   const statuePack = statueUrls
     ? {
-        stand: await counted(statueUrls.stand, false),
-        standShadow: await counted(statueUrls.standShadow, false),
-        image: await counted(statueUrls.image, false),
-        height: await counted(statueUrls.height, false),
-        shadow: await counted(statueUrls.shadow, false),
+        stand: await pair({ image: statueUrls.stand, shadow: statueUrls.standShadow }),
+        statue: await pair({ image: statueUrls.image, shadow: statueUrls.shadow }),
+        veil: await pair({ image: statueUrls.veil, shadow: statueUrls.veilShadow }),
+        props: await Promise.all(statueUrls.props.map(pair)),
       }
     : null
   const keeperPack = availableKeeperPack()
@@ -517,86 +520,68 @@ export async function createBlenderScene(
         rect: { x: x0, y: y0, width: view.width, height: view.height },
       }
     })()
-  // --- Восковая статуя: подставка сразу, статуя растёт снизу вверх по карте высот, тень проявляется вместе с ней ---
+  // --- «Восковой шедевр»: постамент, статуя под покрывалом, предметы работы над ней; в финале покрывало снимается ---
   const statueArt =
     statuePack &&
     (() => {
-      const { stand, standShadow, image, height, shadow } = statuePack
-      const all = [stand, standShadow, image, shadow]
+      const { stand, statue, veil, props } = statuePack
+      const all = [stand, statue, veil, ...props].flatMap((p) => [p.image, p.shadow])
       const at = (p: Picture) => placement.get(p)!
       const x0 = Math.min(...all.map((p) => at(p).x)),
         y0 = Math.min(...all.map((p) => at(p).y))
       const x1 = Math.max(...all.map((p) => at(p).x + p.width)),
         y1 = Math.max(...all.map((p) => at(p).y + p.height))
-      const make = (w = x1 - x0, h = y1 - y0, x = x0, y = y0) => {
+      const make = () => {
         const c = document.createElement('canvas')
-        c.width = w
-        c.height = h
-        placement.set(c, { x, y })
+        c.width = x1 - x0
+        c.height = y1 - y0
+        placement.set(c, { x: x0, y: y0 })
         return c
       }
       const view = make(),
         shade = make(),
         hit = make()
-      const put = (target: HTMLCanvasElement, p: Picture, alpha = 1) => {
+      const put = (target: HTMLCanvasElement, p: Picture, alpha = 1, lift = 0) => {
         const g = target.getContext('2d')!
         g.globalAlpha = alpha
-        g.drawImage(p, at(p).x - x0, at(p).y - y0)
+        g.drawImage(p, at(p).x - x0, at(p).y - y0 - lift)
         g.globalAlpha = 1
       }
-      put(hit, stand)
-      put(hit, image)
-      const pixels = (p: Picture) => {
-        const c = make(p.width, p.height, 0, 0),
-          g = c.getContext('2d', { willReadFrequently: true })!
-        g.drawImage(p, 0, 0)
-        return g.getImageData(0, 0, p.width, p.height)
-      }
-      const color = pixels(image).data,
-        levels = pixels(height).data
-      const cut = make(image.width, image.height, at(image).x, at(image).y)
-      const cutCtx = cut.getContext('2d')!
-      const frame = cutCtx.createImageData(image.width, image.height)
-      // Готовность переводится в высоту среза так, чтобы видимая доля статуи росла вровень с ней.
-      const shown = new Float64Array(257)
-      for (let i = 0; i < color.length; i += 4) shown[levels[i]! + 1]! += color[i + 3]!
-      for (let k = 1; k <= 256; k++) shown[k]! += shown[k - 1]!
-      const cutAt = (fill: number) => {
-        const want = fill * shown[256]!
-        let k = 0
-        while (k < 256 && shown[k + 1]! < want) k++
-        return k / 255
-      }
-      /** Свежий воск у кромки роста — светлее и теплее. Выше среза — будущая статуя бледным контуром. */
-      const RIM = 0.03,
-        GHOST = 0.35
-      let drawn = ''
-      const paint = (fill: number) => {
-        const f = Math.max(0, Math.min(1, fill))
-        const key = Math.round(f * 600).toString()
+      put(hit, stand.image)
+      put(hit, veil.image)
+      put(hit, statue.image)
+      /** Снятие покрывала: ткань поднимается и тает за REVEAL_MS, под ней — статуя. */
+      const REVEAL_MS = 2200
+      let revealFrom: number | null = null,
+        seenHidden = false,
+        drawn = ''
+      const paint = () => {
+        const s = production?.statue
+        if (!s) return ''
+        if (!s.revealed) seenHidden = true
+        else if (seenHidden && revealFrom === null) revealFrom = performance.now()
+        const t = revealFrom === null ? (s.revealed ? 1 : 0) : Math.min(1, (performance.now() - revealFrom) / REVEAL_MS)
+        const shown = Math.min(props.length, s.parts.length)
+        const key = `${s.pedestal}|${s.parts.length > 0}|${shown}|${Math.round(t * 60)}`
         if (key === drawn) return key
         drawn = key
-        const h = f >= 1 ? 2 : f <= 0 ? -1 : cutAt(f)
-        const out = frame.data
-        for (let i = 0; i < out.length; i += 4) {
-          const z = levels[i]! / 255,
-            t = Math.max(0, Math.min(1, (h - z) * 85 + 0.5)),
-            glow = z <= h && z > h - RIM ? 0.55 * (1 - (h - z) / RIM) : 0
-          out[i + 3] = color[i + 3]! * (t + (1 - t) * GHOST)
-          for (let c = 0; c < 3; c++) {
-            const base = color[i + c]!,
-              solid = base + ([255, 236, 170][c]! - base) * glow,
-              ghost = base + ([255, 246, 220][c]! - base) * 0.6
-            out[i + c] = t * solid + (1 - t) * ghost
-          }
+        for (const c of [view, shade]) c.getContext('2d')!.clearRect(0, 0, c.width, c.height)
+        if (!s.pedestal) return key
+        put(view, stand.image)
+        put(shade, stand.shadow)
+        if (t > 0) {
+          put(view, statue.image, Math.min(1, t * 1.6))
+          put(shade, statue.shadow, Math.min(1, t * 1.6))
         }
-        cutCtx.putImageData(frame, 0, 0)
-        view.getContext('2d')!.clearRect(0, 0, view.width, view.height)
-        put(view, stand)
-        put(view, cut)
-        shade.getContext('2d')!.clearRect(0, 0, shade.width, shade.height)
-        put(shade, standShadow)
-        put(shade, shadow, f)
+        if (s.parts.length > 0 && t < 1) {
+          const ease = t * t
+          put(view, veil.image, 1 - ease, ease * 120)
+          put(shade, veil.shadow, 1 - t)
+        }
+        for (const p of props.slice(0, shown)) {
+          put(shade, p.shadow)
+          put(view, p.image)
+        }
         return key
       }
       return { view, hit, paint, shadow: shade, rect: { x: x0, y: y0, width: view.width, height: view.height } }
@@ -611,7 +596,7 @@ export async function createBlenderScene(
   const placedSignature = () => {
     if (!production) return `-:${artVersion}`
     const p = production
-    let sig = `${artVersion}|${p.wellLevel}|${!!p.extractor}|${!!p.shop}|${interaction.festival ?? ''}|${jarFill !== null}|`
+    let sig = `${artVersion}|${p.wellLevel}|${!!p.extractor || !!p.statue?.workshop}|${!!p.shop}|${interaction.festival ?? ''}|${jarFill !== null}|`
     for (const h of p.hives) sig += `h${h.id}:${h.x},${h.y}:${hiveModel(h.level)};`
     for (const b of p.flowers) sig += `f${b.id}:${b.x},${b.y}:${b.water > 0};`
     return sig
@@ -636,7 +621,7 @@ export async function createBlenderScene(
       for (const hive of production.hives) put(layerOf(hive), hive.id, hive.level)
       for (const bed of production.flowers) put(layerOf(bed), bed.id, undefined, bed.water > 0)
       if (production.wellLevel > 0) put('well')
-      if (production.extractor) put('extractor')
+      if (production.extractor || production.statue?.workshop) put('extractor')
       if (production.shop) put('shop')
       if (interaction.festival && interaction.festival !== 'none') put('festival')
       // Банка стоит на точке площадки фестиваля (в планировке сценария — на месте колодца) и сортируется по глубине.
@@ -1298,7 +1283,7 @@ export async function createBlenderScene(
     const scene = placed()
     const staticKey = [placedMemo!.key, boardVisible(), selectionKey(), groundStage].join(',')
     // Мёд в банке меняется без смены построек: перерисовывается только место банки в статичном слое.
-    const jarKey = goalArt && jarFill !== null ? goalArt.paint(jarFill) : ''
+    const jarKey = jarArt && jarFill !== null ? jarArt.paint(jarFill) : statueArt ? statueArt.paint() : ''
     const jarChanged = jarKey !== jarComposed
     if (jarChanged) invalidation.invalidateView()
     const plan = invalidation.plan(staticKey, cameraMoving, options.playing)

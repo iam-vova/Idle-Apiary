@@ -516,5 +516,5 @@ export function advanceQuestCard(
   if (state.phase === 'done' && now >= state.until) return { ...state, phase: 'gap', until: now + 300 }
   if (state.phase === 'gap' && now >= state.until)
     return { index: state.index + 1, phase: state.index + 1 >= count ? 'finished' : 'active', until: 0 }
-  return state
+  return stateg
 }

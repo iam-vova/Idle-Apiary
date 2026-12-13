@@ -13,6 +13,7 @@ import {
   type BlenderProduction,
 } from './blender-production'
 import { buildJarBed, buildJarHive, jarUpgrade } from './jar-production'
+import { upgradeWorkshop } from '../game/slice/statue'
 
 /** Правила сценария: где строить, как строить и как покупать улучшения. Интерфейс только выбирает и озвучивает. */
 export interface ScenarioRules {
@@ -67,4 +68,17 @@ export const JAR_SCENARIO_RULES: ScenarioRules = {
     return { ok: false, error: 'notFound' }
   },
   act: jarUpgrade,
+}
+
+/** «Восковой шедевр»: как банка, но на месте медогонки — восковая мастерская. */
+export const STATUE_SCENARIO_RULES: ScenarioRules = {
+  sites: JAR_SITES,
+  build(session, kind) {
+    if (kind === 'extractor') return upgradeWorkshop(session.game)
+    return JAR_SCENARIO_RULES.build(session, kind)
+  },
+  act(session, action) {
+    if (action.kind === 'extractor') return upgradeWorkshop(session.game)
+    return jarUpgrade(session, action)
+  },
 }

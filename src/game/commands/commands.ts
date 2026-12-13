@@ -37,6 +37,7 @@ export type CommandError =
   | 'maxLevel'
   | 'missionNotDone'
   | 'varietyLocked'
+  | 'notReady'
   | 'orderActive'
   | 'noOrder'
   | 'orderNotReady'
