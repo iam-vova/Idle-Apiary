@@ -738,6 +738,30 @@ function leaveJar() {
   closePanel()
   scenarioMenu.value = true
 }
+// --- Котик-пчёлка: изредка пролетает над пасекой; поймали — монеты примерно за минуту дохода ---
+const CAT_FIRST_SEC = [90, 150] as const,
+  CAT_EVERY_SEC = [180, 360] as const
+let catTimer: ReturnType<typeof setTimeout> | undefined
+function scheduleCat([min, max]: readonly [number, number] = CAT_EVERY_SEC) {
+  clearTimeout(catTimer)
+  catTimer = setTimeout(launchCat, (min + Math.random() * (max - min)) * 1000)
+}
+function launchCat() {
+  // на паузе, во время загрузки, финала или в фоне котик не летит — ждём следующего раза
+  const calm = !playing.value || loadingShown.value || !!jarFinale.value || document.hidden
+  if (!disposed && !calm) scene?.launchCat(catchCat)
+  scheduleCat()
+}
+function catchCat(at: { x: number; y: number }) {
+  const coins = Math.max(15, Math.round(farm.value.incomePerMin))
+  session.game.coins += coins
+  session.game.stats.coinsEarned += coins
+  sfx.coins(coins)
+  flyCoins(at, coins)
+  say(`Котик-пчёлка принёс ${coins} монет!`)
+  revision.value++
+  persist()
+}
 /** Действия «Воскового шедевра»: постамент, мастерская, деталь, направление улья, снятие покрывала. */
 function statueAct(result: commands.CommandResult, sound: () => void = sfx.build) {
   if (!result.ok) {
@@ -1004,8 +1028,10 @@ onMounted(() => {
   persist()
   if (persistence?.loaded?.source === 'backup') say('Прогресс восстановлен из резервной копии')
   clock = requestAnimationFrame(step)
+  scheduleCat(CAT_FIRST_SEC)
 })
 onBeforeUnmount(() => {
+  clearTimeout(catTimer)
   cancelAnimationFrame(loadingFrame)
   persist()
   disposed = true

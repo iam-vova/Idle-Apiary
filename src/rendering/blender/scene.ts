@@ -5,6 +5,7 @@ import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './p
 import { availableFarmPack, farmCamera, farmGeometry, farmStartView, hiveModel, type LayerKind } from './farm'
 import { standaloneBoard, boardPlacement } from './board'
 import { FrameInvalidation } from './frame-cache'
+import catUrl from '../../assets/blender/cat/cat.webp'
 import { SLOT_LAYER, layerOf, type FarmInteraction, type SceneSelection } from './farm-layout'
 import { availableKeeperPack, createKeeper, pathGraph, type Ground, type KeeperAnim } from './keeper'
 
@@ -858,6 +859,60 @@ export async function createBlenderScene(
     }
     invalidation.invalidateActors()
   }
+  // Котик-пчёлка: изредка пролетает через видимую часть карты, покачиваясь; поймали — делает кульбит и тает.
+  // Когда запускать и что дать за поимку — решает игра (launchCat).
+  const catImage = new Image()
+  catImage.src = catUrl
+  type CatFlight = {
+    t: number
+    duration: number
+    from: { x: number; y: number }
+    to: { x: number; y: number }
+    caught: number | null
+    x: number
+    y: number
+    onCatch: (screen: { x: number; y: number }) => void
+  }
+  let cat: CatFlight | null = null
+  const CAUGHT_SEC = 0.8
+  function drawCat(dt: number) {
+    if (!cat || !catImage.complete || !catImage.width) return
+    cat.t += dt
+    if (cat.caught !== null) cat.caught += dt
+    if (cat.t > cat.duration || (cat.caught ?? 0) > CAUGHT_SEC) {
+      cat = null
+      invalidation.invalidateActors()
+      return
+    }
+    const u = cat.t / cat.duration,
+      w = catImage.width,
+      h = catImage.height,
+      m = frame.width / frame.ortho
+    cat.x = cat.from.x + (cat.to.x - cat.from.x) * u
+    cat.y =
+      cat.from.y + (cat.to.y - cat.from.y) * u + Math.sin(u * Math.PI * 3) * 0.9 * m + Math.sin(cat.t * 9) * 0.12 * m
+    const caught = cat.caught === null ? 0 : cat.caught / CAUGHT_SEC
+    coverActor(cat.x - w, cat.y - h * 1.5 - 2 * m, w * 2, h * 3 + 2 * m)
+    ctx!.save()
+    ctx!.globalAlpha = 1 - caught
+    ctx!.translate(cat.x, cat.y - caught * 2 * m)
+    if (cat.to.x > cat.from.x) ctx!.scale(-1, 1) // спрайт смотрит влево
+    ctx!.rotate(caught ? caught * Math.PI * 2 : Math.sin(cat.t * 6) * 0.07)
+    const grow = 1 + caught * 0.3
+    ctx!.drawImage(catImage, (-w / 2) * grow, (-h / 2) * grow, w * grow, h * grow)
+    ctx!.restore()
+    invalidation.invalidateActors()
+  }
+  /** Поймал ли щелчок (в координатах карты) котика. */
+  function catchCat(x: number, y: number) {
+    if (!cat || cat.caught !== null) return false
+    const w = catImage.width,
+      h = catImage.height
+    if (Math.abs(x - cat.x) > w * 0.5 || Math.abs(y - cat.y) > h * 0.5) return false
+    cat.caught = 0
+    cat.onCatch({ x: camera.x + cat.x * camera.scale, y: camera.y + cat.y * camera.scale })
+    return true
+  }
   let interaction: FarmInteraction = { selection: null, building: false, siteChosen: false }
   // Стройка: место и полупрозрачная модель зависят от вида постройки и свободного места.
   const siteLayer = (): Layer | undefined => {
@@ -1163,6 +1218,10 @@ export async function createBlenderScene(
       const rect = canvas.getBoundingClientRect()
       const x = (event.clientX - rect.left - camera.x) / camera.scale,
         y = (event.clientY - rect.top - camera.y) / camera.scale
+      if (catchCat(x, y)) {
+        pointer = null
+        return
+      }
       if (canBuildHere()) {
         const site = constructionSite()
         const dx = (x - site.x) / ((frame.width / frame.ortho) * 0.8),
@@ -1434,6 +1493,7 @@ export async function createBlenderScene(
     }
     // Пасечник перед доской: доска его не закрывает.
     if (boardVisible() && keeperDepth !== null && keeperDepth > projectPoint(farm.board).y) drawKeeper(false)
+    drawCat(options.playing && !document.hidden ? dt : 0)
     metricCpu += performance.now() - cpuStarted
     metricFrames++
     paintedFrames++
@@ -1512,6 +1572,33 @@ export async function createBlenderScene(
     },
     /** Камера к постройке по id слоя (площадка фестиваля, медогонка…). */
     /** Праздник у постройки: три залпа конфетти, пасечник машет. */
+    /**
+     * Котик-пчёлка пролетает через видимую часть карты за ~9 с слева направо или наоборот.
+     * onCatch — щелчок по нему, с точкой на экране. false — котик уже в полёте или сцена не видна.
+     */
+    launchCat(onCatch: (screen: { x: number; y: number }) => void) {
+      if (cat || !catImage.width || !width) return false
+      const left = -camera.x / camera.scale,
+        right = (width - camera.x) / camera.scale,
+        top = -camera.y / camera.scale,
+        bottom = (height - camera.y) / camera.scale
+      const pad = catImage.width,
+        y = top + (bottom - top) * (0.3 + Math.random() * 0.35),
+        lift = (bottom - top) * (Math.random() - 0.5) * 0.2
+      const fromLeft = Math.random() < 0.5
+      cat = {
+        t: 0,
+        duration: 9,
+        from: { x: fromLeft ? left - pad : right + pad, y },
+        to: { x: fromLeft ? right + pad : left - pad, y: y + lift },
+        caught: null,
+        x: 0,
+        y: 0,
+        onCatch,
+      }
+      invalidation.invalidateActors()
+      return true
+    },
     celebrate(id: string) {
       const place = farm.places.get(id)
       if (!place) return
