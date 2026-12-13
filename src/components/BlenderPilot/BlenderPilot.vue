@@ -41,7 +41,7 @@ import { statueView } from '../../view-models/statue-view'
 import { buildPedestal, partOf, revealStatue, setHiveSpec, startPart, upgradeWorkshop } from '../../game/slice/statue'
 import JarFinale from '../JarFinale/JarFinale.vue'
 import { farmView, tradeView, coins } from '../../view-models/blender-farm'
-import { HINT_TEXT, hintWaitText, tutorialHint } from '../../view-models/blender-hint'
+import { BUILD_QUESTS, HINT_TEXT, hintWaitText, tutorialHint } from '../../view-models/blender-hint'
 import { ERROR_TEXT } from '../../view-models/errors'
 import { FESTIVAL_QUESTS, blenderQuest, chapterStart } from '../../view-models/blender-quests'
 import BoardPanel from '../BoardPanel/BoardPanel.vue'
@@ -52,6 +52,7 @@ import HivePanel from '../HivePanel/HivePanel.vue'
 import WellPanel from '../WellPanel/WellPanel.vue'
 import FestivalPanel from '../FestivalPanel/FestivalPanel.vue'
 import WorkshopPanel from '../WorkshopPanel/WorkshopPanel.vue'
+import ShopBar from '../ShopBar/ShopBar.vue'
 import FestivalFinale, { type FinaleStats } from '../FestivalFinale/FestivalFinale.vue'
 import LoadingScreen from '../LoadingScreen/LoadingScreen.vue'
 import KeeperDialog from '../KeeperDialog/KeeperDialog.vue'
@@ -177,13 +178,26 @@ const upgradeItems = computedFromGame(() =>
       ? upgradeCards(session.homestead, festivalChapter.value)
       : null,
 )
-/** Число на кнопке «Магазин»: постройки и улучшения, на которые хватает монет. */
+/** Числа на кнопках магазина: постройки и улучшения, на которые хватает монет. */
 const affordableBuilds = computedFromGame(
   () =>
     buildMenuItems.value.filter(
       (o) => o.price !== null && !o.locked && o.lockedAt === undefined && o.price <= farm.value.coins,
-    ).length + upgradeRows(upgradeItems.value ?? []).filter((u) => u.price <= farm.value.coins).length,
+    ).length,
 )
+const affordableUpgrades = computedFromGame(() =>
+  upgradeItems.value === null
+    ? null
+    : upgradeRows(upgradeItems.value).filter((u) => u.price <= farm.value.coins).length,
+)
+/** Открытый раздел магазина; кнопка открытого раздела закрывает магазин. */
+const shopTab = ref<'build' | 'upgrades'>('build')
+const shopActive = computed(() => (building.value ? 'build' : buildMenu.value ? shopTab.value : null))
+function openShop(tab: 'build' | 'upgrades') {
+  if (buildMenu.value && !building.value && shopTab.value === tab) return closePanel()
+  openBuild()
+  shopTab.value = tab
+}
 /** Строка улучшения: камера к постройке и её панель (покупка — в самой панели или кнопкой с ценой). */
 function openUpgrade(action: UpgradeAction) {
   const game = session.game
@@ -207,6 +221,9 @@ const buildUnavailable = computed(() => {
   if (buildKind.value === 'board') return boardState.value !== 'none'
   return buildSlot(session.game, buildKind.value, RULES.sites) === null
 })
+/** Справа две карточки: магазин (под его кнопками) и отдельно — выбранный объект. */
+const shopOpen = computed(() => buildMenu.value || building.value)
+const objectOpen = computed(() => panelOpen.value && !shopOpen.value)
 const panelOpen = computed(
   () => buildMenu.value || building.value || jarOpen.value || (!!selected.value && selected.value.kind !== 'site'),
 )
@@ -417,7 +434,16 @@ const coach = computed(() => {
     finale.value ||
     !!jarFinale.value
   if (blocked || !(tutorialPhase.value || idle.value)) return null
-  return { text: HINT_TEXT[h], waitText: hintWaitText(h), dim: tutorialPhase.value }
+  // постройка задания пока не по карману: не зовём в магазин по кругу, а говорим, сколько копить
+  const kind = BUILD_QUESTS[tutorialQuest.value]
+  const price = kind ? buildMenuItems.value.find((o) => o.kind === kind)?.price : null
+  const short = price != null && price > farm.value.coins
+  return {
+    text: HINT_TEXT[h],
+    waitText: short ? `Копим монеты: ${coins(farm.value.coins)} из ${price} — продавай мёд` : hintWaitText(h),
+    short,
+    dim: tutorialPhase.value,
+  }
 })
 /** Цель подсказки за краем экрана (значок над ульем, лейка, доска) — камера подъезжает к ней. */
 function focusHint() {
@@ -730,7 +756,7 @@ function dismissBuildMenuOutside(event: PointerEvent) {
   if (!buildMenu.value || building.value) return
   const target = event.target
   if (!(target instanceof Element)) return
-  if (target.closest('.blender-pilot__panel, .blender-pilot__build')) return
+  if (target.closest('.blender-pilot__sidebar')) return
   closePanel()
 }
 /** Без `kind` открывает меню стройки, с ним — сразу показывает место на карте. */
@@ -1211,12 +1237,21 @@ onBeforeUnmount(() => {
         <i class="game-icon game-icon--coin" aria-hidden="true"></i>
         {{ coins(farm.balance) }}
       </span>
+      <!-- Глава — рядом с монетами: прогресс читается вместе с ресурсами, справа остаются только служебные кнопки. -->
+      <button
+        v-if="!JAR && journey.label"
+        class="game-button game-button--pill"
+        :class="{ 'game-button--ready': claimable > 0 }"
+        :aria-label="claimable ? `Открыть путь пасечника: наград ждёт ${claimable}` : 'Открыть путь пасечника'"
+        @click="toggleJourney"
+      >
+        <i class="game-icon game-icon--star" aria-hidden="true"></i>
+        {{ journey.label }}
+        <span v-if="claimable" class="game-button__badge" aria-hidden="true">{{ claimable }}</span>
+      </button>
     </div>
     <GameTools
       :playing="playing"
-      :journey-label="JAR ? '' : journey.label"
-      :claimable="claimable"
-      @journey="toggleJourney"
       @toggle-play="playing = !playing"
       @settings="settings = true"
       @cheats="cheatsOpen = !cheatsOpen"
@@ -1355,18 +1390,6 @@ onBeforeUnmount(() => {
     <p v-if="notice" class="blender-pilot__notice" role="alert">{{ notice }}</p>
 
     <div class="blender-pilot__dock">
-      <button
-        class="game-button game-button--pill blender-pilot__build"
-        :class="{ 'game-button--hint': hint === 'build' }"
-        :disabled="!ready"
-        @click="openBuild()"
-      >
-        <i class="game-icon game-icon--shop" aria-hidden="true"></i>
-        Магазин
-        <span v-if="affordableBuilds" class="blender-pilot__badge" :aria-label="`Можно построить: ${affordableBuilds}`">
-          {{ affordableBuilds }}
-        </span>
-      </button>
       <template v-if="ready">
         <button
           class="game-button game-button--round"
@@ -1382,102 +1405,122 @@ onBeforeUnmount(() => {
       {{ SAVE_WARNINGS[saveStatus] }}
     </p>
 
-    <aside v-if="panelOpen" class="blender-pilot__panel game-panel" aria-label="Выбранный объект">
-      <StatuePanel
-        v-if="statue && (jarOpen || selected?.kind === 'extractor')"
-        :statue="statue"
-        :coins="farm.coins"
-        :ready="ready"
-        @pedestal="statueAct(buildPedestal(session.game))"
-        @workshop="statueAct(upgradeWorkshop(session.game))"
-        @part="(id) => statueAct(startPart(session.game, id))"
-        @reveal="revealMasterpiece"
-        @finish="showJarFinale"
-        @close="closePanel"
-      />
-      <JarPanel v-else-if="jarOpen" :jar="jar" @share="changeShare" @finish="showJarFinale" @close="closePanel" />
-      <BuildPanel
-        v-else-if="buildMenu || building"
-        :options="buildMenuItems"
-        :coins="farm.coins"
-        :picked="building ? buildKind : null"
-        :ready="ready"
-        :hint="hint"
-        :upgrades="upgradeItems"
-        :no-chapters="JAR"
-        :locked-label="`Готовность ${GOAL_TEXT.of}`"
-        @pick="openBuild"
-        @open="openUpgrade"
-        @upgrade="act"
-        @confirm="confirmBuild"
-        @close="closePanel"
-        @goals="openGoals"
-      />
-      <BoardPanel
-        v-else-if="selected?.kind === 'board'"
-        :trade="trade"
-        :hint-accept="hint === 'accept'"
-        @accept="acceptOrder"
-        @cancel="cancelOrder"
-        @close="closePanel"
-      />
-      <FlowerPanel
-        v-else-if="selected?.kind === 'flower'"
-        :farm="farm"
-        :water-duration="farm.waterDuration"
-        :ready="ready"
-        :hint="hint"
-        @water="act({ kind: 'water', bedId: farm.flowerId })"
-        @upgrade="act({ kind: 'bed', bedId: farm.flowerId })"
-        @close="closePanel"
-      />
-      <WellPanel
-        v-else-if="selected?.kind === 'well'"
-        :level="farm.wellLevel"
-        :duration="farm.waterDuration"
-        :all="farm.wellLevel >= 2"
-        :coins="farm.coins"
-        :price="farm.wellPrice"
-        :ready="ready"
-        :cap="wellCap.cap"
-        :unlock="wellCap.unlock"
-        @upgrade="act({ kind: 'well' })"
-        @close="closePanel"
-      />
-      <WorkshopPanel
-        v-else-if="selected?.kind === 'extractor' || selected?.kind === 'shop'"
-        :kind="selected.kind"
-        :farm="farm"
-        :ready="ready"
-        @upgrade="act({ kind: selected.kind })"
-        @close="closePanel"
-      />
-      <FestivalPanel
-        v-else-if="selected?.kind === 'festival'"
-        :stage="festivalStage"
-        :got="festivalOrder"
-        :stock="honeyStock"
-        :busy="!festivalOrder && (!!session.game.orders.active || trade.phase !== 'idle')"
-        :ready="ready"
-        @start="beginFestival"
-        @finale="finale = true"
-        @close="closePanel"
-      />
-      <HivePanel
-        v-else-if="selected?.kind === 'hive'"
-        :farm="farm"
-        @spec="(spec) => statueAct(setHiveSpec(session.game, farm.hiveId, spec), sfx.bee)"
-        :bed-built="bedBuilt"
-        :ready="ready"
-        :hint="hint"
-        @harvest="harvest()"
-        @bee="act({ kind: 'bee', hiveId: farm.hiveId })"
-        @upgrade="act({ kind: 'hive', hiveId: farm.hiveId })"
-        @flower="openFlower(farm.hiveVariety)"
-        @close="closePanel"
-      />
-      <p v-if="trade.reservedCoins" class="game-panel__text">На установку отложено: {{ trade.reservedCoins }} монет</p>
-    </aside>
+    <!-- Правый сайдбар: карточка магазина (кнопки и сам магазин) и под ней — отдельная карточка выбранного объекта. -->
+    <div class="blender-pilot__sidebar">
+      <div class="blender-pilot__shop game-panel">
+        <ShopBar
+          :builds="affordableBuilds"
+          :upgrades="affordableUpgrades"
+          :active="shopActive"
+          :hint="hint === 'build'"
+          :disabled="!ready"
+          @open="openShop"
+        />
+        <section v-if="shopOpen" class="blender-pilot__shop-body" aria-label="Магазин">
+          <BuildPanel
+            v-model:tab="shopTab"
+            :options="buildMenuItems"
+            :coins="farm.coins"
+            :picked="building ? buildKind : null"
+            :ready="ready"
+            :hint="hint"
+            :upgrades="upgradeItems"
+            :no-chapters="JAR"
+            :locked-label="`Готовность ${GOAL_TEXT.of}`"
+            @pick="openBuild"
+            @open="openUpgrade"
+            @upgrade="act"
+            @confirm="confirmBuild"
+            @close="closePanel"
+            @goals="openGoals"
+          />
+          <p v-if="trade.reservedCoins" class="game-panel__text">
+            На установку отложено: {{ trade.reservedCoins }} монет
+          </p>
+        </section>
+      </div>
+      <aside v-if="objectOpen" class="blender-pilot__panel game-panel" aria-label="Выбранный объект">
+        <StatuePanel
+          v-if="statue && (jarOpen || selected?.kind === 'extractor')"
+          :statue="statue"
+          :coins="farm.coins"
+          :ready="ready"
+          @pedestal="statueAct(buildPedestal(session.game))"
+          @workshop="statueAct(upgradeWorkshop(session.game))"
+          @part="(id) => statueAct(startPart(session.game, id))"
+          @reveal="revealMasterpiece"
+          @finish="showJarFinale"
+          @close="closePanel"
+        />
+        <JarPanel v-else-if="jarOpen" :jar="jar" @share="changeShare" @finish="showJarFinale" @close="closePanel" />
+        <BoardPanel
+          v-else-if="selected?.kind === 'board'"
+          :trade="trade"
+          :hint-accept="hint === 'accept'"
+          @accept="acceptOrder"
+          @cancel="cancelOrder"
+          @close="closePanel"
+        />
+        <FlowerPanel
+          v-else-if="selected?.kind === 'flower'"
+          :farm="farm"
+          :water-duration="farm.waterDuration"
+          :ready="ready"
+          :hint="hint"
+          @water="act({ kind: 'water', bedId: farm.flowerId })"
+          @upgrade="act({ kind: 'bed', bedId: farm.flowerId })"
+          @close="closePanel"
+        />
+        <WellPanel
+          v-else-if="selected?.kind === 'well'"
+          :level="farm.wellLevel"
+          :duration="farm.waterDuration"
+          :all="farm.wellLevel >= 2"
+          :coins="farm.coins"
+          :price="farm.wellPrice"
+          :ready="ready"
+          :cap="wellCap.cap"
+          :unlock="wellCap.unlock"
+          @upgrade="act({ kind: 'well' })"
+          @close="closePanel"
+        />
+        <WorkshopPanel
+          v-else-if="selected?.kind === 'extractor' || selected?.kind === 'shop'"
+          :kind="selected.kind"
+          :farm="farm"
+          :ready="ready"
+          @upgrade="act({ kind: selected.kind })"
+          @close="closePanel"
+        />
+        <FestivalPanel
+          v-else-if="selected?.kind === 'festival'"
+          :stage="festivalStage"
+          :got="festivalOrder"
+          :stock="honeyStock"
+          :busy="!festivalOrder && (!!session.game.orders.active || trade.phase !== 'idle')"
+          :ready="ready"
+          @start="beginFestival"
+          @finale="finale = true"
+          @close="closePanel"
+        />
+        <HivePanel
+          v-else-if="selected?.kind === 'hive'"
+          :farm="farm"
+          @spec="(spec) => statueAct(setHiveSpec(session.game, farm.hiveId, spec), sfx.bee)"
+          :bed-built="bedBuilt"
+          :ready="ready"
+          :hint="hint"
+          @harvest="harvest()"
+          @bee="act({ kind: 'bee', hiveId: farm.hiveId })"
+          @upgrade="act({ kind: 'hive', hiveId: farm.hiveId })"
+          @flower="openFlower(farm.hiveVariety)"
+          @close="closePanel"
+        />
+        <p v-if="trade.reservedCoins" class="game-panel__text">
+          На установку отложено: {{ trade.reservedCoins }} монет
+        </p>
+      </aside>
+    </div>
 
     <JourneyModal
       v-if="questLog"
@@ -1512,6 +1555,7 @@ onBeforeUnmount(() => {
       :root="root"
       :text="coach.text"
       :wait-text="coach.waitText"
+      :short="coach.short"
       :dim="coach.dim"
       @away="focusHint"
     />

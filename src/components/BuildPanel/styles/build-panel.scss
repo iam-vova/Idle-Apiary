@@ -21,31 +21,6 @@
     overscroll-behavior: contain;
     scrollbar-width: thin;
   }
-  // Вкладки «Постройки / Улучшения» — переключатель на всю ширину.
-  &__tabs {
-    display: flex;
-    gap: 4px;
-    padding: 4px;
-    background: #efe4c8;
-    border: 2px solid #c2a878;
-    border-radius: 16px;
-    button {
-      flex: 1;
-      min-height: 36px;
-      font: inherit;
-      font-size: 14px;
-      font-weight: 800;
-      color: #6b4a2a;
-      background: none;
-      border: 0;
-      border-radius: 12px;
-      cursor: pointer;
-      &[aria-selected='true'] {
-        color: #fff3d6;
-        background: #5a3a1e;
-      }
-    }
-  }
   // Заглушка «Всё построено»: значок, короткий текст и переход к улучшениям.
   &__done {
     display: flex;

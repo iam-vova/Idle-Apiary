@@ -31,7 +31,8 @@ export interface HintContext {
   boardOrdered: boolean
 }
 
-const BUILD_QUESTS: Record<string, 'hive' | 'flower' | 'board'> = {
+/** Задания-постройки: что строить. */
+export const BUILD_QUESTS: Record<string, 'hive' | 'flower' | 'board'> = {
   'first-hive': 'hive',
   'second-home': 'hive',
   'first-bed': 'flower',
@@ -66,7 +67,7 @@ export function tutorialHint(ctx: HintContext): TutorialHint {
 
 /** Короткая подсказка пасечника рядом с подсвеченным элементом. */
 export const HINT_TEXT: Record<Exclude<TutorialHint, ''>, string> = {
-  build: 'Открой магазин — тут все постройки',
+  build: 'Нажми «Постройки» — тут улей и цветники',
   'row-hive': 'Выбери улей',
   'row-flower': 'Выбери цветник',
   'row-board': 'Выбери доску заказов',

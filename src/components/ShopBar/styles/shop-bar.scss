@@ -1,0 +1,48 @@
+// Шапка правого сайдбара: вход в магазин. Медовые кнопки — главное действие, отличаются от служебных плашек сверху.
+// Открытый раздел «нажат»: без ступеньки, чуть темнее и ниже.
+.shop-bar {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  &__button {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    height: 50px;
+    padding: 0 14px;
+    font-size: 16px;
+    font-weight: 900;
+    color: #3f2812;
+    background: linear-gradient(#ffd25e, #f4a91f);
+    border: 3px solid #5a3a1e;
+    border-radius: 16px;
+    box-shadow:
+      inset 0 3px 0 #ffe49a,
+      0 4px 0 #5a3a1e;
+    .game-icon {
+      flex: none;
+      width: 28px;
+      height: 28px;
+    }
+    .game-button__badge {
+      right: -8px;
+      top: -10px;
+    }
+    &--active {
+      background: linear-gradient(#f4a91f, #e2921a);
+      box-shadow: inset 0 3px 6px rgba(90, 58, 30, 0.45);
+      transform: translateY(4px);
+      cursor: default;
+      &:hover {
+        filter: none;
+      }
+      &:active:not(:disabled) {
+        transform: translateY(4px);
+      }
+    }
+  }
+}

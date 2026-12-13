@@ -11,7 +11,8 @@
     animation: tutorial-coach-ring 1.2s ease-in-out infinite;
   }
   // цель пока недоступна: кольцо спокойное и бледное, облачко объясняет, чего ждать
-  &--waiting &__ring {
+  &--waiting &__ring,
+  &--sell &__ring {
     border-color: rgba(255, 216, 77, 0.5);
     border-style: dashed;
     animation: none;

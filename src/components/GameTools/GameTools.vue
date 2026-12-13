@@ -3,12 +3,8 @@ import { useAudioControls } from '../../composables/useAudioControls'
 
 defineProps<{
   playing: boolean
-  /** Подпись кнопки пути: глава и прогресс; пусто — кнопки нет (сценарии без глав). */
-  journeyLabel: string
-  /** Сколько наград ждёт в окне пути. */
-  claimable: number
 }>()
-defineEmits<{ journey: []; 'toggle-play': []; settings: []; cheats: [] }>()
+defineEmits<{ 'toggle-play': []; settings: []; cheats: [] }>()
 /** Кнопка читов — только при локальной разработке. */
 const dev = import.meta.env.DEV
 
@@ -17,17 +13,6 @@ const { musicOn, toggleMusic, soundOn, toggleSound } = useAudioControls()
 
 <template>
   <div class="game-tools">
-    <button
-      v-if="journeyLabel"
-      class="game-button game-button--pill"
-      :class="{ 'game-button--ready': claimable > 0 }"
-      :aria-label="claimable ? `Открыть путь пасечника: наград ждёт ${claimable}` : 'Открыть путь пасечника'"
-      @click="$emit('journey')"
-    >
-      <i class="game-icon game-icon--star" aria-hidden="true"></i>
-      {{ journeyLabel }}
-      <span v-if="claimable" class="game-button__badge" aria-hidden="true">{{ claimable }}</span>
-    </button>
     <button
       class="game-button game-button--round"
       :aria-label="playing ? 'Пауза' : 'Продолжить'"

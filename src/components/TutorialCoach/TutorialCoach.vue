@@ -4,7 +4,8 @@ import keeper from '../../assets/onboarding/keeper.webp'
 
 /**
  * Подсказка обучения поверх игры: кольцо вокруг подсвеченного элемента (кнопка, строка магазина, значок или стрелка
- * над постройкой) и облачко пасечника с коротким текстом. dim — мягко затемнить всё вокруг.
+ * над постройкой) и облачко пасечника с коротким текстом. dim — мягко затемнить всё вокруг; пока цель недоступна
+ * (ждём мёд или монеты) — без затемнения, чтобы не мешать играть.
  * Нажатий не перехватывает; цель ищется в разметке каждый кадр — она может двигаться вместе с картой.
  */
 const props = defineProps<{
@@ -12,6 +13,8 @@ const props = defineProps<{
   text: string
   /** Что сказать, если цель пока недоступна (кнопка выключена): тогда без затемнения. */
   waitText: string
+  /** Цель пока не по карману, хотя кнопка и нажимается (магазин): то же, что недоступная цель. */
+  short?: boolean
   dim: boolean
 }>()
 /** Цель есть, но за краем экрана — пусть игра подвинет к ней камеру. */
@@ -46,11 +49,17 @@ function track() {
   // видимая на экране цель важнее: значок за краем карты, а кнопка той же цели — в открытой панели
   const inside = (el: HTMLElement) => {
     const r = el.getBoundingClientRect()
-    return r.right > base.left + 10 && r.left < base.right - 10 && r.bottom > base.top + 10 && r.top < base.bottom - 10
+    const onScreen =
+      r.right > base.left + 10 && r.left < base.right - 10 && r.bottom > base.top + 10 && r.top < base.bottom - 10
+    if (!onScreen) return false
+    // стрелка или значок на карте могут оказаться под открытой панелью — такая цель не видна
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    return !top || el.contains(top) || !!top.closest('.blender-pilot__canvas, .map-markers')
   }
   let target = all.find(inside)
   // цель недоступна, а мёд над ульем есть — сначала ведём продать его: монеты на покупку
-  const sell = target?.matches(':disabled')
+  const blocked = (el?: HTMLElement) => !!el && (props.short || el.matches(':disabled'))
+  const sell = blocked(target)
     ? [...props.root.querySelectorAll<HTMLElement>('[data-coach-sell]')].find(inside)
     : undefined
   if (sell) target = sell
@@ -77,7 +86,7 @@ function track() {
     // облачко не вылезает за края экрана
     tipX: Math.round(side === 'left' ? x - pad : Math.min(Math.max(x + r.width / 2, 150), base.width - 150)),
     tipY: Math.round(side === 'left' ? y + r.height / 2 : side === 'below' ? y + r.height + pad : y - pad),
-    waiting: target.matches(':disabled'),
+    waiting: !sell && blocked(target),
     sell: !!sell,
   }
   const b = box.value
@@ -91,7 +100,11 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
   <div
     v-if="box"
     class="tutorial-coach"
-    :class="{ 'tutorial-coach--dim': dim && !box.waiting, 'tutorial-coach--waiting': box.waiting }"
+    :class="{
+      'tutorial-coach--dim': dim && !box.waiting && !box.sell,
+      'tutorial-coach--waiting': box.waiting,
+      'tutorial-coach--sell': box.sell,
+    }"
     aria-live="polite"
   >
     <span

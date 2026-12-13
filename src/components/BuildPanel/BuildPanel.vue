@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { coins as formatCoins } from '../../view-models/blender-farm'
 import type { BuildOption } from '../../services/blender-build'
 import type { TutorialHint } from '../../view-models/blender-hint'
-import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
 import UpgradeList from '../UpgradeList/UpgradeList.vue'
 import { BUILDING_ICONS, type BuildingIcon } from '../../services/building-icons'
-import { upgradeRows, type UpgradeAction, type UpgradeCard } from '../../view-models/upgrade-offers'
+import { type UpgradeAction, type UpgradeCard } from '../../view-models/upgrade-offers'
 
 const props = defineProps<{
   options: BuildOption[]
@@ -33,9 +32,8 @@ defineEmits<{
   goals: []
 }>()
 
-const tab = ref<'build' | 'upgrades'>('build')
-/** Сколько улучшений можно купить прямо сейчас — число на вкладке. */
-const affordable = computed(() => upgradeRows(props.upgrades ?? []).filter((r) => r.price <= props.coins).length)
+/** Раздел магазина; переключается кнопками «Постройки» и «Улучшения» над панелью. */
+const tab = defineModel<'build' | 'upgrades'>('tab', { default: 'build' })
 const showUpgrades = computed(() => tab.value === 'upgrades' && props.upgrades !== null && !props.picked)
 
 const choice = computed(() => props.options.find((o) => o.kind === props.picked) ?? null)
@@ -74,19 +72,7 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
 
 <template>
   <div class="build-panel">
-    <PanelHead title="Магазин" :sub="upgrades ? undefined : 'Постройки и семена'" @close="$emit('close')">
-      <i class="game-icon game-icon--shop-dark" aria-hidden="true"></i>
-    </PanelHead>
-
-    <div v-if="upgrades && !picked" class="build-panel__tabs" role="tablist">
-      <button role="tab" :aria-selected="tab === 'build'" @click="tab = 'build'">Постройки</button>
-      <button role="tab" :aria-selected="tab === 'upgrades'" @click="tab = 'upgrades'">
-        Улучшения
-        <template v-if="affordable">· {{ affordable }}</template>
-      </button>
-    </div>
-
-    <!-- Прокручивается только список: заголовок и вкладки остаются на месте. -->
+    <!-- Заголовок панели — вкладки «Постройки» и «Улучшения» над ней (ShopBar). Прокручивается только список. -->
     <div class="build-panel__body">
       <UpgradeList
         v-if="showUpgrades"
