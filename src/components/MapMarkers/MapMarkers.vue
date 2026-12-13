@@ -42,6 +42,7 @@ const pointerHigh = computed(() => {
       :class="{ 'map-markers__bubble--hint': hint === 'harvest' }"
       :style="at(bubble.point)"
       :aria-label="`Собрать мёд: ${bubble.honey}`"
+      data-coach-sell
       @click="$emit('harvest', bubble.id)"
     >
       <i class="game-icon game-icon--jar" aria-hidden="true"></i>

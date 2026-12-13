@@ -2,6 +2,7 @@
 import hive from '../../assets/scenarios/hive.webp'
 import jar from '../../assets/scenarios/jar.webp'
 import statue from '../../assets/scenarios/statue.webp'
+import statueOpen from '../../assets/scenarios/statue-open.webp'
 import type { ScenarioId } from '../../services/scenario-records'
 
 /** play — можно начать, continue — уже начат, done — пройден (можно вернуться), locked — закрыт, soon — откроется в обновлении. */
@@ -28,6 +29,9 @@ const label: Record<ScenarioState, string> = {
   locked: 'Откроется после «Маленькой пасеки»',
   soon: 'Скоро',
 }
+/** «Восковой шедевр» пройден — на карточке открытая статуя, а не покрывало. */
+const imageOf = (card: (typeof cards)[number]) =>
+  card.id === 'statue' && props.states.statue === 'done' ? statueOpen : card.image
 const playable = (id: ScenarioId) => !['locked', 'soon'].includes(props.states[id])
 </script>
 
@@ -46,7 +50,7 @@ const playable = (id: ScenarioId) => !['locked', 'soon'].includes(props.states[i
           :class="{ 'scenario-menu__card--locked': states[card.id] === 'locked' }"
         >
           <div class="scenario-menu__art">
-            <img class="scenario-menu__image" :src="card.image" alt="" />
+            <img class="scenario-menu__image" :src="imageOf(card)" alt="" />
             <i
               v-if="states[card.id] === 'locked'"
               class="game-icon game-icon--lock scenario-menu__badge"

@@ -41,7 +41,7 @@ import { statueView } from '../../view-models/statue-view'
 import { buildPedestal, partOf, revealStatue, setHiveSpec, startPart, upgradeWorkshop } from '../../game/slice/statue'
 import JarFinale from '../JarFinale/JarFinale.vue'
 import { farmView, tradeView, coins } from '../../view-models/blender-farm'
-import { HINT_TEXT, tutorialHint } from '../../view-models/blender-hint'
+import { HINT_TEXT, hintWaitText, tutorialHint } from '../../view-models/blender-hint'
 import { ERROR_TEXT } from '../../view-models/errors'
 import { FESTIVAL_QUESTS, blenderQuest, chapterStart } from '../../view-models/blender-quests'
 import BoardPanel from '../BoardPanel/BoardPanel.vue'
@@ -395,8 +395,8 @@ function closeIntro(skip = false) {
   intro.value = null
 }
 const tutorialOn = ref(!tutorialSkipped())
-/** Первая глава кампании — ведём за руку: затемнение вокруг цели и облачко пасечника. */
-const tutorialPhase = computed(() => !JAR && tutorialOn.value && questCard.value.index < chapterStart(1))
+/** Первые две главы кампании (основы и заказы) — ведём за руку: затемнение вокруг цели и облачко пасечника. */
+const tutorialPhase = computed(() => !JAR && tutorialOn.value && questCard.value.index < chapterStart(2))
 /** Игрок давно ничего не нажимал: подсказка возвращается и после обучения, но без затемнения. */
 const idle = ref(false)
 let lastInput = performance.now()
@@ -405,7 +405,8 @@ function noteInput() {
   idle.value = false
 }
 const coach = computed(() => {
-  const text = hint.value ? HINT_TEXT[hint.value] : ''
+  const h = hint.value
+  if (!h) return null
   const blocked =
     !ready.value ||
     !!intro.value ||
@@ -415,9 +416,23 @@ const coach = computed(() => {
     questLog.value ||
     finale.value ||
     !!jarFinale.value
-  if (!text || blocked || !(tutorialPhase.value || idle.value)) return null
-  return { text, dim: tutorialPhase.value }
+  if (blocked || !(tutorialPhase.value || idle.value)) return null
+  return { text: HINT_TEXT[h], waitText: hintWaitText(h), dim: tutorialPhase.value }
 })
+/** Цель подсказки за краем экрана (значок над ульем, лейка, доска) — камера подъезжает к ней. */
+function focusHint() {
+  const game = session.game
+  const focusLayer = (target: Parameters<typeof layerOf>[0] | undefined) => {
+    const layer = target && layerOf(target)
+    if (layer) scene?.focusPlace(layer)
+  }
+  if (hint.value === 'harvest') focusLayer(game.hives.find((h) => h.honey > 0) ?? game.hives[0])
+  else if (hint.value === 'water') focusLayer(game.flowers.find((f) => f.water <= 0) ?? game.flowers[0])
+  else if (hint.value === 'map-hive') focusLayer(game.hives[0])
+  else if (hint.value === 'map-flower') focusLayer(game.flowers[0])
+  else if (hint.value === 'map-board' || hint.value === 'alert') scene?.focusBoard()
+  else if (hint.value === 'site') scene?.focusSite()
+}
 /** Реплика пасечника: новая глава. Сама исчезает через несколько секунд. */
 const keeperLine = ref('')
 let keeperLineTimer: ReturnType<typeof setTimeout> | undefined
@@ -1492,7 +1507,14 @@ onBeforeUnmount(() => {
       @play="playScenario"
       @achievements="achievementsOpen = true"
     />
-    <TutorialCoach v-if="coach && root" :root="root" :text="coach.text" :dim="coach.dim" />
+    <TutorialCoach
+      v-if="coach && root"
+      :root="root"
+      :text="coach.text"
+      :wait-text="coach.waitText"
+      :dim="coach.dim"
+      @away="focusHint"
+    />
     <KeeperLine v-if="keeperLine && !intro" :text="keeperLine" @close="keeperLine = ''" />
     <KeeperDialog
       v-if="intro && ready && !scenarioMenu"

@@ -12,4 +12,6 @@
   на карте, на подставке Honeycomb Cradle (Meshy, в репозиторий не кладём); обрезка, квадрат, 320×320 WebP.
 - `statue.webp` — статуя под покрывалом на подставке: `glb_card.py Meshy_AI_Royal_Honey_Veil_20261212_texture.glb <out.png> 0 96`
   (модель Meshy, в репозиторий не кладём); обрезка по краям, квадрат, 320×320 WebP.
+- `statue-open.webp` — открытая статуя для пройденного сценария: `statue_open_card.py Meshy_AI_Flowered_Wooden_Platform_20261212_texture.glb
+  Meshy_AI_Honeybee_Bliss_20261212_texture.glb <out.png> 96` — подставка и статуя как на карте; обрезка, квадрат, 320×320 WebP.
 - `cards.py` — прежние временные картинки из примитивов.

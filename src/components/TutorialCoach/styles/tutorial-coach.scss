@@ -8,8 +8,13 @@
   &__ring {
     position: absolute;
     border: 4px solid #ffd84d;
-    border-radius: 20px;
     animation: tutorial-coach-ring 1.2s ease-in-out infinite;
+  }
+  // цель пока недоступна: кольцо спокойное и бледное, облачко объясняет, чего ждать
+  &--waiting &__ring {
+    border-color: rgba(255, 216, 77, 0.5);
+    border-style: dashed;
+    animation: none;
   }
   &--dim &__ring {
     box-shadow: 0 0 0 200vmax rgba(30, 18, 6, 0.42);
@@ -53,7 +58,6 @@
 @keyframes tutorial-coach-ring {
   50% {
     border-color: rgba(255, 216, 77, 0.45);
-    scale: 1.06;
   }
 }
 
