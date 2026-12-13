@@ -1,0 +1,70 @@
+// Обучение: кольцо вокруг цели (с затемнением вокруг — тень на весь экран) и облачко пасечника над ней.
+.tutorial-coach {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+  &__ring {
+    position: absolute;
+    border: 4px solid #ffd84d;
+    border-radius: 20px;
+    animation: tutorial-coach-ring 1.2s ease-in-out infinite;
+  }
+  &--dim &__ring {
+    box-shadow: 0 0 0 200vmax rgba(30, 18, 6, 0.42);
+  }
+  &__tip {
+    position: absolute;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: max-content;
+    max-width: 280px;
+    padding: 6px 14px 6px 6px;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.25;
+    color: #3f2812;
+    background: #fff3d6;
+    border: 3px solid #5a3a1e;
+    border-radius: 18px;
+    box-shadow: 0 4px 0 #5a3a1e;
+    transform: translate(-50%, calc(-100% - 14px));
+    animation: tutorial-coach-tip 0.35s ease-out;
+    img {
+      flex: none;
+      width: 44px;
+      height: 44px;
+      background: #f6dfa8;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: 50% 10%;
+    }
+    &--below {
+      transform: translate(-50%, 14px);
+    }
+    &--left {
+      transform: translate(calc(-100% - 14px), -50%);
+    }
+  }
+}
+
+@keyframes tutorial-coach-ring {
+  50% {
+    border-color: rgba(255, 216, 77, 0.45);
+    scale: 1.06;
+  }
+}
+
+@keyframes tutorial-coach-tip {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-coach__ring {
+    animation: none;
+  }
+}

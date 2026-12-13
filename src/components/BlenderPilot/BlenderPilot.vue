@@ -41,7 +41,7 @@ import { statueView } from '../../view-models/statue-view'
 import { buildPedestal, partOf, revealStatue, setHiveSpec, startPart, upgradeWorkshop } from '../../game/slice/statue'
 import JarFinale from '../JarFinale/JarFinale.vue'
 import { farmView, tradeView, coins } from '../../view-models/blender-farm'
-import { tutorialHint } from '../../view-models/blender-hint'
+import { HINT_TEXT, tutorialHint } from '../../view-models/blender-hint'
 import { ERROR_TEXT } from '../../view-models/errors'
 import { FESTIVAL_QUESTS, blenderQuest, chapterStart } from '../../view-models/blender-quests'
 import BoardPanel from '../BoardPanel/BoardPanel.vue'
@@ -54,6 +54,10 @@ import FestivalPanel from '../FestivalPanel/FestivalPanel.vue'
 import WorkshopPanel from '../WorkshopPanel/WorkshopPanel.vue'
 import FestivalFinale, { type FinaleStats } from '../FestivalFinale/FestivalFinale.vue'
 import LoadingScreen from '../LoadingScreen/LoadingScreen.vue'
+import KeeperDialog from '../KeeperDialog/KeeperDialog.vue'
+import KeeperLine from '../KeeperLine/KeeperLine.vue'
+import TutorialCoach from '../TutorialCoach/TutorialCoach.vue'
+import { CHAPTER_LINES, INTROS, markSeen, skipTutorial, tutorialSkipped, wasSeen } from '../../services/onboarding'
 import JourneyModal from '../JourneyModal/JourneyModal.vue'
 import SettingsModal from '../SettingsModal/SettingsModal.vue'
 import type { ScenarioState } from '../ScenarioMenu/ScenarioMenu.vue'
@@ -377,6 +381,56 @@ const site = computed(() => {
   return { point: sitePoint.value, name, price, affordable: farm.value.coins >= price }
 })
 const mapActive = computed(() => ready.value && !building.value)
+
+// --- Обучение: приветствие пасечника, подсказки с кольцом и облачком, реплики в начале глав ---
+const root = ref<HTMLElement>()
+/** Приветствие — один раз на историю, в начале новой игры. */
+const intro = ref(!restored && !wasSeen(`intro-${SCENARIO}`) ? INTROS[SCENARIO] : null)
+function closeIntro(skip = false) {
+  markSeen(`intro-${SCENARIO}`)
+  if (skip) {
+    skipTutorial()
+    tutorialOn.value = false
+  }
+  intro.value = null
+}
+const tutorialOn = ref(!tutorialSkipped())
+/** Первая глава кампании — ведём за руку: затемнение вокруг цели и облачко пасечника. */
+const tutorialPhase = computed(() => !JAR && tutorialOn.value && questCard.value.index < chapterStart(1))
+/** Игрок давно ничего не нажимал: подсказка возвращается и после обучения, но без затемнения. */
+const idle = ref(false)
+let lastInput = performance.now()
+function noteInput() {
+  lastInput = performance.now()
+  idle.value = false
+}
+const coach = computed(() => {
+  const text = hint.value ? HINT_TEXT[hint.value] : ''
+  const blocked =
+    !ready.value ||
+    !!intro.value ||
+    settings.value ||
+    scenarioMenu.value ||
+    achievementsOpen.value ||
+    questLog.value ||
+    finale.value ||
+    !!jarFinale.value
+  if (!text || blocked || !(tutorialPhase.value || idle.value)) return null
+  return { text, dim: tutorialPhase.value }
+})
+/** Реплика пасечника: новая глава. Сама исчезает через несколько секунд. */
+const keeperLine = ref('')
+let keeperLineTimer: ReturnType<typeof setTimeout> | undefined
+function sayKeeper(id: string, text: string) {
+  if (wasSeen(id)) return
+  markSeen(id)
+  keeperLine.value = text
+  clearTimeout(keeperLineTimer)
+  keeperLineTimer = setTimeout(() => (keeperLine.value = ''), 9000)
+}
+watch(chapterIndex, (next, before) => {
+  if (!JAR && next > before && CHAPTER_LINES[next]) sayKeeper(`chapter-${next}`, CHAPTER_LINES[next]!)
+})
 
 const coinPlate = ref<HTMLElement>()
 const {
@@ -1004,6 +1058,7 @@ function step(now: number) {
     !loadingShown.value &&
     !scenarioMenu.value &&
     !achievementsOpen.value &&
+    !intro.value &&
     !document.hidden
   ) {
     const order = orderSnapshot()
@@ -1022,6 +1077,14 @@ function step(now: number) {
   if (JAR && !jarWasDone && jar.value.done) finishJar()
   else if (JAR) noteJarUnlock()
   if (quests.advance(now)) persist()
+  // Награда за задание начисляется сама: монеты летят от карточки к счётчику.
+  if (ready.value && quests.claimable.value > 0) {
+    const total = quests.claim()
+    const card = root.value?.querySelector<HTMLElement>('.quest-card')
+    if (total && card) flyFrom(card, total)
+    persist()
+  }
+  if (!idle.value && performance.now() - lastInput > 25_000) idle.value = true
 
   // Доска достроена, заказ сменил этап или оплачен — отклик и сохранение.
   const receipt = session.homestead.receipts[0]
@@ -1096,6 +1159,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearTimeout(catTimer)
   clearTimeout(achievementTimer)
+  clearTimeout(keeperLineTimer)
   cancelAnimationFrame(loadingFrame)
   persist()
   disposed = true
@@ -1112,9 +1176,10 @@ onBeforeUnmount(() => {
 
 <template>
   <div
+    ref="root"
     class="blender-pilot"
     :class="{ 'blender-pilot--panel': panelOpen }"
-    @pointerdown.capture="dismissBuildMenuOutside"
+    @pointerdown.capture="(noteInput(), dismissBuildMenuOutside($event))"
   >
     <div ref="host" class="blender-pilot__canvas"></div>
     <Transition name="loading-screen">
@@ -1426,6 +1491,16 @@ onBeforeUnmount(() => {
       :best="scenarioBest"
       @play="playScenario"
       @achievements="achievementsOpen = true"
+    />
+    <TutorialCoach v-if="coach && root" :root="root" :text="coach.text" :dim="coach.dim" />
+    <KeeperLine v-if="keeperLine && !intro" :text="keeperLine" @close="keeperLine = ''" />
+    <KeeperDialog
+      v-if="intro && ready && !scenarioMenu"
+      :title="intro.title"
+      :text="intro.text"
+      :skippable="SCENARIO === 'apiary'"
+      @start="closeIntro()"
+      @skip="closeIntro(true)"
     />
     <AchievementsPanel
       v-if="achievementsOpen"

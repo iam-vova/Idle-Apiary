@@ -6,7 +6,10 @@
   border: 2px solid #8a6238;
   border-radius: 16px;
   box-shadow: 0 5px 12px rgba(40, 24, 8, 0.25);
+  // новое задание появляется с золотой вспышкой — его замечают
+  animation: quest-card-new 1.6s ease-out;
   &--done {
+    animation: none;
     border-color: #2f4a1c;
     background: #e3f0cf;
   }
@@ -85,5 +88,14 @@
     &__row .game-bar {
       flex-basis: 100%;
     }
+  }
+}
+
+@keyframes quest-card-new {
+  0%,
+  40% {
+    box-shadow:
+      0 0 0 4px #ffd84d,
+      0 0 24px 6px rgba(255, 200, 60, 0.7);
   }
 }
