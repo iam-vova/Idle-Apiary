@@ -1,14 +1,17 @@
 // Звук синтезом WebAudio: без файлов, сборка остаётся лёгкой. Тембры мягкие (sine/triangle) — уютно, не «аркадно».
-// Две шины: эффекты (с пролётами пчёл) и музыка — у каждой своя кнопка. Звук разрешён только после жеста игрока.
+// Две шины: эффекты (с пролётами пчёл) и музыка — у каждой своя кнопка и ползунок громкости. Звук разрешён только после жеста игрока.
 
 const KEY = 'idle-apiary.sound'
 const MUSIC_KEY = 'idle-apiary.music'
+const VOLUME_KEY = 'idle-apiary.volume'
 
 let ctx: AudioContext | null = null
 let sfxBus: GainNode | null = null // эффекты и пчёлы
 let musicBus: GainNode | null = null // фоновая музыка (music.ts)
 let enabled = readFlag(KEY)
 let musicEnabled = readFlag(MUSIC_KEY)
+/** Громкость из ползунков настроек, 0…1; включение — отдельно, кнопками. */
+let volumes = readVolumes()
 
 const SFX_VOLUME = 0.35
 const MUSIC_VOLUME = 0.22
@@ -21,6 +24,19 @@ function readFlag(key: string): boolean {
   }
 }
 
+function readVolumes(): { sound: number; music: number } {
+  try {
+    const v = JSON.parse(localStorage.getItem(VOLUME_KEY) ?? '{}') as { sound?: unknown; music?: unknown }
+    const level = (x: unknown) => (typeof x === 'number' && x >= 0 && x <= 1 ? x : 1)
+    return { sound: level(v.sound), music: level(v.music) }
+  } catch {
+    return { sound: 1, music: 1 }
+  }
+}
+
+const sfxGain = () => (enabled ? SFX_VOLUME * volumes.sound : 0)
+const musicGain = () => (musicEnabled ? MUSIC_VOLUME * volumes.music : 0)
+
 function writeFlag(key: string, on: boolean) {
   try {
     localStorage.setItem(key, on ? 'on' : 'off')
@@ -31,17 +47,32 @@ function writeFlag(key: string, on: boolean) {
 
 export const isSoundOn = () => enabled
 export const isMusicOn = () => musicEnabled
+export const soundVolume = () => volumes.sound
+export const musicVolume = () => volumes.music
 
 export function setSound(on: boolean) {
   enabled = on
   writeFlag(KEY, on)
-  if (sfxBus && ctx) sfxBus.gain.setTargetAtTime(on ? SFX_VOLUME : 0, ctx.currentTime, 0.05)
+  if (sfxBus && ctx) sfxBus.gain.setTargetAtTime(sfxGain(), ctx.currentTime, 0.05)
 }
 
 export function setMusic(on: boolean) {
   musicEnabled = on
   writeFlag(MUSIC_KEY, on)
-  if (musicBus && ctx) musicBus.gain.setTargetAtTime(on ? MUSIC_VOLUME : 0, ctx.currentTime, 0.3)
+  if (musicBus && ctx) musicBus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.3)
+}
+
+/** Громкость эффектов или музыки (0…1) — ползунки в настройках. */
+export function setVolume(kind: 'sound' | 'music', level: number) {
+  volumes = { ...volumes, [kind]: Math.min(1, Math.max(0, level)) }
+  try {
+    localStorage.setItem(VOLUME_KEY, JSON.stringify(volumes))
+  } catch {
+    // настройка необязательна
+  }
+  if (!ctx) return
+  if (kind === 'sound' && sfxBus) sfxBus.gain.setTargetAtTime(sfxGain(), ctx.currentTime, 0.05)
+  if (kind === 'music' && musicBus) musicBus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.1)
 }
 
 /** Общий контекст для музыки: null — звук ещё не разрешён браузером. */
@@ -55,10 +86,10 @@ export function unlockAudio() {
       return // нет WebAudio — играем без звука
     }
     sfxBus = ctx.createGain()
-    sfxBus.gain.value = enabled ? SFX_VOLUME : 0
+    sfxBus.gain.value = sfxGain()
     sfxBus.connect(ctx.destination)
     musicBus = ctx.createGain()
-    musicBus.gain.value = musicEnabled ? MUSIC_VOLUME : 0
+    musicBus.gain.value = musicGain()
     musicBus.connect(ctx.destination)
   }
   if (ctx.state === 'suspended') void ctx.resume()

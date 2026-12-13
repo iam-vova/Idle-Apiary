@@ -1,15 +1,21 @@
 <script setup lang="ts">
 // Читы для локальной разработки: монеты, мёд, полив, переход к следующей главе, котик и скорость игрового времени.
+// Отдельное окошко под кнопкой с жуком в верхнем углу; в сборку не попадает.
 export type Cheat = 'coins100' | 'coins1000' | 'honey' | 'water' | 'chapter' | 'chapter2' | 'cat'
 
-defineEmits<{ cheat: [kind: Cheat] }>()
+defineEmits<{ cheat: [kind: Cheat]; close: [] }>()
 const speed = defineModel<number>('speed', { required: true })
 const SPEEDS = [1, 5, 20]
 </script>
 
 <template>
-  <div class="cheat-panel">
-    <h3 class="game-panel__label">Читы</h3>
+  <div class="cheat-panel" role="dialog" aria-label="Читы">
+    <header class="cheat-panel__head">
+      <h3 class="game-panel__label">Читы · только в разработке</h3>
+      <button class="game-button game-button--close" aria-label="Закрыть" @click="$emit('close')">
+        <i class="game-icon game-icon--close" aria-hidden="true"></i>
+      </button>
+    </header>
     <div class="cheat-panel__row">
       <button class="game-button game-button--plain" @click="$emit('cheat', 'coins100')">+100 монет</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'coins1000')">+1000 монет</button>

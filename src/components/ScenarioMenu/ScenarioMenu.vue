@@ -24,7 +24,7 @@ const cards = [
 const label: Record<ScenarioState, string> = {
   play: 'Играть',
   continue: 'Продолжить',
-  done: 'Пройдено',
+  done: 'Играть снова',
   locked: 'Откроется после «Маленькой пасеки»',
   soon: 'Скоро',
 }
@@ -60,8 +60,7 @@ const playable = (id: ScenarioId) => !['locked', 'soon'].includes(props.states[i
           <p>{{ card.text }}</p>
           <p v-if="best[card.id]" class="scenario-menu__best">Лучшее время: {{ best[card.id] }}</p>
           <button
-            class="game-button game-button--wide"
-            :class="states[card.id] === 'done' ? 'game-button--plain' : 'game-button--build'"
+            class="game-button game-button--wide game-button--build"
             :disabled="!playable(card.id)"
             @click="playable(card.id) && $emit('play', card.id)"
           >

@@ -256,6 +256,9 @@ function playScenario(id: ScenarioId) {
 }
 /** Множитель игрового времени из читов; не сохраняется. */
 const speed = ref(1)
+/** Окошко читов (только при разработке): кнопка с жуком рядом с настройками. */
+const CheatPanel = import.meta.env.DEV ? defineAsyncComponent(() => import('../CheatPanel/CheatPanel.vue')) : null
+const cheatsOpen = ref(false)
 const quests = useQuestJourney(
   session,
   saved,
@@ -1136,7 +1139,9 @@ onBeforeUnmount(() => {
       @journey="toggleJourney"
       @toggle-play="playing = !playing"
       @settings="settings = true"
+      @cheats="cheatsOpen = !cheatsOpen"
     />
+    <CheatPanel v-if="CheatPanel && cheatsOpen" v-model:speed="speed" @cheat="cheat" @close="cheatsOpen = false" />
 
     <div class="blender-pilot__goals">
       <JarCard
@@ -1407,8 +1412,6 @@ onBeforeUnmount(() => {
     />
     <SettingsModal
       v-if="settings"
-      v-model:speed="speed"
-      @cheat="cheat"
       @reset="resetProgress"
       :scenarios="true"
       @scenarios="((settings = false), (scenarioMenu = true))"
