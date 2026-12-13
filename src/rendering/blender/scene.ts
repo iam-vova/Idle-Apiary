@@ -9,7 +9,7 @@ import catBodyUrl from '../../assets/blender/cat/cat-body.webp'
 import catWingFarUrl from '../../assets/blender/cat/cat-wing-far.webp'
 import catWingNearUrl from '../../assets/blender/cat/cat-wing-near.webp'
 import catRig from '../../assets/blender/cat/cat.json'
-import { JAR_MAP_GRADE, gradeImage } from './color-grade'
+import { MAP_GRADE, gradeImage } from './color-grade'
 import { SLOT_LAYER, layerOf, type FarmInteraction, type SceneSelection } from './farm-layout'
 import { availableKeeperPack, createKeeper, pathGraph, type Ground, type KeeperAnim } from './keeper'
 
@@ -64,12 +64,12 @@ export async function createBlenderScene(
     ...pack.objects.flatMap((o) => (o.animation ? [o.animation.image] : [])),
   ])
   /** layer — слой карты: без записи о месте он должен быть во весь кадр. */
-  // В «Большой банке» и «Восковом шедевре» фон с цветокоррекцией: остальные слои подгоняются к нему при загрузке.
-  const grade = initial.jar || initial.statue ? JAR_MAP_GRADE : null
-  const grounds_ = new Set([pack.ground, ...Object.values(pack.grounds)])
+  // Цветокоррекция карты: все слои проходят её при загрузке. Фон «Большой банки» уже скорректирован вручную —
+  // его не трогаем (он же фон «Воскового шедевра»).
+  const graded = initial.jar || initial.statue ? pack.ground : null
   const fetchImage = (url: string, layer = true): Promise<Picture> =>
     load(url).then((loaded) => {
-      const image = grade && !grounds_.has(url) ? gradeImage(loaded, grade) : loaded
+      const image = url === graded ? loaded : gradeImage(loaded, MAP_GRADE)
       const at = pack.offsets.get(url)
       if (at) placement.set(image, { x: at[0], y: at[1] })
       else if (layer && !sprites.has(url) && (image.width !== frame.width || image.height !== frame.height))
@@ -221,11 +221,15 @@ export async function createBlenderScene(
     : null
   const keeperPack = availableKeeperPack()
   // Атласы пасечника тяжелее остальных: сцена не ждёт их, пасечник появится, когда загрузятся.
-  let keeperSheets: Record<KeeperAnim, HTMLImageElement> | null = null
+  let keeperSheets: Record<KeeperAnim, Picture> | null = null
   if (keeperPack)
-    void Promise.all(Object.entries(keeperPack.urls).map(async ([anim, url]) => [anim, await load(url)] as const))
+    void Promise.all(
+      Object.entries(keeperPack.urls).map(
+        async ([anim, url]) => [anim, gradeImage(await load(url), MAP_GRADE)] as const,
+      ),
+    )
       .then((list) => {
-        keeperSheets = Object.fromEntries(list) as Record<KeeperAnim, HTMLImageElement>
+        keeperSheets = Object.fromEntries(list) as Record<KeeperAnim, Picture>
       })
       .catch(() => undefined)
   const farm = farmGeometry(pack.manifest)
@@ -281,7 +285,7 @@ export async function createBlenderScene(
       for (const key of [...grounds.keys()]) if (key !== want) grounds.delete(key)
       return
     }
-    void load(want === 1 ? stageOneGround : groundUrls[want]!).then((image) => {
+    void fetchImage(want === 1 ? stageOneGround : groundUrls[want]!).then((image) => {
       grounds.set(want, image)
       if (stage >= want) useStage(stage)
     })
