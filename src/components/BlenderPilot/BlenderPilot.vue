@@ -1178,7 +1178,7 @@ onBeforeUnmount(() => {
   <div
     ref="root"
     class="blender-pilot"
-    :class="{ 'blender-pilot--panel': panelOpen }"
+    :class="{ 'blender-pilot--panel': panelOpen, 'blender-pilot--coach': !!coach }"
     @pointerdown.capture="(noteInput(), dismissBuildMenuOutside($event))"
   >
     <div ref="host" class="blender-pilot__canvas"></div>
