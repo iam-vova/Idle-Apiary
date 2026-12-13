@@ -988,8 +988,15 @@ function step(now: number) {
   const festivalBefore = session.homestead.festival
   const receiptId = session.homestead.receipts[0]?.id
   const jarWasDone = JAR && jar.value.done
-  // игра стоит, пока карта грузится (и если загрузка не удалась), пока открыто меню историй и вкладка скрыта
-  if (previous !== null && playing.value && !loadingShown.value && !scenarioMenu.value && !document.hidden) {
+  // игра стоит, пока карта грузится (и если загрузка не удалась), пока открыто меню историй или достижения и вкладка скрыта
+  if (
+    previous !== null &&
+    playing.value &&
+    !loadingShown.value &&
+    !scenarioMenu.value &&
+    !achievementsOpen.value &&
+    !document.hidden
+  ) {
     const order = orderSnapshot()
     const events: GameEvent[] = []
     if (advanceBlenderProduction(session, (now - previous) * speed.value, events)) revision.value++
@@ -1399,6 +1406,7 @@ onBeforeUnmount(() => {
       @reset="resetProgress"
       :scenarios="true"
       @scenarios="((settings = false), (scenarioMenu = true))"
+      @achievements="((settings = false), (achievementsOpen = true))"
       @close="settings = false"
     />
     <ScenarioMenu

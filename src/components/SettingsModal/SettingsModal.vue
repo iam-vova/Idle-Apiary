@@ -8,7 +8,7 @@ const CheatPanel = import.meta.env.DEV ? defineAsyncComponent(() => import('../C
 
 /** scenarios — показать кнопку «Медовые истории» (выбор режима игры). */
 defineProps<{ scenarios?: boolean }>()
-defineEmits<{ close: []; reset: []; scenarios: []; cheat: [kind: Cheat] }>()
+defineEmits<{ close: []; reset: []; scenarios: []; achievements: []; cheat: [kind: Cheat] }>()
 /** Множитель игрового времени из читов. */
 const speed = defineModel<number>('speed', { required: true })
 
@@ -43,6 +43,7 @@ const { musicOn, toggleMusic, soundOn, toggleSound } = useAudioControls()
         <button v-if="scenarios" class="game-button game-button--plain" @click="$emit('scenarios')">
           Медовые истории
         </button>
+        <button class="game-button game-button--plain" @click="$emit('achievements')">🏆 Достижения</button>
         <button class="game-button game-button--plain game-button--danger" @click="$emit('reset')">
           Сбросить прогресс
         </button>
