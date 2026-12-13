@@ -14,7 +14,7 @@ const props = defineProps<{
   /** Меню при запуске, карта ещё не загружена: фон — картинка долины, как у загрузочного экрана. */
   cover?: boolean
 }>()
-defineEmits<{ play: [id: ScenarioId] }>()
+defineEmits<{ play: [id: ScenarioId]; achievements: [] }>()
 
 const cards = [
   { id: 'apiary', title: 'Маленькая пасека', text: 'Обустройте пасеку и устройте медовый фестиваль', image: hive },
@@ -35,6 +35,7 @@ const playable = (id: ScenarioId) => !['locked', 'soon'].includes(props.states[i
   <div class="scenario-menu" :class="{ 'scenario-menu--cover': cover }">
     <section class="scenario-menu__window" role="dialog" aria-modal="true" aria-label="Медовые истории">
       <h2 class="scenario-menu__title">Медовые истории</h2>
+      <button class="scenario-menu__trophy" aria-label="Достижения" @click="$emit('achievements')">🏆</button>
       <ul class="scenario-menu__cards">
         <li
           v-for="card in cards"

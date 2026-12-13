@@ -862,7 +862,8 @@ export async function createBlenderScene(
     }
     invalidation.invalidateActors()
   }
-  // Котик-пчёлка: изредка пролетает через видимую часть карты, покачиваясь; поймали — делает кульбит и тает.
+  // Котик-пчёлка: изредка пролетает через видимую часть карты, покачиваясь; поймали — радостно подпрыгивает,
+  // над ним всплывают сердечки, и он, ускорив крылья, улетает вверх.
   // Когда запускать и что дать за поимку — решает игра (launchCat).
   const sprite = (url: string) => Object.assign(new Image(), { src: url })
   // тело и два крыла в общей рамке; крылья машут вокруг основания (точки из cat.json)
@@ -875,22 +876,45 @@ export async function createBlenderScene(
     from: { x: number; y: number }
     to: { x: number; y: number }
     caught: number | null
+    /** Где поймали: отсюда котик подпрыгивает и улетает. */
+    hold: { x: number; y: number } | null
     x: number
     y: number
     onCatch: (screen: { x: number; y: number }) => void
   }
   let cat: CatFlight | null = null
-  const CAUGHT_SEC = 0.8,
-    CAT_SIZE = 1,
+  const CAUGHT_SEC = 2.2,
+    /** Радостный подскок после поимки, дальше — отлёт. */
+    HOP_SEC = 0.7,
+    CAT_SIZE = 0.7,
     /** Взмахов крыльев в секунду. */
-    WING_BEAT = 9
+    WING_BEAT = 6
   // шлейф: золотая волна по пройденному пути и искры-цветочки, которые гаснут за спиной
   let trail: { x: number; y: number }[] = []
-  let sparks: { x: number; y: number; vy: number; life: number; flower: boolean; size: number }[] = []
+  type Spark = {
+    x: number
+    y: number
+    vx?: number
+    vy: number
+    life: number
+    kind: 'flower' | 'star' | 'heart'
+    size: number
+  }
+  let sparks: Spark[] = []
   const catSize = () => ({ w: catImage.width * CAT_SIZE, h: catImage.height * CAT_SIZE })
-  function drawSpark(x: number, y: number, r: number, flower: boolean) {
+  function drawSpark(x: number, y: number, r: number, kind: Spark['kind']) {
     const g = ctx!
-    if (flower) {
+    if (kind === 'heart') {
+      g.fillStyle = '#ff7a9a'
+      g.strokeStyle = '#fff6f0'
+      g.lineWidth = r * 0.22
+      g.beginPath()
+      g.moveTo(x, y + r * 0.9)
+      g.bezierCurveTo(x - r * 1.4, y - r * 0.1, x - r * 0.6, y - r * 1.1, x, y - r * 0.35)
+      g.bezierCurveTo(x + r * 0.6, y - r * 1.1, x + r * 1.4, y - r * 0.1, x, y + r * 0.9)
+      g.stroke()
+      g.fill()
+    } else if (kind === 'flower') {
       g.fillStyle = '#fffaf0'
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2
@@ -920,13 +944,14 @@ export async function createBlenderScene(
     for (const p of sparks) {
       p.life -= dt
       p.y += p.vy * dt
+      p.x += (p.vx ?? 0) * dt
     }
     sparks = sparks.filter((p) => p.life > 0)
     if (!cat && !sparks.length) return
     if (cat) {
       cat.t += dt
       if (cat.caught !== null) cat.caught += dt
-      if (cat.t > cat.duration || (cat.caught ?? 0) > CAUGHT_SEC) {
+      if (cat.caught === null ? cat.t > cat.duration : cat.caught > CAUGHT_SEC) {
         cat = null
         trail = []
       }
@@ -945,10 +970,23 @@ export async function createBlenderScene(
     if (cat) {
       const u = cat.t / cat.duration,
         { w, h } = catSize()
-      cat.x = cat.from.x + (cat.to.x - cat.from.x) * u
-      cat.y =
-        cat.from.y + (cat.to.y - cat.from.y) * u + Math.sin(u * Math.PI * 3) * 0.9 * m + Math.sin(cat.t * 9) * 0.12 * m
       const dir = Math.sign(cat.to.x - cat.from.x)
+      if (cat.hold && cat.caught !== null) {
+        // поймали: подскок на месте, потом плавный отлёт вверх по ходу полёта
+        const away = Math.max(0, cat.caught - HOP_SEC)
+        cat.x = cat.hold.x + dir * away * away * 2.2 * m
+        cat.y =
+          cat.hold.y -
+          away * away * 2.6 * m -
+          Math.abs(Math.sin(Math.min(cat.caught / HOP_SEC, 1) * Math.PI * 2)) * 0.35 * m
+      } else {
+        cat.x = cat.from.x + (cat.to.x - cat.from.x) * u
+        cat.y =
+          cat.from.y +
+          (cat.to.y - cat.from.y) * u +
+          Math.sin(u * Math.PI * 3) * 0.9 * m +
+          Math.sin(cat.t * 3) * 0.12 * m
+      }
       // хвост шлейфа — чуть позади кошачьей спины
       if (cat.caught === null) {
         trail.push({ x: cat.x - dir * w * 0.35, y: cat.y + h * 0.05 })
@@ -959,11 +997,13 @@ export async function createBlenderScene(
             y: cat.y + (Math.random() - 0.5) * h * 0.6,
             vy: 0.3 * m,
             life: 1.2 + Math.random() * 0.6,
-            flower: Math.random() < 0.55,
-            size: (0.1 + Math.random() * 0.08) * m,
+            kind: Math.random() < 0.55 ? 'flower' : 'star',
+            size: (0.08 + Math.random() * 0.06) * m,
           })
       }
       const caught = cat.caught === null ? 0 : cat.caught / CAUGHT_SEC
+      // тает только в самом конце отлёта
+      const fade = Math.max(0, (caught - 0.75) / 0.25)
       // шлейф
       if (trail.length > 2) {
         g.save()
@@ -972,7 +1012,7 @@ export async function createBlenderScene(
           const a = trail[i - 1]!,
             b = trail[i]!,
             k = i / trail.length
-          g.strokeStyle = `rgba(255, 200, 60, ${0.9 * k * (1 - caught)})`
+          g.strokeStyle = `rgba(255, 200, 60, ${0.9 * k * (1 - Math.min(1, caught * 3))})`
           g.lineWidth = (0.05 + 0.14 * k) * m
           g.beginPath()
           g.moveTo(a.x, a.y)
@@ -985,38 +1025,49 @@ export async function createBlenderScene(
       // свечение
       const glow = g.createRadialGradient(cat.x, cat.y, 0, cat.x, cat.y, w * 0.75)
       const pulse = 0.5 + Math.sin(cat.t * 5) * 0.1
-      glow.addColorStop(0, `rgba(255, 226, 120, ${pulse * (1 - caught)})`)
+      glow.addColorStop(0, `rgba(255, 226, 120, ${pulse * (1 - fade)})`)
       glow.addColorStop(1, 'rgba(255, 226, 120, 0)')
       g.fillStyle = glow
       g.fillRect(cat.x - w, cat.y - w, w * 2, w * 2)
-      cover(cat.x, cat.y - caught * 2 * m, w * 1.3 + 2 * m)
+      cover(cat.x, cat.y, w * 1.3)
       g.save()
-      g.globalAlpha = 1 - caught
-      g.translate(cat.x, cat.y - caught * 2 * m)
+      g.globalAlpha = 1 - fade
+      g.translate(cat.x, cat.y)
       if (dir > 0) g.scale(-1, 1) // спрайт смотрит влево
-      g.rotate(caught ? caught * Math.PI * 2 : Math.sin(cat.t * 6) * 0.07)
-      const grow = 1 + caught * 0.3
-      g.scale(grow, grow)
+      if (cat.caught !== null && cat.caught < HOP_SEC) {
+        // подскок с мягким сжатием-растяжением, нос чуть вверх — радуется
+        const k = cat.caught / HOP_SEC,
+          squash = Math.sin(k * Math.PI * 4) * 0.08 * (1 - k)
+        g.rotate(0.12 * Math.sin(k * Math.PI))
+        g.scale(1 + squash, 1 - squash)
+      } else g.rotate(cat.caught !== null ? 0.18 : Math.sin(cat.t * 2) * 0.05)
       g.translate(-w / 2, -h / 2)
-      // взмах: крыло поворачивается у основания и сжимается к нему
-      const beat = Math.sin(cat.t * WING_BEAT * Math.PI * 2)
-      const wing = (image: HTMLImageElement, [rx, ry]: number[], tilt: number) => {
+      // взмах: крыло поворачивается у места крепления; после поимки машет чаще — улетает
+      const rate = cat.caught === null ? WING_BEAT : WING_BEAT * 1.6
+      const phase = (cat.t * rate) % 1
+      // быстрый взмах вниз и медленный подъём, а не равномерное покачивание
+      const stroke = (p: number) => (p < 0.4 ? 1 - 2 * (p / 0.4) : -1 + 2 * ((p - 0.4) / 0.6))
+      const wing = (image: HTMLImageElement, [rx, ry]: number[], swing: number, lag: number, alpha: number) => {
         if (!image.complete || !image.width) return
+        const a = stroke((phase - lag + 1) % 1)
         g.save()
+        g.globalAlpha *= alpha
         g.translate(rx! * CAT_SIZE, ry! * CAT_SIZE)
-        g.rotate(beat * tilt)
-        g.scale(1, 0.72 + 0.28 * Math.abs(Math.cos(cat!.t * WING_BEAT * Math.PI)))
+        g.rotate(a * swing)
         g.drawImage(image, -rx! * CAT_SIZE, -ry! * CAT_SIZE, w, h)
         g.restore()
       }
-      wing(wingFar, catRig.far, 0.35)
+      // полупрозрачный «след» крыла на прошлой фазе — как размытие быстрого взмаха
+      wing(wingFar, catRig.far, 0.5, 0.08, 0.35)
+      wing(wingFar, catRig.far, 0.5, 0, 0.95)
       g.drawImage(catImage, 0, 0, w, h)
-      wing(wingNear, catRig.near, 0.45)
+      wing(wingNear, catRig.near, -0.55, 0.08, 0.35)
+      wing(wingNear, catRig.near, -0.55, 0, 0.95)
       g.restore()
     }
     for (const p of sparks) {
       g.globalAlpha = Math.min(1, p.life)
-      drawSpark(p.x, p.y, p.size, p.flower)
+      drawSpark(p.x, p.y, p.size, p.kind)
       cover(p.x, p.y, p.size * 1.5)
     }
     g.globalAlpha = 1
@@ -1029,6 +1080,20 @@ export async function createBlenderScene(
     const { w, h } = catSize()
     if (Math.abs(x - cat.x) > w * 0.55 || Math.abs(y - cat.y) > h * 0.6) return false
     cat.caught = 0
+    cat.hold = { x: cat.x, y: cat.y }
+    trail = []
+    // сердечки над головой — котик доволен, что его заметили
+    const m = frame.width / frame.ortho
+    for (let i = 0; i < 5; i++)
+      sparks.push({
+        x: cat.x + (Math.random() - 0.5) * w * 0.5,
+        y: cat.y - h * 0.35,
+        vx: (Math.random() - 0.5) * 0.6 * m,
+        vy: -(0.7 + Math.random() * 0.5) * m,
+        life: 1.1 + i * 0.12,
+        kind: 'heart',
+        size: (0.12 + Math.random() * 0.06) * m,
+      })
     cat.onCatch({ x: camera.x + cat.x * camera.scale, y: camera.y + cat.y * camera.scale })
     return true
   }
@@ -1711,26 +1776,13 @@ export async function createBlenderScene(
         from: { x: fromLeft ? left - pad : right + pad, y },
         to: { x: fromLeft ? right + pad : left - pad, y: y + lift },
         caught: null,
+        hold: null,
         x: 0,
         y: 0,
         onCatch,
       }
       invalidation.invalidateActors()
       return true
-    },
-    /** Где котик на экране сейчас (для подсказки «Поймай кота!»); null — не летит или уже пойман. */
-    catPoint() {
-      if (!cat || cat.caught !== null || !cat.t) return null
-      const { w, h } = catSize()
-      const x = camera.x + cat.x * camera.scale
-      if (x < 0 || x > width) return null // ещё за краем экрана
-      return {
-        x,
-        y: camera.y + cat.y * camera.scale,
-        width: w * camera.scale,
-        height: h * camera.scale,
-        right: cat.to.x > cat.from.x,
-      }
     },
     celebrate(id: string) {
       const place = farm.places.get(id)

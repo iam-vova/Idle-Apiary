@@ -37,7 +37,6 @@ import { JAR_MILESTONES, jarView } from '../../view-models/jar-view'
 import JarCard from '../JarCard/JarCard.vue'
 import JarPanel from '../JarPanel/JarPanel.vue'
 import StatuePanel from '../StatuePanel/StatuePanel.vue'
-import CatHint from '../CatHint/CatHint.vue'
 import { statueView } from '../../view-models/statue-view'
 import { buildPedestal, partOf, revealStatue, setHiveSpec, startPart, upgradeWorkshop } from '../../game/slice/statue'
 import JarFinale from '../JarFinale/JarFinale.vue'
@@ -59,6 +58,9 @@ import JourneyModal from '../JourneyModal/JourneyModal.vue'
 import SettingsModal from '../SettingsModal/SettingsModal.vue'
 import type { ScenarioState } from '../ScenarioMenu/ScenarioMenu.vue'
 import { formatPlayTime, loadRecords, recordFinish, type ScenarioId } from '../../services/scenario-records'
+import { loadAchievements, saveAchievements, unlockAchievements, type Achievement } from '../../services/achievements'
+import AchievementToast from '../AchievementToast/AchievementToast.vue'
+import AchievementsPanel from '../AchievementsPanel/AchievementsPanel.vue'
 import type { Cheat } from '../CheatPanel/CheatPanel.vue'
 import MapMarkers from '../MapMarkers/MapMarkers.vue'
 import OrderTracker from '../OrderTracker/OrderTracker.vue'
@@ -546,6 +548,11 @@ function cheat(kind: Cheat) {
   if (kind === 'water') for (const bed of game.flowers) bed.water = waterDurationOf(CONFIG, game.wellLevel)
   if (kind === 'chapter') skipChapter()
   if (kind === 'chapter2') return startChapterTwo()
+  if (kind === 'cat') {
+    settings.value = false
+    if (!scene?.launchCat(catchCat)) say('Котик уже летит')
+    return
+  }
   commit()
 }
 
@@ -723,6 +730,7 @@ function finishJar() {
     record: before === undefined || session.elapsedMs < before,
   }
   openJar()
+  checkAchievements()
   persist()
 }
 let jarResult: { time: string; best: string; record: boolean } | null = null
@@ -743,8 +751,6 @@ function leaveJar() {
 const CAT_FIRST_SEC = [90, 150] as const,
   CAT_EVERY_SEC = [180, 360] as const
 let catTimer: ReturnType<typeof setTimeout> | undefined
-/** Где пролетающий котик на экране — за ним следует подсказка «Поймай кота!». */
-const catPoint = ref<ReturnType<NonNullable<typeof scene>['catPoint']>>(null)
 function scheduleCat([min, max]: readonly [number, number] = CAT_EVERY_SEC) {
   clearTimeout(catTimer)
   catTimer = setTimeout(launchCat, (min + Math.random() * (max - min)) * 1000)
@@ -762,8 +768,41 @@ function catchCat(at: { x: number; y: number }) {
   sfx.coins(coins)
   flyCoins(at, coins)
   say(`Котик-пчёлка принёс ${coins} монет!`)
+  achievements.value.cats++
+  checkAchievements()
   revision.value++
   persist()
+}
+// --- Достижения: общие для всех историй, своё хранилище; проверяются раз в секунду, на финише и на котике ---
+const achievements = ref(loadAchievements())
+const achievementsOpen = ref(false)
+const achievementToasts = ref<Achievement[]>([])
+let achievementTimer: ReturnType<typeof setTimeout> | undefined
+let achievementCheckedAt = 0
+function checkAchievements() {
+  const store = achievements.value
+  const fresh = unlockAchievements(store, {
+    game: session.game,
+    scenario: SCENARIO,
+    done: JAR ? jar.value.done : session.homestead.festival === 'done',
+    elapsedMs: session.elapsedMs,
+    finished: (Object.keys(records.value) as ScenarioId[]).filter((id) => records.value[id]),
+    cats: store.cats,
+  })
+  saveAchievements(store)
+  if (!fresh.length) return
+  achievementToasts.value.push(...fresh)
+  if (achievementToasts.value.length === fresh.length) showNextAchievement()
+}
+/** Плашки по одной: каждая со звуком, держится 4 с. */
+function showNextAchievement() {
+  if (!achievementToasts.value.length) return
+  sfx.achievement()
+  clearTimeout(achievementTimer)
+  achievementTimer = setTimeout(() => {
+    achievementToasts.value.shift()
+    showNextAchievement()
+  }, 4000)
 }
 /** Действия «Воскового шедевра»: постамент, мастерская, деталь, направление улья, снятие покрывала. */
 function statueAct(result: commands.CommandResult, sound: () => void = sfx.build) {
@@ -958,9 +997,12 @@ function step(now: number) {
     if (JAR) showJarSales(events, now)
   }
   if (JAR && previous !== null) jarDisplay(now - previous)
+  if (now - achievementCheckedAt > 1000 && sceneStarted.value && !loadingShown.value) {
+    achievementCheckedAt = now
+    checkAchievements()
+  }
   previous = now
   syncProduction()
-  catPoint.value = scene?.catPoint() ?? null
   if (JAR && !jarWasDone && jar.value.done) finishJar()
   else if (JAR) noteJarUnlock()
   if (quests.advance(now)) persist()
@@ -979,6 +1021,7 @@ function step(now: number) {
       scene?.focusPlace('festival', 1.6)
       scene?.celebrate('festival')
       records.value = recordFinish('apiary', session.elapsedMs)
+      checkAchievements()
       sfx.festival()
       setTimeout(() => (finale.value = true), 3500)
     }
@@ -1036,6 +1079,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   clearTimeout(catTimer)
+  clearTimeout(achievementTimer)
   cancelAnimationFrame(loadingFrame)
   persist()
   disposed = true
@@ -1136,7 +1180,6 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <CatHint v-if="catPoint" :point="catPoint" />
     <MapMarkers
       :honey="ready && !farm.shopOwned ? honeyBubbles : []"
       :water="mapActive ? waterBubbles : []"
@@ -1364,7 +1407,10 @@ onBeforeUnmount(() => {
       :states="scenarioStates"
       :best="scenarioBest"
       @play="playScenario"
+      @achievements="achievementsOpen = true"
     />
+    <AchievementsPanel v-if="achievementsOpen" :store="achievements" @close="achievementsOpen = false" />
+    <AchievementToast v-if="achievementToasts[0]" :key="achievementToasts[0].id" :achievement="achievementToasts[0]" />
     <JarFinale v-if="jarFinale" v-bind="jarFinale" :statue="jar.statue" @close="leaveJar" />
     <FestivalFinale v-if="finale" :stats="finaleStats" @close="finale = false" />
   </div>
