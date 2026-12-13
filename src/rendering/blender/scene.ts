@@ -5,7 +5,10 @@ import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './p
 import { availableFarmPack, farmCamera, farmGeometry, farmStartView, hiveModel, type LayerKind } from './farm'
 import { standaloneBoard, boardPlacement } from './board'
 import { FrameInvalidation } from './frame-cache'
-import catUrl from '../../assets/blender/cat/cat.webp'
+import catBodyUrl from '../../assets/blender/cat/cat-body.webp'
+import catWingFarUrl from '../../assets/blender/cat/cat-wing-far.webp'
+import catWingNearUrl from '../../assets/blender/cat/cat-wing-near.webp'
+import catRig from '../../assets/blender/cat/cat.json'
 import { SLOT_LAYER, layerOf, type FarmInteraction, type SceneSelection } from './farm-layout'
 import { availableKeeperPack, createKeeper, pathGraph, type Ground, type KeeperAnim } from './keeper'
 
@@ -861,8 +864,11 @@ export async function createBlenderScene(
   }
   // Котик-пчёлка: изредка пролетает через видимую часть карты, покачиваясь; поймали — делает кульбит и тает.
   // Когда запускать и что дать за поимку — решает игра (launchCat).
-  const catImage = new Image()
-  catImage.src = catUrl
+  const sprite = (url: string) => Object.assign(new Image(), { src: url })
+  // тело и два крыла в общей рамке; крылья машут вокруг основания (точки из cat.json)
+  const catImage = sprite(catBodyUrl),
+    wingFar = sprite(catWingFarUrl),
+    wingNear = sprite(catWingNearUrl)
   type CatFlight = {
     t: number
     duration: number
@@ -874,41 +880,154 @@ export async function createBlenderScene(
     onCatch: (screen: { x: number; y: number }) => void
   }
   let cat: CatFlight | null = null
-  const CAUGHT_SEC = 0.8
-  function drawCat(dt: number) {
-    if (!cat || !catImage.complete || !catImage.width) return
-    cat.t += dt
-    if (cat.caught !== null) cat.caught += dt
-    if (cat.t > cat.duration || (cat.caught ?? 0) > CAUGHT_SEC) {
-      cat = null
-      invalidation.invalidateActors()
-      return
+  const CAUGHT_SEC = 0.8,
+    CAT_SIZE = 1,
+    /** Взмахов крыльев в секунду. */
+    WING_BEAT = 9
+  // шлейф: золотая волна по пройденному пути и искры-цветочки, которые гаснут за спиной
+  let trail: { x: number; y: number }[] = []
+  let sparks: { x: number; y: number; vy: number; life: number; flower: boolean; size: number }[] = []
+  const catSize = () => ({ w: catImage.width * CAT_SIZE, h: catImage.height * CAT_SIZE })
+  function drawSpark(x: number, y: number, r: number, flower: boolean) {
+    const g = ctx!
+    if (flower) {
+      g.fillStyle = '#fffaf0'
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2
+        g.beginPath()
+        g.arc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.42, 0, Math.PI * 2)
+        g.fill()
+      }
+      g.fillStyle = '#ffc531'
+      g.beginPath()
+      g.arc(x, y, r * 0.35, 0, Math.PI * 2)
+      g.fill()
+    } else {
+      g.fillStyle = '#fff3b0'
+      g.beginPath()
+      g.moveTo(x, y - r)
+      g.quadraticCurveTo(x, y, x + r, y)
+      g.quadraticCurveTo(x, y, x, y + r)
+      g.quadraticCurveTo(x, y, x - r, y)
+      g.quadraticCurveTo(x, y, x, y - r)
+      g.fill()
     }
-    const u = cat.t / cat.duration,
-      w = catImage.width,
-      h = catImage.height,
-      m = frame.width / frame.ortho
-    cat.x = cat.from.x + (cat.to.x - cat.from.x) * u
-    cat.y =
-      cat.from.y + (cat.to.y - cat.from.y) * u + Math.sin(u * Math.PI * 3) * 0.9 * m + Math.sin(cat.t * 9) * 0.12 * m
-    const caught = cat.caught === null ? 0 : cat.caught / CAUGHT_SEC
-    coverActor(cat.x - w, cat.y - h * 1.5 - 2 * m, w * 2, h * 3 + 2 * m)
-    ctx!.save()
-    ctx!.globalAlpha = 1 - caught
-    ctx!.translate(cat.x, cat.y - caught * 2 * m)
-    if (cat.to.x > cat.from.x) ctx!.scale(-1, 1) // спрайт смотрит влево
-    ctx!.rotate(caught ? caught * Math.PI * 2 : Math.sin(cat.t * 6) * 0.07)
-    const grow = 1 + caught * 0.3
-    ctx!.drawImage(catImage, (-w / 2) * grow, (-h / 2) * grow, w * grow, h * grow)
-    ctx!.restore()
+  }
+  function drawCat(dt: number) {
+    if (!catImage.complete || !catImage.width) return
+    const m = frame.width / frame.ortho
+    // искры доживают и после пролёта
+    for (const p of sparks) {
+      p.life -= dt
+      p.y += p.vy * dt
+    }
+    sparks = sparks.filter((p) => p.life > 0)
+    if (!cat && !sparks.length) return
+    if (cat) {
+      cat.t += dt
+      if (cat.caught !== null) cat.caught += dt
+      if (cat.t > cat.duration || (cat.caught ?? 0) > CAUGHT_SEC) {
+        cat = null
+        trail = []
+      }
+    }
+    const g = ctx!
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity
+    const cover = (x: number, y: number, r: number) => {
+      x0 = Math.min(x0, x - r)
+      y0 = Math.min(y0, y - r)
+      x1 = Math.max(x1, x + r)
+      y1 = Math.max(y1, y + r)
+    }
+    if (cat) {
+      const u = cat.t / cat.duration,
+        { w, h } = catSize()
+      cat.x = cat.from.x + (cat.to.x - cat.from.x) * u
+      cat.y =
+        cat.from.y + (cat.to.y - cat.from.y) * u + Math.sin(u * Math.PI * 3) * 0.9 * m + Math.sin(cat.t * 9) * 0.12 * m
+      const dir = Math.sign(cat.to.x - cat.from.x)
+      // хвост шлейфа — чуть позади кошачьей спины
+      if (cat.caught === null) {
+        trail.push({ x: cat.x - dir * w * 0.35, y: cat.y + h * 0.05 })
+        if (trail.length > 48) trail.shift()
+        if (Math.random() < dt * 14)
+          sparks.push({
+            x: cat.x - dir * w * (0.3 + Math.random() * 0.3),
+            y: cat.y + (Math.random() - 0.5) * h * 0.6,
+            vy: 0.3 * m,
+            life: 1.2 + Math.random() * 0.6,
+            flower: Math.random() < 0.55,
+            size: (0.1 + Math.random() * 0.08) * m,
+          })
+      }
+      const caught = cat.caught === null ? 0 : cat.caught / CAUGHT_SEC
+      // шлейф
+      if (trail.length > 2) {
+        g.save()
+        g.lineCap = 'round'
+        for (let i = 1; i < trail.length; i++) {
+          const a = trail[i - 1]!,
+            b = trail[i]!,
+            k = i / trail.length
+          g.strokeStyle = `rgba(255, 200, 60, ${0.9 * k * (1 - caught)})`
+          g.lineWidth = (0.05 + 0.14 * k) * m
+          g.beginPath()
+          g.moveTo(a.x, a.y)
+          g.lineTo(b.x, b.y)
+          g.stroke()
+          cover(b.x, b.y, 0.2 * m)
+        }
+        g.restore()
+      }
+      // свечение
+      const glow = g.createRadialGradient(cat.x, cat.y, 0, cat.x, cat.y, w * 0.75)
+      const pulse = 0.5 + Math.sin(cat.t * 5) * 0.1
+      glow.addColorStop(0, `rgba(255, 226, 120, ${pulse * (1 - caught)})`)
+      glow.addColorStop(1, 'rgba(255, 226, 120, 0)')
+      g.fillStyle = glow
+      g.fillRect(cat.x - w, cat.y - w, w * 2, w * 2)
+      cover(cat.x, cat.y - caught * 2 * m, w * 1.3 + 2 * m)
+      g.save()
+      g.globalAlpha = 1 - caught
+      g.translate(cat.x, cat.y - caught * 2 * m)
+      if (dir > 0) g.scale(-1, 1) // спрайт смотрит влево
+      g.rotate(caught ? caught * Math.PI * 2 : Math.sin(cat.t * 6) * 0.07)
+      const grow = 1 + caught * 0.3
+      g.scale(grow, grow)
+      g.translate(-w / 2, -h / 2)
+      // взмах: крыло поворачивается у основания и сжимается к нему
+      const beat = Math.sin(cat.t * WING_BEAT * Math.PI * 2)
+      const wing = (image: HTMLImageElement, [rx, ry]: number[], tilt: number) => {
+        if (!image.complete || !image.width) return
+        g.save()
+        g.translate(rx! * CAT_SIZE, ry! * CAT_SIZE)
+        g.rotate(beat * tilt)
+        g.scale(1, 0.72 + 0.28 * Math.abs(Math.cos(cat!.t * WING_BEAT * Math.PI)))
+        g.drawImage(image, -rx! * CAT_SIZE, -ry! * CAT_SIZE, w, h)
+        g.restore()
+      }
+      wing(wingFar, catRig.far, 0.35)
+      g.drawImage(catImage, 0, 0, w, h)
+      wing(wingNear, catRig.near, 0.45)
+      g.restore()
+    }
+    for (const p of sparks) {
+      g.globalAlpha = Math.min(1, p.life)
+      drawSpark(p.x, p.y, p.size, p.flower)
+      cover(p.x, p.y, p.size * 1.5)
+    }
+    g.globalAlpha = 1
+    if (x1 > x0) coverActor(x0, y0, x1 - x0, y1 - y0)
     invalidation.invalidateActors()
   }
   /** Поймал ли щелчок (в координатах карты) котика. */
   function catchCat(x: number, y: number) {
     if (!cat || cat.caught !== null) return false
-    const w = catImage.width,
-      h = catImage.height
-    if (Math.abs(x - cat.x) > w * 0.5 || Math.abs(y - cat.y) > h * 0.5) return false
+    const { w, h } = catSize()
+    if (Math.abs(x - cat.x) > w * 0.55 || Math.abs(y - cat.y) > h * 0.6) return false
     cat.caught = 0
     cat.onCatch({ x: camera.x + cat.x * camera.scale, y: camera.y + cat.y * camera.scale })
     return true
@@ -1582,7 +1701,7 @@ export async function createBlenderScene(
         right = (width - camera.x) / camera.scale,
         top = -camera.y / camera.scale,
         bottom = (height - camera.y) / camera.scale
-      const pad = catImage.width,
+      const pad = catSize().w,
         y = top + (bottom - top) * (0.3 + Math.random() * 0.35),
         lift = (bottom - top) * (Math.random() - 0.5) * 0.2
       const fromLeft = Math.random() < 0.5
@@ -1598,6 +1717,20 @@ export async function createBlenderScene(
       }
       invalidation.invalidateActors()
       return true
+    },
+    /** Где котик на экране сейчас (для подсказки «Поймай кота!»); null — не летит или уже пойман. */
+    catPoint() {
+      if (!cat || cat.caught !== null || !cat.t) return null
+      const { w, h } = catSize()
+      const x = camera.x + cat.x * camera.scale
+      if (x < 0 || x > width) return null // ещё за краем экрана
+      return {
+        x,
+        y: camera.y + cat.y * camera.scale,
+        width: w * camera.scale,
+        height: h * camera.scale,
+        right: cat.to.x > cat.from.x,
+      }
     },
     celebrate(id: string) {
       const place = farm.places.get(id)

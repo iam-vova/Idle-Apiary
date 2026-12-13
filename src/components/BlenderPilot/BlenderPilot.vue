@@ -37,6 +37,7 @@ import { JAR_MILESTONES, jarView } from '../../view-models/jar-view'
 import JarCard from '../JarCard/JarCard.vue'
 import JarPanel from '../JarPanel/JarPanel.vue'
 import StatuePanel from '../StatuePanel/StatuePanel.vue'
+import CatHint from '../CatHint/CatHint.vue'
 import { statueView } from '../../view-models/statue-view'
 import { buildPedestal, partOf, revealStatue, setHiveSpec, startPart, upgradeWorkshop } from '../../game/slice/statue'
 import JarFinale from '../JarFinale/JarFinale.vue'
@@ -742,6 +743,8 @@ function leaveJar() {
 const CAT_FIRST_SEC = [90, 150] as const,
   CAT_EVERY_SEC = [180, 360] as const
 let catTimer: ReturnType<typeof setTimeout> | undefined
+/** Где пролетающий котик на экране — за ним следует подсказка «Поймай кота!». */
+const catPoint = ref<ReturnType<NonNullable<typeof scene>['catPoint']>>(null)
 function scheduleCat([min, max]: readonly [number, number] = CAT_EVERY_SEC) {
   clearTimeout(catTimer)
   catTimer = setTimeout(launchCat, (min + Math.random() * (max - min)) * 1000)
@@ -957,6 +960,7 @@ function step(now: number) {
   if (JAR && previous !== null) jarDisplay(now - previous)
   previous = now
   syncProduction()
+  catPoint.value = scene?.catPoint() ?? null
   if (JAR && !jarWasDone && jar.value.done) finishJar()
   else if (JAR) noteJarUnlock()
   if (quests.advance(now)) persist()
@@ -1132,6 +1136,7 @@ onBeforeUnmount(() => {
       />
     </div>
 
+    <CatHint v-if="catPoint" :point="catPoint" />
     <MapMarkers
       :honey="ready && !farm.shopOwned ? honeyBubbles : []"
       :water="mapActive ? waterBubbles : []"
