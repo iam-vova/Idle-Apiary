@@ -107,18 +107,17 @@
     padding: 4px 2px 5px;
     font: inherit;
     background: none;
-    border: 2px solid transparent;
-    border-radius: 14px;
+    border: 0;
     cursor: pointer;
-    &--active {
-      background: rgba(255, 255, 255, 0.6);
-      border-color: #e7b54a;
+    &:focus-visible {
+      outline: none;
     }
   }
   &__icon {
     position: relative;
     width: 64px;
     height: 64px;
+    border-radius: 14px;
     &--secret {
       display: grid;
       place-items: center;
@@ -140,6 +139,14 @@
       bottom: -4px;
       scale: 0.8;
     }
+  }
+  &__badge--active &__icon {
+    outline: 2px solid #ce942c;
+    outline-offset: 3px;
+  }
+  &__badge:focus-visible &__icon {
+    outline: 2px solid #71461d;
+    outline-offset: 3px;
   }
   &__badge:not(&__badge--open) &__icon img {
     filter: grayscale(1) brightness(1.05);

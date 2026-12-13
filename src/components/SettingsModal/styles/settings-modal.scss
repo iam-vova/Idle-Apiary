@@ -1,4 +1,4 @@
-// Окно настроек: звук с ползунками, язык, экран, переходы к историям и достижениям, сброс.
+// Окно настроек: звук с ползунками; общие (язык, полный экран); игра — переходы и начать историю заново.
 // Корень — затемнение поверх всей игры.
 .settings-modal {
   position: absolute;
@@ -34,28 +34,67 @@
     flex-direction: column;
     gap: 8px;
   }
-  &__row {
+  // строка «название — значение» в общих настройках
+  &__line {
     display: flex;
-    flex-wrap: wrap;
+    gap: 12px;
     align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    span {
+      font-size: 14px;
+      font-weight: 800;
+      color: #4a2f17;
+    }
+    b {
+      font-size: 14px;
+      font-weight: 900;
+      color: #6b4a2b;
+    }
+    .game-button {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .game-icon--expand {
+      filter: brightness(0.45) sepia(0.6);
+    }
+  }
+  // переходы — две кнопки одной ширины
+  &__nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
     .game-button {
       display: inline-flex;
-      align-items: center;
       gap: 6px;
+      align-items: center;
+      justify-content: center;
     }
-    small {
-      font-size: 11px;
-      font-weight: 800;
-      opacity: 0.8;
+  }
+  &__reset {
+    display: flex;
+    justify-content: center;
+    margin-top: 4px;
+  }
+  &__confirm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #fbe3d3;
+    border: 2px solid #c9805e;
+    border-radius: 14px;
+    p {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: #6b2e1a;
     }
-    .game-button:disabled {
-      opacity: 0.55;
-      cursor: default;
-    }
-    // значки светлые — под тёмные кнопки; на светлой (не нажатой) кнопке затемняем их до коричневого
-    .game-button:not([aria-pressed='true']) .game-icon--expand {
-      filter: brightness(0.32) sepia(0.8);
+    div {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
     }
   }
   // строка громкости: кнопка вкл/выкл, ползунок с подписью, проценты
@@ -64,26 +103,39 @@
     gap: 12px;
     align-items: center;
   }
+  // значок слева от ползунка: нажатие выключает и включает звук
   &__mute {
+    position: relative;
     display: grid;
     flex: none;
     place-items: center;
     width: 44px;
     height: 44px;
-    background: #5a3a1e;
-    border: 2px solid #5a3a1e;
-    border-radius: 14px;
+    padding: 0;
+    background: none;
+    border: none;
     cursor: pointer;
+    // значки музыки и звука светлые (под тёмные кнопки панели) — на светлом окне делаем их коричневыми
     .game-icon {
-      width: 26px;
-      height: 26px;
+      width: 34px;
+      height: 34px;
+      filter: brightness(0.45) sepia(0.6);
+      transition: opacity 0.15s;
     }
     &--off {
-      background: #e6d7b4;
-      border-color: #b89a66;
       .game-icon {
-        opacity: 0.45;
-        filter: grayscale(1);
+        opacity: 0.4;
+        filter: grayscale(1) brightness(0.45);
+      }
+      // перечёркнуто
+      &::after {
+        position: absolute;
+        width: 36px;
+        height: 4px;
+        content: '';
+        background: #8a3a22;
+        border-radius: 2px;
+        rotate: -45deg;
       }
     }
   }
@@ -141,11 +193,5 @@
     font-weight: 900;
     color: #6b4a2b;
     text-align: right;
-  }
-  &__foot {
-    display: flex;
-    justify-content: flex-end;
-    padding-top: 12px;
-    border-top: 2px dashed #e2cf9f;
   }
 }

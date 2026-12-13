@@ -544,7 +544,7 @@ function persist() {
 watch([playing, guideHidden], persist)
 /** Временно, для плейтестов: стирает сохранение и начинает с пустой поляны. */
 function resetProgress() {
-  if (!confirm('Сбросить прогресс и начать заново?')) return
+  // подтверждение — в окне настроек
   resetting = true
   for (const key of Object.values(SAVE_KEYS)) localStorage.removeItem(key)
   location.reload()
@@ -1413,6 +1413,7 @@ onBeforeUnmount(() => {
     <SettingsModal
       v-if="settings"
       @reset="resetProgress"
+      :story="SCENARIO === 'jar' ? 'Большая банка' : SCENARIO === 'statue' ? 'Восковой шедевр' : 'Маленькая пасека'"
       :scenarios="true"
       @scenarios="((settings = false), (scenarioMenu = true))"
       @achievements="((settings = false), (achievementsOpen = true))"

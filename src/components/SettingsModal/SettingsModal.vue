@@ -2,8 +2,8 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { useAudioControls } from '../../composables/useAudioControls'
 
-/** scenarios — показать кнопку «Медовые истории» (выбор режима игры). */
-defineProps<{ scenarios?: boolean }>()
+/** scenarios — показать кнопку «Медовые истории»; story — название текущей истории (для сброса). */
+defineProps<{ scenarios?: boolean; story: string }>()
 defineEmits<{ close: []; reset: []; scenarios: []; achievements: [] }>()
 
 const { musicOn, toggleMusic, soundOn, toggleSound, musicVolume, soundVolume, changeVolume } = useAudioControls()
@@ -13,13 +13,7 @@ const sliders = [
 ] as const
 const percent = (v: number) => `${Math.round(v * 100)}%`
 
-/** Языки: пока игра только на русском, остальные появятся с переводом. */
-const LANGUAGES = [
-  { id: 'ru', name: 'Русский', ready: true },
-  { id: 'en', name: 'English', ready: false },
-]
-
-// Полный экран — где браузер его умеет (на iPhone его нет, кнопку не показываем).
+// Полный экран — где браузер его умеет (на iPhone его нет, строку не показываем).
 const canFullscreen = typeof document.documentElement.requestFullscreen === 'function'
 const fullscreen = ref(!!document.fullscreenElement)
 const onFullscreen = () => (fullscreen.value = !!document.fullscreenElement)
@@ -29,6 +23,8 @@ function toggleFullscreen() {
   if (document.fullscreenElement) void document.exitFullscreen()
   else void document.documentElement.requestFullscreen().catch(() => undefined)
 }
+/** Сброс — в два шага: сначала кнопка, потом подтверждение прямо в окне. */
+const confirming = ref(false)
 </script>
 
 <template>
@@ -44,11 +40,13 @@ function toggleFullscreen() {
       <section class="settings-modal__section">
         <h3 class="game-panel__label">Звук</h3>
         <div v-for="s in sliders" :key="s.kind" class="settings-modal__volume">
+          <!-- значок — быстрое выключение -->
           <button
             class="settings-modal__mute"
             :class="{ 'settings-modal__mute--off': !s.on.value }"
             :aria-label="s.on.value ? `Выключить: ${s.title}` : `Включить: ${s.title}`"
             :aria-pressed="s.on.value"
+            :title="s.on.value ? 'Выключить' : 'Включить'"
             @click="s.toggle"
           >
             <i class="game-icon" :class="`game-icon--${s.icon}`" aria-hidden="true"></i>
@@ -70,37 +68,25 @@ function toggleFullscreen() {
       </section>
 
       <section class="settings-modal__section">
-        <h3 class="game-panel__label">Язык</h3>
-        <div class="settings-modal__row" role="radiogroup" aria-label="Язык">
-          <button
-            v-for="l in LANGUAGES"
-            :key="l.id"
-            class="game-button game-button--plain"
-            role="radio"
-            :aria-checked="l.id === 'ru'"
-            :aria-pressed="l.id === 'ru'"
-            :disabled="!l.ready"
-          >
-            {{ l.name }}
-            <small v-if="!l.ready">скоро</small>
-          </button>
+        <h3 class="game-panel__label">Общие</h3>
+        <div class="settings-modal__line">
+          <span>Язык</span>
+          <b>Русский</b>
         </div>
-      </section>
-
-      <section v-if="canFullscreen" class="settings-modal__section">
-        <h3 class="game-panel__label">Экран</h3>
-        <div class="settings-modal__row">
-          <button class="game-button game-button--plain" :aria-pressed="fullscreen" @click="toggleFullscreen">
+        <div v-if="canFullscreen" class="settings-modal__line">
+          <span>Полный экран</span>
+          <button class="game-button game-button--plain" @click="toggleFullscreen">
             <i class="game-icon game-icon--expand" aria-hidden="true"></i>
-            Полный экран
+            {{ fullscreen ? 'Выйти' : 'Включить' }}
           </button>
         </div>
       </section>
 
       <section class="settings-modal__section">
         <h3 class="game-panel__label">Игра</h3>
-        <div class="settings-modal__row">
+        <div class="settings-modal__nav">
           <button v-if="scenarios" class="game-button game-button--plain" @click="$emit('scenarios')">
+            <i class="game-icon game-icon--jar" aria-hidden="true"></i>
             Медовые истории
           </button>
           <button class="game-button game-button--plain" @click="$emit('achievements')">
@@ -108,13 +94,21 @@ function toggleFullscreen() {
             Достижения
           </button>
         </div>
+        <div v-if="!confirming" class="settings-modal__reset">
+          <button class="game-button game-button--plain game-button--danger" @click="confirming = true">
+            Начать историю заново
+          </button>
+        </div>
+        <div v-else class="settings-modal__confirm" role="alert">
+          <p>Прогресс истории «{{ story }}» сотрётся. Достижения и рекорды останутся.</p>
+          <div>
+            <button class="game-button game-button--plain" @click="confirming = false">Отмена</button>
+            <button class="game-button game-button--plain game-button--danger" @click="$emit('reset')">
+              Начать заново
+            </button>
+          </div>
+        </div>
       </section>
-
-      <footer class="settings-modal__foot">
-        <button class="game-button game-button--plain game-button--danger" @click="$emit('reset')">
-          Сбросить прогресс
-        </button>
-      </footer>
     </section>
   </div>
 </template>

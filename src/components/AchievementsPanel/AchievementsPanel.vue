@@ -9,7 +9,7 @@ import {
 } from '../../services/achievements'
 
 /**
- * Коллекция значков: открытые — цветные, закрытые — приглушены с замком, секретные — «???».
+ * Коллекция значков: открытые — цветные, закрытые — приглушены с замком, секретные — со знаком вопроса.
  * Условие и прогресс — в строке внизу при наведении или нажатии на значок.
  */
 const props = defineProps<{
@@ -29,7 +29,6 @@ const badges = computed(() =>
       open,
       hidden,
       icon: achievementIcon(a, open),
-      title: hidden ? '???' : a.title,
       /** Для строки внизу: название, состояние и условие. */
       name: hidden ? 'Секретное достижение' : a.title,
       status: open
@@ -104,7 +103,7 @@ const shown = computed(() => badges.value.find((b) => b.id === (hovered.value ??
                 <span class="achievements-panel__bar" :class="{ 'achievements-panel__bar--none': !b.share }">
                   <span :style="{ width: b.share }"></span>
                 </span>
-                <span class="achievements-panel__title">{{ b.title }}</span>
+                <span v-if="!b.hidden" class="achievements-panel__title">{{ b.name }}</span>
               </button>
             </li>
           </ul>
