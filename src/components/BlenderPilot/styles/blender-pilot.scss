@@ -50,6 +50,20 @@
     align-items: center;
     gap: 12px;
   }
+  // золотая сота действует: переработка ×2, обратный отсчёт рядом с монетами
+  &__boost {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 12px;
+    font-size: 14px;
+    font-weight: 900;
+    color: #5a3a1e;
+    background: linear-gradient(#fff1a8, #ffc93c);
+    border: 2px solid #8a5a14;
+    border-radius: 17px;
+    box-shadow: 0 0 12px rgba(255, 200, 60, 0.6);
+  }
   &__plate {
     display: flex;
     align-items: center;

@@ -1,6 +1,8 @@
 import { CONFIG, bedUpgradePrice, hiveBees, wellOf, type Config } from '../game/model/config'
 import type { GameState } from '../game/model/state'
 import type { ScenarioId } from './scenario-records'
+import type { MapEvent } from './map-events'
+import trophy from '../assets/game-icons/trophy.webp'
 
 /**
  * Достижения — общие для всех медовых историй и переживают «Сбросить прогресс» (свой ключ хранилища).
@@ -19,7 +21,7 @@ export interface Achievement {
 export const ACHIEVEMENT_GROUPS: Record<AchievementGroup, string> = {
   farm: 'Хозяйство',
   stories: 'Медовые истории',
-  cat: 'Котик',
+  cat: 'Гости пасеки',
   secret: 'Секретные',
 }
 
@@ -36,6 +38,14 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'all-stories', group: 'stories', title: 'Счастливый финал', text: 'Завершить все три медовые истории' },
   { id: 'cat-first', group: 'cat', title: 'Это точно пчела?', text: 'Поймать летающего котика' },
   { id: 'cat-ten', group: 'cat', title: 'Котопчеловод', text: 'Поймать летающего котика 10 раз' },
+  { id: 'swarm-first', group: 'cat', title: 'Незваные гости', text: 'Поймать первый дикий рой' },
+  { id: 'comb-first', group: 'cat', title: 'Золотая находка', text: 'Собрать первую золотую соту' },
+  {
+    id: 'lucky-day',
+    group: 'cat',
+    title: 'Удачный денёк',
+    text: 'Поймать котика, рой и соту за одно прохождение',
+  },
   { id: 'jar-no-shop', group: 'secret', title: 'Без посредников', text: 'Заполнить большую банку без лавки' },
   {
     id: 'jar-two-hives',
@@ -44,6 +54,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     text: 'Заполнить банку, имея не больше двух ульев',
   },
   { id: 'cat-thirty', group: 'secret', title: 'Кошачий магнит', text: 'Поймать котика 30 раз' },
+  { id: 'swarm-ten', group: 'secret', title: 'Пчелиный магнит', text: 'Поймать 10 диких роёв' },
 ]
 
 const ICONS = import.meta.glob<string>('../assets/achievements/*.webp', { eager: true, import: 'default' })
@@ -53,21 +64,31 @@ const icon = (name: string) => ICONS[`../assets/achievements/${name}.webp`]
  * (статуя под покрывалом), а у секретных — общий знак вопроса.
  */
 export const achievementIcon = (a: Achievement, open = true) =>
-  open ? icon(a.id) : a.group === 'secret' ? icon('secret') : (icon(`${a.id}-locked`) ?? icon(a.id))
+  (open ? icon(a.id) : a.group === 'secret' ? icon('secret') : (icon(`${a.id}-locked`) ?? icon(a.id))) ?? trophy // своей картинки пока нет — кубок
 
 export interface AchievementStore {
   /** Открытые достижения и когда (мс). */
   unlocked: Record<string, number>
-  /** Пойманные котики за все игры. */
+  /** Пойманные котики, рои и собранные соты за все игры. */
   cats: number
+  swarms: number
+  combs: number
+  /** Какие гости пойманы в текущем прохождении каждой истории — для «Удачного денька». */
+  run: Partial<Record<ScenarioId, MapEvent[]>>
 }
 
 export function loadAchievements(): AchievementStore {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<AchievementStore>
-    return { unlocked: v.unlocked ?? {}, cats: v.cats ?? 0 }
+    return {
+      unlocked: v.unlocked ?? {},
+      cats: v.cats ?? 0,
+      swarms: v.swarms ?? 0,
+      combs: v.combs ?? 0,
+      run: v.run ?? {},
+    }
   } catch {
-    return { unlocked: {}, cats: 0 }
+    return { unlocked: {}, cats: 0, swarms: 0, combs: 0, run: {} }
   }
 }
 
@@ -89,6 +110,10 @@ export interface AchievementContext {
   /** Истории, у которых есть рекорд, — пройденные. */
   finished: readonly ScenarioId[]
   cats: number
+  swarms?: number
+  combs?: number
+  /** Гости, пойманные в этом прохождении. */
+  run?: readonly MapEvent[]
 }
 
 const RULES: Record<string, (c: AchievementContext) => boolean> = {
@@ -106,6 +131,10 @@ const RULES: Record<string, (c: AchievementContext) => boolean> = {
   'all-stories': ({ finished }) => (['apiary', 'jar', 'statue'] as const).every((id) => finished.includes(id)),
   'cat-first': ({ cats }) => cats >= 1,
   'cat-ten': ({ cats }) => cats >= 10,
+  'swarm-first': ({ swarms = 0 }) => swarms >= 1,
+  'swarm-ten': ({ swarms = 0 }) => swarms >= 10,
+  'comb-first': ({ combs = 0 }) => combs >= 1,
+  'lucky-day': ({ run = [] }) => (['cat', 'swarm', 'comb'] as const).every((e) => run.includes(e)),
   'jar-no-shop': ({ scenario, done, game }) => scenario === 'jar' && done && !game.shop,
   'jar-two-hives': ({ scenario, done, game }) => scenario === 'jar' && done && game.hives.length <= 2,
   'cat-thirty': ({ cats }) => cats >= 30,

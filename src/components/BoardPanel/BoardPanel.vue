@@ -91,9 +91,6 @@ const sub = computed(() =>
     </template>
 
     <template v-else-if="trade.owned">
-      <p v-if="trade.receipt" class="game-panel__text">
-        Выдан заказ: {{ trade.receipt.customer }}, получено {{ coins(trade.receipt.reward) }} монет.
-      </p>
       <article v-for="(offer, i) in trade.offers" :key="offer.id" class="board-panel__offer">
         <div class="board-panel__offer-body">
           <div class="board-panel__title">

@@ -30,6 +30,12 @@ type Box = {
 }
 const box = ref<Box | null>(null)
 let frame = 0
+/** Левый край сайдбара: облачко встаёт левее всей карточки, а не только кнопки. */
+const sidebarLeft = (el: HTMLElement, base: DOMRect) => {
+  let card = el
+  while (card.parentElement && !card.parentElement.classList.contains('blender-pilot__sidebar')) card = card.parentElement
+  return card.getBoundingClientRect().left - base.left - 8
+}
 let away = false
 /** Скругление кольца — как у цели, плюс отступ: обводка повторяет контур кнопки, значка или стрелки. */
 function radiusOf(el: HTMLElement, w: number, h: number, pad: number) {
@@ -65,7 +71,9 @@ function track() {
   const x = r.left - base.left,
     y = r.top - base.top
   // облачко: в правой панели — слева от цели (не закрывает её заголовок), у верхнего края — под целью, иначе над ней
-  const side = x > base.width * 0.55 && r.width < base.width * 0.4 ? 'left' : y < 150 ? 'below' : 'above'
+  // в правом сайдбаре (магазин, доска, панель постройки) — всегда слева от карточек, чтобы не закрыть заказ или строку
+  const inSidebar = !!target.closest('.blender-pilot__sidebar')
+  const side = inSidebar || (x > base.width * 0.55 && r.width < base.width * 0.4) ? 'left' : y < 150 ? 'below' : 'above'
   const next: Box = {
     x: Math.round(x - pad),
     y: Math.round(y - pad),
@@ -74,7 +82,13 @@ function track() {
     radius: Math.round(radiusOf(target, r.width, r.height, pad)),
     side,
     // облачко не вылезает за края экрана
-    tipX: Math.round(side === 'left' ? x - pad : Math.min(Math.max(x + r.width / 2, 150), base.width - 150)),
+    tipX: Math.round(
+      side === 'left'
+        ? inSidebar
+          ? sidebarLeft(target, base)
+          : x - pad
+        : Math.min(Math.max(x + r.width / 2, 150), base.width - 150),
+    ),
     arrow: target.matches('.map-markers__pointer'),
     tipY: Math.round(side === 'left' ? y + r.height / 2 : side === 'below' ? y + r.height + pad : y - pad),
   }

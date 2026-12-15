@@ -899,6 +899,23 @@ export async function createBlenderScene(
     onCatch: (screen: { x: number; y: number }) => void
   }
   let cat: CatFlight | null = null
+  /**
+   * Дикий рой: облачко пчёл медленно плывёт через экран по извилистой дуге (~16 с), в отличие от быстрого котика.
+   * Поймали — пчёлы разлетаются в стороны и гаснут, а одна (по onCatch) поселяется в улье.
+   */
+  type SwarmFlight = {
+    t: number
+    duration: number
+    from: { x: number; y: number }
+    to: { x: number; y: number }
+    caught: number | null
+    x: number
+    y: number
+    onCatch: (screen: { x: number; y: number }) => void
+  }
+  let swarm: SwarmFlight | null = null
+  const SWARM_BEES = 14,
+    SWARM_SCATTER_SEC = 1
   const CAUGHT_SEC = 2.2,
     /** Радостный подскок после поимки, дальше — отлёт. */
     HOP_SEC = 0.7,
@@ -968,7 +985,7 @@ export async function createBlenderScene(
     g.setTransform(1, 0, 0, 1, 0, 0)
     if (catPainted) g.clearRect(0, 0, catCanvas.width, catCanvas.height)
     catPainted = false
-    if (!cat && !sparks.length) return
+    if (!cat && !swarm && !sparks.length) return
     catPainted = true
     g.setTransform(dpr * camera.scale, 0, 0, dpr * camera.scale, dpr * camera.x, dpr * camera.y)
     g.imageSmoothingEnabled = true
@@ -1077,12 +1094,84 @@ export async function createBlenderScene(
       wing(wingNear, catRig.near, -0.55, 0, 0.95)
       g.restore()
     }
+    if (swarm) drawSwarm(g, dt, m)
     for (const p of sparks) {
       g.globalAlpha = Math.min(1, p.life)
       drawSpark(p.x, p.y, p.size, p.kind)
     }
     g.globalAlpha = 1
     invalidation.invalidateActors()
+  }
+  const swarmRadius = () => (frame.width / frame.ortho) * 0.9
+  function drawSwarm(g: CanvasRenderingContext2D, dt: number, m: number) {
+    const sw = swarm!
+    sw.t += dt
+    if (sw.caught !== null) sw.caught += dt
+    if (sw.caught === null ? sw.t > sw.duration : sw.caught > SWARM_SCATTER_SEC) {
+      swarm = null
+      return
+    }
+    if (sw.caught === null) {
+      // извилистая дуга: большая волна по пути и мелкое покачивание
+      const u = sw.t / sw.duration
+      sw.x = sw.from.x + (sw.to.x - sw.from.x) * u
+      sw.y =
+        sw.from.y + (sw.to.y - sw.from.y) * u + Math.sin(u * Math.PI * 2.5) * 1.6 * m + Math.sin(sw.t * 1.7) * 0.35 * m
+    }
+    const r = swarmRadius(),
+      scatter = sw.caught === null ? 0 : sw.caught / SWARM_SCATTER_SEC
+    // мягкое золотистое облако — рой заметен издалека
+    const glow = g.createRadialGradient(sw.x, sw.y, 0, sw.x, sw.y, r * 2)
+    const pulse = 0.65 + Math.sin(sw.t * 4) * 0.1
+    glow.addColorStop(0, `rgba(255, 226, 120, ${pulse * (1 - scatter)})`)
+    glow.addColorStop(0.55, `rgba(255, 200, 80, ${0.3 * (1 - scatter)})`)
+    glow.addColorStop(1, 'rgba(255, 214, 110, 0)')
+    g.fillStyle = glow
+    g.fillRect(sw.x - r * 2, sw.y - r * 2, r * 4, r * 4)
+    // за роем — золотые искры, как у котика: видно издалека, что это гость, а не рабочие пчёлы
+    if (sw.caught === null && Math.random() < dt * 10)
+      sparks.push({
+        x: sw.x + (Math.random() - 0.5) * r * 1.6,
+        y: sw.y + (Math.random() - 0.5) * r,
+        vy: 0.25 * m,
+        life: 1 + Math.random() * 0.5,
+        kind: 'star',
+        size: (0.07 + Math.random() * 0.05) * m,
+      })
+    if (!atlas.width) return
+    const [fw, fh] = atlasInfo.frame as [number, number]
+    const size = ((fw * m) / atlasInfo.pixels_per_meter) * BEE_SCALE * 1.15
+    // направление в атласе — по ходу роя: вправо по экрану или влево
+    const row = sw.to.x > sw.from.x ? 2 : 6
+    g.globalAlpha = 1 - scatter
+    for (let i = 0; i < SWARM_BEES; i++) {
+      const a = (i / SWARM_BEES) * Math.PI * 2 + sw.t * (1.4 + (i % 3) * 0.35) * (i % 2 ? 1 : -1),
+        k = 0.35 + ((i * 37) % 10) / 15,
+        spread = r * k * (1 + scatter * 3)
+      const x = sw.x + Math.cos(a) * spread,
+        y = sw.y + Math.sin(a) * spread * 0.6 - scatter * 0.6 * m
+      g.drawImage(atlas, wingFrame(sw.t, 48, i * 3) * fw, row * fh, fw, fh, x - size / 2, y - size / 2, size, size)
+    }
+    g.globalAlpha = 1
+  }
+  /** Поймал ли щелчок (в координатах карты) рой. */
+  function catchSwarm(x: number, y: number) {
+    if (!swarm || swarm.caught !== null) return false
+    const r = swarmRadius() * 1.3
+    if (Math.hypot(x - swarm.x, (y - swarm.y) / 0.8) > r) return false
+    swarm.caught = 0
+    const m = frame.width / frame.ortho
+    for (let i = 0; i < 8; i++)
+      sparks.push({
+        x: swarm.x + (Math.random() - 0.5) * r,
+        y: swarm.y + (Math.random() - 0.5) * r * 0.6,
+        vy: -(0.4 + Math.random() * 0.4) * m,
+        life: 1 + Math.random() * 0.5,
+        kind: i % 2 ? 'flower' : 'star',
+        size: (0.1 + Math.random() * 0.06) * m,
+      })
+    swarm.onCatch({ x: camera.x + swarm.x * camera.scale, y: camera.y + swarm.y * camera.scale })
+    return true
   }
   /** Поймал ли щелчок (в координатах карты) котика. */
   function catchCat(x: number, y: number) {
@@ -1412,7 +1501,7 @@ export async function createBlenderScene(
       const rect = canvas.getBoundingClientRect()
       const x = (event.clientX - rect.left - camera.x) / camera.scale,
         y = (event.clientY - rect.top - camera.y) / camera.scale
-      if (catchCat(x, y)) {
+      if (catchCat(x, y) || catchSwarm(x, y)) {
         pointer = null
         return
       }
@@ -1789,6 +1878,29 @@ export async function createBlenderScene(
         hold: null,
         x: 0,
         y: 0,
+        onCatch,
+      }
+      invalidation.invalidateActors()
+      return true
+    },
+    /** Дикий рой медленно плывёт через видимую часть карты (~16 с). false — рой уже летит или сцена не видна. */
+    launchSwarm(onCatch: (screen: { x: number; y: number }) => void) {
+      if (swarm || !width) return false
+      const left = -camera.x / camera.scale,
+        right = (width - camera.x) / camera.scale,
+        top = -camera.y / camera.scale,
+        bottom = (height - camera.y) / camera.scale
+      const pad = swarmRadius() * 2,
+        y = top + (bottom - top) * (0.35 + Math.random() * 0.3)
+      const fromLeft = Math.random() < 0.5
+      swarm = {
+        t: 0,
+        duration: 16,
+        from: { x: fromLeft ? left - pad : right + pad, y },
+        to: { x: fromLeft ? right + pad : left - pad, y: y + (bottom - top) * (Math.random() - 0.5) * 0.15 },
+        caught: null,
+        x: fromLeft ? left - pad : right + pad,
+        y,
         onCatch,
       }
       invalidation.invalidateActors()

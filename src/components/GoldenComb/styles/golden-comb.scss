@@ -1,0 +1,71 @@
+// Золотая сота: шестиугольник с медовым переливом, мягко покачивается и вспыхивает искрой — заметна, но не мигает.
+.golden-comb {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  padding: 0;
+  background: radial-gradient(rgba(255, 220, 110, 0.55), rgba(255, 220, 110, 0) 70%);
+  border: 0;
+  cursor: pointer;
+  // левее значка мёда над ульем, чтобы не закрывать его
+  transform: translate(calc(-50% - 46px), -30%);
+  animation: golden-comb-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+  &__cell {
+    width: 46px;
+    height: 52px;
+    background: linear-gradient(150deg, #fff1a8 0%, #ffc93c 40%, #e7951a 100%);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    filter: drop-shadow(0 2px 0 #8a5a14);
+    animation: golden-comb-sway 2.4s ease-in-out infinite;
+  }
+  &__shine {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    width: 12px;
+    height: 12px;
+    background: #fff;
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    animation: golden-comb-shine 1.8s ease-in-out infinite;
+  }
+  &:hover &__cell {
+    filter: drop-shadow(0 2px 0 #8a5a14) brightness(1.1);
+  }
+}
+
+@keyframes golden-comb-in {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+
+@keyframes golden-comb-sway {
+  50% {
+    rotate: 8deg;
+    translate: 0 -3px;
+  }
+}
+
+@keyframes golden-comb-shine {
+  0%,
+  60%,
+  100% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  75% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .golden-comb__cell,
+  .golden-comb__shine {
+    animation: none;
+  }
+}

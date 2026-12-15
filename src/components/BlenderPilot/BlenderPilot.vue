@@ -74,6 +74,21 @@ import AchievementToast from '../AchievementToast/AchievementToast.vue'
 import AchievementsPanel from '../AchievementsPanel/AchievementsPanel.vue'
 import type { Cheat } from '../CheatPanel/CheatPanel.vue'
 import MapMarkers from '../MapMarkers/MapMarkers.vue'
+import GoldenComb from '../GoldenComb/GoldenComb.vue'
+import {
+  COMB_BOOST_SEC,
+  COMB_LIFETIME_SEC,
+  EVENT_EVERY_SEC,
+  EVENT_FIRST_SEC,
+  availableEvents,
+  boostLeft,
+  catCoins,
+  catchSwarm as catchSwarmEvent,
+  collectComb,
+  eventDelay,
+  pickEvent,
+  type MapEvent,
+} from '../../services/map-events'
 import OrderTracker from '../OrderTracker/OrderTracker.vue'
 import QuestCard from '../QuestCard/QuestCard.vue'
 
@@ -653,9 +668,9 @@ function cheat(kind: Cheat) {
     for (const key of Object.keys(localStorage)) if (key.startsWith('idle-apiary.')) localStorage.removeItem(key)
     return location.reload()
   }
-  if (kind === 'cat') {
-    settings.value = false
-    if (!scene?.launchCat(catchCat)) say('Котик уже летит')
+  if (kind === 'cat' || kind === 'swarm' || kind === 'comb') {
+    cheatsOpen.value = false
+    if (!launchEvent(kind)) say('Гость уже на карте')
     return
   }
   commit()
@@ -853,33 +868,87 @@ function leaveJar() {
   scenarioMenu.value = true
 }
 // --- Котик-пчёлка: изредка пролетает над пасекой; поймали — монеты примерно за 20 секунд дохода ---
-const CAT_FIRST_SEC = [90, 150] as const,
-  CAT_EVERY_SEC = [180, 360] as const
-let catTimer: ReturnType<typeof setTimeout> | undefined
-function scheduleCat([min, max]: readonly [number, number] = CAT_EVERY_SEC) {
-  clearTimeout(catTimer)
-  catTimer = setTimeout(launchCat, (min + Math.random() * (max - min)) * 1000)
+// События на карте: котик, дикий рой, золотая сота — раз в 2–3 минуты, случайно, без повтора подряд.
+let eventTimer: ReturnType<typeof setTimeout> | undefined
+let lastEvent: MapEvent | null = null
+function scheduleEvent(range: readonly [number, number] = EVENT_EVERY_SEC) {
+  clearTimeout(eventTimer)
+  eventTimer = setTimeout(launchEvent, eventDelay(range))
 }
-function launchCat() {
-  // на паузе, во время загрузки, финала или в фоне котик не летит — ждём следующего раза
+/** Запустить событие (kind — для читов; без него — случайное из открытых в этой главе). */
+function launchEvent(kind?: MapEvent) {
+  // на паузе, во время загрузки, финала или в фоне гости не приходят — ждём следующего раза
   const calm = !playing.value || loadingShown.value || !!jarFinale.value || document.hidden
-  if (!disposed && !calm) scene?.launchCat(catchCat)
-  scheduleCat()
+  const pick =
+    kind ?? (calm || disposed ? null : pickEvent(availableEvents(JAR ? null : chapterIndex.value), lastEvent))
+  const launched =
+    pick === 'cat'
+      ? !!scene?.launchCat(catchCat)
+      : pick === 'swarm'
+        ? !!scene?.launchSwarm(catchSwarm)
+        : pick === 'comb'
+          ? showComb()
+          : false
+  if (launched) lastEvent = pick
+  if (!kind) scheduleEvent()
+  return launched
+}
+/** Пойманный гость: счётчики достижений и «Удачный денёк» в этом прохождении. */
+function guestCaught(kind: MapEvent) {
+  const store = achievements.value
+  if (kind === 'cat') store.cats++
+  if (kind === 'swarm') store.swarms++
+  if (kind === 'comb') store.combs++
+  const run = (store.run[SCENARIO] ??= [])
+  if (!run.includes(kind)) run.push(kind)
+  checkAchievements()
+  revision.value++
+  persist()
 }
 function catchCat(at: { x: number; y: number }) {
-  const coins = Math.max(10, Math.round(farm.value.incomePerMin / 3))
+  const coins = catCoins(farm.value.incomePerMin)
   session.game.coins += coins
   session.game.stats.coinsEarned += coins
   sfx.coins(coins)
   flyCoins(at, coins)
   say(`Котик-пчёлка принёс ${coins} монет!`)
-  achievements.value.cats++
-  checkAchievements()
-  revision.value++
-  persist()
+  guestCaught('cat')
 }
+function catchSwarm(at: { x: number; y: number }) {
+  const result = catchSwarmEvent(session.game, farm.value.incomePerMin)
+  sfx.bee()
+  if (result.hiveId !== null) say('Дикий рой поселился в улье: +1 пчела!')
+  else {
+    flyCoins(at, result.coins)
+    say(`Ульи полны — рой оставил ${result.coins} монет`)
+  }
+  guestCaught('swarm')
+}
+/** Золотая сота у случайного улья; лежит COMB_LIFETIME_SEC, потом тихо гаснет. */
+const comb = ref<{ hiveId: number } | null>(null)
+let combTimer: ReturnType<typeof setTimeout> | undefined
+function showComb() {
+  const hives = session.game.hives
+  if (comb.value || !hives.length) return false
+  comb.value = { hiveId: hives[Math.floor(Math.random() * hives.length)]!.id }
+  clearTimeout(combTimer)
+  combTimer = setTimeout(() => (comb.value = null), COMB_LIFETIME_SEC * 1000)
+  return true
+}
+function takeComb() {
+  clearTimeout(combTimer)
+  comb.value = null
+  collectComb(session.game)
+  sfx.achievement()
+  say(`Золотая сота: ${COMB_BOOST_SEC} секунд мёд варится вдвое быстрее!`)
+  guestCaught('comb')
+}
+/** Сколько секунд ещё действует золотая сота — плашка у монет. */
+const boost = ref(0)
 // --- Достижения: общие для всех историй, своё хранилище; проверяются раз в секунду, на финише и на котике ---
 const achievements = ref(loadAchievements())
+// новая игра — «Удачный денёк» считается заново
+if (!restored) achievements.value.run[SCENARIO] = []
 const achievementsOpen = ref(false)
 const achievementToasts = ref<Achievement[]>([])
 let achievementTimer: ReturnType<typeof setTimeout> | undefined
@@ -893,6 +962,9 @@ function checkAchievements() {
     elapsedMs: session.elapsedMs,
     finished: (Object.keys(records.value) as ScenarioId[]).filter((id) => records.value[id]),
     cats: store.cats,
+    swarms: store.swarms,
+    combs: store.combs,
+    run: store.run[SCENARIO] ?? [],
   })
   saveAchievements(store)
   if (!fresh.length) return
@@ -1110,6 +1182,8 @@ function step(now: number) {
     if (JAR) showJarSales(events, now)
   }
   if (JAR && previous !== null) jarDisplay(now - previous)
+  const boostNow = Math.ceil(boostLeft(session.game))
+  if (boostNow !== boost.value) boost.value = boostNow
   if (now - achievementCheckedAt > 1000 && sceneStarted.value && !loadingShown.value) {
     achievementCheckedAt = now
     checkAchievements()
@@ -1196,10 +1270,11 @@ onMounted(() => {
   persist()
   if (persistence?.loaded?.source === 'backup') say('Прогресс восстановлен из резервной копии')
   clock = requestAnimationFrame(step)
-  scheduleCat(CAT_FIRST_SEC)
+  scheduleEvent(EVENT_FIRST_SEC)
 })
 onBeforeUnmount(() => {
-  clearTimeout(catTimer)
+  clearTimeout(eventTimer)
+  clearTimeout(combTimer)
   clearTimeout(achievementTimer)
   clearTimeout(keeperLineTimer)
   cancelAnimationFrame(loadingFrame)
@@ -1237,6 +1312,9 @@ onBeforeUnmount(() => {
       >
         <i class="game-icon game-icon--coin" aria-hidden="true"></i>
         {{ coins(farm.balance) }}
+      </span>
+      <span v-if="boost" class="blender-pilot__boost" :aria-label="`Золотая сота: мёд вдвое быстрее ещё ${boost} с`">
+        Мёд ×2 · {{ boost }} с
       </span>
       <!-- Глава — рядом с монетами: прогресс читается вместе с ресурсами, справа остаются только служебные кнопки. -->
       <button
@@ -1314,6 +1392,7 @@ onBeforeUnmount(() => {
       />
     </div>
 
+    <GoldenComb v-if="comb && ready" :point="hivePoint(comb.hiveId)" @collect="takeComb" />
     <MapMarkers
       :honey="ready && !farm.shopOwned ? honeyBubbles : []"
       :water="mapActive ? waterBubbles : []"

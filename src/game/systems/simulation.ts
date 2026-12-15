@@ -29,7 +29,9 @@ export function tick(state: GameState, dt = CONFIG.simulationDtMs / 1000, cfg: C
   const flowers = new Map(state.flowers.map((f) => [f.id, f]))
 
   for (const bee of state.bees) advanceBee(state, bee, dt, hives, flowers, cfg)
-  for (const hive of state.hives) processHive(state, hive, dt, cfg)
+  // золотая сота: переработка нектара в мёд ×2, пока действует
+  const boost = (state.boostUntil ?? 0) > state.time ? 2 : 1
+  for (const hive of state.hives) processHive(state, hive, dt * boost, cfg)
   for (const flower of state.flowers) {
     const regen = bedRegen(cfg, flower) * (flower.water > 0 ? cfg.waterRegenFactor : 1)
     flower.nectar = Math.min(bedCapacity(cfg, flower), flower.nectar + regen * dt)

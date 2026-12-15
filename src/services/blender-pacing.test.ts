@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
+  EVENT_EVERY_SEC,
+  EVENT_FIRST_SEC,
+  availableEvents,
+  catCoins,
+  catchSwarm,
+  collectComb,
+  eventDelay,
+  pickEvent,
+  type MapEvent,
+} from './map-events'
+import {
   advanceBlenderProduction,
   buildBlenderBed,
   buildBlenderHive,
@@ -530,30 +541,98 @@ function idleProbe() {
     lastSig = sig
     clock++
   }
-  return { tick, gaps, byPhase }
+  /** Изменение от события (рой добавил пчелу) — не решение игрока: запомнить состояние без счёта. */
+  const quiet = (s: ReturnType<typeof createBlenderProduction>) => {
+    const g = s.game
+    lastSig = JSON.stringify([
+      g.hives.map((x) => [x.level, g.bees.filter((b) => b.hiveId === x.id).length]),
+      g.flowers.map((f) => [f.variety, f.level]),
+      g.wellLevel,
+      g.extractor?.level,
+      g.shop?.level,
+      g.orders.active?.id ?? null,
+      s.homestead.board,
+      s.homestead.festival,
+    ])
+  }
+  return { tick, gaps, byPhase, quiet }
+}
+
+/**
+ * Гости на карте для бота: котик, рой и сота по тем же правилам, что в игре (раз в 2–3 минуты, без повтора подряд,
+ * по главам), внимательный игрок ловит каждого через 3 секунды. Случайность — своя, с зерном: замер повторяем.
+ */
+function guests(probe: ReturnType<typeof idleProbe>) {
+  let seed = 7
+  const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+  let next = eventDelay(EVENT_FIRST_SEC, random) / 1000,
+    last: MapEvent | null = null,
+    clockSec = 0
+  const earned: number[] = []
+  const counts: Record<MapEvent, number> = { cat: 0, swarm: 0, comb: 0 }
+  const chapterOf = (phase: string) => (phase.startsWith('Глава ') ? Number(phase.slice(6)) - 1 : 9)
+  const tick: Tick = (s, phase) => {
+    const g = s.game
+    earned.push(g.stats.coinsEarned)
+    probe.tick(s, phase)
+    if (++clockSec < next) return
+    const perMin = earned.length > 60 ? earned.at(-1)! - earned.at(-61)! : 0
+    const kind = pickEvent(availableEvents(chapterOf(phase)), last, random)
+    if (kind === 'cat') {
+      const coins = catCoins(perMin)
+      g.coins += coins
+      g.stats.coinsEarned += coins
+    } else if (kind === 'swarm') catchSwarm(g, perMin)
+    else if (kind === 'comb') collectComb(g)
+    if (kind) {
+      counts[kind]++
+      last = kind
+    }
+    probe.quiet(s)
+    next = clockSec + 3 + eventDelay(EVENT_EVERY_SEC, random) / 1000
+  }
+  return { tick, counts }
+}
+
+function idleReport(probe: ReturnType<typeof idleProbe>) {
+  const lines = Object.entries(probe.byPhase).map(([phase, p]) => {
+    const gaps = probe.gaps.filter((g) => g.phase === phase).map((g) => g.took)
+    const sorted = [...gaps].sort((a, b) => a - b)
+    const median = sorted[Math.floor(sorted.length / 2)] ?? 0
+    const long = gaps.filter((t) => t >= 60)
+    return (
+      `${phase.padEnd(8)} ${clock(p.seconds).padStart(6)}  решений ${String(p.acts).padStart(3)}` +
+      `  медиана ${clock(median)}  максимум ${clock(Math.max(0, ...gaps))}` +
+      `  пауз ≥1 мин: ${long.length} (${clock(long.reduce((a, b) => a + b, 0))} всего)`
+    )
+  })
+  const worst = [...probe.gaps]
+    .sort((a, b) => b.took - a.took)
+    .slice(0, 12)
+    .map((g) => `${g.phase.padEnd(8)} с ${clock(g.from).padStart(6)} ждали ${clock(g.took)} (монет ${g.coins})`)
+  return `${lines.join('\n')}\nСамые долгие:\n${worst.join('\n')}`
 }
 
 describe('простои: как долго игроку нечего решать', () => {
   it('замер по главам (внимательный игрок, действие раз в 5 с)', () => {
     const probe = idleProbe()
     masterRun(5, probe.tick)
-    const lines = Object.entries(probe.byPhase).map(([phase, p]) => {
-      const gaps = probe.gaps.filter((g) => g.phase === phase).map((g) => g.took)
-      const sorted = [...gaps].sort((a, b) => a - b)
-      const median = sorted[Math.floor(sorted.length / 2)] ?? 0
-      const long = gaps.filter((t) => t >= 60)
-      return (
-        `${phase.padEnd(8)} ${clock(p.seconds).padStart(6)}  решений ${String(p.acts).padStart(3)}` +
-        `  медиана ${clock(median)}  максимум ${clock(Math.max(0, ...gaps))}` +
-        `  пауз ≥1 мин: ${long.length} (${clock(long.reduce((a, b) => a + b, 0))} всего)`
-      )
-    })
-    const worst = [...probe.gaps]
-      .sort((a, b) => b.took - a.took)
-      .slice(0, 12)
-      .map((g) => `${g.phase.padEnd(8)} с ${clock(g.from).padStart(6)} ждали ${clock(g.took)} (монет ${g.coins})`)
-    const report = `Простои по главам:\n${lines.join('\n')}\nСамые долгие:\n${worst.join('\n')}`
-    console.info(report)
+    console.info(`Простои по главам:\n${idleReport(probe)}`)
     expect(probe.gaps.length).toBeGreaterThan(0)
+  })
+  it('с гостями: котик, рой и сота сокращают паузы, а прохождение — не больше чем на пятую часть', () => {
+    const plain = idleProbe()
+    const base = masterRun(5, plain.tick)
+    const probe = idleProbe(),
+      visitors = guests(probe)
+    const run = masterRun(5, visitors.tick)
+    const total = (p: ReturnType<typeof idleProbe>) => Object.values(p.byPhase).reduce((n, x) => n + x.seconds, 0)
+    console.info(
+      `С гостями (${JSON.stringify(visitors.counts)}): ${clock(total(probe))} против ${clock(total(plain))}\n` +
+        idleReport(probe),
+    )
+    expect(run.done.length).toBe(base.done.length)
+    expect(total(probe)).toBeGreaterThan(total(plain) * 0.8)
+    expect(visitors.counts.swarm).toBeGreaterThan(0)
   })
 })
