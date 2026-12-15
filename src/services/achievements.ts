@@ -64,7 +64,11 @@ const icon = (name: string) => ICONS[`../assets/achievements/${name}.webp`]
  * (статуя под покрывалом), а у секретных — общий знак вопроса.
  */
 export const achievementIcon = (a: Achievement, open = true) =>
-  (open ? icon(a.id) : a.group === 'secret' ? icon('secret') : (icon(`${a.id}-locked`) ?? icon(a.id))) ?? trophy // своей картинки пока нет — кубок
+  (open
+    ? icon(a.id === 'swarm-ten' ? 'swarm-first' : a.id)
+    : a.group === 'secret'
+      ? icon('secret')
+      : (icon(`${a.id}-locked`) ?? icon(a.id))) ?? trophy
 
 export interface AchievementStore {
   /** Открытые достижения и когда (мс). */
