@@ -43,6 +43,9 @@ const pips = computed(() => ({
     >
       <img :src="BUILDING_ICONS[kind]" alt="" />
     </PanelHead>
+    <p v-if="!extractor" class="game-panel__text">
+      Сама продаёт готовый мёд из всех ульев — собирать его вручную не нужно.
+    </p>
     <p class="game-panel__text">{{ currentEffect }} · работает на всю пасеку</p>
     <p class="game-panel__text">
       <template v-if="extractor">Пасека производит ≈ {{ perMinute(farm.farmHoneyPerMin) }} мёда в минуту</template>
@@ -59,7 +62,6 @@ const pips = computed(() => ({
       <i class="game-icon" :class="extractor ? 'game-icon--jar' : 'game-icon--box'" aria-hidden="true"></i>
     </RowButton>
     <p v-else class="game-panel__text">Максимальный уровень.</p>
-    <p v-if="!extractor && !farm.jar" class="game-panel__text">Заказы с доски покупатели забирают здесь.</p>
   </div>
 </template>
 
