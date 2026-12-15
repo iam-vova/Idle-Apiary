@@ -54,6 +54,8 @@ export interface FarmManifest {
   points: Record<string, Landmark>
   /** Дорожки по главам: ломаные на земле. */
   paths?: { chapter: number; world: [number, number][] }[]
+  /** Сегменты оград из плана окружения, в координатах земли. */
+  fences?: { chapter: number; world: [[number, number], [number, number]] }[]
   bee: {
     image: string
     frame: [number, number]
@@ -223,6 +225,19 @@ export function parseFarmManifest(value: unknown): FarmManifest {
   }
   if (!record(value.points) || !Object.values(value.points).every(landmark)) return fail('неверные игровые точки.')
   if (
+    value.fences !== undefined &&
+    (!Array.isArray(value.fences) ||
+      !value.fences.every(
+        (f) =>
+          record(f) &&
+          Number.isInteger(f.chapter) &&
+          Array.isArray(f.world) &&
+          f.world.length === 2 &&
+          f.world.every((point) => vector(point, 2)),
+      ))
+  )
+    return fail('неверные координаты оград.')
+  if (
     value.lanterns !== undefined &&
     !(
       Array.isArray(value.lanterns) &&
@@ -385,7 +400,8 @@ export function jarLayout(manifest: FarmManifest): FarmManifest {
     ...manifest,
     ground: map.ground,
     grounds: {},
-    paths: map.paths,
+    paths: map.paths.map((path) => ({ ...path, chapter: 1 })),
+    fences: manifest.fences?.map((fence) => ({ ...fence, chapter: 1 })),
     lanterns: (manifest.lanterns ?? []).filter((l) => l.chapter <= 4).map((l) => ({ ...l, chapter: 1 })),
     objects: manifest.objects.map((o) => {
       const at = spot.get(o.id),

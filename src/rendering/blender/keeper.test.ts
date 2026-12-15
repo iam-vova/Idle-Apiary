@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createKeeper, detour, pathGraph, route, screenDirection, type KeeperMeta } from './keeper'
+import { createKeeper, detour, pathGraph, route, screenDirection, segmentClear, type KeeperMeta } from './keeper'
 
 const clip = (frames: number, fps: number, loop = true) => ({ image: '', frames, fps, loop })
 const meta: KeeperMeta = {
@@ -60,11 +60,31 @@ describe('пасечник', () => {
     keeper.update(0.5) // 1 м/с при естественной 1 м/с → 0.5 с клипа = 6 кадров при 12 к/с
     expect(keeper.pose()).toMatchObject({ anim: 'walk', frame: 6 })
   })
-  it('обходит постройку, а не идёт сквозь неё', () => {
-    const way = detour({ x: 0, y: 0 }, [{ x: 10, y: 0 }], [{ at: { x: 5, y: 0.2 }, r: 1 }])
-    expect(way).toHaveLength(2)
-    const w = way[0]!
-    expect(Math.hypot(w.x - 5, w.y - 0.2)).toBeGreaterThan(1)
-    expect(way.at(-1)).toEqual({ x: 10, y: 0 })
+  it('обходит соседние постройки, проверяя отрезки целиком', () => {
+    const from = { x: 0, y: 0 }
+    const to = { x: 20, y: 0 }
+    const obstacles = [
+      { at: { x: 5, y: 0.2 }, half: { x: 1, y: 1 } },
+      { at: { x: 8, y: -0.5 }, half: { x: 2, y: 1 } },
+    ]
+    const way = detour(from, [obstacles[0]!.at, to], obstacles)!
+    expect(way.at(-1)).toEqual(to)
+    expect(way.every((point, index) => segmentClear(way[index - 1] ?? from, point, obstacles))).toBe(true)
+    expect(detour(from, [obstacles[0]!.at], obstacles)).toBeNull()
+  })
+
+  it('перестраивает текущий маршрут, если на нём появилась постройка', () => {
+    const obstacles: Parameters<typeof segmentClear>[2][number][] = []
+    const keeper = createKeeper(graph, { x: 0, y: 0 }, meta, { obstacles: () => obstacles })
+    keeper.add({ kind: 'look', at: { x: 10, y: 0 }, face: { x: 11, y: 0 } })
+    keeper.update(1)
+    obstacles.push({ at: { x: 5, y: 0 }, half: { x: 1, y: 1 } })
+    keeper.refreshObstacles()
+    for (let frame = 0; frame < 120; frame++) {
+      const before = keeper.pose().point
+      keeper.update(0.1)
+      expect(segmentClear(before, keeper.pose().point, obstacles)).toBe(true)
+    }
+    expect(keeper.pose()).toMatchObject({ point: { x: 10, y: 0 }, anim: 'idle' })
   })
 })

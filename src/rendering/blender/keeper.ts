@@ -43,7 +43,7 @@ export const KEEPER_RULES = {
 export function screenDirection(dx: number, dy: number) {
   const sx = dx + dy,
     sy = dx - dy
-  return (((Math.round(Math.atan2(sy * Math.sin((35 * Math.PI) / 180), sx) / (Math.PI / 4)) % 8) + 8) % 8) as number
+  return (((Math.round(Math.atan2(sy, sx) / (Math.PI / 4)) % 8) + 8) % 8) as number
 }
 
 const dist = (a: Ground, b: Ground) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -118,40 +118,104 @@ export function route(graph: PathGraph, from: Ground, to: Ground): Ground[] {
 
 export interface Obstacle {
   at: Ground
-  /** Радиус, внутрь которого пасечник не заходит, метры. */
-  r: number
+  half: Ground
 }
-/** Обход построек: если отрезок пути режет круг постройки, добавляем точку сбоку от неё. */
-export function detour(from: Ground, way: Ground[], obstacles: readonly Obstacle[]): Ground[] {
-  const out = [...way]
-  let a = from
-  for (let i = 0, guard = 0; i < out.length && guard < 12;) {
-    const b = out[i]!
-    let hit: { w: Ground; t: number } | null = null
-    for (const o of obstacles) {
-      // Цель или начало внутри круга — сжимаем круг, чтобы можно было подойти.
-      const r = Math.min(o.r, dist(a, o.at) - 0.05, dist(b, o.at) - 0.05)
-      if (r <= 0.1) continue
-      const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2
-      const t = len2
-        ? Math.max(0, Math.min(1, ((o.at.x - a.x) * (b.x - a.x) + (o.at.y - a.y) * (b.y - a.y)) / len2))
-        : 0
-      const c = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
-      const d = dist(c, o.at)
-      if (d >= r || (hit && hit.t <= t)) continue
-      // Сторона обхода — та, где проходит отрезок; при точном попадании — слева по ходу.
-      const n = d > 1e-3 ? { x: (c.x - o.at.x) / d, y: (c.y - o.at.y) / d } : { x: a.y - b.y, y: b.x - a.x }
-      const nl = Math.hypot(n.x, n.y) || 1
-      hit = { t, w: { x: o.at.x + (n.x / nl) * (r + 0.2), y: o.at.y + (n.y / nl) * (r + 0.2) } }
+
+const clearance = 0.06
+
+function corners(obstacle: Obstacle): Ground[] {
+  const { at, half } = obstacle
+  const x = half.x + clearance,
+    y = half.y + clearance
+  return [
+    { x: at.x - x, y: at.y - y },
+    { x: at.x + x, y: at.y - y },
+    { x: at.x + x, y: at.y + y },
+    { x: at.x - x, y: at.y + y },
+  ]
+}
+
+export function blocked(point: Ground, obstacles: readonly Obstacle[]) {
+  return obstacles.some(({ at, half }) => Math.abs(point.x - at.x) <= half.x && Math.abs(point.y - at.y) <= half.y)
+}
+
+export function clearPoint(point: Ground, obstacles: readonly Obstacle[]): Ground | null {
+  if (!blocked(point, obstacles)) return point
+  const candidates = obstacles.flatMap(({ at, half }) => {
+    const x = Math.max(at.x - half.x, Math.min(at.x + half.x, point.x))
+    const y = Math.max(at.y - half.y, Math.min(at.y + half.y, point.y))
+    return [
+      { x: at.x - half.x - clearance, y },
+      { x: at.x + half.x + clearance, y },
+      { x, y: at.y - half.y - clearance },
+      { x, y: at.y + half.y + clearance },
+      ...corners({ at, half }),
+    ]
+  })
+  return candidates.filter((p) => !blocked(p, obstacles)).sort((a, b) => dist(point, a) - dist(point, b))[0] ?? null
+}
+
+/** Проверка всего отрезка, включая касание и обе конечные точки. */
+export function segmentClear(a: Ground, b: Ground, obstacles: readonly Obstacle[]) {
+  return obstacles.every(({ at, half }) => {
+    let enter = 0,
+      exit = 1
+    for (const axis of ['x', 'y'] as const) {
+      const start = a[axis] - at[axis],
+        delta = b[axis] - a[axis],
+        edge = half[axis]
+      if (Math.abs(delta) < 1e-9) {
+        if (Math.abs(start) > edge) return true
+        continue
+      }
+      const t0 = (-edge - start) / delta,
+        t1 = (edge - start) / delta
+      enter = Math.max(enter, Math.min(t0, t1))
+      exit = Math.min(exit, Math.max(t0, t1))
+      if (enter > exit) return true
     }
-    guard++
-    if (hit) out.splice(i, 0, hit.w)
-    else {
-      a = b
-      i++
+    return false
+  })
+}
+
+/** Сохраняем точки дорожки и строим кратчайший обход только для перекрытых отрезков. */
+export function detour(from: Ground, way: Ground[], obstacles: readonly Obstacle[]): Ground[] | null {
+  const result: Ground[] = []
+  let start = from
+  for (const goal of way) {
+    if (blocked(goal, obstacles)) {
+      if (goal === way.at(-1)) return null
+      continue
     }
+    if (!segmentClear(start, goal, obstacles)) {
+      const nodes = [start, goal, ...obstacles.flatMap(corners).filter((p) => !blocked(p, obstacles))]
+      const cost = nodes.map(() => Infinity)
+      const previous = nodes.map(() => -1)
+      const visited = new Set<number>()
+      cost[0] = 0
+      while (!visited.has(1)) {
+        let nearest = -1
+        for (let i = 0; i < nodes.length; i++)
+          if (!visited.has(i) && cost[i]! < (cost[nearest] ?? Infinity)) nearest = i
+        if (nearest < 0) return null
+        visited.add(nearest)
+        for (let i = 0; i < nodes.length; i++) {
+          if (visited.has(i)) continue
+          const next = cost[nearest]! + dist(nodes[nearest]!, nodes[i]!)
+          if (next < cost[i]! && segmentClear(nodes[nearest]!, nodes[i]!, obstacles)) {
+            cost[i] = next
+            previous[i] = nearest
+          }
+        }
+      }
+      const bend: Ground[] = []
+      for (let i = previous[1]!; i > 0; i = previous[i]!) bend.push(nodes[i]!)
+      result.push(...bend.reverse())
+    }
+    if (dist(start, goal) > 1e-6) result.push(goal)
+    start = goal
   }
-  return out
+  return result
 }
 
 type Phase = 'rest' | 'go' | 'stay' | 'carry'
@@ -187,19 +251,31 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
     direction = 2,
     anim: KeeperAnim = 'idle',
     animTime = 0,
-    waved = false
+    waved = false,
+    destination: Ground | null = null,
+    needsRoute = false
   const queue: KeeperTask[] = []
   const play = (next: KeeperAnim) => {
     if (next !== anim) animTime = 0
     anim = next
   }
-  /** Шаг клипа подогнан под скорость: ноги не скользят. */
-  const stride = (speed: number) => speed / ((meta.walk_speed ?? speed) * scale)
+  // Оба клипа используют один цикл ног. Фаза зависит от пройденных метров, а не от времени кадра.
+  const stride = (meta.walk_speed ?? KEEPER_RULES.walkSpeed) * scale
+  const walkSpeed = meta.walk_speed ? stride : KEEPER_RULES.walkSpeed
+  const carrySpeed = walkSpeed * (KEEPER_RULES.carrySpeed / KEEPER_RULES.walkSpeed)
   const face = (target: Ground) => {
     if (dist(point, target) > 1e-3) direction = screenDirection(target.x - point.x, target.y - point.y)
   }
   const go = (target: Ground, next: Phase) => {
-    path = detour(point, route(graph, point, target), options.obstacles?.() ?? [])
+    const obstacles = options.obstacles?.() ?? []
+    const start = clearPoint(point, obstacles)
+    const goal = clearPoint(target, obstacles)
+    const way = start && goal && detour(start, route(graph, start, goal), obstacles)
+    if (!way || !start) return rest()
+    point = start
+    path = way
+    destination = target
+    needsRoute = false
     phase = next
   }
   function step(dt: number, speed: number) {
@@ -217,11 +293,13 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
         left = 0
       }
     }
-    return path.length === 0
+    animTime += (dt * speed - left) / stride
   }
   function rest() {
     phase = 'rest'
     task = null
+    destination = null
+    play('idle')
     waved = false
     timer = between(...KEEPER_RULES.rest)
   }
@@ -248,6 +326,8 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
     face(task.face)
     if (task.kind === 'carry') return go(task.to ?? home, 'carry')
     phase = 'stay'
+    destination = null
+    play('idle')
     waved = false
     timer = task.kind === 'look' ? KEEPER_RULES.lookTime : between(...KEEPER_RULES.stay)
   }
@@ -262,16 +342,21 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
         next()
     },
     update(dt: number) {
-      if (phase === 'go') {
-        play('walk')
-        animTime += dt * stride(KEEPER_RULES.walkSpeed)
-        if (step(dt, KEEPER_RULES.walkSpeed)) arrive()
-        return
+      if (needsRoute) {
+        needsRoute = false
+        if (destination && (phase === 'go' || phase === 'carry')) go(destination, phase)
+        else point = clearPoint(point, options.obstacles?.() ?? []) ?? point
       }
-      if (phase === 'carry') {
-        play('carry')
-        animTime += dt * stride(KEEPER_RULES.carrySpeed)
-        if (step(dt, KEEPER_RULES.carrySpeed)) next()
+      if (dt <= 0) return
+      if (phase === 'go' || phase === 'carry') {
+        const carrying = phase === 'carry'
+        play(carrying ? 'carry' : 'walk')
+        step(dt, carrying ? carrySpeed : walkSpeed)
+        if (!path.length) {
+          play('idle')
+          if (carrying) next()
+          else arrive()
+        }
         return
       }
       animTime += dt
@@ -314,6 +399,10 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
     /** Новые дорожки (открылась глава): дальше пасечник ходит и по ним. */
     setGraph(next: PathGraph) {
       graph = next
+      needsRoute = true
+    },
+    refreshObstacles() {
+      needsRoute = true
     },
     get busy() {
       return queue.length > 0 || (task !== null && task.kind !== 'visit')

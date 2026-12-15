@@ -11,7 +11,15 @@ import catWingNearUrl from '../../assets/blender/cat/cat-wing-near.webp'
 import catRig from '../../assets/blender/cat/cat.json'
 import { MAP_GRADE, gradeImage } from './color-grade'
 import { SLOT_LAYER, layerOf, type FarmInteraction, type SceneSelection } from './farm-layout'
-import { availableKeeperPack, createKeeper, pathGraph, type Ground, type KeeperAnim } from './keeper'
+import {
+  availableKeeperPack,
+  clearPoint,
+  createKeeper,
+  pathGraph,
+  type Ground,
+  type KeeperAnim,
+  type Obstacle,
+} from './keeper'
 
 /** Пчёлы крупнее настоящего масштаба: в кадре всего хозяйства иначе теряются. */
 const BEE_SCALE = 1.5
@@ -672,35 +680,48 @@ export async function createBlenderScene(
   const paths = pathsUpTo(1)
   const porch = paths[0]?.[1]
   const home = porch ? { x: porch[0], y: porch[1] } : farm.places.get('cottage')!.access
-  /** Где стоять у постройки: перед входом, отступив от неё, чтобы не залезать в модель. */
-  /** Радиус, внутрь которого пасечник не заходит: по размеру постройки из манифеста. */
-  const footprint = new Map(pack.manifest.objects.map((o) => [o.id, Math.max(...o.footprint_half_m) + 0.2]))
-  const obstacles = () =>
-    [...placed().map((p) => p.layer.id!), ...(boardVisible() ? ['board'] : [])].map((id) => {
-      const at = anchorOf(id)
-      return { id, at: { x: at.x, y: at.y }, r: footprint.get(id) ?? 1 }
-    })
-  /** Где стоять у постройки: перед входом, отступив от неё — но не в соседнюю постройку (ряды ульев тесные). */
+  const footprints = new Map(pack.manifest.objects.map((o) => [o.id, o.footprint_half_m]))
+  const bodyClearance = 0.24
+  const groundOrigin = projectPoint({ x: 0, y: 0, z: 0 })
+  const ppm = frame.width / frame.ortho
+  const lanternFootprints = lanterns.map(({ base, chapter }) => {
+    const sum = (base[0] - groundOrigin.x) / (ppm * Math.SQRT1_2)
+    const difference = (base[1] - groundOrigin.y) / (ppm * Math.SQRT1_2 * Math.sin(frame.elevation))
+    const half = 0.12 + bodyClearance
+    return { chapter, at: { x: (sum + difference) / 2, y: (sum - difference) / 2 }, half: { x: half, y: half } }
+  })
+  const fenceFootprints = (pack.manifest.fences ?? []).map(({ chapter, world: [[ax, ay], [bx, by]] }) => {
+    const padding = 0.1 + bodyClearance
+    return {
+      chapter,
+      at: { x: (ax + bx) / 2, y: (ay + by) / 2 },
+      half: { x: Math.abs(ax - bx) / 2 + padding, y: Math.abs(ay - by) / 2 + padding },
+    }
+  })
+  let keeperObstacles: Obstacle[] = []
+  let obstacleKey = ''
+  let keeperGroundStage = groundStage
+  /** Где стоять у постройки: перед входом, за пределами всех оснований. */
   const spotOf = (id: string) => {
     const place = farm.places.get(id)
     if (!place) return null
     const dx = place.access.x - place.anchor.x,
       dy = place.access.y - place.anchor.y,
       d = Math.hypot(dx, dy) || 1
-    const others = obstacles().filter((o) => o.id !== id)
-    let back = KEEPER_STEP_BACK
-    const at = () => ({
-      x: place.access.x + (dx / d) * Math.max(0, back),
-      y: place.access.y + (dy / d) * Math.max(0, back),
-    })
-    while (back > 0 && others.some((o) => Math.hypot(at().x - o.at.x, at().y - o.at.y) < o.r)) back -= 0.1
-    return { at: at(), face: { x: place.anchor.x, y: place.anchor.y } }
+    const at = clearPoint(
+      {
+        x: place.access.x + (dx / d) * KEEPER_STEP_BACK,
+        y: place.access.y + (dy / d) * KEEPER_STEP_BACK,
+      },
+      keeperObstacles,
+    )
+    return at && { at, face: { x: place.anchor.x, y: place.anchor.y } }
   }
   const keeper =
     keeperPack &&
-    createKeeper(pathGraph(paths), home, keeperPack.meta, {
+    createKeeper(pathGraph(pathsUpTo(keeperGroundStage)), home, keeperPack.meta, {
       scale: KEEPER_SCALE,
-      obstacles,
+      obstacles: () => keeperObstacles,
       spots: () =>
         [...placed().map((p) => p.layer.id!), ...(boardVisible() ? ['board'] : [])]
           .map(spotOf)
@@ -724,9 +745,28 @@ export async function createBlenderScene(
   /** Что изменилось в игре — то пасечник и делает. */
   function syncKeeper(dt: number) {
     if (!keeper) return
+    if (keeperGroundStage !== groundStage) {
+      keeperGroundStage = groundStage
+      keeper.setGraph(pathGraph(pathsUpTo(groundStage)))
+    }
+    const items = placed()
+    const obstacleIds = ['cottage', ...items.map((item) => item.layer.id!), ...(boardVisible() ? ['board'] : [])]
+    const key = groundStage + ':' + obstacleIds.join(',')
+    if (key !== obstacleKey) {
+      obstacleKey = key
+      keeperObstacles = [
+        ...obstacleIds.map((id) => {
+          const at = anchorOf(id)
+          const [x, y] = footprints.get(id) ?? [0.8, 0.8]
+          return { at, half: { x: x + bodyClearance, y: y + bodyClearance } }
+        }),
+        ...lanternFootprints.filter((lamp) => lamp.chapter <= groundStage),
+        ...fenceFootprints.filter((fence) => fence.chapter <= groundStage),
+      ]
+      keeper.refreshObstacles()
+    }
     if (production) {
-      const items = placed(),
-        keys = new Set(items.map((p) => p.key.replace(/:(true|false)$/, ''))),
+      const keys = new Set(items.map((p) => p.key.replace(/:(true|false)$/, ''))),
         honey = new Map(production.hives.map((h) => [h.id, h.honey])),
         water = new Map(production.flowers.map((f) => [f.id, f.water])),
         orders = Object.values(production.stats.ordersByVariety).reduce((a, b) => a + b, 0),
@@ -760,7 +800,7 @@ export async function createBlenderScene(
       }
       keeperSeen = { keys, honey, water, orders, board, made }
     } else keeperSeen = null
-    keeper.update(dt)
+    keeper.update(Math.min(dt, 0.05))
   }
   /** Рамка пасечника в кадре хозяйства; ближние постройки дорисовываются поверх него. */
   function drawKeeper(withShadow = true) {
@@ -1796,9 +1836,7 @@ export async function createBlenderScene(
       jarFill = fill
     },
     setStage(next: number) {
-      const before = stage
       useStage(next)
-      if (stage !== before) keeper?.setGraph(pathGraph(pathsUpTo(stage)))
     },
     setProduction(state: GameState | null, fraction = 0, revision = 0) {
       if (state !== production || fraction !== interpolation || revision !== productionRevision)
