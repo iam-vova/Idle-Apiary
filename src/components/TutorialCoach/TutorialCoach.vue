@@ -25,6 +25,8 @@ type Box = {
   side: 'above' | 'below' | 'left'
   tipX: number
   tipY: number
+  /** Цель — стрелка над постройкой: она сама прыгает, обводка ей не нужна. */
+  arrow: boolean
 }
 const box = ref<Box | null>(null)
 let frame = 0
@@ -73,6 +75,7 @@ function track() {
     side,
     // облачко не вылезает за края экрана
     tipX: Math.round(side === 'left' ? x - pad : Math.min(Math.max(x + r.width / 2, 150), base.width - 150)),
+    arrow: target.matches('.map-markers__pointer'),
     tipY: Math.round(side === 'left' ? y + r.height / 2 : side === 'below' ? y + r.height + pad : y - pad),
   }
   const b = box.value
@@ -86,6 +89,7 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
   <div v-if="box" class="tutorial-coach" :class="{ 'tutorial-coach--dim': dim }" aria-live="polite">
     <span
       class="tutorial-coach__ring"
+      :class="{ 'tutorial-coach__ring--arrow': box.arrow }"
       :style="{
         left: `${box.x}px`,
         top: `${box.y}px`,

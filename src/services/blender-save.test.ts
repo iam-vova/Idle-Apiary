@@ -13,7 +13,7 @@ import {
   savedQuestProgress,
   type FarmProgress,
 } from './blender-save'
-import { buildBoard, takeOrder, declineOrder, inspectBoard } from '../game/slice/homestead'
+import { buildBoard, takeOrder, declineOrder, inspectBoard, SLICE_RULES } from '../game/slice/homestead'
 import { createSnapshotPersistence, safeStorage } from './storage'
 import { checkInvariants } from '../game/systems/invariants'
 
@@ -65,10 +65,10 @@ describe('farm save and restore', () => {
     const s = createBlenderProduction()
     const before = s.game.coins
     expect(buildBoard(s.homestead)).toBe(true)
-    expect(s.game.coins).toBe(before - 45)
+    expect(s.game.coins).toBe(before - SLICE_RULES.boardPrice)
     const paid = restore(s).session
     advanceBlenderProduction(paid, 60_000)
-    expect(paid.game.coins).toBe(before - 45)
+    expect(paid.game.coins).toBe(before - SLICE_RULES.boardPrice)
     expect(buildBoard(paid.homestead)).toBe(false)
   })
   it('restores every delivery phase with reserved honey and no second payment, then permits cancellation and another order', () => {

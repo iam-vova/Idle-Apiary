@@ -10,6 +10,11 @@
     border: 4px solid #ffd84d;
     animation: tutorial-coach-ring 2s ease-in-out infinite;
   }
+  // у стрелки над постройкой обводки нет — затемнение вокруг (если есть) остаётся
+  &__ring--arrow {
+    border-color: transparent;
+    animation: none;
+  }
   &--dim &__ring {
     box-shadow: 0 0 0 200vmax rgba(30, 18, 6, 0.28);
     transition: box-shadow 0.4s;

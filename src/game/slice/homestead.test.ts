@@ -6,6 +6,7 @@ import { findSlot } from '../world/slots'
 import { checkInvariants } from '../systems/invariants'
 import { LANDMARKS, ROAD, route, sitePoint } from './map'
 import {
+  SLICE_RULES,
   advanceHomestead,
   availableCoins,
   buildBoard,
@@ -13,8 +14,11 @@ import {
   declineOrder,
   inspectBoard,
   orderTask,
+  offerKind,
   requestBuild,
   reservedInHive,
+  rushLeft,
+  rushReward,
   takeOrder,
 } from './homestead'
 
@@ -25,6 +29,37 @@ function setup(shop = false) {
 }
 const advance = (s: ReturnType<typeof setup>, seconds: number) => advanceHomestead(s, s.lastAt + seconds * 1000)
 
+describe('срочный заказ', () => {
+  it('успел за отведённое время — платят больше; опоздал — обычная оплата, без штрафа', () => {
+    const s = setup()
+    const offer = s.game.orders.offers.find((o) => offerKind(o.id).name === 'Срочный')!
+    const plain = offer.reward
+    expect(rushReward(s, offer)).toBeGreaterThan(plain)
+    expect(takeOrder(s, offer.id)).toBe(true)
+    expect(rushLeft(s)).toBe(offerKind(offer.id).rushSeconds)
+    advance(s, 60)
+    expect(rushLeft(s)).toBeCloseTo(offerKind(offer.id).rushSeconds! - 60, 0)
+    const rush = rushReward(s, offer)!
+    advance(s, 600)
+    expect(rushLeft(s) ?? 0).toBe(0)
+    // заказ передан: в срок — по срочной цене, позже — по обычной
+    const receipt = s.receipts[0]!
+    expect(receipt.reward).toBe(receipt.seconds <= offerKind(offer.id).rushSeconds! ? rush : plain)
+  })
+})
+
+describe('срочный заказ: опоздание', () => {
+  it('не успели — заказ всё равно оплачивается по обычной цене', () => {
+    const s = setup()
+    const offer = s.game.orders.offers.find((o) => offerKind(o.id).name === 'Срочный')!
+    const plain = offer.reward
+    takeOrder(s, offer.id)
+    s.run!.acceptedAt -= 1_000_000 // будто взяли давно
+    advance(s, 600)
+    expect(s.receipts[0]?.reward).toBe(plain)
+  })
+})
+
 describe('живая долина: поручения и выдача', () => {
   it('доска покупается один раз и встаёт сразу', () => {
     const s = setup()
@@ -33,7 +68,7 @@ describe('живая долина: поручения и выдача', () => {
     expect(buildBoard(s)).toBe(true)
     expect(buildBoard(s)).toBe(false)
     expect(s.board).toBe(true)
-    expect(s.game.coins).toBe(before - 45)
+    expect(s.game.coins).toBe(before - SLICE_RULES.boardPrice)
   })
   it('информация/выбор заказа не ждут прихода к доске; одинаковые задачи не накапливаются', () => {
     const s = setup()

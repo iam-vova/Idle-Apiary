@@ -45,7 +45,14 @@ import { hiveThroughput } from '../view-models/hive-status'
 /** Сколько заданий в первых трёх главах: бот проходит их, сад — отдельным замером. */
 const THREE_CHAPTERS = chapterStart(3)
 
-export function playthrough(rewards: boolean, cadence: number) {
+/** Наблюдатель за ботом: вызывается каждую игровую секунду с названием этапа (замер простоев). */
+type Tick = (s: ReturnType<typeof createBlenderProduction>, phase: string) => void
+
+/** Как бот вкладывается, копя на дорогую покупку: auto — пчела, если она вдвое дешевле цели; always — любая
+ * доступная пчела, пока улью не хватает пчёл; never — только копит. */
+export type Invest = 'auto' | 'always' | 'never'
+
+export function playthrough(rewards: boolean, cadence: number, onTick?: Tick, investing: Invest = 'auto') {
   const s = createBlenderProduction(true),
     g = s.game,
     FREE = chapterStart(2),
@@ -88,9 +95,10 @@ export function playthrough(rewards: boolean, cadence: number) {
     )
     const price = hive ? commands.beePrice(g, CONFIG, hive.id) : Infinity
     return (
+      investing !== 'never' &&
       !!hive &&
       g.flowers.length > 0 &&
-      price * 2 <= target &&
+      (investing === 'always' || price * 2 <= target) &&
       coins() >= price &&
       purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: hive.id }).ok
     )
@@ -222,6 +230,7 @@ export function playthrough(rewards: boolean, cadence: number) {
           purchaseBlenderUpgrade(s, { kind: 'water', bedId: s.game.flowers[0]!.id })
       }
     }
+    onTick?.(s, index < chapterStart(1) ? 'Глава 1' : index < FREE ? 'Глава 2' : 'Глава 3')
     advanceBlenderProduction(s, 1000)
   }
   return { done, seconds: last, coins: g.coins, income, steps, session: s }
@@ -261,8 +270,8 @@ describe('темп прохождения трёх глав с пустой по
  * Глава 4 тем же ботом: продолжает хозяйство после трёх глав и идёт по свободным целям сада.
  * Из нужных покупок берёт самую дешёвую, мёд собирает, заказы берёт подряд, цветники поливает.
  */
-function gardenRun(cadence: number) {
-  const s = playthrough(true, cadence).session,
+function gardenRun(cadence: number, onTick?: Tick) {
+  const s = playthrough(true, cadence, onTick).session,
     g = s.game
   const done: { id: string; at: number }[] = []
   const income = { sales: 0, orders: 0 }
@@ -313,6 +322,7 @@ function gardenRun(cadence: number) {
       const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
       if (pick && availableCoins(s.homestead) >= pick.price!) pick.act()
     }
+    onTick?.(s, 'Глава 4')
     advanceBlenderProduction(s, 1000)
   }
   return { done, seconds: done.at(-1)?.at ?? 0, income, coins: g.coins, session: s }
@@ -340,8 +350,8 @@ describe('темп главы 4 «Цветущий сад»', () => {
  * Глава 5 тем же ботом: гречиха, медогонка, лавка, автополив, затем площадка и праздничный набор.
  * Отдельно меряем, сколько идёт сам набор: финал не должен превращаться в долгое ожидание.
  */
-function festivalRun(cadence: number) {
-  const s = gardenRun(cadence).session,
+function festivalRun(cadence: number, onTick?: Tick) {
+  const s = gardenRun(cadence, onTick).session,
     g = s.game
   const done: { id: string; at: number }[] = []
   const has = (id: string) => done.some((d) => d.id === id)
@@ -397,6 +407,7 @@ function festivalRun(cadence: number) {
       const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
       if (pick && availableCoins(s.homestead) >= pick.price!) pick.act()
     }
+    onTick?.(s, 'Глава 5')
     advanceBlenderProduction(s, 1000)
   }
   return { done, builtAt, startedAt, finishedAt, coins: g.coins, session: s }
@@ -422,8 +433,8 @@ describe('темп главы 5 «Медовый фестиваль»', () => {
 })
 
 /** После праздника: бот гонится за целями «Мастер-пасечника», всегда покупая самое дешёвое из нужного. */
-function masterRun(cadence: number) {
-  const s = festivalRun(cadence).session,
+function masterRun(cadence: number, onTick?: Tick) {
+  const s = festivalRun(cadence, onTick).session,
     g = s.game
   const done: { id: string; at: number }[] = []
   for (let t = 0; t <= 4 * 3600 && done.length < MASTER_QUESTS.length; t++) {
@@ -463,6 +474,7 @@ function masterRun(cadence: number) {
       const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
       if (pick && availableCoins(s.homestead) >= pick.price!) pick.act()
     }
+    onTick?.(s, 'Мастер')
     advanceBlenderProduction(s, 1000)
   }
   return { done, bees: g.bees.length, levels: g.hives.map((h) => h.level), coins: g.coins }
@@ -478,5 +490,70 @@ describe('после праздника: «Мастер-пасечник»', () 
     expect(run.done).toHaveLength(MASTER_QUESTS.length)
     expect(run.done.at(-1)!.at).toBeGreaterThan(20 * 60)
     expect(run.done.at(-1)!.at).toBeLessThan(120 * 60)
+  })
+})
+
+/**
+ * Простои: сколько игрок ждёт между решениями. Решение — покупка, стройка, улучшение, взятый заказ, полив, праздник;
+ * сбор мёда не считается (это рутина раз в несколько секунд, а не выбор). Наблюдатель смотрит только на состояние,
+ * поэтому подходит к любому боту.
+ */
+function idleProbe() {
+  let clock = 0,
+    lastAct = 0,
+    lastSig = '',
+    lastWater: number[] = []
+  const gaps: { phase: string; from: number; took: number; coins: number }[] = []
+  const byPhase: Record<string, { acts: number; seconds: number }> = {}
+  const tick: Tick = (s, phase) => {
+    const g = s.game,
+      h = s.homestead
+    const sig = JSON.stringify([
+      g.hives.map((x) => [x.level, g.bees.filter((b) => b.hiveId === x.id).length]),
+      g.flowers.map((f) => [f.variety, f.level]),
+      g.wellLevel,
+      g.extractor?.level,
+      g.shop?.level,
+      g.orders.active?.id ?? null,
+      h.board,
+      h.festival,
+    ])
+    const watered = g.flowers.some((f, i) => f.water > (lastWater[i] ?? 0) + 1)
+    lastWater = g.flowers.map((f) => f.water)
+    const p = (byPhase[phase] ??= { acts: 0, seconds: 0 })
+    p.seconds++
+    if ((sig !== lastSig && lastSig) || watered) {
+      p.acts++
+      gaps.push({ phase, from: lastAct, took: clock - lastAct, coins: g.coins })
+      lastAct = clock
+    }
+    lastSig = sig
+    clock++
+  }
+  return { tick, gaps, byPhase }
+}
+
+describe('простои: как долго игроку нечего решать', () => {
+  it('замер по главам (внимательный игрок, действие раз в 5 с)', () => {
+    const probe = idleProbe()
+    masterRun(5, probe.tick)
+    const lines = Object.entries(probe.byPhase).map(([phase, p]) => {
+      const gaps = probe.gaps.filter((g) => g.phase === phase).map((g) => g.took)
+      const sorted = [...gaps].sort((a, b) => a - b)
+      const median = sorted[Math.floor(sorted.length / 2)] ?? 0
+      const long = gaps.filter((t) => t >= 60)
+      return (
+        `${phase.padEnd(8)} ${clock(p.seconds).padStart(6)}  решений ${String(p.acts).padStart(3)}` +
+        `  медиана ${clock(median)}  максимум ${clock(Math.max(0, ...gaps))}` +
+        `  пауз ≥1 мин: ${long.length} (${clock(long.reduce((a, b) => a + b, 0))} всего)`
+      )
+    })
+    const worst = [...probe.gaps]
+      .sort((a, b) => b.took - a.took)
+      .slice(0, 12)
+      .map((g) => `${g.phase.padEnd(8)} с ${clock(g.from).padStart(6)} ждали ${clock(g.took)} (монет ${g.coins})`)
+    const report = `Простои по главам:\n${lines.join('\n')}\nСамые долгие:\n${worst.join('\n')}`
+    console.info(report)
+    expect(probe.gaps.length).toBeGreaterThan(0)
   })
 })

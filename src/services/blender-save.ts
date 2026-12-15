@@ -199,7 +199,8 @@ export function decodeFarm(raw: string | null): FarmParse {
       typeof t.label === 'string' &&
       point(t.point) &&
       number(t.cost) &&
-      t.cost === (t.kind === 'board' ? SLICE_RULES.boardPrice : 0) &&
+      // доска стоила 45 до удешевления — старые сохранения с несомой доской тоже читаются
+      (t.kind === 'board' ? [SLICE_RULES.boardPrice, 45].includes(t.cost) : t.cost === 0) &&
       number(t.work) &&
       t.work > 0 &&
       t.work <= 10 &&

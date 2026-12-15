@@ -88,6 +88,24 @@
       height: 18px;
     }
   }
+  // срочный заказ: оплата, если успеть; таймер у взятого
+  &__rush {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    margin: 2px 0 0;
+    padding: 3px 8px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #7a3d0a;
+    background: #ffe8c2;
+    border: 2px solid #e6a24a;
+    border-radius: 10px;
+    .game-icon {
+      width: 16px;
+      height: 16px;
+    }
+  }
   &__bonus {
     padding: 1px 7px;
     font-size: 11px;

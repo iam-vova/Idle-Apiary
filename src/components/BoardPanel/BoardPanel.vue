@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { coins, type TradeView } from '../../view-models/blender-farm'
+import { formatDuration } from '../../view-models/slice-orders'
 import PanelHead from '../PanelHead/PanelHead.vue'
 
 const props = defineProps<{
@@ -66,6 +67,12 @@ const sub = computed(() =>
           ></span>
           <span class="game-bar__text">Собрано {{ trade.active.collected }} из {{ trade.active.amount }} мёда</span>
         </div>
+        <p v-if="trade.active.rush !== null && trade.active.rushLeft !== null" class="board-panel__rush">
+          <template v-if="trade.active.rushLeft > 0">
+            Успеть за {{ formatDuration(trade.active.rushLeft) }} — оплата {{ coins(trade.active.rush) }}
+          </template>
+          <template v-else>Не успели — оплата обычная, без штрафа</template>
+        </p>
         <p v-if="!trade.active.festival" class="board-panel__pay">
           Оплата после передачи
           <b>
@@ -104,6 +111,10 @@ const sub = computed(() =>
             Оплата {{ coins(offer.reward) }}
             <i class="game-icon game-icon--coin" aria-hidden="true"></i>
             <span class="board-panel__bonus">+{{ offer.premium }} к продаже</span>
+          </p>
+          <p v-if="offer.rush !== null" class="board-panel__rush">
+            Успеете за {{ formatDuration(offer.rushSeconds) }} — {{ coins(offer.rush) }}
+            <i class="game-icon game-icon--coin" aria-hidden="true"></i>
           </p>
         </div>
         <button
