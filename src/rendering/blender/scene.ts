@@ -1141,8 +1141,8 @@ export async function createBlenderScene(
     if (!atlas.width) return
     const [fw, fh] = atlasInfo.frame as [number, number]
     const size = ((fw * m) / atlasInfo.pixels_per_meter) * BEE_SCALE * 1.15
-    // направление в атласе — по ходу роя: вправо по экрану или влево
-    const row = sw.to.x > sw.from.x ? 2 : 6
+    // ряд атласа — направление головы на экране: 0 — вправо, 4 — влево; летят боком по ходу роя
+    const row = sw.to.x > sw.from.x ? 0 : 4
     g.globalAlpha = 1 - scatter
     for (let i = 0; i < SWARM_BEES; i++) {
       const a = (i / SWARM_BEES) * Math.PI * 2 + sw.t * (1.4 + (i % 3) * 0.35) * (i % 2 ? 1 : -1),

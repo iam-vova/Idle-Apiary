@@ -1397,7 +1397,11 @@ onBeforeUnmount(() => {
       :honey="ready && !farm.shopOwned ? honeyBubbles : []"
       :water="mapActive ? waterBubbles : []"
       :water-all="farm.waterAll"
-      :alert="mapActive && trade.owned && trade.unread && !trade.active ? boardMarker : null"
+      :alert="
+        mapActive && trade.owned && !trade.active && trade.offers.length && selected?.kind !== 'board'
+          ? boardMarker
+          : null
+      "
       :pointer="mapPointer"
       :site="site"
       :hint="hint"
@@ -1467,7 +1471,14 @@ onBeforeUnmount(() => {
       aria-hidden="true"
       @animationend="landJar(drop.id)"
     ></i>
-    <p v-if="notice" class="blender-pilot__notice" role="alert">{{ notice }}</p>
+    <p
+      v-if="notice"
+      class="blender-pilot__notice"
+      :class="{ 'blender-pilot__notice--low': achievementToasts.length }"
+      role="alert"
+    >
+      {{ notice }}
+    </p>
 
     <div class="blender-pilot__dock">
       <template v-if="ready">

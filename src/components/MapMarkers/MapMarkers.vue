@@ -24,6 +24,13 @@ const props = defineProps<{
 defineEmits<{ harvest: [hiveId: number]; water: [bedId: number]; board: []; build: [] }>()
 
 const at = (point: Point) => ({ left: `${point.x}px`, top: `${point.y}px` })
+// Лейка рядом с мёдом соседнего улья сдвигается вбок, чтобы пузырьки не наползали и полив не попадал по мёду.
+const waterAt = (point: Point) => {
+  const near = props.honey.find((b) => Math.abs(b.point.x - point.x) < 110 && Math.abs(b.point.y - point.y) < 56)
+  if (!near) return at(point)
+  const side = point.x >= near.point.x ? 1 : -1
+  return at({ x: near.point.x + side * 110, y: point.y })
+}
 // Над постройкой уже висит значок — стрелка встаёт выше него, а не поверх.
 const pointerHigh = computed(() => {
   const p = props.pointer
@@ -52,7 +59,7 @@ const pointerHigh = computed(() => {
       :key="bed.id"
       class="map-markers__bubble map-markers__bubble--icon"
       :class="{ 'map-markers__bubble--hint': hint === 'water' }"
-      :style="at(bed.point)"
+      :style="waterAt(bed.point)"
       :aria-label="waterAll ? 'Полить все цветники' : 'Полить цветник'"
       @click="$emit('water', bed.id)"
     >

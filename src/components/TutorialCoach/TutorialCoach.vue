@@ -33,7 +33,8 @@ let frame = 0
 /** Левый край сайдбара: облачко встаёт левее всей карточки, а не только кнопки. */
 const sidebarLeft = (el: HTMLElement, base: DOMRect) => {
   let card = el
-  while (card.parentElement && !card.parentElement.classList.contains('blender-pilot__sidebar')) card = card.parentElement
+  while (card.parentElement && !card.parentElement.classList.contains('blender-pilot__sidebar'))
+    card = card.parentElement
   return card.getBoundingClientRect().left - base.left - 8
 }
 let away = false
