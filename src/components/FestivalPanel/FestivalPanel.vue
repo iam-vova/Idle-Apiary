@@ -57,7 +57,7 @@ const sub = computed(() =>
             :aria-valuemax="row.need"
           >
             <span class="game-bar__fill" :style="{ width: `${(row.have / row.need) * 100}%` }"></span>
-          </div>п
+          </div>
           <span v-if="!got && row.stock" class="festival-panel__stock">в ульях {{ row.stock }}</span>
         </li>
       </ul>

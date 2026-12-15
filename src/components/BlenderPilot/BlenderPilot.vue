@@ -647,6 +647,12 @@ function cheat(kind: Cheat) {
   if (kind === 'water') for (const bed of game.flowers) bed.water = waterDurationOf(CONFIG, game.wellLevel)
   if (kind === 'chapter') skipChapter()
   if (kind === 'chapter2') return startChapterTwo()
+  if (kind === 'wipe') {
+    // полный сброс: все сохранения, рекорды, достижения, обучение и настройки игры — как при первом запуске
+    resetting = true
+    for (const key of Object.keys(localStorage)) if (key.startsWith('idle-apiary.')) localStorage.removeItem(key)
+    return location.reload()
+  }
   if (kind === 'cat') {
     settings.value = false
     if (!scene?.launchCat(catchCat)) say('Котик уже летит')
@@ -1402,7 +1408,7 @@ onBeforeUnmount(() => {
 
     <!-- Правый сайдбар: карточка магазина (кнопки и сам магазин) и под ней — отдельная карточка выбранного объекта. -->
     <div class="blender-pilot__sidebar">
-      <div class="blender-pilot__shop game-panel">
+      <div class="blender-pilot__shop game-panel" :class="{ 'blender-pilot__shop--open': shopOpen }">
         <ShopBar
           :builds="affordableBuilds"
           :upgrades="affordableUpgrades"
