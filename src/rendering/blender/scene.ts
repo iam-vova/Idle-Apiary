@@ -894,19 +894,50 @@ export async function createBlenderScene(
     /** Куда пасечник несёт посылку. */
     keeperTo?: Ground
     called?: boolean
-    /** Сколько секунд заказа уже нет в игре: отмена, а не оплата, если он так и не оплатился. */
-    missing: number
   }[] = []
+  /**
+   * Откуда приходят покупатели и куда уходят: из-за края карты по дороге через мост (в игре покупатель идёт
+   * той же дорогой). Конец дороги за мостом продлеваем, пока фигура целиком не скроется за краем кадра.
+   */
+  const buyerGate = (() => {
+    const bridge = pack.manifest.points.bridge_far?.world
+    const road =
+      bridge &&
+      (pack.manifest.paths ?? []).find((p) =>
+        p.world.some(([x, y]) => Math.hypot(x - bridge[0]!, y - bridge[1]!) < 0.05),
+      )
+    if (!road || road.world.length < 2) return () => farthestEnd(walkGraph, home)
+    const [ax, ay] = road.world.at(-2)!,
+      [bx, by] = road.world.at(-1)!,
+      d = Math.hypot(bx - ax, by - ay) || 1
+    const out = (q: Ground) => {
+      const p = projectPoint({ ...q, z: 0 }),
+        margin = 0.1 * frame.width // запас на рост фигуры
+      return p.x < -margin || p.x > frame.width + margin || p.y < -margin || p.y > frame.height + margin
+    }
+    let gate = { x: bx, y: by }
+    for (let i = 0; i < 40 && !out(gate); i++)
+      gate = { x: gate.x + ((bx - ax) / d) * 0.5, y: gate.y + ((by - ay) / d) * 0.5 }
+    return () => gate
+  })()
   const skinFor = (n: number) => buyerPack!.meta.buyers[n % buyerPack!.meta.buyers.length]!
-  /** Где покупатель ждёт посылку и куда её подносит пасечник: у лавки, без неё — у крыльца. */
+  /** Где покупатель ждёт посылку и куда её подносит пасечник: у доски заказов (без неё — у лавки или крыльца). */
   function meeting() {
-    const shop = production?.shop ? farm.places.get('shop') : undefined,
-      spot = shop && spotOf('shop')
-    if (shop && spot) {
-      const dx = spot.at.x - shop.anchor.x,
-        dy = spot.at.y - shop.anchor.y,
+    for (const id of ['board', 'shop']) {
+      const place =
+          id === 'board'
+            ? boardVisible()
+              ? farm.places.get('board')
+              : undefined
+            : production?.shop
+              ? farm.places.get('shop')
+              : undefined,
+        spot = place && spotOf(id)
+      if (!place || !spot) continue
+      const dx = spot.at.x - place.anchor.x,
+        dy = spot.at.y - place.anchor.y,
         d = Math.hypot(dx, dy) || 1
-      const buyer = { x: spot.at.x + (dx / d) * 0.9, y: spot.at.y + (dy / d) * 0.9 }
+      const buyer = { x: spot.at.x + (dx / d) * 1.4, y: spot.at.y + (dy / d) * 1.4 } // фигуры вдвое крупнее карты
       return { buyer: clearPoint(buyer, keeperObstacles) ?? buyer, keeper: spot.at }
     }
     const way = route(walkGraph, home, farthestEnd(walkGraph, home)).find(
@@ -920,32 +951,83 @@ export async function createBlenderScene(
       keeper: { x: home.x + (dx / d) * 0.3, y: home.y + (dy / d) * 0.3 },
     }
   }
+  /**
+   * Заказ на карте идёт по часам игры: упаковали — пасечник несёт посылку к доске и ждёт с ней;
+   * покупатель приходит к доске тогда же, когда в игре; передача — берёт посылку и уносит.
+   */
+  const handoffs = new Map<
+    number,
+    { visit?: (typeof visitors)[number]; over: boolean; missing: number; handless?: boolean; paced?: boolean }
+  >()
   function syncVisitors(dt: number) {
     if (!buyerPack) return
     const order = interaction.order
-    if (order && production && !visitors.some((x) => x.order === order.id)) {
-      const m = meeting(),
-        skin = skinFor(order.id)
-      const v = createVisitor({
-        graph: walkGraph,
-        skin,
-        rows: buyerPack.meta.rows,
-        exit: farthestEnd(walkGraph, home),
-        spot: { at: m.buyer, face: m.keeper },
-        kind: 'buyer',
-        scale: KEEPER_SCALE,
-        obstacles: () => keeperObstacles,
-      })
-      visitors.push({ v, skin, role: 'buyer', order: order.id, keeperTo: m.keeper, missing: 0 })
-      wantSheets(skin, 'buyer')
+    if (order && production) {
+      let handoff = handoffs.get(order.id)
+      if (!handoff) {
+        handoff = { over: false, missing: 0 }
+        handoffs.set(order.id, handoff)
+        const m = meeting(),
+          h = handoff
+        // Упаковали — пасечник сразу, откуда стоит, несёт посылку к доске (в игре он упаковывает её там же)
+        // и держит, пока покупатель не возьмёт или заказ не отменят. Пока держит у доски — посылку можно брать.
+        const from = keeper?.pose().point
+        keeper?.rush({
+          kind: 'carry',
+          prop: 'parcel',
+          at: from ?? home,
+          face: m.keeper,
+          to: m.keeper,
+          holdFace: m.buyer,
+          hold: () => {
+            h.visit?.v.hand()
+            return h.over || (h.visit?.v.took ?? false)
+          },
+        })
+        if (!keeper) handoff.handless = true
+      }
+      // покупатель выходит из-за края карты, как только заказ упакован: путь на карте длиннее, чем в игре
+      if (!handoff.visit) {
+        const m = meeting(),
+          skin = skinFor(order.id)
+        const v = createVisitor({
+          graph: walkGraph,
+          skin,
+          rows: buyerPack.meta.rows,
+          exit: buyerGate(),
+          spot: { at: m.buyer, face: m.keeper },
+          kind: 'buyer',
+          scale: KEEPER_SCALE,
+          obstacles: () => keeperObstacles,
+        })
+        handoff.visit = { v, skin, role: 'buyer', order: order.id }
+        // без пасечника на карте посылку некому поднести — покупатель возьмёт сам
+        if (handoff.handless) v.hand()
+        visitors.push(handoff.visit)
+        wantSheets(skin, 'buyer')
+      }
+      // в игре покупатель вышел с моста — на карте он подгоняет шаг, чтобы прийти тогда же
+      if (order.phase !== 'packing' && !handoff.paced) {
+        handoff.paced = true
+        handoff.visit.v.arriveIn(order.eta ?? 0)
+      }
+      // передача в игре началась — заказ оплачен; берёт покупатель, когда пасечник рядом с посылкой
+      if (order.phase === 'handover' && handoff.visit && !handoff.visit.v.paid) handoff.visit.v.pay()
+    }
+    for (const [id, handoff] of handoffs) {
+      if (id === order?.id) continue
+      // заказа больше нет: оплачен (покупатель уже заплатил в syncKeeper) или отменён;
+      // оплата доходит до сцены вместе с ходом игры — даём ей полторы секунды
+      handoff.missing += dt
+      if (!handoff.visit?.v.paid && handoff.missing > 1.5) {
+        handoff.visit?.v.cancel()
+        handoff.over = true
+      }
+      if (handoff.over || handoff.visit?.v.took) handoffs.delete(id)
     }
     for (const x of visitors) {
-      if (x.order !== undefined && x.order !== order?.id && !x.v.paid) {
-        x.missing += dt
-        if (x.missing > 1.5) x.v.cancel()
-      }
-      // Покупатель встал у лавки — пасечник несёт ему посылку из дома.
-      if (x.v.waiting && !x.called && x.keeperTo) {
+      // покупатель из чита: посылку пасечник несёт, когда тот уже ждёт
+      if (x.order === undefined && x.role === 'buyer' && x.v.waiting && !x.called && x.keeperTo) {
         x.called = true
         const v = x.v
         keeper?.add({ kind: 'carry', prop: 'parcel', at: home, face: home, to: x.keeperTo, done: () => v.hand() })
@@ -966,7 +1048,7 @@ export async function createBlenderScene(
       side = { x: Math.SQRT1_2, y: Math.SQRT1_2 },
       // на телефоне гостей меньше: каждый — ещё несколько атласов в памяти
       n = Math.min(matchMedia('(pointer: coarse)').matches ? 4 : 6, buyerPack.meta.buyers.length),
-      exit = farthestEnd(walkGraph, home),
+      exit = buyerGate(),
       shift = Math.floor(Math.random() * buyerPack.meta.buyers.length)
     // свободные места перед площадкой: не в постройках и грядках и не друг в друге; ближние к площадке — первыми
     const spots: Ground[] = []
@@ -1002,7 +1084,6 @@ export async function createBlenderScene(
         }),
         skin,
         role: 'guest',
-        missing: 0,
       })
       wantSheets(skin, 'guest')
     })
@@ -2240,14 +2321,14 @@ export async function createBlenderScene(
         graph: walkGraph,
         skin,
         rows: buyerPack.meta.rows,
-        exit: farthestEnd(walkGraph, home),
+        exit: buyerGate(),
         spot: { at: m.buyer, face: m.keeper },
         kind: 'buyer',
         scale: KEEPER_SCALE,
         obstacles: () => keeperObstacles,
       })
       v.pay()
-      visitors.push({ v, skin, role: 'buyer', keeperTo: m.keeper, missing: 0 })
+      visitors.push({ v, skin, role: 'buyer', keeperTo: m.keeper })
       wantSheets(skin, 'buyer')
       return true
     },

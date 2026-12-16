@@ -73,14 +73,19 @@
      ]
     },
     "greet": {
-     "image": "grandma_greet-83bbd176b3e0.webp",
+     "image": "grandma_greet-9919446196ea.webp",
      "frames": 18,
      "fps": 6.0,
      "loop": false,
      "dirs": [
+      "E",
       "SE",
       "S",
-      "SW"
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
      ]
     },
     "take": {
@@ -185,14 +190,19 @@
      ]
     },
     "greet": {
-     "image": "rain_greet-4b6a202a3ec2.webp",
+     "image": "rain_greet-41b838ba5016.webp",
      "frames": 18,
      "fps": 6.0,
      "loop": false,
      "dirs": [
+      "E",
       "SE",
       "S",
-      "SW"
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
      ]
     },
     "take": {
@@ -297,14 +307,19 @@
      ]
     },
     "greet": {
-     "image": "chef_greet-f880baa5e8cc.webp",
+     "image": "chef_greet-f778fd2ed104.webp",
      "frames": 18,
      "fps": 6.0,
      "loop": false,
      "dirs": [
+      "E",
       "SE",
       "S",
-      "SW"
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
      ]
     },
     "take": {
@@ -409,14 +424,19 @@
      ]
     },
     "greet": {
-     "image": "sunny_greet-a7d0495ff4bc.webp",
+     "image": "sunny_greet-04ca24c6a9eb.webp",
      "frames": 18,
      "fps": 6.0,
      "loop": false,
      "dirs": [
+      "E",
       "SE",
       "S",
-      "SW"
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
      ]
     },
     "take": {
@@ -521,14 +541,19 @@
      ]
     },
     "greet": {
-     "image": "cheerful_greet-798f5064d0dd.webp",
+     "image": "cheerful_greet-280556e43f48.webp",
      "frames": 18,
      "fps": 6.0,
      "loop": false,
      "dirs": [
+      "E",
       "SE",
       "S",
-      "SW"
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
      ]
     },
     "take": {
@@ -633,14 +658,19 @@
      ]
     },
     "greet": {
-     "image": "forest_greet-16b4bb76fc9a.webp",
+     "image": "forest_greet-c960b0fedd04.webp",
      "frames": 18,
      "fps": 6.0,
      "loop": false,
      "dirs": [
+      "E",
       "SE",
       "S",
-      "SW"
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
      ]
     },
     "take": {

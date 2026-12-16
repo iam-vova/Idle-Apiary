@@ -42,8 +42,11 @@ export interface FarmInteraction {
   boardPending?: boolean
   /** Площадка фестиваля: none — не построена. */
   festival?: 'none' | 'built' | 'done'
-  /** Заказ, за которым идёт или ждёт покупатель; null — покупателя нет. */
-  order?: { id: number } | null
+  /**
+   * Заказ на пути к покупателю: упакован (packing), покупатель идёт (arriving, eta — через сколько секунд
+   * придёт по часам игры), ждёт (waiting), передача (handover); null — передавать нечего.
+   */
+  order?: { id: number; phase: 'packing' | 'arriving' | 'waiting' | 'handover'; eta?: number } | null
 }
 export const secondHive = (game: GameState | null): Hive | undefined =>
   game?.hives.find((hive) => slotOf(hive)?.id === HIVE_SITE.slotId)

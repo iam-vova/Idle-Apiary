@@ -89,7 +89,9 @@ const tasks = (s: Homestead) => [...(s.current ? [s.current] : []), ...s.queue]
 export const availableCoins = (s: Homestead) => s.game.coins - tasks(s).reduce((n, t) => n + t.cost, 0)
 export const pendingSlot = (s: Homestead, id: string) => tasks(s).some((t) => t.slot === id)
 export const boardPending = (s: Homestead) => tasks(s).some((t) => t.kind === 'board')
-export const deliveryPoint = (s: Homestead) => (s.game.shop ? s.world.landmarks.stall : s.world.landmarks.home)
+/** Где пасечник передаёт заказ покупателю: у доски заказов (без неё — у лавки или дома). */
+export const deliveryPoint = (s: Homestead) =>
+  s.board ? s.world.landmarks.board : s.game.shop ? s.world.landmarks.stall : s.world.landmarks.home
 const log = (s: Homestead, text: string) => {
   s.history.unshift(text)
   s.history.splice(5)
@@ -469,6 +471,18 @@ function step(s: Homestead, at: number) {
     Math.hypot(s.keeper.point.x - s.world.landmarks.home.x, s.keeper.point.y - s.world.landmarks.home.y) > 2
   )
     s.keeper.path = route(s.keeper.point, s.world.landmarks.home, s.world)
+}
+/** Через сколько секунд покупатель дойдёт до точки выдачи (0 — уже там или его нет). */
+export function buyerEta(s: Homestead) {
+  const b = s.buyer
+  if (!b) return 0
+  let left = 0,
+    at = b.point
+  for (const p of b.path) {
+    left += Math.hypot(p.x - at.x, p.y - at.y)
+    at = p
+  }
+  return left / SLICE_RULES.buyerSpeed
 }
 /** Фиксированный шаг включает прежний catchUp. Одинаковый результат при разных частотах UI. */
 export function advanceHomestead(s: Homestead, now: number) {

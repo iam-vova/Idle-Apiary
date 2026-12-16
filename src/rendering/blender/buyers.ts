@@ -3,6 +3,7 @@
  * Только картинка — на игру не влияют. Атласы — как у пасечника: ряд на экранное направление.
  */
 import {
+  blocked,
   detour,
   route,
   screenDirection,
@@ -45,12 +46,35 @@ export const BUYER_RULES = {
   carrySpeed: 0.8,
   /** Сколько постоять у лавки, прежде чем взять посылку, и сколько ждать пасечника, если он задержался, с. */
   settle: 1,
-  handTimeout: 8,
+  handTimeout: 25,
+  /** Во сколько раз быстрее исходника играет «взять посылку» и на какой доле клипа посылка уже в руках. */
+  takeSpeed: 2,
+  handOff: 0.55,
+  /** Сдвиг вправо по ходу, м: встречные идут по разным сторонам дорожки и не проходят друг сквозь друга. */
+  lane: 0.3,
+  /** Пределы скорости, когда покупатель подстраивается под время прихода из игры, м/с. */
+  pace: [0.5, 2.4] as [number, number],
   /** Сколько гости танцуют на празднике, с. */
   party: [28, 40] as [number, number],
 }
 
 const dist = (a: Ground, b: Ground) => Math.hypot(a.x - b.x, a.y - b.y)
+
+/** Промежуточные точки пути — правее по ходу на BUYER_RULES.lane (если там не постройка). Конец пути — как есть. */
+export function keepRight(from: Ground, way: Ground[], obstacles: readonly Obstacle[] = []): Ground[] {
+  return way.map((p, i) => {
+    if (i === way.length - 1) return p
+    const a = i === 0 ? from : way[i - 1]!,
+      b = way[i + 1]!,
+      dx = b.x - a.x,
+      dy = b.y - a.y,
+      d = Math.hypot(dx, dy)
+    if (d < 1e-6) return p
+    // правая сторона по ходу на земле: поворот направления на −90°
+    const q = { x: p.x + (dy / d) * BUYER_RULES.lane, y: p.y - (dx / d) * BUYER_RULES.lane }
+    return blocked(q, obstacles) ? p : q
+  })
+}
 
 /** Ряд атласа для направления: если клип снят не во все стороны — ближайшее из снятых (к камере — S). */
 export function clipRow(rows: readonly string[], clip: BuyerClip, direction: number) {
@@ -103,6 +127,8 @@ export function createVisitor(o: VisitorOptions) {
     waited = 0,
     paid = false,
     handed = false,
+    /** Сколько секунд до прихода по часам игры; null — идёт своим шагом. */
+    eta: number | null = null,
     party = BUYER_RULES.party[0] + (BUYER_RULES.party[1] - BUYER_RULES.party[0]) * rnd()
   const play = (next: BuyerAnim) => {
     if (next !== anim) animTime = 0
@@ -115,7 +141,9 @@ export function createVisitor(o: VisitorOptions) {
     if (dist(point, target) > 1e-3) direction = screenDirection(target.x - point.x, target.y - point.y)
   }
   const go = (target: Ground) => {
-    path = detour(point, route(o.graph, point, target), o.obstacles?.() ?? []) ?? [target]
+    const obstacles = o.obstacles?.() ?? []
+    const way = detour(point, route(o.graph, point, target), obstacles) ?? [target]
+    path = keepRight(point, way, obstacles)
   }
   function walk(dt: number, speed: number) {
     let left = dt * speed
@@ -149,12 +177,20 @@ export function createVisitor(o: VisitorOptions) {
   return {
     update(dt: number) {
       if (step === 'come') {
+        // в игре покупатель приходит к сроку — на карте он подстраивает шаг, чтобы прийти тогда же
+        let speed = BUYER_RULES.walkSpeed
+        if (eta !== null) {
+          const left = path.reduce((sum, p, i) => sum + dist(i ? path[i - 1]! : point, p), 0)
+          const [slow, fast] = BUYER_RULES.pace
+          speed = Math.min(fast, Math.max(slow, left / Math.max(0.2, eta)))
+          eta = Math.max(0, eta - dt)
+        }
         play('walk')
-        animTime += dt * stride(BUYER_RULES.walkSpeed)
-        if (walk(dt, BUYER_RULES.walkSpeed)) {
-          // пришёл: машет в камеру, потом поворачивается к лавке
+        animTime += dt * stride(speed)
+        if (walk(dt, speed)) {
+          // пришёл: машет пасечнику (тому, кто отдаёт посылку)
           step = 'greet'
-          direction = 2
+          face(o.spot.face)
           play('greet')
         }
         return
@@ -166,7 +202,8 @@ export function createVisitor(o: VisitorOptions) {
         if (walk(dt, speed)) step = 'gone'
         return
       }
-      animTime += dt
+      // посылку берёт быстрее, чем в исходной анимации: долгое «взять» тормозит передачу
+      animTime += dt * (anim === 'take' ? BUYER_RULES.takeSpeed : 1)
       if (step === 'greet') {
         if (!ended()) return
         step = 'wait'
@@ -209,6 +246,16 @@ export function createVisitor(o: VisitorOptions) {
         row: clipRow(o.rows, c, direction),
         frame: c.loop ? f % c.frames : Math.min(f, c.frames - 1),
       }
+    },
+    /** Через сколько секунд покупатель приходит по часам игры. */
+    arriveIn(seconds: number) {
+      eta = seconds
+    },
+    /** Посылка уже у покупателя (середина «взять» пройдена): пасечник может опустить руки. */
+    get took() {
+      if (!paid) return false
+      if (step === 'take') return animTime * clip().fps >= clip().frames * BUYER_RULES.handOff
+      return step === 'leave' || step === 'gone'
     },
     /** Заказ оплачен: посылку можно забирать. */
     pay() {

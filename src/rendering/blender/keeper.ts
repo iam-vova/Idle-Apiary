@@ -35,6 +35,9 @@ export type KeeperTask = {
   prop?: 'parcel'
   /** Донёс — например, отдал посылку покупателю. */
   done?: () => void
+  /** Дойдя, стоит с ношей в руках, пока не вернёт true (ждёт покупателя), лицом к holdFace. */
+  hold?: () => boolean
+  holdFace?: Ground
   /** Прогулка к лавке: дойдя, садится. */
   bench?: boolean
 }
@@ -240,7 +243,7 @@ export function detour(from: Ground, way: Ground[], obstacles: readonly Obstacle
   return result
 }
 
-type Phase = 'rest' | 'go' | 'stay' | 'carry' | 'settle' | 'sit'
+type Phase = 'rest' | 'go' | 'stay' | 'carry' | 'settle' | 'sit' | 'hold'
 export interface KeeperSpot {
   at: Ground
   face: Ground
@@ -378,6 +381,11 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
       )
         next()
     },
+    /** Срочное дело (посылка покупателю): бросает текущее, кроме такой же ноши в руках, и идёт первым. */
+    rush(t: KeeperTask) {
+      queue.unshift(t)
+      if (phase !== 'hold') next()
+    },
     update(dt: number) {
       if (needsRoute) {
         needsRoute = false
@@ -415,11 +423,24 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
         step(dt, carrying ? carrySpeed : walkSpeed)
         if (!path.length) {
           play('idle')
-          if (carrying) {
+          if (carrying && task?.hold) {
+            // стоит с посылкой и ждёт: кадр шага, где ноги вместе
+            phase = 'hold'
+            face(task.holdFace ?? task.face)
+            play(task.prop === 'parcel' && meta.animations.parcel ? 'parcel' : 'carry')
+            animTime = 0
+          } else if (carrying) {
             task?.done?.()
             next()
           } else arrive()
         }
+        return
+      }
+      if (phase === 'hold') {
+        if (!task?.hold?.()) return
+        task.done?.()
+        play('idle')
+        next()
         return
       }
       animTime += dt

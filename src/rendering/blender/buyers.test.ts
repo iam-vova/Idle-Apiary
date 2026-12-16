@@ -76,7 +76,7 @@ describe('покупатели на карте', () => {
     const b = createVisitor({ graph, skin, rows: ROWS, exit: { x: 10, y: 0 }, spot, kind: 'buyer' })
     run(b, 12)
     b.pay()
-    run(b, 9)
+    run(b, 26)
     expect(b.waiting).toBe(false)
   })
 

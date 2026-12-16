@@ -8,6 +8,7 @@ import { drainEvents, type GameEvent } from '../../game/commands/events'
 import { CONFIG, VARIETIES, honeyCapacity, waterDurationOf, type Variety } from '../../game/model/config'
 import {
   boardPending,
+  buyerEta,
   declineOrder,
   inspectBoard,
   isFestivalOrder,
@@ -639,12 +640,13 @@ function syncInteraction() {
     order: buyerOrder(),
   })
 }
-/** Покупатель на карте: заказ упакован и за ним идут или его уже ждут (праздничный набор не забирают). */
+/** Заказ на пути к покупателю: упакован, покупатель идёт, ждёт или забирает (праздничный набор не забирают). */
 function buyerOrder() {
   const { phase, game } = session.homestead,
     active = game.orders.active
   if (!active || isFestivalOrder(active)) return null
-  return phase === 'arriving' || phase === 'waiting' || phase === 'handover' ? { id: active.id } : null
+  if (phase !== 'packing' && phase !== 'arriving' && phase !== 'waiting' && phase !== 'handover') return null
+  return { id: active.id, phase, eta: buyerEta(session.homestead) }
 }
 /** После действия игрока: перерисовать сцену и сохранить. */
 function commit() {

@@ -13,7 +13,7 @@ import {
   savedQuestProgress,
   type FarmProgress,
 } from './blender-save'
-import { buildBoard, takeOrder, declineOrder, inspectBoard, SLICE_RULES } from '../game/slice/homestead'
+import { buildBoard, takeOrder, declineOrder, SLICE_RULES } from '../game/slice/homestead'
 import { createSnapshotPersistence, safeStorage } from './storage'
 import { checkInvariants } from '../game/systems/invariants'
 
@@ -78,7 +78,8 @@ describe('farm save and restore', () => {
     const phases = new Map<string, ReturnType<typeof createBlenderProduction>>()
     for (let i = 0; i < 2000 && s.game.stats.ordersShipped === 0; i++) {
       if (!phases.has(s.homestead.phase)) {
-        if (s.homestead.phase === 'arriving') inspectBoard(s.homestead) // Keeper is busy when the buyer reaches home.
+        // Пасечник упаковал заказ у доски и ждёт там — уводим его домой, чтобы фаза «ждёт» была видна.
+        if (s.homestead.phase === 'arriving') s.homestead.keeper.point = { ...s.homestead.world.landmarks.home }
         phases.set(s.homestead.phase, restore(s).session)
       }
       advanceBlenderProduction(s, 50)
