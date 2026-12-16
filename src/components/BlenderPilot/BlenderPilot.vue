@@ -19,7 +19,7 @@ import {
 } from '../../game/slice/homestead'
 import { layerOf, secondHive, type SceneSelection } from '../../rendering/blender/farm-layout'
 import { buildSlot, type BuildKind } from '../../game/world/build-sites'
-import { createBlenderScene, type SceneOptions } from '../../rendering/blender/scene'
+import { createBlenderScene, type SceneOptions, type SceneSound } from '../../rendering/blender/scene'
 import {
   advanceBlenderProduction,
   createBlenderProduction,
@@ -963,14 +963,14 @@ function catchCat(at: { x: number; y: number }) {
   const coins = catCoins(farm.value.incomePerMin)
   session.game.coins += coins
   session.game.stats.coinsEarned += coins
-  sfx.coins(coins)
+  sfx.cat()
   flyCoins(at, coins)
   say(`Котик-пчёлка принёс ${coins} монет!`)
   guestCaught('cat')
 }
 function catchSwarm(at: { x: number; y: number }) {
   const result = catchSwarmEvent(session.game, farm.value.incomePerMin)
-  sfx.bee()
+  sfx.swarm()
   if (result.hiveId !== null) say('Дикий рой поселился в улье: +1 пчела!')
   else {
     flyCoins(at, result.coins)
@@ -993,7 +993,7 @@ function takeComb() {
   clearTimeout(combTimer)
   comb.value = null
   collectComb(session.game)
-  sfx.achievement()
+  sfx.goldenComb()
   say(`Золотая сота: ${COMB_BOOST_SEC} секунд мёд варится вдвое быстрее!`)
   guestCaught('comb')
 }
@@ -1308,7 +1308,13 @@ async function mountScene() {
     const valleyGround = VALLEY_PLAYTEST
       ? (await import('../../assets/blender/lavender-valley/ground.webp?url')).default
       : undefined
-    const options = { ...sceneOptions(), stage: mapStage.value, state: session.game, valleyGround }
+    const options = {
+      ...sceneOptions(),
+      stage: mapStage.value,
+      state: session.game,
+      valleyGround,
+      onSound: (sound: SceneSound) => sfx[sound](),
+    }
     const next = await createBlenderScene(host.value!, options, select, (share) => {
       if (request === sceneRequest) loadProgress.value = share
     })

@@ -1,4 +1,5 @@
-// Звук синтезом WebAudio: без файлов, сборка остаётся лёгкой. Тембры мягкие (sine/triangle) — уютно, не «аркадно».
+// Звуки — короткие записи (ElevenLabs, art-src/sfx), грузятся после первого жеста игрока; пока не загрузились
+// или не нашлись — прежний синтез WebAudio. Тембры мягкие — уютно, не «аркадно».
 // Две шины: эффекты (с пролётами пчёл) и музыка — у каждой своя кнопка и ползунок громкости. Звук разрешён только после жеста игрока.
 
 const KEY = 'idle-apiary.sound'
@@ -14,6 +15,37 @@ let musicEnabled = readFlag(MUSIC_KEY)
 let volumes = readVolumes()
 
 const SFX_VOLUME = 0.35
+
+const files = import.meta.glob<string>('./sounds/*.mp3', { eager: true, query: '?url', import: 'default' })
+const buffers = new Map<string, AudioBuffer>()
+function loadSamples() {
+  if (!ctx) return
+  const audio = ctx
+  for (const [path, url] of Object.entries(files)) {
+    const name = path.replace(/^.*\/(.+)\.mp3$/, '$1')
+    void fetch(url)
+      .then((r) => r.arrayBuffer())
+      .then((data) => audio.decodeAudioData(data))
+      .then((buffer) => {
+        buffers.set(name, buffer)
+      })
+      .catch(() => undefined) // нет файла — остаётся синтез
+  }
+}
+/** Запись звука; false — её ещё нет (играет синтез). jitter — разброс высоты, чтобы повторы не звучали одинаково. */
+function sample(name: string, vol = 1, jitter = 0.04) {
+  const buffer = buffers.get(name)
+  if (!buffer || !ctx || !sfxBus) return false
+  if (!enabled) return true
+  const s = ctx.createBufferSource()
+  s.buffer = buffer
+  s.playbackRate.value = 1 + (Math.random() - 0.5) * 2 * jitter
+  const g = ctx.createGain()
+  g.gain.value = vol
+  s.connect(g).connect(sfxBus)
+  s.start()
+  return true
+}
 const MUSIC_VOLUME = 0.22
 
 function readFlag(key: string): boolean {
@@ -91,6 +123,7 @@ export function unlockAudio() {
     musicBus = ctx.createGain()
     musicBus.gain.value = musicGain()
     musicBus.connect(ctx.destination)
+    loadSamples()
   }
   if (ctx.state === 'suspended') void ctx.resume()
 }
@@ -149,19 +182,22 @@ function limited(minMs: number, play: () => void) {
 
 export const sfx = {
   /** Короткое завершение цели; проигрывается только при переходе карточки в done. */
-  quest: () => [523, 659, 784].forEach((f, i) => tone(f, 0.16, 'sine', 0.08, 0, i * 0.09)),
+  quest: () => sample('quest', 0.55) || [523, 659, 784].forEach((f, i) => tone(f, 0.16, 'sine', 0.08, 0, i * 0.09)),
   /** Собрал мёд: звон монет, выше — если монет много. */
   coins: (amount: number) => {
+    if (sample('harvest', 0.55)) return
     const n = Math.min(4, 1 + Math.floor(amount / 15))
     for (let i = 0; i < n; i++) tone(988 + i * 131, 0.12, 'triangle', 0.16, 0, i * 0.055)
   },
   /** Нажатие кнопки: короткий деревянный «тук» — щелчок с призвуком. */
   click: () => {
+    if (sample('click', 0.25, 0.08)) return
     tone(900, 0.06, 'triangle', 0.08, -450)
     noise(0.03, 0.04, 3200)
   },
   /** Монета долетела до счёта: короткий металлический «дзынь», каждый раз чуть другой высоты. */
   coinClink: () => {
+    if (sample('coin', 0.3, 0.06)) return
     // Аркадный «динь-дилинь»: две ноты вверх (B5 → E6), лёгкий разброс высоты.
     const k = 0.97 + Math.random() * 0.06
     tone(988 * k, 0.07, 'square', 0.025)
@@ -169,28 +205,34 @@ export const sfx = {
   },
   /** Полив: плеск и капли. */
   splash: () => {
+    if (sample('splash', 0.6)) return
     noise(0.3, 0.14, 1400)
     tone(880, 0.07, 'sine', 0.12, -300, 0.08)
     tone(1046, 0.06, 'sine', 0.1, -350, 0.16)
   },
   /** Новая пчела: короткое восходящее «вжжик». */
   bee: () => {
+    if (sample('bee', 0.45)) return
     tone(330, 0.18, 'sawtooth', 0.05, 220)
     tone(660, 0.1, 'triangle', 0.14, 0, 0.12)
   },
   /** Постройка: мягкий «тук» и аккорд. */
   build: () => {
+    if (sample('build', 0.8)) return
     tone(196, 0.12, 'sine', 0.3, -60)
     tone(523, 0.14, 'triangle', 0.14, 0, 0.08)
     tone(659, 0.16, 'triangle', 0.12, 0, 0.14)
   },
   /** Открыто достижение: звонкий колокольчик из двух аккордов. */
   achievement: () => {
+    if (sample('achievement', 0.7, 0)) return
     ;[784, 988, 1175].forEach((f) => tone(f, 0.35, 'sine', 0.07))
     ;[1047, 1319, 1568].forEach((f) => tone(f, 0.5, 'sine', 0.07, 0, 0.16))
   },
   /** Открыт участок: восходящее арпеджио. */
-  expand: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.16, 0, i * 0.08)),
+  expand: () =>
+    sample('expand', 0.6, 0) ||
+    [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.16, 0, i * 0.08)),
   /** Баночка мёда долетела до большой банки: короткий «блоп» лопнувшего пузырька, каждый раз чуть другой высоты. */
   jarDrop: () => {
     const k = 0.95 + Math.random() * 0.1
@@ -201,6 +243,7 @@ export const sfx = {
   comb: limited(1500, () => tone(1318, 0.09, 'sine', 0.06)),
   /** Фестиваль: весёлая мелодия на ~4 с с басом и хлопушками. */
   festival: () => {
+    if (sample('festival', 0.7, 0)) return
     const beat = 0.18
     const melody = [392, 523, 659, 784, 659, 523, 587, 698, 880, 698, 587, 494, 523, 659, 784, 1047]
     melody.forEach((f, i) => tone(f, i === melody.length - 1 ? 0.9 : beat * 0.9, 'triangle', 0.13, 0, i * beat))
@@ -210,5 +253,18 @@ export const sfx = {
     ;[1047, 1319, 1568].forEach((f, i) => tone(f, 0.12, 'sine', 0.06, 0, 2.9 + i * 0.06))
   },
   /** Отказ: глухой короткий звук. */
-  error: () => tone(160, 0.14, 'sine', 0.2, -40),
+  error: () => sample('error', 0.6) || tone(160, 0.14, 'sine', 0.2, -40),
+  // Гости — запись или короткий синтез; покупатель и лавка — только запись.
+  /** Пойман котик-пчёлка. */
+  cat: () => sample('cat', 0.55, 0.06) || tone(988, 0.12, 'triangle', 0.16),
+  /** Пойман дикий рой. */
+  swarm: () => sample('swarm', 0.55) || tone(330, 0.3, 'sawtooth', 0.05, 220),
+  /** Собрана золотая сота. */
+  goldenComb: () => sample('golden-comb', 0.75, 0) || [1047, 1319, 1568].forEach((f) => tone(f, 0.4, 'sine', 0.07)),
+  /** Покупатель машет пасечнику. */
+  greet: () => void sample('greet', 0.4, 0.1),
+  /** Посылка перешла из рук в руки. */
+  parcel: () => void sample('parcel', 0.6),
+  /** Пасечник присел на лавку. */
+  bench: () => void sample('bench', 0.4),
 }

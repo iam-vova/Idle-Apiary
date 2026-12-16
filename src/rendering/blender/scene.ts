@@ -48,7 +48,10 @@ export interface SceneOptions {
   /** URL продолжения карты для среза долины. */
   valleyGround?: string
   state?: GameState | null
+  /** Звуки фигур на карте: покупатель машет, берёт посылку, пасечник садится на лавку (сцена звук не играет сама). */
+  onSound?: (sound: SceneSound) => void
 }
+export type SceneSound = 'greet' | 'parcel' | 'bench'
 /** Картинка слоя: загруженная или собранная на холсте (банка с мёдом нужного уровня). */
 type Picture = HTMLImageElement | HTMLCanvasElement
 const load = (url: string) =>
@@ -1026,6 +1029,11 @@ export async function createBlenderScene(
       if (handoff.over || handoff.visit?.v.took) handoffs.delete(id)
     }
     for (const x of visitors) {
+      const before = x.v.pose().anim
+      x.v.update(dt)
+      const now = x.v.pose().anim
+      if (now !== before && x.role === 'buyer' && (now === 'greet' || now === 'take'))
+        initial.onSound?.(now === 'greet' ? 'greet' : 'parcel')
       // покупатель из чита: посылку пасечник несёт, когда тот уже ждёт
       if (x.order === undefined && x.role === 'buyer' && x.v.waiting && !x.called && x.keeperTo) {
         x.called = true
@@ -1033,7 +1041,6 @@ export async function createBlenderScene(
         keeper?.add({ kind: 'carry', prop: 'parcel', at: home, face: home, to: x.keeperTo, done: () => v.hand() })
         if (!keeper) v.hand()
       }
-      x.v.update(dt)
     }
     const before = visitors.length
     for (let i = visitors.length - 1; i >= 0; i--) if (visitors[i]!.v.done) visitors.splice(i, 1)
@@ -2088,7 +2095,9 @@ export async function createBlenderScene(
     }
     drawWatering()
     drawExtractor()
+    const keeperAnim = keeper?.pose().anim
     syncKeeper(options.playing && !document.hidden ? dt : 0)
+    if (keeper && keeperAnim !== 'sit' && keeper.pose().anim === 'sit') initial.onSound?.('bench')
     syncVisitors(options.playing && !document.hidden ? dt : 0)
     // дальние фигуры первыми: ближняя закрывает дальнюю
     const actors = figures()
