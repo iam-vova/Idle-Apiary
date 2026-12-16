@@ -2,7 +2,15 @@ import { project, wingFrame, type Point3 } from './flight'
 import type { GameState } from '../../game/model/state'
 import { centerOf } from '../../game/world/grid'
 import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './production'
-import { availableFarmPack, farmCamera, farmGeometry, farmStartView, hiveModel, type LayerKind } from './farm'
+import {
+  availableFarmPack,
+  farmCamera,
+  farmGeometry,
+  farmStartView,
+  hiveModel,
+  VALLEY_CHAPTER,
+  type LayerKind,
+} from './farm'
 import { standaloneBoard, boardPlacement } from './board'
 import { FrameInvalidation } from './frame-cache'
 import catBodyUrl from '../../assets/blender/cat/cat-body.webp'
@@ -12,7 +20,7 @@ import catWingFarUrl from '../../assets/blender/cat/cat-wing-far.webp'
 import catWingNearUrl from '../../assets/blender/cat/cat-wing-near.webp'
 import catRig from '../../assets/blender/cat/cat.json'
 import { MAP_GRADE, gradeImage } from './color-grade'
-import { SLOT_LAYER, layerOf, type FarmInteraction, type SceneSelection } from './farm-layout'
+import { layerOf, slotLayer, type FarmInteraction, type SceneSelection } from './farm-layout'
 import {
   availableKeeperPack,
   blocked,
@@ -73,6 +81,7 @@ export async function createBlenderScene(
     initial.valleyGround ? 'lavender-valley' : initial.jar ? 'jar' : initial.statue ? 'statue' : undefined,
   )
   if (!pack) throw new Error('Комплект первой главы не установлен.')
+  const farmPack = pack
   const frame = farmCamera(pack.manifest),
     atlasInfo = pack.manifest.bee
   /** Где в кадре карты стоит обрезанный слой; без записи картинка — во весь кадр. */
@@ -211,7 +220,7 @@ export async function createBlenderScene(
       onProgress?.(Math.min(1, loaded / expected))
       return image
     })
-  const [ground, water, lanterns, , atlas, valleyGround] = await Promise.all([
+  const [ground, water, lanterns, , atlas, pilotValley] = await Promise.all([
     counted(firstGround),
     Promise.all(pack.water.map((url) => counted(url))),
     Promise.all(pack.lanterns.map(async (l) => ({ ...l, image: await counted(l.image, false) }))),
@@ -375,6 +384,13 @@ export async function createBlenderScene(
   const catCtx = catCanvas.getContext('2d')!
   let catPainted = false
   let mapHeight = frame.height
+  /**
+   * Долина под кадром: в кампании — полоса из манифеста (грузится, когда долина открывается; её верх
+   * перекрывает низ кадра и плавно в него переходит), в пробной сцене — готовая картинка ровно под кадром.
+   */
+  let valleyGround: Picture | null = pilotValley,
+    valleyTop = frame.height,
+    valleyShown = false
   const staticCanvas = document.createElement('canvas')
   staticCanvas.width = frame.width
   staticCanvas.height = frame.height
@@ -730,7 +746,10 @@ export async function createBlenderScene(
   // Пасечник: дом у крыльца на первой дорожке. Дела от игры — осмотреть новое, отнести мёд домой
   // и ящик к доске заказов; без дел бродит между постройками.
   // Дорожки по главам: пасечник ходит по тем, что уже видны на карте (глава окружения ≥ главы дорожки).
-  const pathsUpTo = (n: number) => (pack.manifest.paths ?? []).filter((p) => p.chapter <= n).map((p) => p.world)
+  const pathsUpTo = (n: number) =>
+    (pack.manifest.paths ?? []).filter((p) => p.chapter <= n && (p.until ?? n) >= n).map((p) => p.world)
+  /** Глава дорожек и оград, по которым ходят: открытая долина добавляет свои. */
+  const walkStage = () => (valleyShown ? VALLEY_CHAPTER : groundStage)
   const paths = pathsUpTo(1)
   /** Дорожки открытых глав — по ним ходят покупатели (пасечник получает тот же граф). */
   let walkGraph = pathGraph(paths)
@@ -756,7 +775,7 @@ export async function createBlenderScene(
   })
   let keeperObstacles: Obstacle[] = []
   let obstacleKey = ''
-  let keeperGroundStage = groundStage
+  let keeperGroundStage = walkStage()
   walkGraph = pathGraph(pathsUpTo(keeperGroundStage))
   /** Где стоять у постройки: перед входом, за пределами всех оснований. */
   const spotOf = (id: string) => {
@@ -822,14 +841,14 @@ export async function createBlenderScene(
   /** Что изменилось в игре — то пасечник и делает. */
   function syncKeeper(dt: number) {
     if (!keeper) return
-    if (keeperGroundStage !== groundStage) {
-      keeperGroundStage = groundStage
-      walkGraph = pathGraph(pathsUpTo(groundStage))
+    if (keeperGroundStage !== walkStage()) {
+      keeperGroundStage = walkStage()
+      walkGraph = pathGraph(pathsUpTo(keeperGroundStage))
       keeper.setGraph(walkGraph)
     }
     const items = placed()
     const obstacleIds = ['cottage', ...items.map((item) => item.layer.id!), ...(boardVisible() ? ['board'] : [])]
-    const key = groundStage + ':' + obstacleIds.join(',')
+    const key = keeperGroundStage + ':' + obstacleIds.join(',')
     if (key !== obstacleKey) {
       obstacleKey = key
       keeperObstacles = [
@@ -839,7 +858,7 @@ export async function createBlenderScene(
           return { at, half: { x: x + bodyClearance, y: y + bodyClearance } }
         }),
         ...lanternFootprints.filter((lamp) => lamp.chapter <= groundStage),
-        ...fenceFootprints.filter((fence) => fence.chapter <= groundStage),
+        ...fenceFootprints.filter((fence) => fence.chapter <= keeperGroundStage),
         // своя лавка (1,5 × 0,5 м) — её обходят; сидеть на неё пасечник заходит отдельно
         ...(benchAt ? [{ at: benchAt, half: { x: 0.75 + bodyClearance, y: 0.25 + bodyClearance } }] : []),
       ]
@@ -902,13 +921,14 @@ export async function createBlenderScene(
    * Откуда приходят покупатели и куда уходят: из-за края карты по дороге через мост (в игре покупатель идёт
    * той же дорогой). Конец дороги за мостом продлеваем, пока фигура целиком не скроется за краем кадра.
    */
-  const buyerGate = (() => {
+  const yardGate = (() => {
     const bridge = pack.manifest.points.bridge_far?.world
+    // дорога через мост; если в долине её хвост отделён (until) — берём хвост: он уходит за край кадра
     const road =
       bridge &&
-      (pack.manifest.paths ?? []).find((p) =>
-        p.world.some(([x, y]) => Math.hypot(x - bridge[0]!, y - bridge[1]!) < 0.05),
-      )
+      (pack.manifest.paths ?? [])
+        .filter((p) => p.chapter <= 1 && p.world.some(([x, y]) => Math.hypot(x - bridge[0]!, y - bridge[1]!) < 0.05))
+        .sort((a, b) => Number(b.until !== undefined) - Number(a.until !== undefined))[0]
     if (!road || road.world.length < 2) return () => farthestEnd(walkGraph, home)
     const [ax, ay] = road.world.at(-2)!,
       [bx, by] = road.world.at(-1)!,
@@ -923,6 +943,8 @@ export async function createBlenderScene(
       gate = { x: gate.x + ((bx - ax) / d) * 0.5, y: gate.y + ((by - ay) / d) * 0.5 }
     return () => gate
   })()
+  /** В открытой долине покупатели приходят по её дороге из-за нижнего края. */
+  const buyerGate = () => (valleyShown && pack.valley ? { x: pack.valley.gate[0], y: pack.valley.gate[1] } : yardGate())
   const skinFor = (n: number) => buyerPack!.meta.buyers[n % buyerPack!.meta.buyers.length]!
   /** Где покупатель ждёт посылку и куда её подносит пасечник: у доски заказов (без неё — у лавки или крыльца). */
   function meeting() {
@@ -1588,7 +1610,8 @@ export async function createBlenderScene(
     if (!kind) return undefined
     if (kind === 'board') return boardLayer
     const slot = interaction.buildSite
-    return slot ? layerById.get(SLOT_LAYER[slot]!) : undefined
+    const id = slot ? slotLayer(slot, interaction.buildVariety) : undefined
+    return id ? layerById.get(id) : undefined
   }
   const constructionSite = () => {
     const layer = siteLayer()
@@ -1823,11 +1846,14 @@ export async function createBlenderScene(
     clampCamera()
   }
   function focusValley() {
-    if (mapHeight === frame.height) return
-    const hive = anchorOf('hive_3'),
-      bed = anchorOf('bed_lavender_5')
+    if (!valleyShown) return
+    // кампания: середина Солнечного склона; пробная сцена — её перенесённые постройки
+    const campaign = !!farmPack.valley
+    const [a, b] = campaign ? ['v_g3_h2', 'v_g3_f2_lavender'] : ['hive_3', 'bed_lavender_5']
+    const hive = anchorOf(a),
+      bed = anchorOf(b)
     const point = projectPoint({ x: (hive.x + bed.x) / 2, y: (hive.y + bed.y) / 2, z: 0.45 })
-    zoom = 2.1
+    zoom = campaign ? 1.6 : 2.1
     target.scale = fit * zoom
     target.x = width / 2 - point.x * target.scale
     target.y = height / 2 - point.y * target.scale
@@ -1994,7 +2020,7 @@ export async function createBlenderScene(
       rect ? blitPart(g, image, rect.x, rect.y, rect.width, rect.height) : blitLayer(g, image)
     put(layers.ground)
     for (const image of water) put(image)
-    if (valleyGround && mapHeight > frame.height) g.drawImage(valleyGround, 0, frame.height)
+    if (valleyGround && valleyShown) g.drawImage(valleyGround, 0, valleyTop)
     drawSelection(g)
     for (const item of scene) put(item.skin.shadow)
     if (boardVisible())
@@ -2351,13 +2377,21 @@ export async function createBlenderScene(
       keeper?.cheer()
       invalidation.invalidateActors()
     },
-    openValley() {
-      if (!valleyGround || mapHeight > frame.height) return
-      mapHeight = frame.height + valleyGround.height
+    /** Показать долину; focus — подвести к ней камеру (в момент открытия, не при загрузке сохранения). */
+    async openValley(focus = true) {
+      if (valleyShown) return
+      if (!valleyGround && pack.valley) {
+        valleyGround = await fetchImage(pack.valley.ground, false)
+        valleyTop = pack.valley.top
+      }
+      if (!valleyGround || valleyShown || disposed) return
+      valleyShown = true
+      mapHeight = valleyTop + valleyGround.height
       staticCanvas.height = mapHeight
       fit = Math.max(width / frame.width, height / mapHeight)
       invalidation.invalidateView()
-      focusValley()
+      if (focus) focusValley()
+      else clampCamera()
     },
     focusValley,
     focusPlace,

@@ -13,9 +13,9 @@ import { createBlenderProduction, buildBlenderHive } from '../services/blender-p
 import { purchaseBee, harvestHive, waterFlower } from '../game/commands/commands'
 
 describe('chapter quest chain', () => {
-  it('has 43 finite goals using only available chapter actions', () => {
-    expect(BLENDER_QUESTS).toHaveLength(43)
-    expect(new Set(BLENDER_QUESTS.map((q) => q.id)).size).toBe(43)
+  it('has 55 finite goals using only available chapter actions', () => {
+    expect(BLENDER_QUESTS).toHaveLength(55)
+    expect(new Set(BLENDER_QUESTS.map((q) => q.id)).size).toBe(55)
     const { game } = createBlenderProduction()
     expect(blenderQuest(createBlenderProduction(true).game, false, 0)).toMatchObject({
       id: 'first-hive',
@@ -23,8 +23,8 @@ describe('chapter quest chain', () => {
       complete: false,
     })
     expect(blenderQuest(game, false, 0)).toMatchObject({ id: 'first-hive', complete: true }) // на обжитом хозяйстве улей уже стоит
-    expect(blenderQuest(game, false, 43)).toBeNull()
-    for (let i = 0; i < 43; i++) {
+    expect(blenderQuest(game, false, 55)).toBeNull()
+    for (let i = 0; i < 55; i++) {
       const q = blenderQuest(game, false, i)!
       expect(q.target).toBeGreaterThan(0)
       expect(q.progress).toBeGreaterThanOrEqual(0)

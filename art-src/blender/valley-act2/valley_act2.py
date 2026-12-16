@@ -291,15 +291,12 @@ def fence(ax, ay, bx, by, h=0.78):
 x0, x1, y0, y1 = SLOPE
 L = LANE['g3']
 fence(x0, y1, x1, y1)                                    # задняя (к реке)
-fence(x0, y0, x0, y1)                                    # левая
-fence(x0, y0, x1, y0)                                    # передняя
-fence(x1, y1, x1, L + 0.55)                              # правая — с проходом тропы
-fence(x1, L - 0.55, x1, y0)
+fence(x0, y0, x0, y1)                                    # левая; спереди ограды нет — клумбы видны целиком
+fence(x1, y1, x1, L + 0.55)                              # правая — только за ульями: перед клумбами ограда закрыла бы их
 x0, x1, y0, y1 = MEADOW
 L = LANE['g4']
 fence(x0, y1, x1, y1, 0.45)
-fence(x1, y0, x1, y1, 0.45)
-fence(x0, y0, x1, y0, 0.45)
+fence(x1, y1, x1, L + 0.55, 0.45)                        # дальняя сторона — только за ульями
 fence(x0, y1, x0, L + 0.55, 0.45)
 fence(x0, L - 0.55, x0, y0, 0.45)
 finish('Valley_Fence_Posts', posts, C_V, [WOOD_DARK], bevel=0.02)
@@ -502,6 +499,30 @@ for _ in range(420):
 finish('Valley_Tufts', tufts, C_V, [TUFT, TUFT_D])
 
 # ====================== ПЛАН ДЛЯ ИГРЫ ======================
+_cam = D.objects['Rig_Camera_Map']
+_m = _cam.matrix_world
+_R, _U, _B = (np.array(_m.col[i].xyz) for i in range(3))
+_C = np.array(_cam.location) - _B * 80.0
+_PPM = 2560 / _cam.data.ortho_scale
+
+
+def lm(p):
+    p = np.array(list(p) + [0.0] * (3 - len(p)), np.float64)
+    d = p - _C
+    return {'world': [round(float(c), 4) for c in p], 'pixel': [round(float(1280 + d @ _R * _PPM), 2), round(float(720 - d @ _U * _PPM), 2)]}
+
+
+game = {}
+for sid, (x, y) in SLOTS.items():
+    z = zv(x, y)
+    e = {'anchor': lm((x, y, z)), 'access': lm((x, LANE[sid[:2]], zv(x, LANE[sid[:2]])))}
+    if sid[3] == 'h':
+        e['entrance'] = lm((x, y - 0.60, z + 0.42))
+        e['landing'] = lm((x, y - 0.72, z + 0.36))
+    game[sid] = e
+json.dump({'slots': game, 'paths': [{'id': n, 'world': [[round(float(a), 3), round(float(b), 3)] for a, b in line]} for n, line in VPATHS],
+           'fences': [], 'pond': [round(POND[0], 3), round(POND[1], 3), POND_R]},
+          open(os.path.join(OUT, 'valley_game.json'), 'w'), ensure_ascii=False, indent=1)
 plan = {
     'zones': {k: list(z) for k, z in VZONES.items()},
     'slots': {k: [*v, zv(*v)] for k, v in SLOTS.items()},

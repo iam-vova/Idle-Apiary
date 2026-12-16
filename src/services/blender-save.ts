@@ -11,7 +11,7 @@ import {
   type Actor,
 } from '../game/slice/homestead'
 import { slotOf } from '../game/world/slots'
-import { BLENDER_QUESTS, type QuestCardState } from '../view-models/blender-quests'
+import { BLENDER_QUESTS, chapterStart, type QuestCardState } from '../view-models/blender-quests'
 import { createBlenderWorld } from './blender-world'
 import type { BlenderProduction } from './blender-production'
 
@@ -82,7 +82,7 @@ function moveChapterProgress(index: number) {
   }
   return to
 }
-export const FARM_SAVE_VERSION = 5
+export const FARM_SAVE_VERSION = 6
 export function encodeFarm(session: BlenderProduction, progress: FarmProgress): string {
   return JSON.stringify({
     version: FARM_SAVE_VERSION,
@@ -103,7 +103,7 @@ export function decodeFarm(raw: string | null): FarmParse {
       (object(v.core) && number(v.core.version) && v.core.version > CURRENT_VERSION)
     )
       return { ok: false, reason: 'newer version', future: true }
-    if (![1, 2, 3, 4, FARM_SAVE_VERSION].includes(v.version) || !object(v.core) || !number(v.elapsedMs))
+    if (![1, 2, 3, 4, 5, FARM_SAVE_VERSION].includes(v.version) || !object(v.core) || !number(v.elapsedMs))
       return { ok: false, reason: 'bad envelope' }
     const core = parse(JSON.stringify(v.core))
     if (!core.ok) return { ok: false, reason: core.reason }
@@ -125,6 +125,12 @@ export function decodeFarm(raw: string | null): FarmParse {
     if (v.version < 5 && object(p) && integer(p.questIndex)) {
       if (p.questIndex === 4) p.questIndex = 3
       if (p.rewardsClaimed === 4) p.rewardsClaimed = 3
+    }
+    // v5 → v6: между фестивалем и «Мастером-пасечником» встали главы акта 2 — кто уже в «Мастере», начинает долину.
+    if (v.version < 6 && object(p) && integer(p.questIndex)) {
+      const act2 = chapterStart(5)
+      if (p.questIndex > act2) p.questIndex = act2
+      if (integer(p.rewardsClaimed) && p.rewardsClaimed > act2) p.rewardsClaimed = act2
     }
     // v2 → v3: прежний старт открывал все поляны. Семян лаванды тогда не было — закрываем всё, кроме двора.
     if (v.version < 3) for (const plot of game.plots) plot.unlocked = plot.id === 'g0'

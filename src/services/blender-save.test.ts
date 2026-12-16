@@ -15,6 +15,7 @@ import {
 } from './blender-save'
 import { buildBoard, takeOrder, declineOrder, SLICE_RULES } from '../game/slice/homestead'
 import { createSnapshotPersistence, safeStorage } from './storage'
+import { chapterStart } from '../view-models/blender-quests'
 import { checkInvariants } from '../game/systems/invariants'
 
 const progress: FarmProgress = { questIndex: 4, largestOrder: 0, guideHidden: true, playing: false }
@@ -293,5 +294,22 @@ describe('пустая поляна и старые сохранения', () =>
     old.version = 1
     const loaded = decodeFarm(JSON.stringify(old))
     expect(loaded.ok && loaded.data.progress).toMatchObject({ questIndex: 6, rewardsClaimed: 5 })
+  })
+  it('v5 → v6: игрок из «Мастера-пасечника» начинает акт 2 с первой главы долины', () => {
+    const old = JSON.parse(
+      encodeFarm(createBlenderProduction(), {
+        questIndex: chapterStart(5) + 3,
+        largestOrder: 0,
+        guideHidden: false,
+        playing: true,
+        rewardsClaimed: chapterStart(5) + 2,
+      }),
+    )
+    old.version = 5
+    const loaded = decodeFarm(JSON.stringify(old))
+    expect(loaded.ok && loaded.data.progress).toMatchObject({
+      questIndex: chapterStart(5),
+      rewardsClaimed: chapterStart(5),
+    })
   })
 })

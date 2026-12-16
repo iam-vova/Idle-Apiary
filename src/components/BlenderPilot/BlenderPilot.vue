@@ -25,6 +25,8 @@ import {
   createBlenderProduction,
   buyLavenderSeeds,
   buyBuckwheatSeeds,
+  openValley,
+  type ValleyGlade,
 } from '../../services/blender-production'
 import { upgradeCards, upgradeRows, type FarmAction, type UpgradeAction } from '../../view-models/upgrade-offers'
 import { CAMPAIGN_RULES, JAR_SCENARIO_RULES, STATUE_SCENARIO_RULES } from '../../services/scenario-rules'
@@ -45,7 +47,7 @@ import JarFinale from '../JarFinale/JarFinale.vue'
 import { farmView, tradeView, coins } from '../../view-models/blender-farm'
 import { BUILD_QUESTS, HINT_TEXT, tutorialHint } from '../../view-models/blender-hint'
 import { ERROR_TEXT } from '../../view-models/errors'
-import { FESTIVAL_QUESTS, blenderQuest, chapterStart } from '../../view-models/blender-quests'
+import { ACT2_ENABLED, FESTIVAL_QUESTS, blenderQuest, chapterStart } from '../../view-models/blender-quests'
 import BoardPanel from '../BoardPanel/BoardPanel.vue'
 import BuildPanel from '../BuildPanel/BuildPanel.vue'
 import FlowerPanel from '../FlowerPanel/FlowerPanel.vue'
@@ -140,7 +142,10 @@ const revision = ref(0)
 /** Вычисление по состоянию игры: пересчитывается при каждом его изменении. */
 /** Вычисление по состоянию игры: пересчитывается, когда игра сообщает об изменении (revision). */
 const computedFromGame = <T,>(read: () => T) => computed(() => (void revision.value, read()))
-const valleyOpen = computedFromGame(() => VALLEY_PLAYTEST && lavenderOpen(session))
+/** Долина за рекой на карте: пробная сцена — после семян лаванды, кампания — после фестиваля (акт 2). */
+const valleyOpen = computedFromGame(() =>
+  VALLEY_PLAYTEST ? lavenderOpen(session) : ACT2_ENABLED && !JAR && session.homestead.festival === 'done',
+)
 const playing = ref(saved?.playing ?? !matchMedia('(prefers-reduced-motion: reduce)').matches)
 
 // --- Сцена ---
@@ -632,6 +637,14 @@ const mapStage = computed(() => {
   return Math.min(5, (current ?? chapters.value.filter((c) => c.done).at(-1))?.index ?? 0) + 1
 })
 watch(mapStage, (n) => scene?.setStage(n))
+// Праздник прошёл — за рекой появляется долина (камера подводится к ней, когда закроется окно праздника).
+watch(valleyOpen, (open) => {
+  if (open && !VALLEY_PLAYTEST) void scene?.openValley(false)
+})
+function closeFinale() {
+  finale.value = false
+  if (valleyOpen.value && !VALLEY_PLAYTEST) scene?.focusValley()
+}
 function syncProduction() {
   const fraction = (session.elapsedMs - session.game.lastUpdatedAt) / 1000
   scene?.setProduction(session.game, fraction, revision.value)
@@ -644,6 +657,7 @@ function syncInteraction() {
     siteChosen: siteChosen.value,
     buildKind: buildKind.value,
     buildSite: buildSlot(session.game, buildKind.value, RULES.sites),
+    buildVariety: { lavenderBed: 'lavender', buckwheatBed: 'buckwheat' }[buildKind.value as string] ?? 'clover',
     boardOwned: trade.value.owned,
     boardPending: trade.value.pending,
     festival: session.homestead.festival,
@@ -825,12 +839,23 @@ function dismissBuildMenuOutside(event: PointerEvent) {
   closePanel()
 }
 /** Без `kind` открывает меню стройки, с ним — сразу показывает место на карте. */
-function openBuild(kind?: BuildKind | 'seeds' | 'buckwheatSeeds') {
+function openBuild(kind?: BuildKind | 'seeds' | 'buckwheatSeeds' | ValleyGlade) {
   questLog.value = false
   closePanel()
   if (!kind) {
     buildMenu.value = true
     return
+  }
+  // Участок долины открывается сразу: он уже нарисован за рекой.
+  if (kind === 'g3' || kind === 'g4') {
+    const result = openValley(session, kind)
+    if (!result.ok) say(ERROR_TEXT[result.error])
+    else {
+      sfx.expand()
+      scene?.focusValley()
+    }
+    buildMenu.value = true
+    return commit()
   }
   // Семена покупаются сразу, места на карте у них нет.
   if (kind === 'seeds' || kind === 'buckwheatSeeds') {
@@ -1322,7 +1347,7 @@ async function mountScene() {
     scene = next
     markersKey = ''
     scene.setStage(mapStage.value)
-    if (valleyOpen.value) scene.openValley()
+    if (valleyOpen.value) void scene.openValley(VALLEY_PLAYTEST)
     scene.setOptions(sceneOptions())
     syncProduction()
     syncInteraction()
@@ -1770,7 +1795,7 @@ onBeforeUnmount(() => {
     />
     <AchievementToast v-if="achievementToasts[0]" :key="achievementToasts[0].id" :achievement="achievementToasts[0]" />
     <JarFinale v-if="jarFinale" v-bind="jarFinale" :statue="jar.statue" @close="leaveJar" />
-    <FestivalFinale v-if="finale" :stats="finaleStats" @close="finale = false" />
+    <FestivalFinale v-if="finale" :stats="finaleStats" @close="closeFinale" />
   </div>
 </template>
 
