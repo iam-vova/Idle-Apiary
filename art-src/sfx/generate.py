@@ -12,7 +12,7 @@ SOUNDS = {
     'coin': ('single small gold coin clink, bright and light', 0.5),
     'harvest': ('honey jar collected, cheerful small coins jingle with a soft pop', 1.0),
     'splash': ('a few big soft water drops falling on leaves, plip plop, gentle', 1.0),
-    'bee': ('cute cartoon bee buzzing and zooming past', 1.0),
+    'bee': ('a small friendly bee quickly flies by with a short soft buzz', 0.9),
     'build': ('wooden structure placed, soft thunk with two light hammer taps', 1.2),
     'quest': ('short cheerful magical chime, task complete', 1.0),
     'achievement': ('bright twinkling bells fanfare, achievement unlocked, joyful', 1.8),
