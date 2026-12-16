@@ -17,19 +17,16 @@ SOUNDS = {
     'quest': ('short cheerful magical chime, task complete', 1.0),
     'achievement': ('bright twinkling bells fanfare, achievement unlocked, joyful', 1.8),
     'error': ('soft muted wooden thud, gentle negative feedback', 0.5),
-    'jar-drop': ('small drop of honey falling into a glass jar, cute blop', 0.5),
     'expand': ('rising magical harp glissando, new area unlocked', 1.5),
-    'honey-ready': ('tiny soft sparkle ding', 0.5),
     'festival': ('festive village fair fanfare with accordion, tambourine and happy claps', 4.0),
     # гости и покупатели
-    'cat': ('happy kitten purring softly with a tiny curious chirp, gentle and sweet', 1.2),
+    # котик-пчёлка: не кошачий звук, а награда — мяуканье и мурлыканье звучали как мотор
+    'cat': ('two quick happy marimba notes going up, soft wooden mallets', 0.9),
     'swarm': ('swarm of bees buzzing around then calming down, cartoon and friendly', 1.6),
     'golden-comb': ('magical golden sparkle shimmer with glittering chimes', 1.2),
-    'greet': ('friendly cartoon villager short cheerful hum greeting, no words', 0.8),
-    'parcel': ('cardboard gift box handed over, paper rustle and soft thump', 0.8),
+    'greet': ('small shop door bell ding, single gentle ring', 0.8),
+    'parcel': ('gift handed over: a soft cardboard tap followed by a tiny sparkling twinkle', 0.8),
     'bench': ('old wooden bench creaks softly as someone sits down', 0.8),
-    # фон
-    'meadow': ('peaceful summer meadow ambience, distant bees humming, gentle birdsong, soft breeze, seamless loop', 22.0),
 }
 
 def key():
@@ -47,8 +44,6 @@ def main(names, force):
             continue
         text, seconds = SOUNDS[name]
         body = {'text': f'{text}, {STYLE}', 'duration_seconds': seconds, 'prompt_influence': 0.5}
-        if name == 'meadow':
-            body['loop'] = True
         req = urllib.request.Request('https://api.elevenlabs.io/v1/sound-generation', data=json.dumps(body).encode(),
                                      headers={'xi-api-key': k, 'Content-Type': 'application/json'})
         try:

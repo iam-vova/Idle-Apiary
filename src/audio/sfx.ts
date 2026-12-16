@@ -262,9 +262,9 @@ export const sfx = {
   /** Собрана золотая сота. */
   goldenComb: () => sample('golden-comb', 0.75, 0) || [1047, 1319, 1568].forEach((f) => tone(f, 0.4, 'sine', 0.07)),
   /** Покупатель машет пасечнику. */
-  greet: () => void sample('greet', 0.4, 0.1),
+  greet: () => void sample('greet', 0.35, 0.05),
   /** Посылка перешла из рук в руки. */
-  parcel: () => void sample('parcel', 0.6),
+  parcel: () => void sample('parcel', 0.5),
   /** Пасечник присел на лавку. */
   bench: () => void sample('bench', 0.4),
 }
