@@ -246,15 +246,34 @@ export const rushLeft = (s: Homestead) => {
  */
 export function refreshOffers(s: Homestead) {
   const made = VARIETIES.filter((v) => s.game.hives.some((h) => h.variety === v))
+  const fair = isFairSeason(s)
   for (const offer of s.game.orders.offers) {
     const kind = offerKind(offer.id),
       turn = Math.floor((offer.id - 101) / 3)
     const variety = made.length ? made[turn % made.length]! : s.variety
     const second = made.length > 1 ? made[(turn + 1) % made.length]! : null
-    offer.wants = kind.name === 'Крупный' && second ? { [variety]: 5, [second]: 4 } : { [variety]: kind.amount }
+    if (fair && kind.name === 'Крупный') {
+      // ярмарочный: много мёда одного сорта и дороже — ради него стоит засадить участок под сорт
+      offer.wants = { [variety]: FAIR_ORDER.amount }
+      offer.reward = Math.round(orderBaseValue(offer.wants, s.config, s.game.shop?.level ?? 0) * FAIR_ORDER.premium)
+      continue
+    }
+    const amount = kind.amount * (fair ? FAIR_ORDER.scale : 1),
+      half = Math.ceil(amount / 2)
+    offer.wants =
+      kind.name === 'Крупный' && second ? { [variety]: half, [second]: amount - half } : { [variety]: amount }
     offer.reward = Math.round(orderBaseValue(offer.wants, s.config, s.game.shop?.level ?? 0) * kind.premium)
   }
 }
+/**
+ * Акт 2: с открытием долины заказы крупнее (scale), а крупный становится ярмарочным — один сорт, amount банок,
+ * дороже обычного. Смешанных больших заказов больше нет: выбор — какой сорт растить под ярмарку.
+ */
+export const FAIR_ORDER = { scale: 2, amount: 16, premium: 2.1 }
+export const isFairSeason = (s: Homestead) => s.game.plots.some((p) => p.id === 'g3' && p.unlocked)
+/** Заказ ярмарочный — крупный в сезон ярмарок. */
+export const isFairOrder = (s: Homestead, order: { id: number } | null | undefined) =>
+  !!order && isFairSeason(s) && !isFestivalOrder(order) && offerKind(order.id).name === 'Крупный'
 export function takeOrder(s: Homestead, id: number) {
   if (!s.board || s.phase !== 'idle') return false
   const before = new Set(s.game.orders.offers.map((o) => o.id))

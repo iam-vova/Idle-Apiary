@@ -357,7 +357,7 @@ const finaleStats = computedFromGame((): FinaleStats => {
     beds: g.flowers.length,
   }
 })
-/** Карточка финала: после целей главы 5 ведёт к площадке и праздничному набору. */
+/** Карточка праздника (конец акта 1): после целей главы 5 ведёт к площадке и праздничному набору. */
 const festivalCard = computed(() => {
   if (!festivalGoalsDone.value || festivalStage.value === 'done') return null
   if (festivalStage.value === 'none')
@@ -931,7 +931,7 @@ function scheduleEvent(range: readonly [number, number] = EVENT_EVERY_SEC) {
 /** Запустить событие (kind — для читов; без него — случайное из открытых в этой главе). */
 function launchEvent(kind?: MapEvent) {
   if (VALLEY_PLAYTEST) return false
-  // на паузе, во время загрузки, финала или в фоне гости не приходят — ждём следующего раза
+  // на паузе, во время загрузки, праздника или в фоне гости не приходят — ждём следующего раза
   const calm = !playing.value || loadingShown.value || !!jarFinale.value || document.hidden
   const pick =
     kind ?? (calm || disposed ? null : pickEvent(availableEvents(JAR ? null : chapterIndex.value), lastEvent))
@@ -1452,7 +1452,7 @@ onBeforeUnmount(() => {
         <QuestCard
           v-else-if="!VALLEY_PLAYTEST && festivalCard && !guideHidden"
           :number="0"
-          ribbon="Финал"
+          ribbon="Праздник"
           :title="festivalCard.title"
           :text="festivalCard.text"
           :progress="festivalCard.progress"

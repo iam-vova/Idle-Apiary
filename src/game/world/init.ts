@@ -33,7 +33,7 @@ export function addFlower(
     x,
     y,
     variety,
-    nectar: bedCapacity(cfg, { variety, level: 1 }),
+    nectar: bedCapacity(cfg, { variety, level: 1, x, y }),
     reservedNectar: 0,
     reservedSlots: 0,
     water: 0,
@@ -60,7 +60,7 @@ export function addBee(state: GameState, hiveId: Id): Bee {
 
 export function createEmptyState(nowMs: number): GameState {
   return {
-    saveVersion: 13,
+    saveVersion: 14,
     lastUpdatedAt: nowMs,
     time: 0,
     nextId: 1,
@@ -84,6 +84,7 @@ export function createEmptyState(nowMs: number): GameState {
       ordersShipped: 0,
       honeyByVariety: { clover: 0, lavender: 0, buckwheat: 0 },
       ordersByVariety: { clover: 0, lavender: 0, buckwheat: 0 },
+      largestMono: 0,
     },
   }
 }

@@ -116,10 +116,12 @@ export interface Stats {
   /** Мёд и выполненные заказы по сортам — для целей поздних глав. */
   honeyByVariety: Record<Variety, number>
   ordersByVariety: Record<Variety, number>
+  /** Самый большой отправленный заказ одного сорта, банок (ярмарочные заказы акта 2). */
+  largestMono: number
 }
 
 export interface GameState {
-  saveVersion: 13
+  saveVersion: 14
   /** Wall-clock момент (мс), до которого симуляция уже досчитана. */
   lastUpdatedAt: number
   /** Сколько секунд игрового времени просчитано. */

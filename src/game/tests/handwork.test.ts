@@ -159,7 +159,7 @@ describe('миграция сохранений', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     const state = result.data.state
-    expect(state.plots.map((p) => p.unlocked)).toEqual([true, true, false]) // было открыто 2 участка
+    expect(state.plots.map((p) => p.unlocked)).toEqual([true, true, false, false, false]) // было открыто 2 участка; долина закрыта
     expect(state.hives.map((h) => slotOf(h)?.id)).toEqual(['g0:h1', 'g0:h2', 'g1:h1'])
     expect(slotOf(state.flowers[0]!)?.id).toBe('g0:f1')
     expect(slotOf(state.extractor!)?.id).toBe('g0:x1')
@@ -176,7 +176,7 @@ describe('миграция сохранений', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     const state = result.data.state
-    expect(state.plots.map((p) => p.unlocked)).toEqual([true, true, true])
+    expect(state.plots.map((p) => p.unlocked)).toEqual([true, true, true, false, false])
     expect(state.hives.map((h) => slotOf(h)?.id)).toEqual(['g0:h1', 'g0:h2', 'g1:h1', 'g2:h1'])
     expect(state.coins).toBe(coins + 160)
     expect(checkInvariants(state)).toEqual([])
@@ -184,7 +184,7 @@ describe('миграция сохранений', () => {
 })
 
 describe('надставки улья', () => {
-  it('цены по уровням, деньги списываются, максимум — 5-й уровень; надставка даёт места пчёлам', () => {
+  it('цены по уровням, деньги списываются, максимум — 8-й уровень; надставка даёт места пчёлам', () => {
     const state = initializeGame(0)
     const hive = state.hives[0]!
     state.coins = 10_000
@@ -192,8 +192,8 @@ describe('надставки улья', () => {
     expect(upgradeHive(state, hive.id)).toEqual({ ok: true })
     expect(hive.level).toBe(2)
     expect(hiveBees(CONFIG, hive)).toBe(8)
-    for (let i = 0; i < 3; i++) expect(upgradeHive(state, hive.id)).toEqual({ ok: true })
-    expect(hive.level).toBe(5)
+    for (let i = 0; i < 6; i++) expect(upgradeHive(state, hive.id)).toEqual({ ok: true })
+    expect(hive.level).toBe(8)
     expect(state.coins).toBe(10_000 - CONFIG.prices.hiveUpgrade.reduce((a, b) => a + b, 0))
     expect(upgradePrice(hive)).toBeNull()
     const before = structuredClone(state)
@@ -289,7 +289,7 @@ describe('v8 → v9: компактный двор', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     const s = result.data.state
-    expect(s.plots.map((p) => p.unlocked)).toEqual([true, true, true])
+    expect(s.plots.map((p) => p.unlocked)).toEqual([true, true, true, false, false])
     expect(s.flowers).toHaveLength(8)
     expect(s.flowers.some((f) => f.variety === 'lavender')).toBe(true)
     expect(s.flowers.every((f) => f.level === 1 && slotOf(f))).toBe(true)

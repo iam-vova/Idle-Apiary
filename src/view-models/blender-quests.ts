@@ -307,7 +307,7 @@ export const GARDEN_QUESTS: readonly Quest[] = [
 
 /**
  * Глава 5 «Медовый фестиваль»: гречиха и автополив. Цели свободные. Когда все выполнены,
- * открывается площадка фестиваля, а с ней — праздничный набор, финал игры (см. FESTIVAL в slice/homestead).
+ * открывается площадка фестиваля, а с ней — праздничный набор, конец первого акта (см. FESTIVAL в slice/homestead).
  */
 export const FESTIVAL_QUESTS: readonly Quest[] = [
   {
@@ -356,6 +356,138 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
     progress: (s) => s.wellLevel,
   },
 ]
+
+const VALLEY = ['g3', 'g4']
+const onPlot = (o: Parameters<typeof slotOf>[0], plots: readonly string[]) => plots.includes(slotOf(o)?.plot ?? '')
+const valleyHives = (s: GameState, plots = VALLEY) => s.hives.filter((h) => onPlot(h, plots))
+const valleyBees = (s: GameState) => {
+  const ids = new Set(valleyHives(s).map((h) => h.id))
+  return s.bees.filter((b) => ids.has(b.hiveId)).length
+}
+/** Размер ярмарочного заказа — как FAIR_ORDER.amount в slice/homestead (view-model не тянет слой заказов). */
+export const FAIR_AMOUNT = 16
+
+/**
+ * Акт 2, глава «За рекой»: мост через реку, Солнечный склон с лавандовой почвой, ульи 6-го уровня
+ * и первые ярмарочные заказы. Откроется после праздника (мост — после фестиваля).
+ */
+export const RIVER_QUESTS: readonly Quest[] = [
+  {
+    id: 'open-slope',
+    reward: 200,
+    title: 'За рекой',
+    text: 'Откройте Солнечный склон',
+    target: 1,
+    action: 'journey',
+    progress: (s) => Number(s.plots.some((p) => p.id === 'g3' && p.unlocked)),
+  },
+  {
+    id: 'slope-bed',
+    reward: 200,
+    title: 'Лавандовый склон',
+    text: 'Посадите лаванду на склоне',
+    target: 1,
+    action: 'journey',
+    progress: (s) => s.flowers.filter((f) => f.variety === 'lavender' && onPlot(f, ['g3'])).length,
+  },
+  {
+    id: 'slope-hive',
+    reward: 200,
+    title: 'Дом за мостом',
+    text: 'Постройте улей на склоне',
+    target: 1,
+    action: 'journey',
+    progress: (s) => valleyHives(s, ['g3']).length,
+  },
+  {
+    id: 'hive-six',
+    reward: 200,
+    title: 'Шестой этаж',
+    text: 'Улей шестого уровня',
+    target: 6,
+    action: 'journey',
+    progress: (s) => level(s),
+  },
+  {
+    id: 'fair-order',
+    reward: 200,
+    title: 'Ярмарочный заказ',
+    text: `Отправьте ярмарочный заказ: ${FAIR_AMOUNT} банок одного сорта`,
+    target: FAIR_AMOUNT,
+    action: 'journey',
+    progress: (s) => s.stats.largestMono,
+  },
+  {
+    id: 'valley-bees',
+    reward: 200,
+    title: 'Пчёлы за рекой',
+    text: '10 пчёл в ульях долины',
+    target: 10,
+    action: 'journey',
+    progress: valleyBees,
+  },
+]
+
+/** Акт 2, глава «Лавандовая ярмарка»: Заливной луг, полная долина, улей 8-го уровня. */
+export const FAIR_QUESTS: readonly Quest[] = [
+  {
+    id: 'open-meadow',
+    reward: 250,
+    title: 'Заливной луг',
+    text: 'Откройте Заливной луг',
+    target: 1,
+    action: 'journey',
+    progress: (s) => Number(s.plots.some((p) => p.id === 'g4' && p.unlocked)),
+  },
+  {
+    id: 'meadow-beds',
+    reward: 250,
+    title: 'Луг в цвету',
+    text: 'Засадите все три клумбы луга',
+    target: 3,
+    action: 'journey',
+    progress: (s) => s.flowers.filter((f) => onPlot(f, ['g4'])).length,
+  },
+  {
+    id: 'valley-hives',
+    reward: 250,
+    title: 'Пасека долины',
+    text: 'Четыре улья в долине',
+    target: 4,
+    action: 'journey',
+    progress: (s) => valleyHives(s).length,
+  },
+  {
+    id: 'valley-family',
+    reward: 250,
+    title: 'Пчелиная долина',
+    text: '30 пчёл в ульях долины',
+    target: 30,
+    action: 'journey',
+    progress: valleyBees,
+  },
+  {
+    id: 'lavender-1000',
+    reward: 250,
+    title: 'Лавандовое море',
+    text: 'Произведите 1000 лавандового мёда',
+    target: 1000,
+    action: 'journey',
+    progress: (s) => s.stats.honeyByVariety.lavender,
+  },
+  {
+    id: 'hive-eight',
+    reward: 250,
+    title: 'Медовый терем',
+    text: 'Улей восьмого уровня',
+    target: 8,
+    action: 'journey',
+    progress: (s) => level(s),
+  },
+]
+
+/** Главы акта 2 включаются, когда у долины появится арт и меню стройки (см. docs/act-2.md). */
+export const ACT2_ENABLED = false
 
 /**
  * После праздника — «Мастер-пасечник»: долгие цели на полную прокачку хозяйства. Финал не ждёт их,
@@ -441,6 +573,7 @@ export const BLENDER_QUESTS: readonly Quest[] = [
   ...FIRST_QUESTS,
   ...GARDEN_QUESTS,
   ...FESTIVAL_QUESTS,
+  ...(ACT2_ENABLED ? [...RIVER_QUESTS, ...FAIR_QUESTS] : []),
   ...MASTER_QUESTS,
 ]
 
@@ -450,6 +583,12 @@ export const QUEST_CHAPTERS: readonly { name: string; count: number; free?: bool
   { name: 'Развитое хозяйство', count: 9, free: true },
   { name: 'Цветущий сад', count: GARDEN_QUESTS.length, free: true },
   { name: 'Медовый фестиваль', count: FESTIVAL_QUESTS.length, free: true },
+  ...(ACT2_ENABLED
+    ? [
+        { name: 'За рекой', count: RIVER_QUESTS.length, free: true },
+        { name: 'Лавандовая ярмарка', count: FAIR_QUESTS.length, free: true },
+      ]
+    : []),
   { name: 'Мастер-пасечник', count: MASTER_QUESTS.length, free: true },
 ]
 /** Где глава начинается в общем списке заданий. */

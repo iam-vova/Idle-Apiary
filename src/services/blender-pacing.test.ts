@@ -24,12 +24,21 @@ import {
   buyBuckwheatSeeds,
   buildBlenderWorkshop,
   upgradeBlenderWorkshop,
+  openValley,
+  valleyPrice,
+  valleySlot,
+  buildValleyBed,
+  buildValleyHive,
+  type ValleyGlade,
 } from './blender-production'
 import {
   BLENDER_QUESTS,
   FESTIVAL_QUESTS,
   GARDEN_QUESTS,
   MASTER_QUESTS,
+  RIVER_QUESTS,
+  FAIR_QUESTS,
+  FAIR_AMOUNT,
   blenderQuest,
   chapterStart,
 } from '../view-models/blender-quests'
@@ -42,6 +51,7 @@ import {
   FESTIVAL,
   buildFestival,
   startFestival,
+  FAIR_ORDER,
 } from '../game/slice/homestead'
 import * as commands from '../game/commands/commands'
 import { decodeFarm, encodeFarm } from './blender-save'
@@ -528,6 +538,7 @@ function idleProbe() {
       g.orders.active?.id ?? null,
       h.board,
       h.festival,
+      g.plots.filter((x) => x.unlocked).length,
     ])
     const watered = g.flowers.some((f, i) => f.water > (lastWater[i] ?? 0) + 1)
     lastWater = g.flowers.map((f) => f.water)
@@ -553,6 +564,7 @@ function idleProbe() {
       g.orders.active?.id ?? null,
       s.homestead.board,
       s.homestead.festival,
+      g.plots.filter((x) => x.unlocked).length,
     ])
   }
   return { tick, gaps, byPhase, quiet }
@@ -634,5 +646,118 @@ describe('простои: как долго игроку нечего решат
     expect(run.done.length).toBe(base.done.length)
     expect(total(probe)).toBeGreaterThan(total(plain) * 0.8)
     expect(visitors.counts.swarm).toBeGreaterThan(0)
+  })
+})
+
+/**
+ * Акт 2 «Лавандовая долина» тем же ботом после праздника: мост, склон, луг, ульи до 8-го уровня, ярмарочные заказы.
+ * Главы по очереди, как в игре: луг открывается после целей «За рекой». Всегда покупает самое дешёвое из нужного.
+ */
+function act2Run(cadence: number, onTick?: Tick) {
+  const s = festivalRun(cadence, onTick).session,
+    g = s.game
+  const chapters = [RIVER_QUESTS, FAIR_QUESTS]
+  const done: { id: string; at: number }[] = []
+  const has = (id: string) => done.some((d) => d.id === id)
+  let chapter = 0
+  const ends: number[] = []
+  const valleyBeds = (glade: ValleyGlade) => g.flowers.filter((f) => valleySlotOf(f) === glade).length
+  const valleySlotOf = (o: { x: number; y: number }) => (o.y >= 12 ? (o.x < 8 ? 'g3' : 'g4') : null) // поляны долины: y 12…17, склон слева, луг справа
+  const valleyHivesOf = (glade: ValleyGlade) => g.hives.filter((h) => valleySlotOf(h) === glade)
+  for (let t = 0; t <= 4 * 3600 && chapter < chapters.length; t++) {
+    for (const quest of chapters[chapter]!)
+      if (!has(quest.id) && quest.progress(g, true, 0) >= quest.target) {
+        done.push({ id: quest.id, at: t })
+        grantQuestReward(s, quest.reward)
+      }
+    if (chapters[chapter]!.every((q) => has(q.id))) {
+      ends.push(t)
+      chapter++
+    }
+    if (t % cadence === 0) {
+      if (s.homestead.board && !g.orders.active && s.homestead.phase === 'idle' && g.orders.offers.length) {
+        const best = [...g.orders.offers].sort((a, b) => b.reward - a.reward)[0]!
+        takeOrder(s.homestead, best.id)
+      }
+      const options: { price: number | null; act: () => unknown }[] = []
+      const slope = s.game.plots.some((p) => p.id === 'g3' && p.unlocked),
+        meadow = s.game.plots.some((p) => p.id === 'g4' && p.unlocked)
+      if (!slope) options.push({ price: valleyPrice('g3'), act: () => openValley(s, 'g3') })
+      else {
+        if (valleySlot(s, 'g3', 'flower'))
+          options.push({ price: bedPriceOf(CONFIG, 'lavender'), act: () => buildValleyBed(s, 'g3', 'lavender') })
+        if (valleySlot(s, 'g3', 'hive') && valleyBeds('g3') > valleyHivesOf('g3').length)
+          options.push({ price: commands.hivePrice(g), act: () => buildValleyHive(s, 'g3', 'lavender') })
+      }
+      if (chapter >= 1) {
+        if (!meadow) options.push({ price: valleyPrice('g4'), act: () => openValley(s, 'g4') })
+        else {
+          const kind = (valleyBeds('g4') % 2 ? 'buckwheat' : 'clover') as 'clover' | 'buckwheat'
+          if (valleySlot(s, 'g4', 'flower'))
+            options.push({ price: bedPriceOf(CONFIG, kind), act: () => buildValleyBed(s, 'g4', kind) })
+          const hives = valleyHivesOf('g4')
+          if (valleySlot(s, 'g4', 'hive') && valleyBeds('g4') > hives.length)
+            options.push({
+              price: commands.hivePrice(g),
+              act: () => buildValleyHive(s, 'g4', hives.some((h) => h.variety === 'clover') ? 'buckwheat' : 'clover'),
+            })
+        }
+      }
+      // Бот идёт к целям: самый высокий улей растёт к 6-му (8-му во второй главе) уровню, ульи долины —
+      // настолько, чтобы вместить нужных пчёл; пчёл покупает, пока в долине их меньше цели главы.
+      const top = g.hives.reduce((a, b) => (b.level > a.level ? b : a))
+      const valleyCrew = g.bees.filter((b) => g.hives.some((h) => h.id === b.hiveId && valleySlotOf(h))).length
+      const crewGoal = chapter === 0 ? 10 : 30
+      if (top.level < (chapter === 0 ? 6 : 8))
+        options.push({
+          price: commands.upgradePrice(top),
+          act: () => purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: top.id }),
+        })
+      for (const hive of g.hives) {
+        const valley = valleySlotOf(hive) !== null
+        const full = g.bees.filter((b) => b.hiveId === hive.id).length >= CONFIG.hiveLevels[hive.level - 1]!.bees
+        if (valley && full && valleyCrew < crewGoal && hive !== top)
+          options.push({
+            price: commands.upgradePrice(hive),
+            act: () => purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: hive.id }),
+          })
+        if (valley && !full && valleyCrew < crewGoal)
+          options.push({
+            price: commands.beePrice(g, CONFIG, hive.id),
+            act: () => purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: hive.id }),
+          })
+      }
+      const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
+      if (pick && availableCoins(s.homestead) >= pick.price!) pick.act()
+    }
+    onTick?.(s, 'Акт 2')
+    advanceBlenderProduction(s, 1000)
+  }
+  return { done, ends, coins: g.coins, levels: g.hives.map((h) => h.level), bees: g.bees.length, session: s }
+}
+
+describe('акт 2 «Лавандовая долина»', () => {
+  it('ярмарочный заказ в целях совпадает с заказом на доске', () => expect(FAIR_AMOUNT).toBe(FAIR_ORDER.amount))
+  it('обе главы проходятся примерно за час (40–80 минут)', () => {
+    const run = act2Run(5)
+    console.info(
+      `Акт 2: «За рекой» ${clock(run.ends[0] ?? 0)}, «Ярмарка» ${clock(run.ends[1] ?? 0)}, ` +
+        `ульи ${run.levels}, пчёл ${run.bees}, монет ${run.coins}\n` +
+        run.done.map((d) => `${clock(d.at).padStart(7)} ${d.id}`).join('\n'),
+    )
+    expect(run.done).toHaveLength(RIVER_QUESTS.length + FAIR_QUESTS.length)
+    expect(run.ends[1]!).toBeGreaterThan(40 * 60)
+    expect(run.ends[1]!).toBeLessThan(80 * 60)
+    const restored = decodeFarm(
+      encodeFarm(run.session, { questIndex: chapterStart(5), largestOrder: 9, guideHidden: false, playing: true }),
+    )
+    expect(restored).toMatchObject({ ok: true })
+  })
+  it('простои акта 2: пауза между решениями — не больше 3 минут', () => {
+    const probe = idleProbe()
+    act2Run(5, probe.tick)
+    console.info(`Простои:\n${idleReport(probe)}`)
+    const act2 = probe.gaps.filter((g) => g.phase === 'Акт 2').map((g) => g.took)
+    expect(Math.max(...act2)).toBeLessThanOrEqual(180)
   })
 })

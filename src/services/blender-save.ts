@@ -1,7 +1,15 @@
 import type { Variety } from '../game/model/config'
 import { CURRENT_VERSION, parse, serialize } from '../game/save/save'
 import { CONFIG } from '../game/model/config'
-import { createHomestead, FESTIVAL, SLICE_RULES, type Homestead, type Task, type Actor } from '../game/slice/homestead'
+import {
+  createHomestead,
+  FAIR_ORDER,
+  FESTIVAL,
+  SLICE_RULES,
+  type Homestead,
+  type Task,
+  type Actor,
+} from '../game/slice/homestead'
 import { slotOf } from '../game/world/slots'
 import { BLENDER_QUESTS, type QuestCardState } from '../view-models/blender-quests'
 import { createBlenderWorld } from './blender-world'
@@ -121,14 +129,18 @@ export function decodeFarm(raw: string | null): FarmParse {
     // v2 → v3: прежний старт открывал все поляны. Семян лаванды тогда не было — закрываем всё, кроме двора.
     if (v.version < 3) for (const plot of game.plots) plot.unlocked = plot.id === 'g0'
     // Только места, которые есть на карте: ульи и клумбы сортов, медогонка и лавка на своих местах.
+    // В долине (акт 2) сорт выбирает игрок: там любой.
+    const valley = (x: Parameters<typeof slotOf>[0]) => ['g3', 'g4'].includes(slotOf(x)?.plot ?? '')
+    const placed = (x: Parameters<typeof slotOf>[0] & { variety: string }) =>
+      valley(x) ? !!slotOf(x) : PLACES[slotOf(x)?.id ?? ''] === x.variety
     if (
-      game.hives.length > 4 ||
-      game.flowers.length > 6 ||
+      game.hives.filter((x) => !valley(x)).length > 4 ||
+      game.flowers.filter((x) => !valley(x)).length > 6 ||
       (game.extractor && slotOf(game.extractor)?.id !== 'g0:x1') ||
       (game.shop && slotOf(game.shop)?.id !== 'g0:s1') ||
       (game.hives.length > 0 && !game.hives.some((x) => slotOf(x)?.id === 'g0:h1')) ||
-      game.hives.some((x) => PLACES[slotOf(x)?.id ?? ''] !== x.variety) ||
-      game.flowers.some((x) => PLACES[slotOf(x)?.id ?? ''] !== x.variety)
+      !game.hives.every(placed) ||
+      !game.flowers.every(placed)
     )
       return { ok: false, reason: 'unsupported chapter layout' }
     // Ядро шагает по simulationDtMs, очередь задач — по 50 мс: производство отстаёт от часов сессии меньше чем на их сумму.
@@ -174,14 +186,17 @@ export function decodeFarm(raw: string | null): FarmParse {
       Object.entries(FESTIVAL.wants).every(([k, n]) => o.wants[k as Variety] === n) &&
       Object.entries(o.got).every(([k, n]) => integer(n) && n <= (o.wants[k as Variety] ?? 0))
     const festivalActive = festivalOrder(active) && h.festival === 'built'
-    // Заказ доски — 3, 6 или 9 мёда одного сорта или крупный на два сорта (5 + 4).
+    // Заказ доски — 3, 6 или 9 мёда одного сорта или крупный на два сорта (5 + 4). В сезон ярмарок (открыт склон)
+    // ещё вдвое больше (12) и ярмарочный — FAIR_ORDER.amount одного сорта.
+    const fair = game.plots.some((x) => x.id === 'g3' && x.unlocked)
+    const mono = fair ? [3, 6, 9, 12, FAIR_ORDER.amount] : [3, 6, 9]
     const validOrder = (o: typeof active) => {
       if (!o || !integer(o.id) || !integer(o.reward) || o.reward <= 0 || typeof o.customer !== 'string') return false
       const wants = Object.entries(o.wants)
       const amounts = wants.map(([, n]) => n).sort()
       return (
         wants.every(([v]) => ['clover', 'lavender', 'buckwheat'].includes(v)) &&
-        ((wants.length === 1 && [3, 6, 9].includes(amounts[0]!)) ||
+        ((wants.length === 1 && mono.includes(amounts[0]!)) ||
           (wants.length === 2 && amounts[0] === 4 && amounts[1] === 5)) &&
         Object.entries(o.got).every(([k, n]) => integer(n) && n <= (o.wants[k as Variety] ?? -1))
       )
@@ -257,7 +272,7 @@ export function decodeFarm(raw: string | null): FarmParse {
           object(r) &&
           integer(r.id) &&
           typeof r.customer === 'string' &&
-          [3, 6, 9, FESTIVAL_AMOUNT].includes(r.amount) &&
+          [...mono, 9, FESTIVAL_AMOUNT].includes(r.amount) &&
           integer(r.reward) &&
           number(r.seconds) &&
           number(r.produced) &&

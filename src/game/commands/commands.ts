@@ -277,6 +277,8 @@ export function shipOrder(state: GameState): CommandResult {
   state.stats.coinsEarned += order.reward
   state.stats.ordersShipped += 1
   for (const variety of VARIETIES) if (order.wants[variety]) state.stats.ordersByVariety[variety] += 1
+  const kinds = VARIETIES.filter((v) => order.wants[v])
+  if (kinds.length === 1) state.stats.largestMono = Math.max(state.stats.largestMono, order.wants[kinds[0]!]!)
   state.orders.active = null
   emit(state, { type: 'orderShipped', reward: order.reward })
   return ok()

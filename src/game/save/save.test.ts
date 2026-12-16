@@ -116,9 +116,11 @@ describe('v7 → v8: цельный сад', () => {
   it('сохраняет постройки, уровни, сорта, запасы и заказ при переносе заполненной пасеки', () => {
     const state = initializeGame(START)
     state.coins = 1_000_000
-    for (const plot of state.plots) plot.unlocked = true
+    // весь двор, как было до акта 2; долина за мостом закрыта
+    const yard = (plot: string) => !['g3', 'g4'].includes(plot)
+    for (const plot of state.plots) plot.unlocked = yard(plot.id)
     for (const slot of allSlots()) {
-      if (slot.id === 'g0:h1' || slot.id === 'g0:f1') continue
+      if (slot.id === 'g0:h1' || slot.id === 'g0:f1' || !yard(slot.plot)) continue
       expect(placeBuilding(state, slot.kind, slot.id).ok).toBe(true)
     }
     state.hives[0]!.level = 3

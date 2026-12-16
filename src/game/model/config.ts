@@ -9,6 +9,8 @@ export interface Glade {
   y: number
   w: number
   h: number
+  /** Почва: во сколько раз клумба этого сорта здесь даёт больше нектара (запас и восстановление). Нет — 1. */
+  soil?: Partial<Record<'clover' | 'lavender' | 'buckwheat', number>>
 }
 
 export const CONFIG = {
@@ -31,6 +33,10 @@ export const CONFIG = {
     { nectar: 120, honey: 55, speed: 1.5, bees: 10 },
     { nectar: 150, honey: 70, speed: 1.75, bees: 12 },
     { nectar: 180, honey: 85, speed: 2, bees: 14 },
+    // акт 2 «Лавандовая долина»: надставки после фестиваля
+    { nectar: 210, honey: 100, speed: 2.25, bees: 16 },
+    { nectar: 240, honey: 115, speed: 2.5, bees: 18 },
+    { nectar: 270, honey: 130, speed: 2.75, bees: 20 },
   ],
   /**
    * Уход за грядкой: удобрение поднимает запас нектара и скорость восстановления (множители к сорту)
@@ -81,7 +87,7 @@ export const CONFIG = {
   ],
   initialBees: 2,
   // Карта — один компактный двор 16×12 клеток (512×384 px): фон нарисован целиком одной картинкой.
-  world: { w: 16, h: 12 },
+  world: { w: 16, h: 17 },
 
   prices: {
     beeBase: 30, // первой пчелы и клевера хватает купить после стартового улья
@@ -92,7 +98,7 @@ export const CONFIG = {
     flower: 35,
     extractor: 100,
     shop: 300,
-    hiveUpgrade: [60, 150, 350, 700], // надставки: на 2–5-й уровень
+    hiveUpgrade: [60, 150, 350, 700, 1400, 2400, 3800], // надставки: на 2–5-й уровень, 6–8-й — в долине
     bedUpgrade: [1.5, 4], // уход за грядкой: цена — во столько раз дороже самой грядки сорта (2-й и 3-й уровень)
   },
   /**
@@ -107,6 +113,28 @@ export const CONFIG = {
     { id: 'g0', name: 'Медовый двор', price: 0, x: 0, y: 0, w: 11, h: 9 },
     { id: 'g1', name: 'Лавандовая опушка', price: 250, x: 11, y: 0, w: 5, h: 9 },
     { id: 'g2', name: 'Гречишное поле', price: 400, x: 0, y: 9, w: 16, h: 3 },
+    // Акт 2 «Лавандовая долина» за мостом: открывается после фестиваля. У участков своя почва —
+    // что где сажать, решает игрок: склон любит лаванду, заливной луг — клевер и гречиху.
+    {
+      id: 'g3',
+      name: 'Солнечный склон',
+      price: 1500,
+      x: 0,
+      y: 12,
+      w: 8,
+      h: 5,
+      soil: { lavender: 1.6, clover: 0.9, buckwheat: 0.8 },
+    },
+    {
+      id: 'g4',
+      name: 'Заливной луг',
+      price: 3000,
+      x: 8,
+      y: 12,
+      w: 8,
+      h: 5,
+      soil: { clover: 1.5, buckwheat: 1.4, lavender: 0.7 },
+    },
   ] as readonly Glade[],
 
   /**
@@ -185,12 +213,18 @@ export const maxHiveLevel = (cfg: Config) => cfg.hiveLevels.length
 export const hiveBees = (cfg: Config, hive: { level: number }) => levelOf(cfg, hive).bees
 
 const bedLevelOf = (cfg: Config, bed: { level: number }) => cfg.bedLevels[bed.level - 1]!
+/** Поляна, на которой стоит точка (клетки мира). */
+export const gladeAt = (cfg: Config, x: number, y: number) =>
+  cfg.glades.find((g) => x >= g.x && x < g.x + g.w && y >= g.y && y < g.y + g.h)
+/** Почва под клумбой: множитель нектара для её сорта (без координат — 1). */
+export const soilOf = (cfg: Config, bed: { variety: Variety; x?: number; y?: number }) =>
+  bed.x === undefined || bed.y === undefined ? 1 : (gladeAt(cfg, bed.x, bed.y)?.soil?.[bed.variety] ?? 1)
 export const maxBedLevel = (cfg: Config) => cfg.bedLevels.length
 /** Запас и восстановление нектара грядки с учётом сорта и ухода. */
-export const bedCapacity = (cfg: Config, bed: { variety: Variety; level: number }) =>
-  Math.round(flowerCapacityOf(cfg, bed.variety) * bedLevelOf(cfg, bed).capacity)
-export const bedRegen = (cfg: Config, bed: { variety: Variety; level: number }) =>
-  flowerRegenOf(cfg, bed.variety) * bedLevelOf(cfg, bed).regen
+export const bedCapacity = (cfg: Config, bed: { variety: Variety; level: number; x?: number; y?: number }) =>
+  Math.round(flowerCapacityOf(cfg, bed.variety) * bedLevelOf(cfg, bed).capacity * soilOf(cfg, bed))
+export const bedRegen = (cfg: Config, bed: { variety: Variety; level: number; x?: number; y?: number }) =>
+  flowerRegenOf(cfg, bed.variety) * bedLevelOf(cfg, bed).regen * soilOf(cfg, bed)
 /** Сколько пчёл собирают на грядке одновременно. */
 export const bedSlots = (cfg: Config, bed: { level: number }) => bedLevelOf(cfg, bed).slots
 /** Цена ухода за грядкой до следующего уровня; null — уже максимум. */

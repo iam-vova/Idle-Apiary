@@ -75,14 +75,14 @@ onMounted(() => dialog.value?.focus())
       </template>
       <template v-else>
         <div class="festival-finale__credits">
-          <p>Пасека</p>
-          <p>Уютная игра о пчёлах, цветах и мёде</p>
-          <p>Спасибо, что играли!</p>
+          <p>Конец первого акта</p>
+          <p>За рекой лежит Лавандовая долина</p>
+          <p>История пасеки продолжается</p>
         </div>
         <button class="game-button game-button--build game-button--wide" @click="$emit('close')">
           Вернуться на пасеку
         </button>
-        <p class="festival-finale__note">Хозяйство остаётся с вами: пчёлы продолжат работу, заказы — приходить.</p>
+        <p class="festival-finale__note">Пчёлы продолжают работу, заказы — приходить.</p>
       </template>
     </section>
   </div>

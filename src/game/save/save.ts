@@ -1,5 +1,5 @@
 import { checkInvariants } from '../systems/invariants'
-import { bedCapacity, bedPriceOf, CONFIG, VARIETIES, type Variety } from '../model/config'
+import { bedCapacity, bedPriceOf, CONFIG, VARIETIES, type Config, type Variety } from '../model/config'
 import type { GameState } from '../model/state'
 import { fillOffers } from '../systems/orders'
 import { allSlots } from '../world/slots'
@@ -7,7 +7,7 @@ import { allSlots } from '../world/slots'
 // Формат сохранения ядра: JSON; запись и резерв — в services/storage (createSnapshotPersistence).
 // Время не трогаем: lastUpdatedAt лежит в сохранении, догоняет обычный catchUp — без двойного учёта.
 
-export const CURRENT_VERSION = 13
+export const CURRENT_VERSION = 14
 
 /** Всё, что сохраняется: игра и прогресс подсказок первого входа. */
 export interface SaveData {
@@ -164,23 +164,36 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
     state.saveVersion = 13
     return raw
   },
+  // v14: акт 2 — за мостом два участка долины, пока закрытые.
+  13: (raw) => {
+    if (!isObject(raw.state)) return raw
+    const state = raw.state
+    const plots = Array.isArray(state.plots) ? state.plots : []
+    for (const glade of CONFIG.glades.slice(plots.length)) plots.push({ id: glade.id, unlocked: false })
+    state.plots = plots
+    if (isObject(state.stats)) state.stats.largestMono ??= 0
+    state.saveVersion = 14
+    return raw
+  },
 }
 
 /** Цены построек и полян до компактного двора (v8) — для честного возврата денег. */
 const V8 = { hive: 160, bee: 15, gladePrices: [0, 250, 400, 600, 850], hiveUpgrade: [60, 150] }
+/** Двор до акта 2: три поляны. Старые миграции раскладывают хозяйство по ним, долина добавляется в v14. */
+const YARD: Config = { ...CONFIG, glades: CONFIG.glades.slice(0, 3) }
 
 function compactYard(state: Record<string, any>) {
   const list = (key: string): Record<string, any>[] => (Array.isArray(state[key]) ? state[key].filter(isObject) : [])
-  const slotsOf = (kind: string) => allSlots(CONFIG).filter((s) => s.kind === kind).length
+  const slotsOf = (kind: string) => allSlots(YARD).filter((s) => s.kind === kind).length
   let refund = 0
   for (const f of list('flowers')) f.level ??= 1
 
   // поляны сверх трёх — деньгами
   const plots = list('plots')
   plots.forEach((p, i) => {
-    if (i >= CONFIG.glades.length && p.unlocked === true) refund += V8.gladePrices[i] ?? 0
+    if (i >= YARD.glades.length && p.unlocked === true) refund += V8.gladePrices[i] ?? 0
   })
-  state.plots = plots.slice(0, CONFIG.glades.length)
+  state.plots = plots.slice(0, YARD.glades.length)
 
   // ульи: остаются самые развитые (уровень, затем пчёлы)
   const bees = list('bees')
@@ -272,8 +285,8 @@ function resetFlights(state: Record<string, any>) {
 function migratePlacesToSlots(state: Record<string, any>) {
   const oldPlots: unknown[] = Array.isArray(state.plots) ? state.plots : []
   let open = Math.max(1, oldPlots.filter((p) => isObject(p) && p.unlocked === true).length)
-  const slots = allSlots(CONFIG)
-  const gladeIndex = new Map(CONFIG.glades.map((g, i) => [g.id, i]))
+  const slots = allSlots(YARD)
+  const gladeIndex = new Map(YARD.glades.map((g, i) => [g.id, i]))
   const taken = new Set<string>()
   const place = (o: Record<string, any>, kind: string) => {
     for (;;) {
@@ -284,7 +297,7 @@ function migratePlacesToSlots(state: Record<string, any>) {
         o.y = slot.y
         return
       }
-      if (open >= CONFIG.glades.length) return // мест нет совсем — сохранение не пройдёт проверку
+      if (open >= YARD.glades.length) return // мест нет совсем — сохранение не пройдёт проверку
       open++
     }
   }
@@ -292,7 +305,7 @@ function migratePlacesToSlots(state: Record<string, any>) {
   for (const h of objects('hives')) place(h, 'hive')
   for (const f of objects('flowers')) place(f, 'flower')
   for (const key of ['extractor', 'shop']) if (isObject(state[key])) place(state[key], key)
-  state.plots = CONFIG.glades.map((g, i) => ({ id: g.id, unlocked: i < open }))
+  state.plots = YARD.glades.map((g, i) => ({ id: g.id, unlocked: i < open }))
 
   resetFlights(state)
 }
@@ -352,6 +365,7 @@ export function validateState(s: unknown): string | null {
       'flowersWatered',
       'hivesHarvested',
       'ordersShipped',
+      'largestMono',
     ])
   )
     return 'bad stats'

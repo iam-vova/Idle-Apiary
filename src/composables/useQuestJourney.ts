@@ -67,7 +67,7 @@ export function useQuestJourney(
   const journey = computed(() => {
     void revision.value
     const summary = journeySummary(chapters.value)
-    return waiting() ? { ...summary, label: 'Финал · фестиваль' } : summary
+    return waiting() ? { ...summary, label: 'Праздник · фестиваль' } : summary
   })
 
   /**
