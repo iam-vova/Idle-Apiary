@@ -11,7 +11,7 @@ SOUNDS = {
     'click': ('very soft muted pop of a bubble, tiny gentle UI tap, almost silent, no wood, no clack', 0.5),
     'coin': ('single small gold coin clink, bright and light', 0.5),
     'harvest': ('honey jar collected, cheerful small coins jingle with a soft pop', 1.0),
-    'splash': ('soft gentle sprinkle of water drops on leaves and flowers, light shower from a watering can rose, calm', 1.2),
+    'splash': ('a few big soft water drops falling on leaves, plip plop, gentle', 1.0),
     'bee': ('cute cartoon bee buzzing and zooming past', 1.0),
     'build': ('wooden structure placed, soft thunk with two light hammer taps', 1.2),
     'quest': ('short cheerful magical chime, task complete', 1.0),
