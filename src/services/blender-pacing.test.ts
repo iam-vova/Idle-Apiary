@@ -707,7 +707,7 @@ function act2Run(cadence: number, onTick?: Tick) {
       // настолько, чтобы вместить нужных пчёл; пчёл покупает, пока в долине их меньше цели главы.
       const top = g.hives.reduce((a, b) => (b.level > a.level ? b : a))
       const valleyCrew = g.bees.filter((b) => g.hives.some((h) => h.id === b.hiveId && valleySlotOf(h))).length
-      const crewGoal = chapter === 0 ? 10 : 30
+      const crewGoal = chapter === 0 ? 10 : 40
       if (top.level < (chapter === 0 ? 6 : 8))
         options.push({
           price: commands.upgradePrice(top),

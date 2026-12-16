@@ -129,7 +129,7 @@ export function decodeFarm(raw: string | null): FarmParse {
     // v2 → v3: прежний старт открывал все поляны. Семян лаванды тогда не было — закрываем всё, кроме двора.
     if (v.version < 3) for (const plot of game.plots) plot.unlocked = plot.id === 'g0'
     // Только места, которые есть на карте: ульи и клумбы сортов, медогонка и лавка на своих местах.
-    // В долине (акт 2) сорт выбирает игрок: там любой.
+    // В долине (акт 2) сорт выбирает игрок: там любой; мест — по три улья и три клумбы на участок.
     const valley = (x: Parameters<typeof slotOf>[0]) => ['g3', 'g4'].includes(slotOf(x)?.plot ?? '')
     const placed = (x: Parameters<typeof slotOf>[0] & { variety: string }) =>
       valley(x) ? !!slotOf(x) : PLACES[slotOf(x)?.id ?? ''] === x.variety
