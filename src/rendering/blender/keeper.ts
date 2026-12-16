@@ -63,6 +63,8 @@ export const KEEPER_RULES = {
   /** Вероятность без дела пойти посидеть на лавке и сколько сидит, секунды. */
   benchChance: 0.3,
   sit: [10, 18] as [number, number],
+  /** Не сидел дольше этого (секунд) — в первую же свободную минуту идёт на лавку. */
+  benchEvery: 45,
 }
 /** Направление на экране по сдвигу на земле: 0 — E, 1 — SE, 2 — S … 7 — NE (как ряды атласа). */
 export function screenDirection(dx: number, dy: number) {
@@ -279,6 +281,8 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
     anim: KeeperAnim = 'idle',
     animTime = 0,
     waved = false,
+    /** Сколько секунд не сидел на лавке. */
+    sinceSit = 0,
     destination: Ground | null = null,
     needsRoute = false
   const queue: KeeperTask[] = []
@@ -338,7 +342,8 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
   /** Без дел: сходить к случайной постройке или домой. */
   function wander() {
     const bench = options.bench
-    if (bench && meta.animations.sit && dist(point, bench.front) > 1 && rnd() < KEEPER_RULES.benchChance) {
+    const tired = sinceSit >= KEEPER_RULES.benchEvery
+    if (bench && meta.animations.sit && dist(point, bench.front) > 1 && (tired || rnd() < KEEPER_RULES.benchChance)) {
       task = { kind: 'visit', at: bench.front, face: bench.seat, bench: true }
       return go(bench.front, 'go')
     }
@@ -393,6 +398,7 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
         else if (phase !== 'sit' && phase !== 'settle') point = clearPoint(point, options.obstacles?.() ?? []) ?? point
       }
       if (dt <= 0) return
+      sinceSit = phase === 'sit' ? 0 : sinceSit + dt
       if (phase === 'settle') {
         play('walk')
         step(dt, walkSpeed)
@@ -480,7 +486,7 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
       waved = true
       play('wave')
     },
-    /** Занят делом от игры (не прогулкой). */
+    /** Занят делом от игры (не прогулкой) или отдыхает на лавке. */
     /** Новые дорожки (открылась глава): дальше пасечник ходит и по ним. */
     setGraph(next: PathGraph) {
       graph = next
@@ -490,7 +496,14 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
       needsRoute = true
     },
     get busy() {
-      return queue.length > 0 || (task !== null && task.kind !== 'visit')
+      // идёт к лавке или сидит — отдыхает: мелкие поручения (ящики к лавке) подождут
+      return (
+        queue.length > 0 ||
+        (task !== null && task.kind !== 'visit') ||
+        phase === 'sit' ||
+        phase === 'settle' ||
+        task?.bench === true
+      )
     },
   }
 }

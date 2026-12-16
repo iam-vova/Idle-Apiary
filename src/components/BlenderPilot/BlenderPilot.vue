@@ -468,8 +468,18 @@ const coach = computed(() => {
     !!jarFinale.value
   if (blocked || !(tutorialPhase.value || idle.value)) return null
   // постройка задания пока не по карману — молчим: игрок копит монеты сам, без подсказок по кругу
-  const kind = BUILD_QUESTS[tutorialQuest.value]
-  const price = kind ? buildMenuItems.value.find((o) => o.kind === kind)?.price : null
+  // то же с пчелой и улучшениями: иначе «Нажми на цветник» ведёт в панель, где кнопка серая, и так по кругу
+  const quest = tutorialQuest.value,
+    kind = BUILD_QUESTS[quest]
+  const price = kind
+    ? buildMenuItems.value.find((o) => o.kind === kind)?.price
+    : quest === 'bee'
+      ? farm.value.beePrice
+      : quest === 'upgrade'
+        ? farm.value.hiveUpgrade
+        : quest === 'bed-care'
+          ? farm.value.bedUpgrade
+          : null
   if (price != null && price > farm.value.coins) return null
   return { text: HINT_TEXT[h], dim: tutorialPhase.value }
 })

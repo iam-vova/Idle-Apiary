@@ -101,4 +101,16 @@ describe('пасечник', () => {
     k.update(0.1)
     expect(k.pose().anim).toBe('walk')
   })
+  it('давно не сидел — в первую свободную минуту идёт на лавку, даже если случай не выпал', () => {
+    const withSit: KeeperMeta = { ...meta, animations: { ...meta.animations, sit: { ...clip(8, 4), dirs: ['SW'] } } }
+    const bench = { seat: { x: 3, y: 0.3 }, front: { x: 3, y: -0.4 } }
+    // random 0.99: сам по себе на лавку не пошёл бы
+    const k = createKeeper(graph, { x: 0, y: 0 }, withSit, { bench, random: () => 0.99 })
+    let sat = false
+    for (let t = 0; t < 90 && !sat; t += 0.1) {
+      k.update(0.1)
+      sat = k.pose().anim === 'sit'
+    }
+    expect(sat).toBe(true)
+  })
 })
