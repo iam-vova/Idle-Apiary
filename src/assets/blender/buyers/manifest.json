@@ -1,0 +1,687 @@
+{
+ "pixels_per_meter": 130.0,
+ "rows": [
+  "E",
+  "SE",
+  "S",
+  "SW",
+  "W",
+  "NW",
+  "N",
+  "NE"
+ ],
+ "buyers": [
+  {
+   "name": "grandma",
+   "frame": [
+    88,
+    116
+   ],
+   "pivot": [
+    44.2,
+    98.8
+   ],
+   "height_m": 0.78,
+   "walk_speed": 0.334,
+   "animations": {
+    "walk": {
+     "image": "grandma_walk-c1b13ec5ebe8.webp",
+     "frames": 24,
+     "fps": 24.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "carry": {
+     "image": "grandma_carry-cc11bf1829b7.webp",
+     "frames": 24,
+     "fps": 24.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "idle": {
+     "image": "grandma_idle-960b4d8bbc40.webp",
+     "frames": 12,
+     "fps": 4.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "greet": {
+     "image": "grandma_greet-83bbd176b3e0.webp",
+     "frames": 18,
+     "fps": 6.0,
+     "loop": false,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    },
+    "take": {
+     "image": "grandma_take-83554240b625.webp",
+     "frames": 18,
+     "fps": 6.0,
+     "loop": false,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "cheer": {
+     "image": "grandma_cheer-ce17e107e582.webp",
+     "frames": 15,
+     "fps": 8.0,
+     "loop": false,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    },
+    "dance": {
+     "image": "grandma_dance-2b63cc275f15.webp",
+     "frames": 31,
+     "fps": 4.8,
+     "loop": true,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    }
+   }
+  },
+  {
+   "name": "rain",
+   "frame": [
+    73,
+    94
+   ],
+   "pivot": [
+    36.4,
+    78.0
+   ],
+   "height_m": 0.64,
+   "walk_speed": 0.274,
+   "animations": {
+    "walk": {
+     "image": "rain_walk-d2eae6677f2c.webp",
+     "frames": 24,
+     "fps": 24.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "carry": {
+     "image": "rain_carry-c5a9db6913dc.webp",
+     "frames": 24,
+     "fps": 24.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "idle": {
+     "image": "rain_idle-c51b1f8edce5.webp",
+     "frames": 12,
+     "fps": 4.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "greet": {
+     "image": "rain_greet-4b6a202a3ec2.webp",
+     "frames": 18,
+     "fps": 6.0,
+     "loop": false,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    },
+    "take": {
+     "image": "rain_take-e171c607b9eb.webp",
+     "frames": 18,
+     "fps": 6.0,
+     "loop": false,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "cheer": {
+     "image": "rain_cheer-520a5090451b.webp",
+     "frames": 15,
+     "fps": 8.0,
+     "loop": false,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    },
+    "dance": {
+     "image": "rain_dance-d445c18b5d56.webp",
+     "frames": 31,
+     "fps": 4.8,
+     "loop": true,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    }
+   }
+  },
+  {
+   "name": "chef",
+   "frame": [
+    118,
+    140
+   ],
+   "pivot": [
+    58.9,
+    118.7
+   ],
+   "height_m": 0.92,
+   "walk_speed": 0.394,
+   "animations": {
+    "walk": {
+     "image": "chef_walk-997dfd97bee9.webp",
+     "frames": 24,
+     "fps": 24.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "carry": {
+     "image": "chef_carry-13784f539b39.webp",
+     "frames": 24,
+     "fps": 24.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "idle": {
+     "image": "chef_idle-394f8daa21b8.webp",
+     "frames": 12,
+     "fps": 4.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "greet": {
+     "image": "chef_greet-f880baa5e8cc.webp",
+     "frames": 18,
+     "fps": 6.0,
+     "loop": false,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    },
+    "take": {
+     "image": "chef_take-51a23933b0cd.webp",
+     "frames": 18,
+     "fps": 6.0,
+     "loop": false,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "cheer": {
+     "image": "chef_cheer-fe92ba994686.webp",
+     "frames": 15,
+     "fps": 8.0,
+     "loop": false,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    },
+    "dance": {
+     "image": "chef_dance-bc9b51475dd1.webp",
+     "frames": 31,
+     "fps": 4.8,
+     "loop": true,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    }
+   }
+  },
+  {
+   "name": "sunny",
+   "frame": [
+    101,
+    135
+   ],
+   "pivot": [
+    50.3,
+    115.3
+   ],
+   "height_m": 0.84,
+   "walk_speed": 0.36,
+   "animations": {
+    "walk": {
+     "image": "sunny_walk-e4b99c0d0646.webp",
+     "frames": 24,
+     "fps": 24.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "carry": {
+     "image": "sunny_carry-b1a06d9a0476.webp",
+     "frames": 24,
+     "fps": 24.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "idle": {
+     "image": "sunny_idle-89694816e589.webp",
+     "frames": 12,
+     "fps": 4.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "greet": {
+     "image": "sunny_greet-a7d0495ff4bc.webp",
+     "frames": 18,
+     "fps": 6.0,
+     "loop": false,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    },
+    "take": {
+     "image": "sunny_take-a7dc65703b00.webp",
+     "frames": 18,
+     "fps": 6.0,
+     "loop": false,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "cheer": {
+     "image": "sunny_cheer-e0fd453f3ed9.webp",
+     "frames": 15,
+     "fps": 8.0,
+     "loop": false,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    },
+    "dance": {
+     "image": "sunny_dance-d83f7d9eab5e.webp",
+     "frames": 31,
+     "fps": 4.8,
+     "loop": true,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    }
+   }
+  },
+  {
+   "name": "cheerful",
+   "frame": [
+    97,
+    133
+   ],
+   "pivot": [
+    48.5,
+    112.7
+   ],
+   "height_m": 0.86,
+   "walk_speed": 0.368,
+   "animations": {
+    "walk": {
+     "image": "cheerful_walk-74d8679b3d96.webp",
+     "frames": 24,
+     "fps": 24.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "carry": {
+     "image": "cheerful_carry-1de689d66847.webp",
+     "frames": 24,
+     "fps": 24.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "idle": {
+     "image": "cheerful_idle-75b382bb03ff.webp",
+     "frames": 12,
+     "fps": 4.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "greet": {
+     "image": "cheerful_greet-798f5064d0dd.webp",
+     "frames": 18,
+     "fps": 6.0,
+     "loop": false,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    },
+    "take": {
+     "image": "cheerful_take-32292d5d9507.webp",
+     "frames": 18,
+     "fps": 6.0,
+     "loop": false,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "cheer": {
+     "image": "cheerful_cheer-8e695fe14690.webp",
+     "frames": 15,
+     "fps": 8.0,
+     "loop": false,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    },
+    "dance": {
+     "image": "cheerful_dance-cb5798ce7956.webp",
+     "frames": 31,
+     "fps": 4.8,
+     "loop": true,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    }
+   }
+  },
+  {
+   "name": "forest",
+   "frame": [
+    109,
+    141
+   ],
+   "pivot": [
+    54.6,
+    119.6
+   ],
+   "height_m": 0.88,
+   "walk_speed": 0.377,
+   "animations": {
+    "walk": {
+     "image": "forest_walk-46f34e21b6f8.webp",
+     "frames": 24,
+     "fps": 24.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "carry": {
+     "image": "forest_carry-75717b67a2fb.webp",
+     "frames": 24,
+     "fps": 24.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "idle": {
+     "image": "forest_idle-fd8eb14daede.webp",
+     "frames": 12,
+     "fps": 4.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "greet": {
+     "image": "forest_greet-16b4bb76fc9a.webp",
+     "frames": 18,
+     "fps": 6.0,
+     "loop": false,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    },
+    "take": {
+     "image": "forest_take-b81b263848ce.webp",
+     "frames": 18,
+     "fps": 6.0,
+     "loop": false,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "cheer": {
+     "image": "forest_cheer-fee8f1ac6f18.webp",
+     "frames": 15,
+     "fps": 8.0,
+     "loop": false,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    },
+    "dance": {
+     "image": "forest_dance-1c347f0ba613.webp",
+     "frames": 31,
+     "fps": 4.8,
+     "loop": true,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    }
+   }
+  }
+ ]
+}

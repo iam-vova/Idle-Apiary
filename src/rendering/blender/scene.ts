@@ -6,6 +6,8 @@ import { availableFarmPack, farmCamera, farmGeometry, farmStartView, hiveModel, 
 import { standaloneBoard, boardPlacement } from './board'
 import { FrameInvalidation } from './frame-cache'
 import catBodyUrl from '../../assets/blender/cat/cat-body.webp'
+import benchUrl from '../../assets/blender/bench/bench.webp'
+import benchRig from '../../assets/blender/bench/bench.json'
 import catWingFarUrl from '../../assets/blender/cat/cat-wing-far.webp'
 import catWingNearUrl from '../../assets/blender/cat/cat-wing-near.webp'
 import catRig from '../../assets/blender/cat/cat.json'
@@ -13,13 +15,16 @@ import { MAP_GRADE, gradeImage } from './color-grade'
 import { SLOT_LAYER, layerOf, type FarmInteraction, type SceneSelection } from './farm-layout'
 import {
   availableKeeperPack,
+  blocked,
   clearPoint,
   createKeeper,
   pathGraph,
+  route,
   type Ground,
   type KeeperAnim,
   type Obstacle,
 } from './keeper'
+import { availableBuyerPack, createVisitor, farthestEnd, type BuyerAnim, type BuyerSkin, type Visitor } from './buyers'
 
 /** Пчёлы крупнее настоящего масштаба: в кадре всего хозяйства иначе теряются. */
 const BEE_SCALE = 1.5
@@ -40,6 +45,8 @@ export interface SceneOptions {
   statue?: boolean
   /** Только при создании: глава окружения и хозяйство, чтобы загрузить сразу нужные слои, а не все. */
   stage?: number
+  /** URL продолжения карты для среза долины. */
+  valleyGround?: string
   state?: GameState | null
 }
 /** Картинка слоя: загруженная или собранная на холсте (банка с мёдом нужного уровня). */
@@ -59,7 +66,9 @@ export async function createBlenderScene(
   onSelect?: (selection: SceneSelection | null) => void,
   onProgress?: (share: number) => void,
 ) {
-  const pack = availableFarmPack(initial.jar ? 'jar' : initial.statue ? 'statue' : undefined)
+  const pack = availableFarmPack(
+    initial.valleyGround ? 'lavender-valley' : initial.jar ? 'jar' : initial.statue ? 'statue' : undefined,
+  )
   if (!pack) throw new Error('Комплект первой главы не установлен.')
   const frame = farmCamera(pack.manifest),
     atlasInfo = pack.manifest.bee
@@ -189,6 +198,7 @@ export async function createBlenderScene(
     pack.water.length +
     pack.lanterns.length +
     first.length +
+    Number(!!initial.valleyGround) +
     (initial.jar && pack.jar ? 3 : 0) +
     (initial.statue && pack.statue ? 6 + 2 * pack.statue.props.length : 0)
   let loaded = 0
@@ -198,12 +208,13 @@ export async function createBlenderScene(
       onProgress?.(Math.min(1, loaded / expected))
       return image
     })
-  const [ground, water, lanterns, , atlas] = await Promise.all([
+  const [ground, water, lanterns, , atlas, valleyGround] = await Promise.all([
     counted(firstGround),
     Promise.all(pack.water.map((url) => counted(url))),
     Promise.all(pack.lanterns.map(async (l) => ({ ...l, image: await counted(l.image, false) }))),
     Promise.all(first.map(async (url) => art.set(url, await counted(url)))),
     counted(pack.atlas, false),
+    initial.valleyGround ? counted(initial.valleyGround, false) : null,
   ])
   const jarPack =
     initial.jar && pack.jar
@@ -240,6 +251,45 @@ export async function createBlenderScene(
         keeperSheets = Object.fromEntries(list) as Record<KeeperAnim, Picture>
       })
       .catch(() => undefined)
+  const buyerPack = availableBuyerPack()
+  /**
+   * Атласы покупателей тяжёлые в памяти (распакованная ходьба — десяток мегабайт): грузим только анимации,
+   * нужные пришедшему на карту, и выгружаем, когда их больше никто не играет.
+   */
+  const buyerSheets = new Map<string, Picture | null>()
+  const sheetKey = (skin: BuyerSkin, anim: BuyerAnim) => `${skin.name}:${anim}`
+  /** Что играет покупатель за посылкой и гость праздника. */
+  const ROLE_ANIMS: Record<'buyer' | 'guest', BuyerAnim[]> = {
+    buyer: ['walk', 'greet', 'idle', 'take', 'carry'],
+    guest: ['cheer', 'dance', 'walk'],
+  }
+  function wantSheets(skin: BuyerSkin, role: 'buyer' | 'guest') {
+    for (const anim of ROLE_ANIMS[role]) {
+      const key = sheetKey(skin, anim)
+      if (buyerSheets.has(key)) continue
+      buyerSheets.set(key, null)
+      void buyerPack!
+        .url(skin.animations[anim].image)
+        .then(load)
+        .then((image) => {
+          // пока грузилось, посетитель мог уйти — тогда атлас не нужен
+          if (buyerSheets.has(key) && !disposed) buyerSheets.set(key, gradeImage(image, MAP_GRADE))
+        })
+        .catch(() => buyerSheets.delete(key))
+    }
+  }
+  /** Все анимации роли загружены: до этого посетитель не рисуется, чтобы не мигать между клипами. */
+  const sheetsReady = (skin: BuyerSkin, role: 'buyer' | 'guest') =>
+    ROLE_ANIMS[role].every((anim) => buyerSheets.get(sheetKey(skin, anim)))
+  /** Выгрузить атласы, которые не играет ни один посетитель на карте. */
+  function dropSheets() {
+    const used = new Set(visitors.flatMap((x) => ROLE_ANIMS[x.role].map((anim) => sheetKey(x.skin, anim))))
+    for (const [key, sheet] of buyerSheets)
+      if (!used.has(key)) {
+        if (sheet instanceof HTMLCanvasElement) sheet.width = sheet.height = 0
+        buyerSheets.delete(key)
+      }
+  }
   const farm = farmGeometry(pack.manifest)
   /** Слой во всю карту: обрезанный ставится на своё место. */
   const blitLayer = (context: CanvasRenderingContext2D, image: Picture) => {
@@ -321,6 +371,7 @@ export async function createBlenderScene(
   Object.assign(catCanvas.style, { position: 'absolute', left: '0', top: '0', zIndex: '2', pointerEvents: 'none' })
   const catCtx = catCanvas.getContext('2d')!
   let catPainted = false
+  let mapHeight = frame.height
   const staticCanvas = document.createElement('canvas')
   staticCanvas.width = frame.width
   staticCanvas.height = frame.height
@@ -678,6 +729,8 @@ export async function createBlenderScene(
   // Дорожки по главам: пасечник ходит по тем, что уже видны на карте (глава окружения ≥ главы дорожки).
   const pathsUpTo = (n: number) => (pack.manifest.paths ?? []).filter((p) => p.chapter <= n).map((p) => p.world)
   const paths = pathsUpTo(1)
+  /** Дорожки открытых глав — по ним ходят покупатели (пасечник получает тот же граф). */
+  let walkGraph = pathGraph(paths)
   const porch = paths[0]?.[1]
   const home = porch ? { x: porch[0], y: porch[1] } : farm.places.get('cottage')!.access
   const footprints = new Map(pack.manifest.objects.map((o) => [o.id, o.footprint_half_m]))
@@ -701,6 +754,7 @@ export async function createBlenderScene(
   let keeperObstacles: Obstacle[] = []
   let obstacleKey = ''
   let keeperGroundStage = groundStage
+  walkGraph = pathGraph(pathsUpTo(keeperGroundStage))
   /** Где стоять у постройки: перед входом, за пределами всех оснований. */
   const spotOf = (id: string) => {
     const place = farm.places.get(id)
@@ -717,11 +771,31 @@ export async function createBlenderScene(
     )
     return at && { at, face: { x: place.anchor.x, y: place.anchor.y } }
   }
+  /**
+   * Лавка у дома. Нарисованная в окружении мала для пасечника (он вдвое крупнее карты) — поверх неё
+   * ставим свою, покрупнее (assets/blender/bench). Сиденье смотрит в −y на земле (SW на экране).
+   */
+  const benchAt = (() => {
+    const bench = pack.manifest.decor?.find((d) => d.id === 'bench')
+    return bench ? { x: bench.world[0], y: bench.world[1] } : null
+  })()
+  let benchImage: Picture | null = null
+  if (benchAt)
+    void load(benchUrl)
+      .then((image) => (benchImage = gradeImage(image, MAP_GRADE)))
+      .catch(() => undefined)
+  const benchSeat = () => {
+    if (!benchAt) return undefined
+    // таз — над серединой сиденья, чуть впереди центра лавки
+    const seat = { x: benchAt.x, y: benchAt.y - 0.05 }
+    return { seat, front: { x: seat.x, y: seat.y - 0.85 } }
+  }
   const keeper =
     keeperPack &&
-    createKeeper(pathGraph(pathsUpTo(keeperGroundStage)), home, keeperPack.meta, {
+    createKeeper(walkGraph, home, keeperPack.meta, {
       scale: KEEPER_SCALE,
       obstacles: () => keeperObstacles,
+      bench: benchSeat(),
       spots: () =>
         [...placed().map((p) => p.layer.id!), ...(boardVisible() ? ['board'] : [])]
           .map(spotOf)
@@ -747,7 +821,8 @@ export async function createBlenderScene(
     if (!keeper) return
     if (keeperGroundStage !== groundStage) {
       keeperGroundStage = groundStage
-      keeper.setGraph(pathGraph(pathsUpTo(groundStage)))
+      walkGraph = pathGraph(pathsUpTo(groundStage))
+      keeper.setGraph(walkGraph)
     }
     const items = placed()
     const obstacleIds = ['cottage', ...items.map((item) => item.layer.id!), ...(boardVisible() ? ['board'] : [])]
@@ -762,6 +837,8 @@ export async function createBlenderScene(
         }),
         ...lanternFootprints.filter((lamp) => lamp.chapter <= groundStage),
         ...fenceFootprints.filter((fence) => fence.chapter <= groundStage),
+        // своя лавка (1,5 × 0,5 м) — её обходят; сидеть на неё пасечник заходит отдельно
+        ...(benchAt ? [{ at: benchAt, half: { x: 0.75 + bodyClearance, y: 0.25 + bodyClearance } }] : []),
       ]
       keeper.refreshObstacles()
     }
@@ -785,9 +862,14 @@ export async function createBlenderScene(
             id = layerOf(bed)
           if (before !== undefined && before <= 0 && bed.water > 0 && id) keeperJob('look', id)
         }
-        const boardSpot = spotOf('board')
-        if (orders > keeperSeen.orders && boardSpot)
-          keeper.add({ kind: 'carry', at: home, face: home, to: boardSpot.at })
+        if (orders > keeperSeen.orders) {
+          // Заказ оплачен: покупатель забирает посылку. Без покупателей (праздничный набор, нет атласов) —
+          // пасечник, как раньше, относит ящик к доске.
+          const visit = visitors.find((x) => x.order !== undefined && !x.v.paid)
+          const boardSpot = spotOf('board')
+          if (visit) visit.v.pay()
+          else if (boardSpot) keeper.add({ kind: 'carry', at: home, face: home, to: boardSpot.at })
+        }
         const shopSpot = production.shop && spotOf('shop')
         if (shopSpot) {
           shopHoney += made - keeperSeen.made
@@ -802,15 +884,200 @@ export async function createBlenderScene(
     } else keeperSeen = null
     keeper.update(Math.min(dt, 0.05))
   }
-  /** Рамка пасечника в кадре хозяйства; ближние постройки дорисовываются поверх него. */
-  function drawKeeper(withShadow = true) {
-    if (!keeper || !keeperSheets || !keeperPack) return null
-    const pose = keeper.pose(),
-      meta = keeperPack.meta,
-      p = projectPoint({ ...pose.point, z: 0 }),
-      k = (frame.width / frame.ortho / meta.pixels_per_meter) * KEEPER_SCALE,
-      [fw, fh] = meta.frame
-    const box = { x: p.x - meta.pivot[0] * k, y: p.y - meta.pivot[1] * k, width: fw * k, height: fh * k }
+  // --- Покупатели и гости праздника ---
+  /** Заказ ждёт покупатель — он приходит с края карты; гости праздника танцуют у площадки. */
+  const visitors: {
+    v: Visitor
+    skin: BuyerSkin
+    role: 'buyer' | 'guest'
+    order?: number
+    /** Куда пасечник несёт посылку. */
+    keeperTo?: Ground
+    called?: boolean
+    /** Сколько секунд заказа уже нет в игре: отмена, а не оплата, если он так и не оплатился. */
+    missing: number
+  }[] = []
+  const skinFor = (n: number) => buyerPack!.meta.buyers[n % buyerPack!.meta.buyers.length]!
+  /** Где покупатель ждёт посылку и куда её подносит пасечник: у лавки, без неё — у крыльца. */
+  function meeting() {
+    const shop = production?.shop ? farm.places.get('shop') : undefined,
+      spot = shop && spotOf('shop')
+    if (shop && spot) {
+      const dx = spot.at.x - shop.anchor.x,
+        dy = spot.at.y - shop.anchor.y,
+        d = Math.hypot(dx, dy) || 1
+      const buyer = { x: spot.at.x + (dx / d) * 0.9, y: spot.at.y + (dy / d) * 0.9 }
+      return { buyer: clearPoint(buyer, keeperObstacles) ?? buyer, keeper: spot.at }
+    }
+    const way = route(walkGraph, home, farthestEnd(walkGraph, home)).find(
+      (p) => Math.hypot(p.x - home.x, p.y - home.y) > 0.3,
+    )
+    const dx = (way?.x ?? home.x + 1) - home.x,
+      dy = (way?.y ?? home.y - 1) - home.y,
+      d = Math.hypot(dx, dy) || 1
+    return {
+      buyer: { x: home.x + (dx / d) * 1.1, y: home.y + (dy / d) * 1.1 },
+      keeper: { x: home.x + (dx / d) * 0.3, y: home.y + (dy / d) * 0.3 },
+    }
+  }
+  function syncVisitors(dt: number) {
+    if (!buyerPack) return
+    const order = interaction.order
+    if (order && production && !visitors.some((x) => x.order === order.id)) {
+      const m = meeting(),
+        skin = skinFor(order.id)
+      const v = createVisitor({
+        graph: walkGraph,
+        skin,
+        rows: buyerPack.meta.rows,
+        exit: farthestEnd(walkGraph, home),
+        spot: { at: m.buyer, face: m.keeper },
+        kind: 'buyer',
+        scale: KEEPER_SCALE,
+        obstacles: () => keeperObstacles,
+      })
+      visitors.push({ v, skin, role: 'buyer', order: order.id, keeperTo: m.keeper, missing: 0 })
+      wantSheets(skin, 'buyer')
+    }
+    for (const x of visitors) {
+      if (x.order !== undefined && x.order !== order?.id && !x.v.paid) {
+        x.missing += dt
+        if (x.missing > 1.5) x.v.cancel()
+      }
+      // Покупатель встал у лавки — пасечник несёт ему посылку из дома.
+      if (x.v.waiting && !x.called && x.keeperTo) {
+        x.called = true
+        const v = x.v
+        keeper?.add({ kind: 'carry', prop: 'parcel', at: home, face: home, to: x.keeperTo, done: () => v.hand() })
+        if (!keeper) v.hand()
+      }
+      x.v.update(dt)
+    }
+    const before = visitors.length
+    for (let i = visitors.length - 1; i >= 0; i--) if (visitors[i]!.v.done) visitors.splice(i, 1)
+    if (visitors.length < before) dropSheets()
+  }
+  /** Гости праздника: полукругом перед площадкой, лицом к камере. */
+  function partyCrowd(id: string) {
+    const place = farm.places.get(id)
+    if (!place || !buyerPack) return
+    // к камере на земле — (1, −1), вправо по экрану — (1, 1)
+    const toCam = { x: Math.SQRT1_2, y: -Math.SQRT1_2 },
+      side = { x: Math.SQRT1_2, y: Math.SQRT1_2 },
+      // на телефоне гостей меньше: каждый — ещё несколько атласов в памяти
+      n = Math.min(matchMedia('(pointer: coarse)').matches ? 4 : 6, buyerPack.meta.buyers.length),
+      exit = farthestEnd(walkGraph, home),
+      shift = Math.floor(Math.random() * buyerPack.meta.buyers.length)
+    // свободные места перед площадкой: не в постройках и грядках и не друг в друге; ближние к площадке — первыми
+    const spots: Ground[] = []
+    const candidates: Ground[] = []
+    for (let depth = 1.6; depth <= 5; depth += 0.45)
+      for (let across = -3.2; across <= 3.2; across += 0.55)
+        candidates.push({
+          x: place.anchor.x + toCam.x * depth + side.x * across,
+          y: place.anchor.y + toCam.y * depth + side.y * across,
+        })
+    candidates.sort(
+      (a, b) =>
+        Math.hypot(a.x - place.anchor.x, a.y - place.anchor.y) - Math.hypot(b.x - place.anchor.x, b.y - place.anchor.y),
+    )
+    for (const c of candidates) {
+      if (spots.length >= n) break
+      if (blocked(c, keeperObstacles)) continue
+      if (spots.some((q) => Math.hypot(c.x - q.x, c.y - q.y) < 1)) continue
+      spots.push(c)
+    }
+    spots.forEach((at, i) => {
+      const skin = skinFor(i + shift)
+      visitors.push({
+        v: createVisitor({
+          graph: walkGraph,
+          skin,
+          rows: buyerPack.meta.rows,
+          exit,
+          spot: { at, face: place.anchor },
+          kind: 'guest',
+          scale: KEEPER_SCALE,
+          obstacles: () => keeperObstacles,
+        }),
+        skin,
+        role: 'guest',
+        missing: 0,
+      })
+      wantSheets(skin, 'guest')
+    })
+  }
+  /** Фигура на карте: кадр атласа и точка стоп на земле. */
+  type Figure = {
+    point: Ground
+    sheet: Picture
+    sx: number
+    sy: number
+    frame: [number, number]
+    pivot: [number, number]
+    ppm: number
+    /** Во сколько раз крупнее масштаба карты (фигуры — KEEPER_SCALE, лавка — 1). */
+    scale?: number
+    /** Точка для порядка рисования, если не совпадает с point (лавка — по спинке, чтобы сидящий был перед ней). */
+    depth?: Ground
+    /** Тень уже нарисована в картинке. */
+    baked?: boolean
+  }
+  /** Лавка, пасечник и посетители, у кого атласы уже загружены. */
+  function figures(): Figure[] {
+    const out: Figure[] = []
+    if (benchAt && benchImage)
+      out.push({
+        point: benchAt,
+        sheet: benchImage,
+        sx: 0,
+        sy: 0,
+        frame: [benchImage.width, benchImage.height],
+        pivot: benchRig.pivot as [number, number],
+        ppm: benchRig.pixels_per_meter,
+        scale: 1,
+        depth: { x: benchAt.x, y: benchAt.y + 0.25 },
+        baked: true,
+      })
+    if (keeper && keeperSheets && keeperPack) {
+      const pose = keeper.pose(),
+        meta = keeperPack.meta,
+        clip = meta.animations[pose.anim],
+        frame = clip?.frame ?? meta.frame,
+        [fw, fh] = frame
+      out.push({
+        point: pose.point,
+        sheet: keeperSheets[pose.anim] ?? keeperSheets.carry,
+        sx: pose.frame * fw,
+        sy: pose.row * fh,
+        frame,
+        pivot: clip?.pivot ?? meta.pivot,
+        ppm: meta.pixels_per_meter,
+      })
+    }
+    for (const x of visitors) {
+      if (!sheetsReady(x.skin, x.role)) continue
+      const pose = x.v.pose(),
+        [fw, fh] = x.skin.frame
+      out.push({
+        point: pose.point,
+        sheet: buyerSheets.get(sheetKey(x.skin, pose.anim))!,
+        sx: pose.frame * fw,
+        sy: pose.row * fh,
+        frame: x.skin.frame,
+        pivot: x.skin.pivot,
+        ppm: buyerPack!.meta.pixels_per_meter,
+      })
+    }
+    return out
+  }
+  /** Рамка фигуры в кадре хозяйства; ближние постройки дорисовываются поверх неё. */
+  function drawFigure(f: Figure, withShadow = true) {
+    if (f.baked) withShadow = false
+    const p = projectPoint({ ...f.point, z: 0 }),
+      k = (frame.width / frame.ortho / f.ppm) * (f.scale ?? KEEPER_SCALE),
+      [fw, fh] = f.frame
+    const box = { x: p.x - f.pivot[0] * k, y: p.y - f.pivot[1] * k, width: fw * k, height: fh * k }
     // Тень — мягкое пятно под ногами, чуть вправо-вниз, как от солнца сцены.
     const m = (frame.width / frame.ortho) * KEEPER_SCALE,
       sx = p.x + 0.1 * m,
@@ -833,7 +1100,7 @@ export async function createBlenderScene(
       const cx = Math.max(0, r.x),
         cy = Math.max(0, r.y),
         cw = Math.min(frame.width, r.x + r.w) - cx,
-        ch = Math.min(frame.height, r.y + r.h) - cy
+        ch = Math.min(mapHeight, r.y + r.h) - cy
       if (cw > 0 && ch > 0) {
         ctx!.save()
         ctx!.globalCompositeOperation = 'destination-out'
@@ -841,26 +1108,16 @@ export async function createBlenderScene(
         ctx!.restore()
       }
     }
-    ctx!.drawImage(
-      keeperSheets[pose.anim],
-      pose.frame * fw,
-      pose.direction * fh,
-      fw,
-      fh,
-      box.x,
-      box.y,
-      box.width,
-      box.height,
-    )
+    ctx!.drawImage(f.sheet, f.sx, f.sy, fw, fh, box.x, box.y, box.width, box.height)
     const x = Math.max(0, box.x),
       y = Math.max(0, box.y),
       w = Math.min(frame.width, box.x + box.width) - x,
-      h = Math.min(frame.height, box.y + box.height) - y
+      h = Math.min(mapHeight, box.y + box.height) - y
     if (w > 0 && h > 0) {
       for (const item of placed())
         if (projectPoint(anchorOf(item.layer.id!)).y > p.y && touches(item, x, y, w, h))
           blitPart(ctx!, item.skin.image, x, y, w, h)
-      // Фонари окружения ближе пасечника закрывают его, как постройки.
+      // Фонари окружения ближе фигуры закрывают её, как постройки.
       for (const lantern of lanterns)
         if (lantern.chapter <= groundStage && lantern.base[1] > p.y) blitPart(ctx!, lantern.image, x, y, w, h)
     }
@@ -1434,14 +1691,14 @@ export async function createBlenderScene(
         ? (width - frame.width * target.scale) / 2
         : Math.min(0, Math.max(width - frame.width * target.scale, target.x))
     target.y =
-      frame.height * target.scale <= height
-        ? (height - frame.height * target.scale) / 2
-        : Math.min(0, Math.max(height - frame.height * target.scale, target.y))
+      mapHeight * target.scale <= height
+        ? (height - mapHeight * target.scale) / 2
+        : Math.min(0, Math.max(height - mapHeight * target.scale, target.y))
   }
   function resetCamera() {
     startView = false
     zoom = 1
-    target = { scale: fit, x: (width - frame.width * fit) / 2, y: (height - frame.height * fit) / 2 }
+    target = { scale: fit, x: (width - frame.width * fit) / 2, y: (height - mapHeight * fit) / 2 }
   }
   function startCamera() {
     startView = true
@@ -1462,10 +1719,31 @@ export async function createBlenderScene(
     paintedBounds = null
     invalidation.invalidateView()
     // «Вся пасека» заполняет экран целиком: без пустых полос по краям на широких и высоких окнах.
-    fit = Math.max(width / frame.width, height / frame.height)
+    fit = Math.max(width / frame.width, height / mapHeight)
     if (startView) startCamera()
     else resetCamera()
     camera = { ...target }
+  }
+  function focusPlace(id: string, closeness = 2) {
+    const place = farm.places.get(id)
+    if (!place) return
+    const p = projectPoint({ ...place.anchor, z: 0.8 })
+    zoom = closeness
+    target.scale = fit * zoom
+    target.x = width / 2 - p.x * target.scale
+    target.y = height / 2 - p.y * target.scale
+    clampCamera()
+  }
+  function focusValley() {
+    if (mapHeight === frame.height) return
+    const hive = anchorOf('hive_3'),
+      bed = anchorOf('bed_lavender_5')
+    const point = projectPoint({ x: (hive.x + bed.x) / 2, y: (hive.y + bed.y) / 2, z: 0.45 })
+    zoom = 2.1
+    target.scale = fit * zoom
+    target.x = width / 2 - point.x * target.scale
+    target.y = height / 2 - point.y * target.scale
+    clampCamera()
   }
   function changeZoom(value: number, x = width / 2, y = height / 2) {
     const world = { x: (x - target.x) / target.scale, y: (y - target.y) / target.scale }
@@ -1623,11 +1901,12 @@ export async function createBlenderScene(
       g.rect(rect.x, rect.y, rect.width, rect.height)
       g.clip()
       g.clearRect(rect.x, rect.y, rect.width, rect.height)
-    } else g.clearRect(0, 0, frame.width, frame.height)
+    } else g.clearRect(0, 0, frame.width, mapHeight)
     const put = (image: Picture) =>
       rect ? blitPart(g, image, rect.x, rect.y, rect.width, rect.height) : blitLayer(g, image)
     put(layers.ground)
     for (const image of water) put(image)
+    if (valleyGround && mapHeight > frame.height) g.drawImage(valleyGround, 0, frame.height)
     drawSelection(g)
     for (const item of scene) put(item.skin.shadow)
     if (boardVisible())
@@ -1663,7 +1942,7 @@ export async function createBlenderScene(
       }
     }
     const scene = placed()
-    const staticKey = [placedMemo!.key, boardVisible(), selectionKey(), groundStage].join(',')
+    const staticKey = [placedMemo!.key, boardVisible(), selectionKey(), groundStage, mapHeight].join(',')
     // Мёд в банке меняется без смены построек: перерисовывается только место банки в статичном слое.
     const jarKey = jarArt && jarFill !== null ? jarArt.paint(jarFill) : statueArt ? statueArt.paint() : ''
     const jarChanged = jarKey !== jarComposed
@@ -1729,7 +2008,12 @@ export async function createBlenderScene(
     drawWatering()
     drawExtractor()
     syncKeeper(options.playing && !document.hidden ? dt : 0)
-    const keeperDepth = drawKeeper()
+    syncVisitors(options.playing && !document.hidden ? dt : 0)
+    // дальние фигуры первыми: ближняя закрывает дальнюю
+    const actors = figures()
+      .map((f) => ({ f, y: projectPoint({ ...(f.depth ?? f.point), z: 0 }).y }))
+      .sort((a, b) => a.y - b.y)
+    for (const a of actors) drawFigure(a.f)
     drawConfetti(dt)
     if (production) syncBeeVisualRoutes(production, beeRoutes)
     const poses = production
@@ -1814,8 +2098,11 @@ export async function createBlenderScene(
         (c.height / foreground.height) * foreground.renderHeight,
       )
     }
-    // Пасечник перед доской: доска его не закрывает.
-    if (boardVisible() && keeperDepth !== null && keeperDepth > projectPoint(farm.board).y) drawKeeper(false)
+    // Фигуры перед доской: доска их не закрывает.
+    if (boardVisible()) {
+      const board = projectPoint(farm.board).y
+      for (const a of actors) if (a.y > board) drawFigure(a.f, false)
+    }
     drawCat(options.playing && !document.hidden ? dt : 0)
     metricCpu += performance.now() - cpuStarted
     metricFrames++
@@ -1944,24 +2231,46 @@ export async function createBlenderScene(
       invalidation.invalidateActors()
       return true
     },
-    celebrate(id: string) {
+    /** Чит: покупатель приходит за уже оплаченной посылкой. false — атласов покупателей нет. */
+    cheatBuyer() {
+      if (!buyerPack) return false
+      const m = meeting(),
+        skin = skinFor(Math.floor(Math.random() * buyerPack.meta.buyers.length))
+      const v = createVisitor({
+        graph: walkGraph,
+        skin,
+        rows: buyerPack.meta.rows,
+        exit: farthestEnd(walkGraph, home),
+        spot: { at: m.buyer, face: m.keeper },
+        kind: 'buyer',
+        scale: KEEPER_SCALE,
+        obstacles: () => keeperObstacles,
+      })
+      v.pay()
+      visitors.push({ v, skin, role: 'buyer', keeperTo: m.keeper, missing: 0 })
+      wantSheets(skin, 'buyer')
+      return true
+    },
+    /** crowd — финал истории: у площадки собираются и танцуют гости. */
+    celebrate(id: string, crowd = false) {
       const place = farm.places.get(id)
       if (!place) return
+      if (crowd) partyCrowd(id)
       const at = projectPoint({ ...place.anchor, z: 1.2 })
       for (const [i, count] of [140, 110, 110].entries()) setTimeout(() => !disposed && burst(at, count), i * 800)
       keeper?.cheer()
       invalidation.invalidateActors()
     },
-    focusPlace(id: string, closeness = 2) {
-      const place = farm.places.get(id)
-      if (!place) return
-      const p = projectPoint({ ...place.anchor, z: 0.8 })
-      zoom = closeness
-      target.scale = fit * zoom
-      target.x = width / 2 - p.x * target.scale
-      target.y = height / 2 - p.y * target.scale
-      clampCamera()
+    openValley() {
+      if (!valleyGround || mapHeight > frame.height) return
+      mapHeight = frame.height + valleyGround.height
+      staticCanvas.height = mapHeight
+      fit = Math.max(width / frame.width, height / mapHeight)
+      invalidation.invalidateView()
+      focusValley()
     },
+    focusValley,
+    focusPlace,
     focusBoard() {
       const p = projectPoint({ ...farm.board, z: 0.8 })
       zoom = 2

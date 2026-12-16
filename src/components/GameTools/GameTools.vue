@@ -3,6 +3,7 @@ import { useAudioControls } from '../../composables/useAudioControls'
 
 defineProps<{
   playing: boolean
+  hideCheats?: boolean
 }>()
 defineEmits<{ 'toggle-play': []; settings: []; cheats: [] }>()
 /** Кнопка читов — только при локальной разработке. */
@@ -38,7 +39,13 @@ const { musicOn, toggleMusic, soundOn, toggleSound } = useAudioControls()
     >
       <i class="game-icon game-icon--sound" aria-hidden="true"></i>
     </button>
-    <button v-if="dev" class="game-button game-button--round" aria-label="Читы" title="Читы" @click="$emit('cheats')">
+    <button
+      v-if="dev && !hideCheats"
+      class="game-button game-button--round"
+      aria-label="Читы"
+      title="Читы"
+      @click="$emit('cheats')"
+    >
       🐞
     </button>
     <button class="game-button game-button--round" aria-label="Настройки" @click="$emit('settings')">

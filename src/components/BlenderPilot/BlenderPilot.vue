@@ -27,7 +27,8 @@ import {
 } from '../../services/blender-production'
 import { upgradeCards, upgradeRows, type FarmAction, type UpgradeAction } from '../../view-models/upgrade-offers'
 import { CAMPAIGN_RULES, JAR_SCENARIO_RULES, STATUE_SCENARIO_RULES } from '../../services/scenario-rules'
-import { buildOptions } from '../../services/blender-build'
+import { buildOptions, lavenderOpen } from '../../services/blender-build'
+import { createLavenderPlaytest, isValleyOrder, offerValleyOrders } from '../../services/lavender-playtest'
 import { decodeFarm, encodeFarm, savedQuestProgress, type FarmProgress } from '../../services/blender-save'
 import { createSnapshotPersistence } from '../../services/storage'
 import { currentScenario, skipMenuOnce, switchScenario, takeSkipMenu } from '../../services/scenario-choice'
@@ -96,7 +97,8 @@ type Scene = Awaited<ReturnType<typeof createBlenderScene>>
 type Point = { x: number; y: number }
 
 /** Загруженный сценарий: «Маленькая пасека» (кампания), «Большая банка» или «Восковой шедевр». Смена — перезагрузка. */
-const SCENARIO = currentScenario()
+const VALLEY_PLAYTEST = import.meta.env.DEV && new URLSearchParams(location.search).get('playtest') === 'lavender'
+const SCENARIO = VALLEY_PLAYTEST ? 'apiary' : currentScenario()
 /** Сценарий с целью на карте (банка или статуя): у них общий двигатель, отметки открытий и плашка цели. */
 const JAR = SCENARIO !== 'apiary'
 const GOAL = SCENARIO === 'statue' ? 'statue' : 'jar'
@@ -117,14 +119,19 @@ const SAVE_WARNINGS: Record<string, string> = {
 }
 
 // --- Сохранение и состояние игры ---
-const persistence = JAR
-  ? createSnapshotPersistence(SAVE_KEYS, { decode: (raw) => decodeJar(raw, GOAL) })
-  : createSnapshotPersistence(SAVE_KEYS, { decode: decodeFarm })
+const persistence = VALLEY_PLAYTEST
+  ? null
+  : JAR
+    ? createSnapshotPersistence(SAVE_KEYS, { decode: (raw) => decodeJar(raw, GOAL) })
+    : createSnapshotPersistence(SAVE_KEYS, { decode: decodeFarm })
 const restored = persistence?.loaded?.data
 const saved = (restored as { progress?: FarmProgress } | undefined)?.progress
 const saveStatus = ref<string>(persistence?.status ?? 'memory')
 
-const session = restored?.session ?? (JAR ? createJarProduction(GOAL) : createBlenderProduction(true))
+const session =
+  restored?.session ??
+  (VALLEY_PLAYTEST ? createLavenderPlaytest() : JAR ? createJarProduction(GOAL) : createBlenderProduction(true))
+const valleyCompleted = ref(false)
 // Предложения доски из сохранения — по нынешним видам заказов (малый, обычный, крупный).
 if (restored && !JAR) refreshOffers(session.homestead)
 /** Состояние игры не реактивно: счётчик говорит Vue, что оно изменилось. */
@@ -132,6 +139,7 @@ const revision = ref(0)
 /** Вычисление по состоянию игры: пересчитывается при каждом его изменении. */
 /** Вычисление по состоянию игры: пересчитывается, когда игра сообщает об изменении (revision). */
 const computedFromGame = <T,>(read: () => T) => computed(() => (void revision.value, read()))
+const valleyOpen = computedFromGame(() => VALLEY_PLAYTEST && lavenderOpen(session))
 const playing = ref(saved?.playing ?? !matchMedia('(prefers-reduced-motion: reduce)').matches)
 
 // --- Сцена ---
@@ -176,9 +184,16 @@ const extraHive = computedFromGame(() => secondHive(session.game))
 const hasFreeCloverHiveSlot = computedFromGame(() => buildSlot(session.game, 'hive', RULES.sites) !== null)
 const bedBuilt = computedFromGame(() => session.game.flowers.some((f) => f.variety === farm.value.hiveVariety))
 const boardState = computed(() => (trade.value.owned ? 'owned' : trade.value.pending ? 'pending' : 'none'))
-const buildMenuItems = computedFromGame(() =>
-  JAR ? jarBuildOptions(session) : buildOptions(session, chapterIndex.value, festivalGoalsDone.value),
-)
+const buildMenuItems = computedFromGame(() => {
+  if (JAR) return jarBuildOptions(session)
+  const options = buildOptions(session, chapterIndex.value, festivalGoalsDone.value)
+  if (!VALLEY_PLAYTEST) return options
+  return options.map((option) =>
+    option.kind === 'seeds'
+      ? { ...option, title: 'Открыть Лавандовую долину', text: 'Участок под лаванду и улей' }
+      : option,
+  )
+})
 /** Большая банка: прогресс, доля и темп — для плашки и карточки. */
 const jar = computedFromGame(() => jarView(session.game, session.homestead.config))
 /** «Восковой шедевр»: этап, воск, мастерская и детали; в других историях — null. */
@@ -251,8 +266,8 @@ const settings = ref(false)
 const ScenarioMenu = defineAsyncComponent(() => import('../ScenarioMenu/ScenarioMenu.vue'))
 // Меню — до загрузки: сначала выбор, потом один лоадер нужной истории. После перехода в другую историю
 // (перезагрузка страницы) меню не повторяется — сразу загрузка.
-const skipMenu = takeSkipMenu()
-const menuFirst = import.meta.env.DEV && !skipMenu
+const skipMenu = !VALLEY_PLAYTEST && takeSkipMenu()
+const menuFirst = import.meta.env.DEV && !VALLEY_PLAYTEST && !skipMenu
 const scenarioMenu = ref(menuFirst)
 /** Карта начала грузиться: до этого на экране только меню историй. */
 const sceneStarted = ref(!menuFirst)
@@ -304,8 +319,10 @@ const quests = useQuestJourney(
 )
 const { card: questCard, hidden: guideHidden, guide, cardGuide, claimable, claimTotal, chapters, journey } = quests
 /** Текущая глава (с нуля); после последней — последняя пройденная. От неё зависит меню стройки. */
-const chapterIndex = computed(
-  () => (chapters.value.find((c) => c.current) ?? chapters.value.filter((c) => c.done).at(-1))?.index ?? 0,
+const chapterIndex = computed(() =>
+  VALLEY_PLAYTEST
+    ? 3
+    : ((chapters.value.find((c) => c.current) ?? chapters.value.filter((c) => c.done).at(-1))?.index ?? 0),
 )
 /** Глава 5 «Медовый фестиваль»: гречиха, автополив и площадка праздника. */
 const festivalChapter = computed(() => chapters.value.some((c) => c.index >= 4 && (c.current || c.done)))
@@ -417,7 +434,7 @@ const mapActive = computed(() => ready.value && !building.value)
 // --- Обучение: приветствие пасечника, подсказки с кольцом и облачком, реплики в начале глав ---
 const root = ref<HTMLElement>()
 /** Приветствие — один раз на историю, в начале новой игры. */
-const intro = ref(!restored && !wasSeen(`intro-${SCENARIO}`) ? INTROS[SCENARIO] : null)
+const intro = ref(!VALLEY_PLAYTEST && !restored && !wasSeen(`intro-${SCENARIO}`) ? INTROS[SCENARIO] : null)
 function closeIntro(skip = false) {
   markSeen(`intro-${SCENARIO}`)
   if (skip) {
@@ -426,7 +443,7 @@ function closeIntro(skip = false) {
   }
   intro.value = null
 }
-const tutorialOn = ref(!tutorialSkipped())
+const tutorialOn = ref(!VALLEY_PLAYTEST && !tutorialSkipped())
 /** Первые две главы кампании (основы и заказы) — ведём за руку: затемнение вокруг цели и облачко пасечника. */
 const tutorialPhase = computed(() => !JAR && tutorialOn.value && questCard.value.index < chapterStart(2))
 /** Игрок давно ничего не нажимал: подсказка возвращается и после обучения, но без затемнения. */
@@ -599,6 +616,7 @@ function sceneOptions(): SceneOptions {
 /** Глава для окружения карты: текущая (или последняя пройденная). */
 const mapStage = computed(() => {
   if (JAR) return 5
+  if (VALLEY_PLAYTEST) return 4
   const current = chapters.value.find((c) => c.current)
   return Math.min(5, (current ?? chapters.value.filter((c) => c.done).at(-1))?.index ?? 0) + 1
 })
@@ -618,10 +636,19 @@ function syncInteraction() {
     boardOwned: trade.value.owned,
     boardPending: trade.value.pending,
     festival: session.homestead.festival,
+    order: buyerOrder(),
   })
+}
+/** Покупатель на карте: заказ упакован и за ним идут или его уже ждут (праздничный набор не забирают). */
+function buyerOrder() {
+  const { phase, game } = session.homestead,
+    active = game.orders.active
+  if (!active || isFestivalOrder(active)) return null
+  return phase === 'arriving' || phase === 'waiting' || phase === 'handover' ? { id: active.id } : null
 }
 /** После действия игрока: перерисовать сцену и сохранить. */
 function commit() {
+  if (VALLEY_PLAYTEST && !valleyCompleted.value && session.homestead.phase === 'idle') offerValleyOrders(session)
   revision.value++
   syncProduction()
   syncInteraction()
@@ -650,6 +677,7 @@ watch([playing, guideHidden], persist)
 /** Временно, для плейтестов: стирает сохранение и начинает с пустой поляны. */
 function resetProgress() {
   // подтверждение — в окне настроек
+  if (VALLEY_PLAYTEST) return location.reload()
   resetting = true
   for (const key of Object.values(SAVE_KEYS)) localStorage.removeItem(key)
   location.reload()
@@ -667,6 +695,15 @@ function cheat(kind: Cheat) {
     resetting = true
     for (const key of Object.keys(localStorage)) if (key.startsWith('idle-apiary.')) localStorage.removeItem(key)
     return location.reload()
+  }
+  if (kind === 'buyer' || kind === 'party') {
+    cheatsOpen.value = false
+    if (kind === 'buyer' && !scene?.cheatBuyer()) say('Покупателей нет: атласы не загружены')
+    if (kind === 'party') {
+      scene?.focusPlace('festival', 1.6)
+      scene?.celebrate('festival', true)
+    }
+    return
   }
   if (kind === 'cat' || kind === 'swarm' || kind === 'comb') {
     cheatsOpen.value = false
@@ -786,6 +823,10 @@ function openBuild(kind?: BuildKind | 'seeds' | 'buckwheatSeeds') {
   // Семена покупаются сразу, места на карте у них нет.
   if (kind === 'seeds' || kind === 'buckwheatSeeds') {
     const result = kind === 'seeds' ? buyLavenderSeeds(session) : buyBuckwheatSeeds(session)
+    if (VALLEY_PLAYTEST && result.ok) {
+      scene?.openValley()
+      say('Лавандовая долина открыта. На доске два заказа.')
+    }
     if (!result.ok) say(ERROR_TEXT[result.error])
     else sfx.build()
     buildMenu.value = true
@@ -841,7 +882,7 @@ function finishJar() {
   const before = records.value[GOAL]?.bestMs
   records.value = recordFinish(GOAL, session.elapsedMs)
   scene?.focusPlace('festival', 1.6)
-  scene?.celebrate('festival')
+  scene?.celebrate('festival', true)
   sfx.festival()
   // Итог запоминается в момент наполнения; окно — по кнопке «Завершить сценарий» в карточке банки.
   jarResult = {
@@ -877,6 +918,7 @@ function scheduleEvent(range: readonly [number, number] = EVENT_EVERY_SEC) {
 }
 /** Запустить событие (kind — для читов; без него — случайное из открытых в этой главе). */
 function launchEvent(kind?: MapEvent) {
+  if (VALLEY_PLAYTEST) return false
   // на паузе, во время загрузки, финала или в фоне гости не приходят — ждём следующего раза
   const calm = !playing.value || loadingShown.value || !!jarFinale.value || document.hidden
   const pick =
@@ -954,6 +996,7 @@ const achievementToasts = ref<Achievement[]>([])
 let achievementTimer: ReturnType<typeof setTimeout> | undefined
 let achievementCheckedAt = 0
 function checkAchievements() {
+  if (VALLEY_PLAYTEST) return
   const store = achievements.value
   const fresh = unlockAchievements(store, {
     game: session.game,
@@ -992,7 +1035,7 @@ function statueAct(result: commands.CommandResult, sound: () => void = sfx.build
 function revealMasterpiece() {
   statueAct(revealStatue(session.game), sfx.festival)
   scene?.focusPlace('festival', 1.6)
-  scene?.celebrate('festival')
+  scene?.celebrate('festival', true)
   setTimeout(showJarFinale, 2600)
 }
 function changeShare(value: number) {
@@ -1000,6 +1043,10 @@ function changeShare(value: number) {
   commit()
 }
 function openBoard() {
+  if (VALLEY_PLAYTEST && !valleyCompleted.value && session.homestead.phase === 'idle') {
+    offerValleyOrders(session)
+    revision.value++
+  }
   select({ kind: 'board' })
   scene?.focusBoard()
 }
@@ -1071,6 +1118,7 @@ function afterAction() {
   persist()
 }
 function acceptOrder(id: number) {
+  if (VALLEY_PLAYTEST && !valleyCompleted.value && !isValleyOrder(id)) return
   takeOrder(session.homestead, id)
   commit()
 }
@@ -1192,7 +1240,7 @@ function step(now: number) {
   syncProduction()
   if (JAR && !jarWasDone && jar.value.done) finishJar()
   else if (JAR) noteJarUnlock()
-  if (quests.advance(now)) persist()
+  if (!VALLEY_PLAYTEST && quests.advance(now)) persist()
   // Награда за задание начисляется сама: монеты летят от карточки к счётчику.
   if (ready.value && quests.claimable.value > 0) {
     const total = quests.claim()
@@ -1210,17 +1258,22 @@ function step(now: number) {
     revision.value++
   }
   if (checkpoint() !== before) {
+    syncInteraction()
     if (!hadBoard && session.homestead.board) sfx.build()
     if (festivalBefore !== 'done' && session.homestead.festival === 'done') {
       // Праздник: камера к площадке, через миг — итоги и титры.
       scene?.focusPlace('festival', 1.6)
-      scene?.celebrate('festival')
+      scene?.celebrate('festival', true)
       records.value = recordFinish('apiary', session.elapsedMs)
       checkAchievements()
       sfx.festival()
       setTimeout(() => (finale.value = true), 3500)
     }
     if (receipt && receipt.id !== receiptId && !isFestivalOrder(receipt)) {
+      if (VALLEY_PLAYTEST && isValleyOrder(receipt.id)) {
+        valleyCompleted.value = true
+        say('Первый заказ долины выполнен')
+      }
       quests.noteOrder(receipt.amount)
       sfx.coins(receipt.reward)
       flyCoins(boardMarker.value, receipt.reward)
@@ -1240,7 +1293,10 @@ async function mountScene() {
   scene?.destroy()
   scene = undefined
   try {
-    const options = { ...sceneOptions(), stage: mapStage.value, state: session.game }
+    const valleyGround = VALLEY_PLAYTEST
+      ? (await import('../../assets/blender/lavender-valley/ground.webp?url')).default
+      : undefined
+    const options = { ...sceneOptions(), stage: mapStage.value, state: session.game, valleyGround }
     const next = await createBlenderScene(host.value!, options, select, (share) => {
       if (request === sceneRequest) loadProgress.value = share
     })
@@ -1248,6 +1304,7 @@ async function mountScene() {
     scene = next
     markersKey = ''
     scene.setStage(mapStage.value)
+    if (valleyOpen.value) scene.openValley()
     scene.setOptions(sceneOptions())
     syncProduction()
     syncInteraction()
@@ -1318,7 +1375,7 @@ onBeforeUnmount(() => {
       </span>
       <!-- Глава — рядом с монетами: прогресс читается вместе с ресурсами, справа остаются только служебные кнопки. -->
       <button
-        v-if="!JAR && journey.label"
+        v-if="!JAR && !VALLEY_PLAYTEST && journey.label"
         class="game-button game-button--pill"
         :class="{ 'game-button--ready': claimable > 0 }"
         :aria-label="claimable ? `Открыть путь пасечника: наград ждёт ${claimable}` : 'Открыть путь пасечника'"
@@ -1331,11 +1388,17 @@ onBeforeUnmount(() => {
     </div>
     <GameTools
       :playing="playing"
+      :hide-cheats="VALLEY_PLAYTEST"
       @toggle-play="playing = !playing"
       @settings="settings = true"
       @cheats="cheatsOpen = !cheatsOpen"
     />
-    <CheatPanel v-if="CheatPanel && cheatsOpen" v-model:speed="speed" @cheat="cheat" @close="cheatsOpen = false" />
+    <CheatPanel
+      v-if="CheatPanel && cheatsOpen && !VALLEY_PLAYTEST"
+      v-model:speed="speed"
+      @cheat="cheat"
+      @close="cheatsOpen = false"
+    />
 
     <div class="blender-pilot__goals">
       <JarCard
@@ -1348,7 +1411,28 @@ onBeforeUnmount(() => {
       />
       <Transition v-else name="blender-pilot-pop">
         <QuestCard
-          v-if="festivalCard && !guideHidden"
+          v-if="VALLEY_PLAYTEST && !guideHidden"
+          :number="0"
+          ribbon="Плейтест"
+          title="Лавандовая долина"
+          :text="
+            valleyCompleted
+              ? 'Первый заказ выполнен'
+              : valleyOpen
+                ? 'Выберите заказ на доске'
+                : 'Откройте долину в магазине'
+          "
+          :progress="valleyCompleted ? 2 : valleyOpen ? 1 : 0"
+          :target="2"
+          :reward="0"
+          :action-text="valleyOpen ? 'К доске' : 'Открыть магазин'"
+          :done="valleyCompleted"
+          :ready="ready"
+          @hide="guideHidden = true"
+          @go="valleyOpen ? openBoard() : openBuild()"
+        />
+        <QuestCard
+          v-else-if="!VALLEY_PLAYTEST && festivalCard && !guideHidden"
           :number="0"
           ribbon="Финал"
           :title="festivalCard.title"
@@ -1363,7 +1447,7 @@ onBeforeUnmount(() => {
           @go="festivalAction"
         />
         <QuestCard
-          v-else-if="cardGuide && !guideHidden && questCard.phase !== 'gap'"
+          v-else-if="!VALLEY_PLAYTEST && cardGuide && !guideHidden && questCard.phase !== 'gap'"
           :key="cardGuide.id"
           :number="questCard.index + 1"
           :title="cardGuide.title"
@@ -1483,6 +1567,15 @@ onBeforeUnmount(() => {
     <div class="blender-pilot__dock">
       <template v-if="ready">
         <button
+          v-if="valleyOpen"
+          class="game-button game-button--round"
+          aria-label="К Лавандовой долине"
+          title="К Лавандовой долине"
+          @click="scene?.focusValley()"
+        >
+          <i class="game-icon game-icon--flower" aria-hidden="true"></i>
+        </button>
+        <button
           class="game-button game-button--round"
           aria-label="Вся пасека"
           title="Вся пасека"
@@ -1492,7 +1585,7 @@ onBeforeUnmount(() => {
         </button>
       </template>
     </div>
-    <p v-if="SAVE_WARNINGS[saveStatus]" class="blender-pilot__save" role="status">
+    <p v-if="!VALLEY_PLAYTEST && SAVE_WARNINGS[saveStatus]" class="blender-pilot__save" role="status">
       {{ SAVE_WARNINGS[saveStatus] }}
     </p>
 
@@ -1628,7 +1721,7 @@ onBeforeUnmount(() => {
       v-if="settings"
       @reset="resetProgress"
       :story="SCENARIO === 'jar' ? 'Большая банка' : SCENARIO === 'statue' ? 'Восковой шедевр' : 'Маленькая пасека'"
-      :scenarios="true"
+      :scenarios="!VALLEY_PLAYTEST"
       @scenarios="((settings = false), (scenarioMenu = true))"
       @achievements="((settings = false), (achievementsOpen = true))"
       @close="settings = false"

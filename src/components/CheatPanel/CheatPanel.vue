@@ -2,7 +2,18 @@
 // Читы для локальной разработки: монеты, мёд, полив, переход к следующей главе, котик и скорость игрового времени.
 // Отдельное окошко под кнопкой с жуком в верхнем углу; в сборку не попадает.
 export type Cheat =
-  'coins100' | 'coins1000' | 'honey' | 'water' | 'chapter' | 'chapter2' | 'cat' | 'swarm' | 'comb' | 'wipe'
+  | 'coins100'
+  | 'coins1000'
+  | 'honey'
+  | 'water'
+  | 'chapter'
+  | 'chapter2'
+  | 'cat'
+  | 'swarm'
+  | 'comb'
+  | 'buyer'
+  | 'party'
+  | 'wipe'
 
 defineEmits<{ cheat: [kind: Cheat]; close: [] }>()
 const speed = defineModel<number>('speed', { required: true })
@@ -27,6 +38,8 @@ const SPEEDS = [1, 5, 20]
       <button class="game-button game-button--plain" @click="$emit('cheat', 'cat')">Запустить котика</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'swarm')">Дикий рой</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'comb')">Золотая сота</button>
+      <button class="game-button game-button--plain" @click="$emit('cheat', 'buyer')">Покупатель за посылкой</button>
+      <button class="game-button game-button--plain" @click="$emit('cheat', 'party')">Гости праздника</button>
       <button class="game-button game-button--plain game-button--danger" @click="$emit('cheat', 'wipe')">
         Полный сброс (с нуля)
       </button>

@@ -1,10 +1,15 @@
 /** Пасечник на карте: ходит по дорожкам, осматривает постройки, носит мёд и бродит без дела. Только картинка — на игру не влияет. */
-export type KeeperAnim = 'idle' | 'walk' | 'carry' | 'wave'
+export type KeeperAnim = 'idle' | 'walk' | 'carry' | 'wave' | 'parcel' | 'sit'
 export interface KeeperClip {
   image: string
   frames: number
   fps: number
   loop: boolean
+  /** Клип снят не во все стороны (сидение на лавке — только лицом к SW): ряды — эти направления. */
+  dirs?: string[]
+  /** Своя рамка кадра у такого клипа; иначе общая. */
+  frame?: [number, number]
+  pivot?: [number, number]
 }
 export interface KeeperMeta {
   frame: [number, number]
@@ -13,19 +18,33 @@ export interface KeeperMeta {
   /** Естественная скорость шага клипа walk при росте height_m, м/с. */
   walk_speed?: number
   rows: string[]
-  animations: Record<KeeperAnim, KeeperClip>
+  /** parcel — посылка покупателю вместо ящика, sit — сидит на лавке; в старых комплектах их нет. */
+  animations: Record<Exclude<KeeperAnim, 'parcel' | 'sit'>, KeeperClip> & { parcel?: KeeperClip; sit?: KeeperClip }
 }
 export interface Ground {
   x: number
   y: number
 }
 /** look — осмотреть, carry — отнести ящик из at в to (по умолчанию домой), visit — прогулка. */
-export type KeeperTask = { kind: 'look' | 'carry' | 'visit'; at: Ground; face: Ground; to?: Ground }
+export type KeeperTask = {
+  kind: 'look' | 'carry' | 'visit'
+  at: Ground
+  face: Ground
+  to?: Ground
+  /** Что несёт: посылку покупателю или (по умолчанию) ящик мёда. */
+  prop?: 'parcel'
+  /** Донёс — например, отдал посылку покупателю. */
+  done?: () => void
+  /** Прогулка к лавке: дойдя, садится. */
+  bench?: boolean
+}
 export interface KeeperPose {
   point: Ground
   anim: KeeperAnim
   frame: number
   direction: number
+  /** Ряд в атласе клипа: у клипов не во все стороны — свой. */
+  row: number
 }
 
 export const KEEPER_RULES = {
@@ -38,6 +57,9 @@ export const KEEPER_RULES = {
   /** Вероятность пойти домой вместо следующей постройки и «помахать» (в секунду ожидания). */
   homeChance: 0.35,
   waveChance: 0.25,
+  /** Вероятность без дела пойти посидеть на лавке и сколько сидит, секунды. */
+  benchChance: 0.3,
+  sit: [10, 18] as [number, number],
 }
 /** Направление на экране по сдвигу на земле: 0 — E, 1 — SE, 2 — S … 7 — NE (как ряды атласа). */
 export function screenDirection(dx: number, dy: number) {
@@ -218,7 +240,7 @@ export function detour(from: Ground, way: Ground[], obstacles: readonly Obstacle
   return result
 }
 
-type Phase = 'rest' | 'go' | 'stay' | 'carry'
+type Phase = 'rest' | 'go' | 'stay' | 'carry' | 'settle' | 'sit'
 export interface KeeperSpot {
   at: Ground
   face: Ground
@@ -230,6 +252,8 @@ export interface KeeperOptions {
   spots?: () => KeeperSpot[]
   /** Что обходить: постройки на карте. */
   obstacles?: () => Obstacle[]
+  /** Лавка: где сидеть и откуда к ней подходить (перед сиденьем). Сидит лицом к SW. */
+  bench?: { seat: Ground; front: Ground }
   random?: () => number
 }
 
@@ -310,6 +334,11 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
   }
   /** Без дел: сходить к случайной постройке или домой. */
   function wander() {
+    const bench = options.bench
+    if (bench && meta.animations.sit && dist(point, bench.front) > 1 && rnd() < KEEPER_RULES.benchChance) {
+      task = { kind: 'visit', at: bench.front, face: bench.seat, bench: true }
+      return go(bench.front, 'go')
+    }
     const spots = (options.spots?.() ?? []).filter((s) => dist(s.at, point) > 1)
     const atHome = dist(point, home) < 0.5
     if (!spots.length || (!atHome && rnd() < KEEPER_RULES.homeChance)) {
@@ -323,6 +352,12 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
   }
   function arrive() {
     if (!task) return rest()
+    if (task.bench && options.bench) {
+      // последний шаг — к сиденью (оно внутри лавки, мимо обхода), потом садится
+      path = [{ ...options.bench.seat }]
+      phase = 'settle'
+      return
+    }
     face(task.face)
     if (task.kind === 'carry') return go(task.to ?? home, 'carry')
     phase = 'stay'
@@ -336,6 +371,8 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
       queue.push(t)
       if (
         phase === 'rest' ||
+        phase === 'sit' ||
+        phase === 'settle' ||
         (phase === 'go' && task?.kind === 'visit') ||
         (phase === 'stay' && task?.kind === 'visit')
       )
@@ -345,17 +382,43 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
       if (needsRoute) {
         needsRoute = false
         if (destination && (phase === 'go' || phase === 'carry')) go(destination, phase)
-        else point = clearPoint(point, options.obstacles?.() ?? []) ?? point
+        else if (phase !== 'sit' && phase !== 'settle') point = clearPoint(point, options.obstacles?.() ?? []) ?? point
       }
       if (dt <= 0) return
+      if (phase === 'settle') {
+        play('walk')
+        step(dt, walkSpeed)
+        if (!path.length) {
+          phase = 'sit'
+          direction = 3 // лицом к SW, как стоит лавка
+          timer = between(...KEEPER_RULES.sit)
+          play('sit')
+        }
+        return
+      }
+      if (phase === 'sit') {
+        animTime += dt
+        timer -= dt
+        if (timer > 0) return
+        // встаёт и отходит от лавки
+        const bench = options.bench!
+        task = { kind: 'visit', at: bench.front, face: bench.seat }
+        play('idle')
+        path = [{ ...bench.front }]
+        destination = bench.front
+        phase = 'go'
+        return
+      }
       if (phase === 'go' || phase === 'carry') {
         const carrying = phase === 'carry'
-        play(carrying ? 'carry' : 'walk')
+        play(carrying ? (task?.prop === 'parcel' && meta.animations.parcel ? 'parcel' : 'carry') : 'walk')
         step(dt, carrying ? carrySpeed : walkSpeed)
         if (!path.length) {
           play('idle')
-          if (carrying) next()
-          else arrive()
+          if (carrying) {
+            task?.done?.()
+            next()
+          } else arrive()
         }
         return
       }
@@ -379,12 +442,13 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
       else wander()
     },
     pose(): KeeperPose {
-      const clip = meta.animations[anim],
+      const clip = meta.animations[anim] ?? meta.animations.carry,
         f = Math.floor(animTime * clip.fps)
       return {
         point,
         anim,
         direction,
+        row: clip.dirs ? Math.max(0, clip.dirs.indexOf(meta.rows[direction] ?? '')) : direction,
         frame: clip.loop ? f % clip.frames : Math.min(f, clip.frames - 1),
       }
     },
@@ -431,6 +495,6 @@ export function availableKeeperPack() {
   const anims = Object.keys(meta.animations) as KeeperAnim[]
   return {
     meta,
-    urls: Object.fromEntries(anims.map((a) => [a, url(meta.animations[a].image)])) as Record<KeeperAnim, string>,
+    urls: Object.fromEntries(anims.map((a) => [a, url(meta.animations[a]!.image)])) as Record<KeeperAnim, string>,
   }
 }

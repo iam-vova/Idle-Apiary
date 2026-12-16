@@ -17,11 +17,15 @@ const STEPS = ['Сбор мёда', 'Упаковка', 'Передача']
 function stockText(offer: TradeView['offers'][number]) {
   if (!offer.missing) return 'Мёд уже есть — можно отдать сразу'
   const wait =
-    offer.rate > 0 ? `ещё ≈ ${Math.max(1, Math.ceil(offer.missing / offer.rate))} мин` : 'нет улья этого сорта'
+    offer.minutes === null ? 'нужный сорт пока не производится' : `ещё ≈ ${Math.max(1, Math.ceil(offer.minutes))} мин`
   return offer.stock ? `Есть ${offer.stock} из ${offer.amount} · ${wait}` : `Мёда пока нет · ${wait}`
 }
 const sub = computed(() =>
-  props.trade.pending ? 'Устанавливается' : props.trade.active ? 'Заказ выполняется' : 'Заказы жителей долины',
+  props.trade.pending
+    ? 'Устанавливается'
+    : props.trade.active
+      ? 'Заказ выполняется'
+      : `Доступно заказов: ${props.trade.offers.length}`,
 )
 </script>
 

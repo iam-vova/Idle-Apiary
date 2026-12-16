@@ -18,7 +18,7 @@ it('разделяет собранное, обещанный запас в ул
     stock: 2,
     missing: 3,
     premium: 21,
-    rate: 0,
+    minutes: null,
   })
   hive.honey = 100
   expect(sliceOrderInfo(g, order)).toMatchObject({ stock: 5, missing: 0 })

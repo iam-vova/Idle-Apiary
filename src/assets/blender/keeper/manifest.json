@@ -44,6 +44,29 @@
       "frames": 18,
       "fps": 6.0,
       "loop": false
+    },
+    "parcel": {
+      "image": "keeper_parcel-79b3961df743.webp",
+      "frames": 24,
+      "fps": 24.0,
+      "loop": true
+    },
+    "sit": {
+      "image": "keeper_sit-00ae7da551ad.webp",
+      "frames": 43,
+      "fps": 4.0,
+      "loop": true,
+      "dirs": [
+        "SW"
+      ],
+      "frame": [
+        112,
+        153
+      ],
+      "pivot": [
+        81.9,
+        121.5
+      ]
     }
   }
 }

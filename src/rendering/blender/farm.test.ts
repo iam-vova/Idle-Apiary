@@ -14,6 +14,24 @@ import { productionBeePose } from './production'
 import { createBlenderProduction, buildBlenderHive } from '../../services/blender-production'
 
 const valid = () => structuredClone(raw)
+it('переносит лавандовые постройки и их слои за мост только в плейтесте', () => {
+  const campaign = availableFarmPack()!
+  const valley = availableFarmPack('lavender-valley')!
+  const frame = farmCamera(valley.manifest)
+  for (const id of ['hive_3', 'bed_lavender_5', 'bed_lavender_6']) {
+    const original = campaign.manifest.objects.find((object) => object.id === id)!
+    const moved = valley.manifest.objects.find((object) => object.id === id)!
+    const anchor = project(point3(moved.anchor.world), frame)
+    expect(original.anchor.pixel[1]).toBeLessThan(frame.height)
+    expect(anchor.y).toBeGreaterThan(frame.height)
+    expect(moved.anchor.pixel).toEqual([anchor.x, anchor.y])
+    const layer = valley.objects.find((object) => object.id === id)!
+    const offset = valley.offsets.get(layer.image)!
+    const old = campaign.offsets.get(layer.image)!
+    expect(offset[1] - old[1]).toBeCloseTo(anchor.y - original.anchor.pixel[1], 5)
+  }
+})
+
 describe('farm chapter one', () => {
   it('resolves the exported objects of all five chapters and preserves future metadata without displaying it', () => {
     const value = valid(),
