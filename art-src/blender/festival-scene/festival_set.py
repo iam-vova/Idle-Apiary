@@ -6,8 +6,7 @@ python3 festival_set.py <farm_stages_v3.blend> <вывод> --set <HoneyFestival
 
 Набор кладётся как есть, повёрнутым на 45°: его ось x — экранная u, ось y — глубина v (ворота к камере).
 Рендер 3200×2000 (150 px/м, камера карты): fest_dusk — закат, огни погашены; fest_night — вечер, всё горит.
-festival_plan.json — проекция кадра, пути фигур и камера постановки в пикселях фона (для render_actors.py,
-compose.py). Фигуры сюда не входят: их рисует actors/render_actors.py.
+Сейчас из этого файла берутся куски кода для export-grove.py (земля, лес, поляна — см. SOURCE.md).
 """
 import bpy, bmesh, math, random, sys, os, json
 import numpy as np

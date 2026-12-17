@@ -26,14 +26,3 @@ node art-src/blender/festival-scene/render-show.cjs ~/Downloads/HoneyFestival-Li
 ## Проверка в игре
 
 В отдельном профиле браузера запустите `npm run dev`, выберите «Маленькая пасека», пропустите обучение и откройте «Читы» → «Фестиваль». Проверьте вход через ворота, проход за столом (6–8 с), ступени (13–15 с), танец и общий план с конфетти. Поверните экран во время танца. Проверьте переход к итогам по кнопке «Пропустить» и по окончании песни.
-
-## Предыдущая постановка с неподвижным фоном
-
-В прежней версии `festival_set.py` рендерил два неподвижных фона, а скрипты из `actors/` накладывали на них персонажей. Только эта версия использует `festival_plan.json`. Для её сборки из папки исходников сцены указывайте отдельную выходную папку.
-
-```sh
-python3 festival_set.py farm_stages_v3.blend out --set HoneyFestival.blend --glb festival.glb --lenses lenses.json --samples 48 --modes dusk,night
-cp festival.glb shaders.json actors/ && python3 actors/render_actors.py out/festival_plan.json actors-out --scale 1
-mkdir -p out/legacy
-python3 actors/compose.py out actors-out festival-song.mp3 out/legacy
-```

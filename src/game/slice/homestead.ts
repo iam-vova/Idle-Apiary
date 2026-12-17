@@ -271,9 +271,6 @@ export function refreshOffers(s: Homestead) {
  */
 export const FAIR_ORDER = { scale: 2, amount: 16, premium: 2.1 }
 export const isFairSeason = (s: Homestead) => s.game.plots.some((p) => p.id === 'g3' && p.unlocked)
-/** Заказ ярмарочный — крупный в сезон ярмарок. */
-export const isFairOrder = (s: Homestead, order: { id: number } | null | undefined) =>
-  !!order && isFairSeason(s) && !isFestivalOrder(order) && offerKind(order.id).name === 'Крупный'
 export function takeOrder(s: Homestead, id: number) {
   if (!s.board || s.phase !== 'idle') return false
   const before = new Set(s.game.orders.offers.map((o) => o.id))
