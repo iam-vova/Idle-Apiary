@@ -900,6 +900,34 @@ export async function createBlenderScene(
   })()
   /** В открытой долине покупатели приходят по её дороге из-за нижнего края. */
   const buyerGate = () => (valleyShown && pack.valley ? { x: pack.valley.gate[0], y: pack.valley.gate[1] } : yardGate())
+  /**
+   * Ворота долины далеко от доски: покупатель приходит и уходит по дороге к ним, но появляется и исчезает
+   * сразу за краем экрана — не ближе 6 и не дальше 16 м пути от места встречи.
+   */
+  function nearGate(from: Ground): Ground {
+    const gate = buyerGate()
+    if (!valleyShown || !pack?.valley) return gate
+    const offScreen = (q: Ground) => {
+      const p = projectPoint({ ...q, z: 0 }),
+        x = camera.x + p.x * camera.scale,
+        y = camera.y + p.y * camera.scale,
+        margin = 350 * camera.scale // фигура вдвое крупнее карты: ~3,5 м роста
+      return x < -margin || x > width + margin || y < -margin || y > height + margin
+    }
+    const way = [from, ...route(walkGraph, from, gate)]
+    let walked = 0
+    for (let i = 1; i < way.length; i++) {
+      const a = way[i - 1]!,
+        b = way[i]!,
+        d = Math.hypot(b.x - a.x, b.y - a.y)
+      for (let s = 0; s < d; s += 0.5) {
+        const q = { x: a.x + ((b.x - a.x) * s) / d, y: a.y + ((b.y - a.y) * s) / d }
+        if (walked + s >= 16 || (walked + s >= 6 && offScreen(q))) return q
+      }
+      walked += d
+    }
+    return gate
+  }
   const skinFor = (n: number) => buyerPack!.meta.buyers[n % buyerPack!.meta.buyers.length]!
   /** Где покупатель ждёт посылку и куда её подносит пасечник: у доски заказов (без неё — у лавки или крыльца). */
   function meeting() {
@@ -974,7 +1002,7 @@ export async function createBlenderScene(
           graph: walkGraph,
           skin,
           rows: buyerPack.meta.rows,
-          exit: buyerGate(),
+          exit: () => nearGate(m.buyer),
           spot: { at: m.buyer, face: m.keeper },
           kind: 'buyer',
           scale: KEEPER_SCALE,
@@ -1032,7 +1060,7 @@ export async function createBlenderScene(
       side = { x: Math.SQRT1_2, y: Math.SQRT1_2 },
       // на телефоне гостей меньше: каждый — ещё несколько атласов в памяти
       n = Math.min(matchMedia('(pointer: coarse)').matches ? 4 : 6, buyerPack.meta.buyers.length),
-      exit = buyerGate(),
+      exit = () => nearGate(place.anchor),
       shift = Math.floor(Math.random() * buyerPack.meta.buyers.length)
     // свободные места перед площадкой: не в постройках и грядках и не друг в друге; ближние к площадке — первыми
     const spots: Ground[] = []
@@ -2312,7 +2340,7 @@ export async function createBlenderScene(
         graph: walkGraph,
         skin,
         rows: buyerPack.meta.rows,
-        exit: buyerGate(),
+        exit: () => nearGate(m.buyer),
         spot: { at: m.buyer, face: m.keeper },
         kind: 'buyer',
         scale: KEEPER_SCALE,

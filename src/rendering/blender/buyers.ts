@@ -106,8 +106,8 @@ export interface VisitorOptions {
   graph: PathGraph
   skin: BuyerSkin
   rows: readonly string[]
-  /** Откуда приходит и куда уходит: край карты на дорожке. */
-  exit: Ground
+  /** Откуда приходит и куда уходит: край карты на дорожке. Функция — точка ухода считается заново, когда пора уходить. */
+  exit: Ground | (() => Ground)
   /** Где встать и куда смотреть. */
   spot: KeeperSpot
   /** Покупатель ждёт посылку; гость — танцует. */
@@ -126,7 +126,8 @@ export interface VisitorOptions {
 export function createVisitor(o: VisitorOptions) {
   const rnd = o.random ?? Math.random,
     scale = o.scale ?? 1
-  let point = o.kind === 'guest' ? { ...o.spot.at } : { ...o.exit },
+  const exit = () => (typeof o.exit === 'function' ? o.exit() : o.exit)
+  let point = o.kind === 'guest' ? { ...o.spot.at } : { ...exit() },
     path: Ground[] = [],
     step: Step = 'come',
     anim: BuyerAnim = 'walk',
@@ -172,7 +173,7 @@ export function createVisitor(o: VisitorOptions) {
   }
   function leave() {
     step = 'leave'
-    go(o.exit)
+    go(exit())
   }
   if (o.kind === 'buyer') go(o.spot.at)
   else {
