@@ -48,6 +48,12 @@
     background: #f3e2b8;
     border-radius: 8px;
   }
+  &__good {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    vertical-align: middle;
+  }
   &__want {
     display: flex;
     align-items: center;

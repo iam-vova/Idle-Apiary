@@ -5,11 +5,11 @@ python3 export_statue.py <папка farm_stages_v3> <подставка.glb> <�
 Модели Meshy (в репозиторий не кладём): подставка — Flowered Wooden Platform, статуя — Honeybee Bliss, покрывало —
 Royal Honey Veil (у него свой постамент: срезаем всё ниже ткани). Исходный .blend только читается. Подставка — по осям
 карты на точку jar, статуя и покрывало — на её верхнюю площадку лицом к камере. Предметы работы над статуей
-(ящик с воском, заготовки, верстак, ящики с формой, ведро) и восковая мастерская собраны из примитивов в материалах карты;
-мастерская — каркас медогонки (пол, стойки, крыша) с плавильным котлом, трубой и воском — на точке extractor.
+(ящик с воском, заготовки, верстак, ящики с формой, ведро) собраны из примитивов в материалах карты.
+Мастерская на точке extractor — модель воскоплавки, её слои пакует ../wax-melter/pack_melter.py.
 
 Слои (PNG с альфой, у каждого своя рамка в кадре) и их тени на землю:
-  statue-stand, statue (открытая статуя), statue-veil (статуя под покрывалом), statue-prop-1…5, workshop.
+  statue-stand, statue (открытая статуя), statue-veil (статуя под покрывалом), statue-prop-1…5.
 Порядок наложения в игре: подставка → покрывало или статуя → предметы. Предметы — по бокам и спереди подставки,
 между клумбами (их места на карте плана банки подобраны вручную).
 Результат: statue.json — файлы и рамки.
@@ -201,27 +201,6 @@ box('bar_a', (0.3, 0.16, 0.12), (0.42, 0.1, 0.06), wax, g, 0.5)
 box('bar_b', (0.3, 0.16, 0.12), (0.4, -0.18, 0.06), wax, g, -0.2)
 props.append(g)
 
-# --- Восковая мастерская: каркас медогонки, внутри — плавильный котёл с трубой, воск и верстак ---
-ex = at('extractor')
-shop_root = group('Workshop_Root', ex['x'], ex['y'], 0.0)
-for n in ('Extractor_Floor', 'Extractor_Frame', 'Extractor_Roof', 'Extractor_RoofBeams'):
-    c = D.objects[n].copy()
-    c.data = D.objects[n].data.copy()
-    scene.collection.objects.link(c)
-    c.parent = shop_root
-    c.matrix_parent_inverse = Matrix()
-    c.location = (0, 0, 0)
-    c['role'] = 'workshop'
-box('ws_base', (0.7, 0.7, 0.26), (-0.25, 0.1, 0.18), stone, shop_root)
-cyl('ws_pot', 0.3, 0.42, (-0.25, 0.1, 0.52), steel, shop_root, 24)
-cyl('ws_melt', 0.27, 0.03, (-0.25, 0.1, 0.72), wax, shop_root, 24)
-cyl('ws_pipe', 0.06, 1.7, (-0.45, 0.3, 1.35), iron, shop_root, 12)
-box('ws_crate', (0.45, 0.4, 0.32), (0.45, -0.35, 0.21), wood, shop_root)
-for i in range(2):
-    box(f'ws_bar{i}', (0.16, 0.32, 0.1), (0.36 + i * 0.18, -0.35, 0.42), wax, shop_root)
-box('ws_shelf', (0.5, 0.3, 0.05), (0.45, 0.4, 0.75), plank, shop_root)
-for i in range(3):
-    cyl(f'ws_candle{i}', 0.05, 0.2, (0.3 + i * 0.15, 0.4, 0.88), wax, shop_root, 10)
 bpy.context.view_layer.update()
 
 CENTER = np.array(cam.location) - BACK * 80.0
@@ -281,7 +260,6 @@ layer('statue', [statue], [stand])
 layer('statue-veil', [veil], [stand])
 for i, g in enumerate(props):
     layer(f'statue-prop-{i + 1}', meshes_of(g))
-layer('workshop', meshes_of(shop_root))
 for tmp in ('_x.png', '_base.png', '_lit.png'):
     if os.path.exists(os.path.join(OUT, tmp)): os.remove(os.path.join(OUT, tmp))
 json.dump({'offsets': layers, 'anchor': [round(float(v), 1) for v in project((ax, ay, 0))], 'height_m': HEIGHT},

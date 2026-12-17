@@ -1,6 +1,6 @@
 # Воскоплавка
 
-Отдельная модель для будущей постройки «Пасеки». Она не подключена к манифесту фермы. Действующая восковая мастерская остаётся на своём месте в «Восковом шедевре».
+Воскоплавка «Пасеки». В «Маленькой пасеке» это постройка в долине (акт 2), в «Восковом шедевре» она стоит на месте восковой мастерской, у точки extractor.
 
 | Файл | Назначение |
 | --- | --- |
@@ -25,4 +25,13 @@
 blender -b -t 6 --factory-startup --python-exit-code 1 -P make.py -- /tmp/wax-model
 blender -b -t 8 --factory-startup /tmp/wax-model/WaxMelter.blend --python-exit-code 1 -P turntable.py -- /tmp/wax-model/frames
 ffmpeg -n -framerate 24 -i /tmp/wax-model/frames/%03d.png -vf 'scale=out_color_matrix=bt709,format=yuv420p' -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:v libx264 -preset medium -crf 16 -movflags +faststart /tmp/wax-model/WaxMelter.mp4
+```
+
+## В игру
+
+`pack_melter.py` обрезает оба слоя по непрозрачному и сохраняет их в WebP с хэшем в имени. Он записывает в `manifest.json` раздел `melter` (точка в долине, подход, размер площадки, смещения для «Воскового шедевра») и ставит те же файлы в `statue.workshop`. Ещё он обновляет значки `melter.webp` и `workshop.webp`. `goods.py` рендерит значки изделий `src/assets/goods/bar.webp` и `candle.webp`.
+
+```sh
+python3 pack_melter.py ../../../src/assets/blender/farm-layers ../../../src/assets/building-icons
+blender -b --factory-startup --python-exit-code 1 -P goods.py -- ../../../src/assets/goods
 ```

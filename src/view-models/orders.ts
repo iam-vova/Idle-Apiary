@@ -1,5 +1,6 @@
-import { CONFIG, marketHoneyPrice, VARIETIES, type Variety } from '../game/model/config'
-import type { GameState, Order } from '../game/model/state'
+import { CONFIG, VARIETIES } from '../game/model/config'
+import type { GameState, Good, Order, WaxGood } from '../game/model/state'
+import { MELTER_RULES, WAX_GOODS } from '../game/slice/melter'
 import { orderBaseValue, orderNeed, orderReady } from '../game/systems/orders'
 
 // Заказы для панели: принятый и предложения, выгода против рынка, чего не хватает.
@@ -10,7 +11,8 @@ const GENEROUS = 1.7
 export interface OrderView {
   id: number
   customer: string
-  rows: { variety: Variety; honey: string; got: number; want: number }[]
+  /** Строки заказа: мёд сорта или изделие из воска (wax — какое, для значка). */
+  rows: { variety: Good; honey: string; got: number; want: number; wax?: WaxGood }[]
   reward: number
   /** Сколько это стоило бы на рынке — чтобы была видна выгода. */
   market: number
@@ -28,15 +30,22 @@ const viewOrder = (state: GameState, o: Order): OrderView => ({
   reward: o.reward,
   ready: orderReady(o),
   generous: o.reward >= GENEROUS * orderBaseValue(o.wants, CONFIG, state.shop?.level ?? 0),
-  market: Math.round(
-    VARIETIES.reduce((s, v) => s + (o.wants[v] ?? 0) * marketHoneyPrice(CONFIG, v, state.shop?.level ?? 0), 0),
-  ),
-  rows: VARIETIES.filter((v) => o.wants[v]).map((v) => ({
-    variety: v,
-    honey: CONFIG.varieties[v].honey,
-    got: o.wants[v]! - orderNeed(o, v),
-    want: o.wants[v]!,
-  })),
+  market: orderBaseValue(o.wants, CONFIG, state.shop?.level ?? 0),
+  rows: [
+    ...VARIETIES.filter((v) => o.wants[v]).map((v) => ({
+      variety: v as Good,
+      honey: CONFIG.varieties[v].honey,
+      got: o.wants[v]! - orderNeed(o, v),
+      want: o.wants[v]!,
+    })),
+    ...WAX_GOODS.filter((g) => o.wants[g]).map((g) => ({
+      variety: g as Good,
+      honey: MELTER_RULES.goods[g].name,
+      got: o.wants[g]! - orderNeed(o, g),
+      want: o.wants[g]!,
+      wax: g,
+    })),
+  ],
 })
 
 function orderHint(state: GameState, o: Order): string | null {

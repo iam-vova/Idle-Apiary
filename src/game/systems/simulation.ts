@@ -13,6 +13,7 @@ import {
 } from '../model/config'
 import { collectHoney } from './orders'
 import { addComb, stepStatue } from '../slice/statue'
+import { addMelterComb, stepMelter } from '../slice/melter'
 import type { Bee, FlowerBed, GameState, Hive, Id } from '../model/state'
 import { centerOf, distance, objectDistance } from '../world/grid'
 
@@ -41,6 +42,7 @@ export function tick(state: GameState, dt = CONFIG.simulationDtMs / 1000, cfg: C
   }
   for (const bee of state.bees) assignBee(bee, hives, state.flowers, cfg)
   stepStatue(state, dt)
+  stepMelter(state, dt)
 
   state.time += dt
 }
@@ -142,6 +144,7 @@ function processHive(state: GameState, hive: Hive, dt: number, cfg: Config): voi
     state.stats.honeyProduced += 1
     state.stats.honeyByVariety[hive.variety] += 1
     if (state.statue) addComb(hive) // соты — побочный продукт варки мёда
+    addMelterComb(state) // в кампании — доля соты в воскоплавку, если она есть
   }
 
   // лавка сама забирает мёд: сначала в активный заказ, остальное — в продажу

@@ -56,6 +56,10 @@ import HivePanel from '../HivePanel/HivePanel.vue'
 import WellPanel from '../WellPanel/WellPanel.vue'
 import FestivalPanel from '../FestivalPanel/FestivalPanel.vue'
 import WorkshopPanel from '../WorkshopPanel/WorkshopPanel.vue'
+import MelterPanel from '../MelterPanel/MelterPanel.vue'
+import { melterView } from '../../view-models/melter-view'
+import { setMelterMode } from '../../game/slice/melter'
+import { upgradeBlenderMelter } from '../../services/blender-production'
 import ShopBar from '../ShopBar/ShopBar.vue'
 import FestivalFinale, { type FinaleStats } from '../FestivalFinale/FestivalFinale.vue'
 import FestivalShow from '../FestivalShow/FestivalShow.vue'
@@ -205,6 +209,8 @@ const buildMenuItems = computedFromGame(() => {
 const jar = computedFromGame(() => jarView(session.game, session.homestead.config))
 /** «Восковой шедевр»: этап, воск, мастерская и детали; в других историях — null. */
 const statue = computedFromGame(() => statueView(session.game))
+/** Воскоплавка акта 2; не построена — null. */
+const melter = computedFromGame(() => melterView(session.game))
 const jarOpen = ref(false)
 /** Сколько построек доступно и по карману прямо сейчас — число на кнопке «Магазин». */
 /** Вкладка «Улучшения» в магазине: открывается со вторым ульем, до этого улучшать почти нечего. */
@@ -843,12 +849,25 @@ function dismissBuildMenuOutside(event: PointerEvent) {
   closePanel()
 }
 /** Без `kind` открывает меню стройки, с ним — сразу показывает место на карте. */
-function openBuild(kind?: BuildKind | 'seeds' | 'buckwheatSeeds' | ValleyGlade) {
+function openBuild(kind?: BuildKind | 'seeds' | 'buckwheatSeeds' | ValleyGlade | 'melter') {
   questLog.value = false
   closePanel()
   if (!kind) {
     buildMenu.value = true
     return
+  }
+  // Воскоплавка встаёт на своё место в долине сразу: камера к ней, открыта её панель.
+  if (kind === 'melter') {
+    const result = upgradeBlenderMelter(session)
+    if (!result.ok) {
+      say(ERROR_TEXT[result.error])
+      buildMenu.value = true
+    } else {
+      sfx.build()
+      scene?.focusPlace('melter', 1.4)
+      select({ kind: 'melter' })
+    }
+    return commit()
   }
   // Участок долины открывается сразу: он уже нарисован за рекой.
   if (kind === 'g3' || kind === 'g4') {
@@ -1710,6 +1729,15 @@ onBeforeUnmount(() => {
           :cap="wellCap.cap"
           :unlock="wellCap.unlock"
           @upgrade="act({ kind: 'well' })"
+          @close="closePanel"
+        />
+        <MelterPanel
+          v-else-if="selected?.kind === 'melter' && melter"
+          :melter="melter"
+          :coins="farm.coins"
+          :ready="ready"
+          @mode="(mode) => statueAct(setMelterMode(session.game, mode), sfx.click)"
+          @upgrade="statueAct(upgradeBlenderMelter(session))"
           @close="closePanel"
         />
         <WorkshopPanel

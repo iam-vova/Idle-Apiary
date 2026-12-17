@@ -1,6 +1,7 @@
 import { advanceHomestead, createHomestead, demoOffers, availableCoins, refreshOffers } from '../game/slice/homestead'
 import { buildSlot } from '../game/world/build-sites'
 import { findSlot, freeSlots } from '../game/world/slots'
+import { melterPrice, upgradeMelter } from '../game/slice/melter'
 import { createBlenderWorld } from './blender-world'
 import { drainEvents, type GameEvent } from '../game/commands/events'
 import { createSliceSession } from './slice-session'
@@ -246,5 +247,18 @@ export function buildValleyBed(session: BlenderProduction, glade: ValleyGlade, v
     return { ok: false, error: 'notEnoughCoins' }
   const result = placeBuilding(game, 'flower', slot, CONFIG, variety)
   drainEvents(game)
+  return result
+}
+
+/** Воскоплавка (акт 2): построить или поднять уровень — с учётом монет, отложенных на работы пасечника. */
+export function upgradeBlenderMelter(session: BlenderProduction): CommandResult {
+  if (!valleyOpen(session, 'g3')) return { ok: false, error: 'slotLocked' }
+  const price = melterPrice(session.game.melter)
+  if (price === null) return { ok: false, error: 'maxLevel' }
+  if (availableCoins(session.homestead) < price) return { ok: false, error: 'notEnoughCoins' }
+  const built = !session.game.melter
+  const result = upgradeMelter(session.game)
+  // заказы на доске начинают просить изделия из воска
+  if (result.ok && built) refreshOffers(session.homestead)
   return result
 }

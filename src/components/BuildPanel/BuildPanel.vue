@@ -62,6 +62,7 @@ const MODELS: Partial<Record<BuildOption['icon'], BuildingIcon>> = {
   shop: 'shop',
   festival: 'festival',
   workshop: 'workshop',
+  melter: 'melter',
 }
 /** Семена — не постройка: плоский цветок в тонах сорта. */
 const SEEDS: Partial<Record<BuildOption['icon'], string>> = {

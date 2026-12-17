@@ -88,11 +88,16 @@ export interface Plot {
 }
 
 /** Заказ: сколько мёда каких сортов нужно и сколько уже собрано; награда — при отправке. */
+/** Изделия воскоплавки («Маленькая пасека», акт 2): идут в заказы рядом с мёдом. */
+export type WaxGood = 'bar' | 'candle'
+/** Что просит заказ: мёд сорта или изделие из воска. */
+export type Good = Variety | WaxGood
+
 export interface Order {
   id: number
   customer: string
-  wants: Partial<Record<Variety, number>>
-  got: Partial<Record<Variety, number>>
+  wants: Partial<Record<Good, number>>
+  got: Partial<Record<Good, number>>
   reward: number
 }
 
@@ -149,6 +154,21 @@ export interface GameState {
   jar?: JarState
   /** Сценарий «Восковой шедевр»: постамент, мастерская, воск и детали статуи. */
   statue?: StatueState
+  /** «Маленькая пасека», акт 2: воскоплавка в долине; нет — не построена. */
+  melter?: MelterState
+}
+
+/**
+ * Воскоплавка: comb — соты, пришедшие с мёдом; wax — чистый воск; mode — что отливает сейчас; progress — секунды
+ * текущей отливки (null — не льёт: мало воска или склад полон); stock — готовые изделия на складе.
+ */
+export interface MelterState {
+  level: number
+  comb: number
+  wax: number
+  mode: WaxGood
+  progress: number | null
+  stock: Record<WaxGood, number>
 }
 
 export type StatuePartId = 'base' | 'body' | 'head' | 'wings' | 'decor' | 'final'

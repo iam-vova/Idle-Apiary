@@ -3,6 +3,7 @@ import { bedPriceOf, CONFIG, hiveBees, waterDurationOf, wellPrice, type Variety 
 import { findSlot } from '../game/world/slots'
 import { FESTIVAL, SLICE_RULES, boardPending } from '../game/slice/homestead'
 import { ACT2_ENABLED } from '../view-models/blender-quests'
+import { melterPrice } from '../game/slice/melter'
 import { buildSlot, type BuildKind } from '../game/world/build-sites'
 import {
   BUCKWHEAT_SEEDS,
@@ -15,7 +16,7 @@ import {
 
 /** Строка меню стройки. price: null — уже построено, строить нечего; locked — почему пока нельзя. */
 export interface BuildOption {
-  kind: BuildKind | 'seeds' | 'buckwheatSeeds' | ValleyGlade
+  kind: BuildKind | 'seeds' | 'buckwheatSeeds' | ValleyGlade | 'melter'
   title: string
   text: string
   price: number | null
@@ -35,6 +36,7 @@ export interface BuildOption {
     | 'shop'
     | 'festival'
     | 'workshop'
+    | 'melter'
 }
 
 /** Семена лаванды куплены: в ядре это открытая вторая поляна. */
@@ -182,6 +184,15 @@ export function buildOptions(session: BlenderProduction, chapter: number, festiv
         price: valleyPrice(glade),
         locked: glade === 'g4' && !valleyOpen(session, 'g3') ? 'Сначала Солнечный склон' : undefined,
       })
+  // Воскоплавка: соты с мёда → бруски и свечи, которые просят заказы
+  options.push({
+    kind: 'melter',
+    icon: 'melter',
+    title: 'Воскоплавка',
+    text: game.melter ? 'Уже построена — улучшается в её панели' : 'Соты с мёда — в бруски и свечи для заказов',
+    price: game.melter ? null : melterPrice(null),
+    locked: valleyOpen(session, 'g3') ? undefined : 'Сначала Солнечный склон',
+  })
   return options.map((option) => {
     const sorted = ['hive', 'flower', 'lavenderHive', 'lavenderBed', 'buckwheatHive', 'buckwheatBed'].includes(
       option.kind,

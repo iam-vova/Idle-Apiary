@@ -2350,14 +2350,6 @@
       1743,
       380
     ],
-    "workshop-6bcf7c5dc0a7.webp": [
-      1342,
-      758
-    ],
-    "workshop-shadow-cb8ecd944231.webp": [
-      1302,
-      762
-    ],
     "statue-prop-1-302bcf54cf87.webp": [
       1700,
       642
@@ -2397,6 +2389,14 @@
     "statue-prop-5-shadow-f44ba6c02f25.webp": [
       1819,
       699
+    ],
+    "wax-melter-e7563bd05a04.webp": [
+      1286,
+      1414
+    ],
+    "wax-melter-shadow-43273aad4f51.webp": [
+      1287,
+      1542
     ]
   },
   "grounds": {
@@ -3118,8 +3118,8 @@
     "shadow": "statue-shadow-33e7f7945722.webp",
     "veil": "statue-veil-e764b9a4e4e5.webp",
     "veilShadow": "statue-veil-shadow-6f5c4b27f61a.webp",
-    "workshop": "workshop-6bcf7c5dc0a7.webp",
-    "workshopShadow": "workshop-shadow-cb8ecd944231.webp",
+    "workshop": "wax-melter-e7563bd05a04.webp",
+    "workshopShadow": "wax-melter-shadow-43273aad4f51.webp",
     "props": [
       {
         "image": "statue-prop-1-302bcf54cf87.webp",
@@ -6741,5 +6741,45 @@
       -15.4,
       6
     ]
-  ]
+  ],
+  "melter": {
+    "image": "wax-melter-e7563bd05a04.webp",
+    "shadow": "wax-melter-shadow-43273aad4f51.webp",
+    "anchor": {
+      "world": [
+        12.23,
+        -11.95,
+        0.88
+      ],
+      "pixel": [
+        1399.81,
+        1624.5
+      ]
+    },
+    "access": {
+      "world": [
+        11.2,
+        -12.9,
+        0.9
+      ],
+      "pixel": [
+        1259.8,
+        1619.62
+      ]
+    },
+    "footprint_half_m": [
+      0.9,
+      0.85
+    ],
+    "statue": {
+      "image": [
+        1365,
+        797
+      ],
+      "shadow": [
+        1366,
+        926
+      ]
+    }
+  }
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
+import { GOODS_ICONS } from '../../services/goods-icons'
 import { coins, type TradeView } from '../../view-models/blender-farm'
 import { formatDuration } from '../../view-models/slice-orders'
 import PanelHead from '../PanelHead/PanelHead.vue'
@@ -15,10 +16,10 @@ defineEmits<{ accept: [orderId: number]; cancel: []; close: [] }>()
 const STEPS = ['Сбор мёда', 'Упаковка', 'Передача']
 /** Сколько мёда для заказа уже есть в ульях и сколько примерно ждать остальное (по темпу ульев нужных сортов). */
 function stockText(offer: TradeView['offers'][number]) {
-  if (!offer.missing) return 'Мёд уже есть — можно отдать сразу'
+  if (!offer.missing) return 'Всё уже есть — можно отдать сразу'
   const wait =
     offer.minutes === null ? 'нужный сорт пока не производится' : `ещё ≈ ${Math.max(1, Math.ceil(offer.minutes))} мин`
-  return offer.stock ? `Есть ${offer.stock} из ${offer.amount} · ${wait}` : `Мёда пока нет · ${wait}`
+  return offer.stock ? `Есть ${offer.stock} из ${offer.amount} · ${wait}` : `Пока ничего нет · ${wait}`
 }
 const sub = computed(() =>
   props.trade.pending
@@ -54,7 +55,8 @@ const sub = computed(() =>
       <article class="game-panel__card">
         <h3>{{ trade.active.customer }}</h3>
         <p v-for="row in trade.active.rows" :key="row.variety" class="board-panel__want">
-          <i class="game-icon game-icon--jar" :class="`board-panel__jar--${row.variety}`" aria-hidden="true"></i>
+          <img v-if="row.wax" class="board-panel__good" :src="GOODS_ICONS[row.wax]" alt="" />
+          <i v-else class="game-icon game-icon--jar" :class="`board-panel__jar--${row.variety}`" aria-hidden="true"></i>
           {{ row.honey }} × {{ row.want }}
         </p>
         <div
@@ -102,7 +104,13 @@ const sub = computed(() =>
             <span class="board-panel__kind">{{ offer.kind }}</span>
           </div>
           <p v-for="row in offer.rows" :key="row.variety" class="board-panel__want">
-            <i class="game-icon game-icon--jar" :class="`board-panel__jar--${row.variety}`" aria-hidden="true"></i>
+            <img v-if="row.wax" class="board-panel__good" :src="GOODS_ICONS[row.wax]" alt="" />
+            <i
+              v-else
+              class="game-icon game-icon--jar"
+              :class="`board-panel__jar--${row.variety}`"
+              aria-hidden="true"
+            ></i>
             {{ row.honey }} × {{ row.want }}
           </p>
           <p class="board-panel__stock" :class="{ 'board-panel__stock--ready': !offer.missing }">

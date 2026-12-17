@@ -1,5 +1,5 @@
 import type { Variety } from '../model/config'
-import type { BuildingType, GameState, Id, StatuePartId } from '../model/state'
+import type { BuildingType, GameState, Id, StatuePartId, WaxGood } from '../model/state'
 
 // События игры — «что произошло» для звука, эффектов и сообщений. Пишут их команды и тик,
 // читает слой отклика (src/app/feedback.ts) раз в кадр. В сохранение не попадают и на логику не влияют:
@@ -31,6 +31,7 @@ export type GameEvent =
   | { type: 'orderReady' }
   | { type: 'orderShipped'; reward: number }
   | { type: 'orderCancelled'; coins: number }
+  | { type: 'waxGood'; good: WaxGood }
 
 /** Больше не нужно: события старше — это офлайн-догон или бот, их всё равно никто не покажет. */
 const LIMIT = 200

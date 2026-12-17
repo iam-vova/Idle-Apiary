@@ -1,9 +1,10 @@
-import type { BuildingType, GameState, Order, Point } from '../model/state'
+import type { BuildingType, GameState, Order, Point, WaxGood } from '../model/state'
 import { CONFIG, VARIETIES, type Config, type Variety } from '../model/config'
 import * as commands from '../commands/commands'
 import { findSlot, freeSlots, slotOf } from '../world/slots'
 import { orderBaseValue, orderNeed, orderReady } from '../systems/orders'
 import { catchUp } from '../systems/clock'
+import { isWaxGood } from './melter'
 import { DEFAULT_HOMESTEAD_MAP, route, sitePoint, type HomesteadMap } from './map'
 
 // доска 30: раньше игрок 2+ минуты копил на неё, не имея других решений
@@ -252,16 +253,20 @@ export function refreshOffers(s: Homestead) {
       turn = Math.floor((offer.id - 101) / 3)
     const variety = made.length ? made[turn % made.length]! : s.variety
     const second = made.length > 1 ? made[(turn + 1) % made.length]! : null
+    // с воскоплавкой заказы просят и изделия из воска: у каждого вида свои
+    const wax = s.game.melter ? (fair && kind.name === 'Крупный' ? WAX_IN_ORDER.fair : WAX_IN_ORDER[kind.name]) : {}
     if (fair && kind.name === 'Крупный') {
       // ярмарочный: много мёда одного сорта и дороже — ради него стоит засадить участок под сорт
-      offer.wants = { [variety]: FAIR_ORDER.amount }
+      offer.wants = { [variety]: FAIR_ORDER.amount, ...wax }
       offer.reward = Math.round(orderBaseValue(offer.wants, s.config, s.game.shop?.level ?? 0) * FAIR_ORDER.premium)
       continue
     }
     const amount = kind.amount * (fair ? FAIR_ORDER.scale : 1),
       half = Math.ceil(amount / 2)
-    offer.wants =
-      kind.name === 'Крупный' && second ? { [variety]: half, [second]: amount - half } : { [variety]: amount }
+    offer.wants = {
+      ...(kind.name === 'Крупный' && second ? { [variety]: half, [second]: amount - half } : { [variety]: amount }),
+      ...wax,
+    }
     offer.reward = Math.round(orderBaseValue(offer.wants, s.config, s.game.shop?.level ?? 0) * kind.premium)
   }
 }
@@ -270,6 +275,13 @@ export function refreshOffers(s: Homestead) {
  * дороже обычного. Смешанных больших заказов больше нет: выбор — какой сорт растить под ярмарку.
  */
 export const FAIR_ORDER = { scale: 2, amount: 16, premium: 2.1 }
+/** Изделия воскоплавки в заказах по виду: малый — свечи, срочный — бруски, крупный и ярмарочный — и то и другое. */
+export const WAX_IN_ORDER: Record<string, Partial<Record<WaxGood, number>>> = {
+  Малый: { candle: 2 },
+  Срочный: { bar: 3 },
+  Крупный: { candle: 2, bar: 2 },
+  fair: { candle: 4, bar: 2 },
+}
 export const isFairSeason = (s: Homestead) => s.game.plots.some((p) => p.id === 'g3' && p.unlocked)
 export function takeOrder(s: Homestead, id: number) {
   if (!s.board || s.phase !== 'idle') return false
@@ -401,7 +413,8 @@ function finish(s: Homestead, t: Task) {
         s.receipts.unshift({
           id: order.id,
           customer: order.customer,
-          amount: Object.values(order.wants).reduce((a, b) => a + b, 0),
+          // в квитанции — банки мёда; изделия из воска идут сверху
+          amount: Object.entries(order.wants).reduce((a, [g, n]) => (isWaxGood(g as WaxGood) ? a : a + n), 0),
           reward: order.reward,
           seconds: (s.clockMs - s.run.acceptedAt) / 1000,
           produced: g.stats.honeyProduced - s.run.producedAt,

@@ -11,6 +11,7 @@ import statue from '../assets/building-icons/statue.webp'
 import veil from '../assets/building-icons/veil.webp'
 import well from '../assets/building-icons/well.webp'
 import workshop from '../assets/building-icons/workshop.webp'
+import melter from '../assets/building-icons/melter.webp'
 
 /** Миниатюры игровых моделей построек (вырезаны из слоёв фермы) — значки в шапках панелей и в магазине. */
 export const BUILDING_ICONS = {
@@ -27,5 +28,6 @@ export const BUILDING_ICONS = {
   statue,
   veil,
   workshop,
+  melter,
 }
 export type BuildingIcon = keyof typeof BUILDING_ICONS

@@ -187,6 +187,7 @@ export async function createBlenderScene(
     if (state?.wellLevel) add('well')
     if (state?.extractor) add('extractor')
     if (state?.shop) add('shop')
+    if (state?.melter) add('melter')
     return [...new Set(urls)]
   }
 
@@ -693,7 +694,7 @@ export async function createBlenderScene(
   const placedSignature = () => {
     if (!production) return `-:${artVersion}`
     const p = production
-    let sig = `${artVersion}|${p.wellLevel}|${!!p.extractor || !!p.statue?.workshop}|${!!p.shop}|${interaction.festival ?? ''}|${jarFill !== null}|`
+    let sig = `${artVersion}|${p.wellLevel}|${!!p.extractor || !!p.statue?.workshop}|${!!p.shop}|${!!p.melter && valleyShown}|${interaction.festival ?? ''}|${jarFill !== null}|`
     for (const h of p.hives) sig += `h${h.id}:${h.x},${h.y}:${hiveModel(h.level)};`
     for (const b of p.flowers) sig += `f${b.id}:${b.x},${b.y}:${b.water > 0};`
     return sig
@@ -720,6 +721,8 @@ export async function createBlenderScene(
       if (production.wellLevel > 0) put('well')
       if (production.extractor || production.statue?.workshop) put('extractor')
       if (production.shop) put('shop')
+      // воскоплавка стоит в долине — видна, когда долина показана
+      if (production.melter && valleyShown) put('melter')
       if (interaction.festival && interaction.festival !== 'none') put('festival')
       // Банка стоит на точке площадки фестиваля (в планировке сценария — на месте колодца) и сортируется по глубине.
       const place = layerById.get('festival')
@@ -1610,6 +1613,7 @@ export async function createBlenderScene(
     if (s.kind === 'well') return { point: anchorOf('well'), radius: 0.75 }
     if (s.kind === 'festival') return { point: anchorOf('festival'), radius: 2.2 }
     if (s.kind === 'extractor' || s.kind === 'shop') return { point: anchorOf(s.kind), radius: 1.5 }
+    if (s.kind === 'melter') return { point: anchorOf('melter'), radius: 1.3 }
     const obj =
       s.kind === 'hive' ? production.hives.find((h) => h.id === s.id) : production.flowers.find((f) => f.id === s.id)
     const id = obj && layerOf(obj)
@@ -1903,7 +1907,7 @@ export async function createBlenderScene(
       const candidates: { mask: ReturnType<typeof hitMask>; selection: SceneSelection }[] = []
       for (const item of placed()) {
         const kind = item.layer.kind
-        if (kind === 'well' || kind === 'festival' || kind === 'extractor' || kind === 'shop')
+        if (kind === 'well' || kind === 'festival' || kind === 'extractor' || kind === 'shop' || kind === 'melter')
           candidates.push({ mask: maskOf(item.layer, item.hit ?? item.skin.image), selection: { kind } })
         else if ((kind === 'hive' || kind === 'flower') && item.gameId !== undefined)
           candidates.push({ mask: maskOf(item.layer, item.skin.image), selection: { kind, id: item.gameId } })

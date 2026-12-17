@@ -1,7 +1,7 @@
 """Слои «Воскового шедевра» из export_statue.py → в игру: обрезка по непрозрачному, WebP, имена с хэшем, манифест,
-значки (статуя под покрывалом, открытая статуя, мастерская).
+значки (статуя под покрывалом, открытая статуя). Мастерскую (воскоплавку) пакует ../wax-melter/pack_melter.py.
 python3 pack_statue.py <папка вывода export_statue.py> <src/assets/blender/farm-layers> <src/assets/building-icons>
-Прежние слои (statue-*.webp, workshop-*.webp) удаляются, в manifest.json обновляются раздел statue и offsets."""
+Прежние слои statue-*.webp удаляются, в manifest.json обновляются раздел statue и offsets."""
 import sys, os, json, glob, hashlib, io
 from PIL import Image
 
@@ -10,9 +10,9 @@ offsets = json.load(open(os.path.join(SRC, 'statue.json')))['offsets']
 mpath = os.path.join(DST, 'manifest.json')
 raw = open(mpath).read()
 manifest = json.loads(raw)
-for old in glob.glob(os.path.join(DST, 'statue-*.webp')) + glob.glob(os.path.join(DST, 'workshop-*.webp')):
+for old in glob.glob(os.path.join(DST, 'statue-*.webp')):
     os.remove(old)
-for name in [k for k in manifest['offsets'] if k.startswith(('statue-', 'workshop-'))]:
+for name in [k for k in manifest['offsets'] if k.startswith('statue-')]:
     manifest['offsets'].pop(name)
 
 
@@ -33,13 +33,13 @@ pair = lambda name: (pack(name, 92), pack(f'{name}-shadow', 90))
 stand, stand_shadow = pair('statue-stand')
 image, shadow = pair('statue')
 veil, veil_shadow = pair('statue-veil')
-workshop, workshop_shadow = pair('workshop')
 props = []
 for i in range(1, 6):
     a, b = pair(f'statue-prop-{i}')
     props.append({'image': a, 'shadow': b})
+old = manifest.get('statue', {})
 manifest['statue'] = {'stand': stand, 'standShadow': stand_shadow, 'image': image, 'shadow': shadow, 'veil': veil,
-                      'veilShadow': veil_shadow, 'workshop': workshop, 'workshopShadow': workshop_shadow, 'props': props}
+                      'veilShadow': veil_shadow, 'workshop': old.get('workshop'), 'workshopShadow': old.get('workshopShadow'), 'props': props}
 open(mpath, 'w').write(json.dumps(manifest, ensure_ascii=False, indent=2) + ('\n' if raw.endswith('\n') else ''))
 
 
@@ -58,5 +58,4 @@ def icon(names, out):
 
 icon(['statue-stand', 'statue'], 'statue.webp')
 icon(['statue-stand', 'statue-veil'], 'veil.webp')
-icon(['workshop'], 'workshop.webp')
 print('packed statue')

@@ -1,5 +1,6 @@
 import { checkInvariants } from '../systems/invariants'
 import { bedCapacity, bedPriceOf, CONFIG, VARIETIES, type Config, type Variety } from '../model/config'
+import { MELTER_RULES, WAX_GOODS } from '../slice/melter'
 import type { GameState } from '../model/state'
 import { fillOffers } from '../systems/orders'
 import { allSlots } from '../world/slots'
@@ -424,6 +425,27 @@ export function validateState(s: unknown): string | null {
         (building.level as number) > max)
     )
       return `bad ${key}`
+  }
+  if (s.melter !== undefined) {
+    const m = s.melter
+    if (
+      !isObject(m) ||
+      !hasNums(m, ['level', 'comb', 'wax']) ||
+      !Number.isInteger(m.level) ||
+      (m.level as number) < 1 ||
+      (m.level as number) > MELTER_RULES.price.length ||
+      (m.comb as number) < 0 ||
+      (m.wax as number) < 0 ||
+      !(m.mode === 'bar' || m.mode === 'candle') ||
+      !(m.progress === null || isNum(m.progress)) ||
+      !isObject(m.stock) ||
+      !WAX_GOODS.every(
+        (g) =>
+          Number.isInteger((m.stock as Record<string, unknown>)[g]) &&
+          ((m.stock as Record<string, number>)[g] ?? -1) >= 0,
+      )
+    )
+      return 'bad melter'
   }
   if (![...hives, ...flowers].every((o) => VARIETIES.includes(o.variety))) return 'bad variety'
   const isOrder = (o: unknown) =>

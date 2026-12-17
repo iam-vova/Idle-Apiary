@@ -1,7 +1,8 @@
 import { specOf, takeComb } from '../slice/statue'
+import { goodValue, isWaxGood } from '../slice/melter'
 import { CONFIG, marketHoneyPrice, VARIETIES, type Config, type Variety } from '../model/config'
 import { emit } from '../commands/events'
-import type { GameState, Hive, Order } from '../model/state'
+import type { GameState, Good, Hive, Order } from '../model/state'
 
 // Заказы: заказчик просит мёд определённых сортов и платит больше обычной продажи.
 // Активный заказ один. Собранный мёд (рукой или лавкой) сначала идёт в него, остальное продаётся сразу.
@@ -22,9 +23,14 @@ const CUSTOMERS = [
 export const openVarieties = (state: GameState, cfg: Config = CONFIG): Variety[] =>
   VARIETIES.filter((v) => state.plots[cfg.varieties[v].glade]?.unlocked)
 
-/** Сколько стоил бы мёд заказа при обычной продаже. */
+/** Сколько стоили бы мёд и изделия заказа при обычной продаже. */
 export const orderBaseValue = (wants: Order['wants'], cfg: Config = CONFIG, shopLevel = 0) =>
-  Math.round(VARIETIES.reduce((sum, v) => sum + (wants[v] ?? 0) * marketHoneyPrice(cfg, v, shopLevel), 0))
+  Math.round(
+    (Object.entries(wants) as [Good, number][]).reduce(
+      (sum, [g, n]) => sum + n * (isWaxGood(g) ? goodValue(g, cfg, shopLevel) : marketHoneyPrice(cfg, g, shopLevel)),
+      0,
+    ),
+  )
 
 /**
  * Новое предложение под номером n. Объём растёт с номером, но медленно; когда открыто больше одного сорта,
@@ -56,8 +62,8 @@ export function fillOffers(state: GameState, cfg: Config = CONFIG) {
     state.orders.offers.push(makeOrder(state, state.orders.seq++, cfg))
 }
 
-export const orderNeed = (order: Order, v: Variety) => Math.max(0, (order.wants[v] ?? 0) - (order.got[v] ?? 0))
-export const orderReady = (order: Order) => VARIETIES.every((v) => orderNeed(order, v) === 0)
+export const orderNeed = (order: Order, g: Good) => Math.max(0, (order.wants[g] ?? 0) - (order.got[g] ?? 0))
+export const orderReady = (order: Order) => (Object.keys(order.wants) as Good[]).every((g) => orderNeed(order, g) === 0)
 
 /**
  * Весь готовый мёд улья уходит: сначала в активный заказ, остальное продаётся по цене сорта.

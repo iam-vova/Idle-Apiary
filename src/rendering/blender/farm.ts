@@ -7,7 +7,7 @@ import { project, type CameraFrame, type Point3 } from './flight'
 
 type Vector = [number, number, number]
 type Landmark = { world: Vector; pixel: [number, number] }
-export type LayerKind = 'hive' | 'flower' | 'board' | 'well' | 'extractor' | 'shop' | 'festival'
+export type LayerKind = 'hive' | 'flower' | 'board' | 'well' | 'extractor' | 'shop' | 'festival' | 'melter'
 export interface FarmObject {
   id: string
   kind: string
@@ -129,6 +129,18 @@ export interface FarmManifest {
    * [x0, y0, x1, y1] и глава, с которой он нарисован (6 — долина). Пасечник и покупатели обходят.
    */
   solids?: [number, number, number, number, number][]
+  /**
+   * Воскоплавка (акт 2 «Маленькой пасеки»): слой и тень, место в долине; statue — где те же картинки стоят
+   * восковой мастерской «Воскового шедевра» (левые верхние углы обрезанных слоёв).
+   */
+  melter?: {
+    image: string
+    shadow: string
+    anchor: Landmark
+    access: Landmark
+    footprint_half_m: [number, number]
+    statue: { image: [number, number]; shadow: [number, number] }
+  }
   /** Слои построек обрезаны до непрозрачного: где вырез стоит в кадре карты. Нет записи — слой во весь кадр. */
   offsets?: Record<string, [number, number]>
   objects: FarmObject[]
@@ -536,6 +548,13 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
     offsets: new Map([
       ...Object.entries(manifest.offsets ?? {}).map(([name, at]) => [url(name), at] as const),
       ...valleyLayers.flatMap((l) => l.offsets),
+      // «Восковой шедевр»: воскоплавка стоит восковой мастерской на месте медогонки
+      ...(scenario === 'statue' && manifest.melter
+        ? ([
+            [url(manifest.melter.image), manifest.melter.statue.image],
+            [url(manifest.melter.shadow), manifest.melter.statue.shadow],
+          ] as const)
+        : []),
     ]),
     ground: url(manifest.ground),
     grounds: Object.fromEntries(Object.entries(manifest.grounds ?? {}).map(([k, v]) => [Number(k), url(v)])) as Record<
@@ -666,6 +685,33 @@ function withValley(
       const offsets: Offsets = []
       layers.push({ layer: valleyLayer(manifest, url, src, id, [dx, dy], offsets), offsets })
     }
+  }
+  // воскоплавка — своё место в долине, своя картинка (положение слоя — в manifest.offsets)
+  const melter = manifest.melter
+  if (melter) {
+    objects.push({
+      id: 'melter',
+      kind: 'melter',
+      variety: null,
+      chapter_hint: VALLEY_CHAPTER,
+      exported: false,
+      anchor: melter.anchor,
+      access: melter.access,
+      footprint_half_m: melter.footprint_half_m,
+    } as FarmObject)
+    layers.push({
+      layer: {
+        id: 'melter',
+        kind: 'melter',
+        image: url(melter.image),
+        shadow: url(melter.shadow),
+        wet: null,
+        animation: null,
+        offset: { x: 0, y: 0 },
+        levels: [],
+      },
+      offsets: [],
+    })
   }
   return {
     manifest: {

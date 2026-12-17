@@ -4,6 +4,7 @@ import { CONFIG } from '../game/model/config'
 import {
   createHomestead,
   FAIR_ORDER,
+  WAX_IN_ORDER,
   FESTIVAL,
   SLICE_RULES,
   type Homestead,
@@ -196,12 +197,18 @@ export function decodeFarm(raw: string | null): FarmParse {
     // ещё вдвое больше (12) и ярмарочный — FAIR_ORDER.amount одного сорта.
     const fair = game.plots.some((x) => x.id === 'g3' && x.unlocked)
     const mono = fair ? [3, 6, 9, 12, FAIR_ORDER.amount] : [3, 6, 9]
+    // Изделия воскоплавки — только с ней и только наборами WAX_IN_ORDER.
+    const waxKey = (w: Partial<Record<string, number>>) => `${w.candle ?? 0}:${w.bar ?? 0}`
+    const waxSets = game.melter ? Object.values(WAX_IN_ORDER).map(waxKey) : []
     const validOrder = (o: typeof active) => {
       if (!o || !integer(o.id) || !integer(o.reward) || o.reward <= 0 || typeof o.customer !== 'string') return false
-      const wants = Object.entries(o.wants)
+      const all = Object.entries(o.wants)
+      const wants = all.filter(([v]) => ['clover', 'lavender', 'buckwheat'].includes(v))
+      const goods = Object.fromEntries(all.filter(([v]) => v === 'candle' || v === 'bar'))
       const amounts = wants.map(([, n]) => n).sort()
       return (
-        wants.every(([v]) => ['clover', 'lavender', 'buckwheat'].includes(v)) &&
+        all.length === wants.length + Object.keys(goods).length &&
+        (!Object.keys(goods).length || waxSets.includes(waxKey(goods))) &&
         ((wants.length === 1 && mono.includes(amounts[0]!)) ||
           (wants.length === 2 && amounts[0] === 4 && amounts[1] === 5)) &&
         Object.entries(o.got).every(([k, n]) => integer(n) && n <= (o.wants[k as Variety] ?? -1))

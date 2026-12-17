@@ -24,6 +24,7 @@ import {
   buyBuckwheatSeeds,
   buildBlenderWorkshop,
   upgradeBlenderWorkshop,
+  upgradeBlenderMelter,
   openValley,
   valleyPrice,
   valleySlot,
@@ -55,6 +56,7 @@ import {
 } from '../game/slice/homestead'
 import { findSlot } from '../game/world/slots'
 import * as commands from '../game/commands/commands'
+import { melterPrice, setMelterMode } from '../game/slice/melter'
 import { decodeFarm, encodeFarm } from './blender-save'
 import { bedPriceOf, bedUpgradePrice, CONFIG, wellPrice, workshopUpgradePrice } from '../game/model/config'
 import { hiveThroughput } from '../view-models/hive-status'
@@ -745,6 +747,14 @@ function act2Run(cadence: number, onTick?: Tick) {
             price: commands.beePrice(g, CONFIG, hive.id),
             act: () => purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: hive.id }),
           })
+      }
+      // воскоплавка: построить, улучшать; отливать то, чего больше не хватает принятому заказу (по умолчанию свечи)
+      if (slope) options.push({ price: melterPrice(g.melter), act: () => upgradeBlenderMelter(s) })
+      if (g.melter) {
+        const order = g.orders.active
+        const need = (k: 'bar' | 'candle') =>
+          order ? Math.max(0, (order.wants[k] ?? 0) - (order.got[k] ?? 0) - g.melter!.stock[k]) : 0
+        setMelterMode(g, need('bar') > need('candle') ? 'bar' : 'candle')
       }
       // лавка после праздника: каждый уровень поднимает цену мёда
       if (g.shop)

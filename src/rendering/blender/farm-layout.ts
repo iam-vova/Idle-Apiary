@@ -36,6 +36,7 @@ export type SceneSelection =
   | { kind: 'festival' }
   | { kind: 'extractor' }
   | { kind: 'shop' }
+  | { kind: 'melter' }
   | { kind: 'hive' | 'flower'; id: number }
   | { kind: 'site'; slotId: string }
 export interface FarmInteraction {

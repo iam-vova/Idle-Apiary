@@ -65,6 +65,8 @@ describe('farm chapter one', () => {
         'extractor',
         'shop',
         'festival',
+        // воскоплавка акта 2 — своё место в долине
+        'melter',
       ].sort(),
     )
     expect(

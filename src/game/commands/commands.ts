@@ -20,7 +20,8 @@ import { emit } from './events'
 import { collectHoney, fillOffers, openVarieties, orderReady, orderBaseValue } from '../systems/orders'
 import { findSlot, isPlotOpen, nextPlot, occupant } from '../world/slots'
 import { addBee, addFlower, addHive } from '../world/init'
-import type { BuildingType, GameState, Id } from '../model/state'
+import type { BuildingType, GameState, Good, Id } from '../model/state'
+import { fillOrderGoods, isWaxGood, WAX_GOODS } from '../slice/melter'
 
 // Команды — единственный способ, которым UI меняет состояние. Выполняются между тиками.
 // Всё проверяется до первого изменения: неуспешная команда не трогает state.
@@ -274,6 +275,7 @@ export function acceptOrder(state: GameState, orderId: number, cfg: Config = CON
   if (state.orders.active) return fail('orderActive')
   state.orders.active = state.orders.offers.splice(index, 1)[0]!
   fillOffers(state, cfg)
+  fillOrderGoods(state) // готовые изделия со склада воскоплавки — сразу в заказ
   emit(state, { type: 'orderAccepted' })
   return ok()
 }
@@ -282,7 +284,10 @@ export function acceptOrder(state: GameState, orderId: number, cfg: Config = CON
 export function cancelOrder(state: GameState, cfg: Config = CONFIG): CommandResult {
   const order = state.orders.active
   if (!order) return fail('noOrder')
-  const coins = orderBaseValue(order.got, cfg, state.shop?.level ?? 0)
+  // мёд из заказа продаётся, изделия возвращаются на склад воскоплавки
+  const honey = Object.fromEntries(Object.entries(order.got).filter(([g]) => !isWaxGood(g as Good)))
+  if (state.melter) for (const g of WAX_GOODS) state.melter.stock[g] += order.got[g] ?? 0
+  const coins = orderBaseValue(honey, cfg, state.shop?.level ?? 0)
   state.coins += coins
   state.stats.coinsEarned += coins
   state.orders.active = null
