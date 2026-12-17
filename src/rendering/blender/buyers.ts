@@ -4,6 +4,7 @@
  */
 import {
   blocked,
+  segmentClear,
   detour,
   route,
   screenDirection,
@@ -60,20 +61,27 @@ export const BUYER_RULES = {
 
 const dist = (a: Ground, b: Ground) => Math.hypot(a.x - b.x, a.y - b.y)
 
-/** Промежуточные точки пути — правее по ходу на BUYER_RULES.lane (если там не постройка). Конец пути — как есть. */
+/**
+ * Промежуточные точки пути — правее по ходу на BUYER_RULES.lane, если смещённый путь ничего не задевает.
+ * Конец пути — как есть.
+ */
 export function keepRight(from: Ground, way: Ground[], obstacles: readonly Obstacle[] = []): Ground[] {
-  return way.map((p, i) => {
-    if (i === way.length - 1) return p
+  const out: Ground[] = []
+  way.forEach((p, i) => {
+    if (i === way.length - 1) return out.push(p)
     const a = i === 0 ? from : way[i - 1]!,
       b = way[i + 1]!,
       dx = b.x - a.x,
       dy = b.y - a.y,
       d = Math.hypot(dx, dy)
-    if (d < 1e-6) return p
+    if (d < 1e-6) return out.push(p)
     // правая сторона по ходу на земле: поворот направления на −90°
     const q = { x: p.x + (dy / d) * BUYER_RULES.lane, y: p.y - (dx / d) * BUYER_RULES.lane }
-    return blocked(q, obstacles) ? p : q
+    const before = i === 0 ? from : out[i - 1]!
+    const ok = !blocked(q, obstacles) && segmentClear(before, q, obstacles) && segmentClear(q, b, obstacles)
+    out.push(ok ? q : p)
   })
+  return out
 }
 
 /** Ряд атласа для направления: если клип снят не во все стороны — ближайшее из снятых (к камере — S). */

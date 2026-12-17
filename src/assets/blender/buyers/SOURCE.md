@@ -1,6 +1,7 @@
 # Покупатели и гости праздника
 
-Шесть персонажей Meshy (скелет Mixamo): grandma, rain, chef, sunny, cheerful, forest.
+Шесть персонажей Meshy (скелет Mixamo): grandma, rain, chef, cheerful, garden (девочка, Bee Garden Girl),
+meadow (женщина, Honeybee Meadow Girl).
 Ходьба — своя у каждой модели; idle, greet, take (take_product), cheer (Cheer_with_Both_Hands_Up),
 dance (Joyful_Dance_with_Hand_Sway) перенесены с Sunny Explorer на скелет модели (повороты костей
 относительно покоя). carry — ходьба с посылкой (Honeybee Gift Box, руки на IK, как у пасечника).

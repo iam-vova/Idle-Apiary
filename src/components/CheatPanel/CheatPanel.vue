@@ -39,7 +39,7 @@ const SPEEDS = [1, 5, 20]
       <button class="game-button game-button--plain" @click="$emit('cheat', 'swarm')">Дикий рой</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'comb')">Золотая сота</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'buyer')">Покупатель за посылкой</button>
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'party')">Гости праздника</button>
+      <button class="game-button game-button--plain" @click="$emit('cheat', 'party')">Фестиваль</button>
       <button class="game-button game-button--plain game-button--danger" @click="$emit('cheat', 'wipe')">
         Полный сброс (с нуля)
       </button>

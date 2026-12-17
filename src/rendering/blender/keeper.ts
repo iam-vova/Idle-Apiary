@@ -205,6 +205,123 @@ export function segmentClear(a: Ground, b: Ground, obstacles: readonly Obstacle[
   })
 }
 
+const CELL = 0.1
+/**
+ * Обход перекрытого отрезка: поиск A* по сетке 10 см в прямоугольнике вокруг отрезка (с запасом margin),
+ * затем выпрямление — от точки к самой дальней видимой. Возвращает точки поворота без начала и конца; null — не обойти.
+ */
+function gridBend(a: Ground, b: Ground, obstacles: readonly Obstacle[], margin: number): Ground[] | null {
+  const x0 = Math.min(a.x, b.x) - margin,
+    y0 = Math.min(a.y, b.y) - margin,
+    w = Math.ceil((Math.max(a.x, b.x) + margin - x0) / CELL) + 1,
+    h = Math.ceil((Math.max(a.y, b.y) + margin - y0) / CELL) + 1
+  const near = obstacles.filter(
+    ({ at, half }) =>
+      at.x + half.x >= x0 && at.x - half.x <= x0 + w * CELL && at.y + half.y >= y0 && at.y - half.y <= y0 + h * CELL,
+  )
+  // клетка занята, если её центр ближе полклетки к препятствию: отрезки между соседними клетками его не задевают
+  const pad = CELL * 0.75
+  const solid = new Uint8Array(w * h)
+  for (const { at, half } of near) {
+    const i0 = Math.max(0, Math.floor((at.x - half.x - pad - x0) / CELL)),
+      i1 = Math.min(w - 1, Math.ceil((at.x + half.x + pad - x0) / CELL)),
+      j0 = Math.max(0, Math.floor((at.y - half.y - pad - y0) / CELL)),
+      j1 = Math.min(h - 1, Math.ceil((at.y + half.y + pad - y0) / CELL))
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++) {
+        const cx = x0 + i * CELL,
+          cy = y0 + j * CELL
+        if (Math.abs(cx - at.x) <= half.x + pad && Math.abs(cy - at.y) <= half.y + pad) solid[j * w + i] = 1
+      }
+  }
+  const cell = (p: Ground) => {
+    const i = Math.max(0, Math.min(w - 1, Math.round((p.x - x0) / CELL))),
+      j = Math.max(0, Math.min(h - 1, Math.round((p.y - y0) / CELL)))
+    return j * w + i
+  }
+  const from = cell(a),
+    to = cell(b)
+  solid[from] = 0
+  solid[to] = 0
+  const cost = new Float64Array(w * h).fill(Infinity),
+    prev = new Int32Array(w * h).fill(-1),
+    heap: [number, number][] = []
+  const push = (k: number, f: number) => {
+    heap.push([f, k])
+    let i = heap.length - 1
+    while (i > 0) {
+      const p = (i - 1) >> 1
+      if (heap[p]![0] <= heap[i]![0]) break
+      ;[heap[p], heap[i]] = [heap[i]!, heap[p]!]
+      i = p
+    }
+  }
+  const pop = () => {
+    const top = heap[0]!,
+      last = heap.pop()!
+    if (heap.length) {
+      heap[0] = last
+      let i = 0
+      for (;;) {
+        const l = 2 * i + 1,
+          r = l + 1
+        let m = i
+        if (l < heap.length && heap[l]![0] < heap[m]![0]) m = l
+        if (r < heap.length && heap[r]![0] < heap[m]![0]) m = r
+        if (m === i) break
+        ;[heap[m], heap[i]] = [heap[i]!, heap[m]!]
+        i = m
+      }
+    }
+    return top[1]
+  }
+  const tx = to % w,
+    ty = Math.floor(to / w)
+  const guess = (k: number) => Math.hypot((k % w) - tx, Math.floor(k / w) - ty)
+  cost[from] = 0
+  push(from, guess(from))
+  const done = new Uint8Array(w * h)
+  while (heap.length) {
+    const k = pop()
+    if (done[k]) continue
+    done[k] = 1
+    if (k === to) break
+    const i = k % w,
+      j = Math.floor(k / w)
+    for (let dj = -1; dj <= 1; dj++)
+      for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue
+        const ni = i + di,
+          nj = j + dj
+        if (ni < 0 || nj < 0 || ni >= w || nj >= h) continue
+        const n = nj * w + ni
+        // по диагонали — только если обе соседние клетки свободны: не срезаем угол препятствия
+        if (solid[n] || (di && dj && (solid[j * w + ni] || solid[nj * w + i]))) continue
+        const c = cost[k]! + (di && dj ? Math.SQRT2 : 1)
+        if (c < cost[n]!) {
+          cost[n] = c
+          prev[n] = k
+          push(n, c + guess(n))
+        }
+      }
+  }
+  if (!done[to]) return null
+  const cells: Ground[] = []
+  for (let k = prev[to]!; k >= 0 && k !== from; k = prev[k]!)
+    cells.unshift({ x: x0 + (k % w) * CELL, y: y0 + Math.floor(k / w) * CELL })
+  // выпрямление: от текущей точки — к самой дальней, до которой отрезок свободен
+  const all = [a, ...cells, b],
+    out: Ground[] = []
+  let i = 0
+  while (i < all.length - 1) {
+    let j = all.length - 1
+    while (j > i + 1 && !segmentClear(all[i]!, all[j]!, near)) j--
+    if (j < all.length - 1) out.push(all[j]!)
+    i = j
+  }
+  return out
+}
+
 /** Сохраняем точки дорожки и строим кратчайший обход только для перекрытых отрезков. */
 export function detour(from: Ground, way: Ground[], obstacles: readonly Obstacle[]): Ground[] | null {
   const result: Ground[] = []
@@ -215,34 +332,22 @@ export function detour(from: Ground, way: Ground[], obstacles: readonly Obstacle
       continue
     }
     if (!segmentClear(start, goal, obstacles)) {
-      const nodes = [start, goal, ...obstacles.flatMap(corners).filter((p) => !blocked(p, obstacles))]
-      const cost = nodes.map(() => Infinity)
-      const previous = nodes.map(() => -1)
-      const visited = new Set<number>()
-      cost[0] = 0
-      while (!visited.has(1)) {
-        let nearest = -1
-        for (let i = 0; i < nodes.length; i++)
-          if (!visited.has(i) && cost[i]! < (cost[nearest] ?? Infinity)) nearest = i
-        if (nearest < 0) return null
-        visited.add(nearest)
-        for (let i = 0; i < nodes.length; i++) {
-          if (visited.has(i)) continue
-          const next = cost[nearest]! + dist(nodes[nearest]!, nodes[i]!)
-          if (next < cost[i]! && segmentClear(nodes[nearest]!, nodes[i]!, obstacles)) {
-            cost[i] = next
-            previous[i] = nearest
-          }
-        }
-      }
-      const bend: Ground[] = []
-      for (let i = previous[1]!; i > 0; i = previous[i]!) bend.push(nodes[i]!)
-      result.push(...bend.reverse())
+      const bend = gridBend(start, goal, obstacles, 2) ?? gridBend(start, goal, obstacles, 7)
+      if (!bend) return null
+      result.push(...bend)
     }
     if (dist(start, goal) > 1e-6) result.push(goal)
     start = goal
   }
   return result
+}
+
+/** Путь пасечника от from к target: сойти с оснований, пройти по дорожкам, обойти постройки. null — не дойти. */
+export function planWalk(graph: PathGraph, from: Ground, target: Ground, obstacles: readonly Obstacle[]) {
+  const start = clearPoint(from, obstacles)
+  const goal = clearPoint(target, obstacles)
+  const way = start && goal && detour(start, route(graph, start, goal), obstacles)
+  return start && way ? { start, way } : null
 }
 
 type Phase = 'rest' | 'go' | 'stay' | 'carry' | 'settle' | 'sit' | 'hold'
@@ -298,13 +403,10 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
     if (dist(point, target) > 1e-3) direction = screenDirection(target.x - point.x, target.y - point.y)
   }
   const go = (target: Ground, next: Phase) => {
-    const obstacles = options.obstacles?.() ?? []
-    const start = clearPoint(point, obstacles)
-    const goal = clearPoint(target, obstacles)
-    const way = start && goal && detour(start, route(graph, start, goal), obstacles)
-    if (!way || !start) return rest()
-    point = start
-    path = way
+    const plan = planWalk(graph, point, target, options.obstacles?.() ?? [])
+    if (!plan) return rest()
+    point = plan.start
+    path = plan.way
     destination = target
     needsRoute = false
     phase = next

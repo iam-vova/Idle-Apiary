@@ -66,6 +66,17 @@ const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
 let started = false
 let eighth = 0
 let nextAt = 0
+/** Утренняя тема пасеки или тишина: у сцены фестиваля своя песня. */
+let theme: 'morning' | 'quiet' = 'morning'
+
+/** Приглушить тему на время сцены праздника и вернуть её потом — с начала цикла. */
+export function setMusicTheme(next: 'morning' | 'quiet') {
+  if (theme === next) return
+  theme = next
+  eighth = 0
+  const graph = audioGraph()
+  if (graph) nextAt = graph.ctx.currentTime + 0.15
+}
 let fx: { dry: GainNode; echo: GainNode } | null = null
 
 /** Запуск после первого жеста игрока (вместе с unlockAudio). Повторный вызов ничего не делает. */
@@ -100,6 +111,10 @@ function schedule() {
   if (!graph || !fx || graph.ctx.state !== 'running') return
   const { ctx } = graph
   if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.05 // вкладка спала — без пачки нот разом
+  if (theme === 'quiet') {
+    nextAt = ctx.currentTime + 0.15
+    return
+  }
   while (nextAt < ctx.currentTime + 0.4) {
     play(ctx, eighth, nextAt)
     eighth += 1

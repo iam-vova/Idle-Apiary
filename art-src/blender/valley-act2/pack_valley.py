@@ -35,6 +35,21 @@ for p in g['paths']:
         w = w[:-1] + [[round(ax + (bx - ax) * k, 3), round(ay + (by - ay) * k, 3)]]
         gate = w[-1]
     paths.append(w)
+# развилки: начало ветки ставим точкой на дорогу — граф дорожек соединяет только общие точки
+road = paths[0]
+for br in paths[1:]:
+    fx, fy = br[0]
+    best = None
+    for i, ((ax, ay), (bx, by)) in enumerate(zip(road, road[1:])):
+        dx, dy = bx - ax, by - ay
+        t = max(0, min(1, ((fx - ax) * dx + (fy - ay) * dy) / (dx * dx + dy * dy)))
+        q = [round(ax + dx * t, 3), round(ay + dy * t, 3)]
+        d = math.hypot(q[0] - fx, q[1] - fy)
+        if best is None or d < best[0]:
+            best = (d, i, q)
+    _, i, q = best
+    road.insert(i + 1, q)
+    br[0] = q
 SLOPE, MEADOW = (6.55, 12.55, -20.0, -16.0), (16.5, 22.5, -10.5, -6.5)
 L3, L4 = -18.1, -8.45
 x0, x1, y0, y1 = SLOPE

@@ -363,123 +363,6 @@
    }
   },
   {
-   "name": "sunny",
-   "frame": [
-    101,
-    135
-   ],
-   "pivot": [
-    50.3,
-    115.3
-   ],
-   "height_m": 0.84,
-   "walk_speed": 0.36,
-   "animations": {
-    "walk": {
-     "image": "sunny_walk-e4b99c0d0646.webp",
-     "frames": 24,
-     "fps": 24.0,
-     "loop": true,
-     "dirs": [
-      "E",
-      "SE",
-      "S",
-      "SW",
-      "W",
-      "NW",
-      "N",
-      "NE"
-     ]
-    },
-    "carry": {
-     "image": "sunny_carry-b1a06d9a0476.webp",
-     "frames": 24,
-     "fps": 24.0,
-     "loop": true,
-     "dirs": [
-      "E",
-      "SE",
-      "S",
-      "SW",
-      "W",
-      "NW",
-      "N",
-      "NE"
-     ]
-    },
-    "idle": {
-     "image": "sunny_idle-89694816e589.webp",
-     "frames": 12,
-     "fps": 4.0,
-     "loop": true,
-     "dirs": [
-      "E",
-      "SE",
-      "S",
-      "SW",
-      "W",
-      "NW",
-      "N",
-      "NE"
-     ]
-    },
-    "greet": {
-     "image": "sunny_greet-04ca24c6a9eb.webp",
-     "frames": 18,
-     "fps": 6.0,
-     "loop": false,
-     "dirs": [
-      "E",
-      "SE",
-      "S",
-      "SW",
-      "W",
-      "NW",
-      "N",
-      "NE"
-     ]
-    },
-    "take": {
-     "image": "sunny_take-a7dc65703b00.webp",
-     "frames": 18,
-     "fps": 6.0,
-     "loop": false,
-     "dirs": [
-      "E",
-      "SE",
-      "S",
-      "SW",
-      "W",
-      "NW",
-      "N",
-      "NE"
-     ]
-    },
-    "cheer": {
-     "image": "sunny_cheer-e0fd453f3ed9.webp",
-     "frames": 15,
-     "fps": 8.0,
-     "loop": false,
-     "dirs": [
-      "SE",
-      "S",
-      "SW"
-     ]
-    },
-    "dance": {
-     "image": "sunny_dance-d83f7d9eab5e.webp",
-     "frames": 31,
-     "fps": 4.8,
-     "loop": true,
-     "dirs": [
-      "SE",
-      "S",
-      "SW"
-     ]
-    }
-   }
-  },
-  {
    "name": "cheerful",
    "frame": [
     97,
@@ -597,20 +480,20 @@
    }
   },
   {
-   "name": "forest",
+   "name": "garden",
    "frame": [
-    109,
-    141
+    78,
+    105
    ],
    "pivot": [
-    54.6,
-    119.6
+    39.0,
+    86.7
    ],
-   "height_m": 0.88,
-   "walk_speed": 0.377,
+   "height_m": 0.7,
+   "walk_speed": 0.3,
    "animations": {
     "walk": {
-     "image": "forest_walk-46f34e21b6f8.webp",
+     "image": "garden_walk-00459473aa1e.webp",
      "frames": 24,
      "fps": 24.0,
      "loop": true,
@@ -626,7 +509,7 @@
      ]
     },
     "carry": {
-     "image": "forest_carry-75717b67a2fb.webp",
+     "image": "garden_carry-d8da83ff55d8.webp",
      "frames": 24,
      "fps": 24.0,
      "loop": true,
@@ -642,7 +525,7 @@
      ]
     },
     "idle": {
-     "image": "forest_idle-fd8eb14daede.webp",
+     "image": "garden_idle-0b6e3134c78d.webp",
      "frames": 12,
      "fps": 4.0,
      "loop": true,
@@ -658,7 +541,7 @@
      ]
     },
     "greet": {
-     "image": "forest_greet-c960b0fedd04.webp",
+     "image": "garden_greet-14d08977814a.webp",
      "frames": 18,
      "fps": 6.0,
      "loop": false,
@@ -674,7 +557,7 @@
      ]
     },
     "take": {
-     "image": "forest_take-b81b263848ce.webp",
+     "image": "garden_take-dde98c3f4087.webp",
      "frames": 18,
      "fps": 6.0,
      "loop": false,
@@ -690,7 +573,7 @@
      ]
     },
     "cheer": {
-     "image": "forest_cheer-fee8f1ac6f18.webp",
+     "image": "garden_cheer-a68b9f3c5eb3.webp",
      "frames": 15,
      "fps": 8.0,
      "loop": false,
@@ -701,7 +584,124 @@
      ]
     },
     "dance": {
-     "image": "forest_dance-1c347f0ba613.webp",
+     "image": "garden_dance-5d5ace719e8d.webp",
+     "frames": 31,
+     "fps": 4.8,
+     "loop": true,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    }
+   }
+  },
+  {
+   "name": "meadow",
+   "frame": [
+    82,
+    122
+   ],
+   "pivot": [
+    41.6,
+    102.3
+   ],
+   "height_m": 0.84,
+   "walk_speed": 0.36,
+   "animations": {
+    "walk": {
+     "image": "meadow_walk-a4e57753d4a9.webp",
+     "frames": 24,
+     "fps": 24.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "carry": {
+     "image": "meadow_carry-e7146812e6d9.webp",
+     "frames": 24,
+     "fps": 24.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "idle": {
+     "image": "meadow_idle-6163751edf17.webp",
+     "frames": 12,
+     "fps": 4.0,
+     "loop": true,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "greet": {
+     "image": "meadow_greet-820f3e9b2f12.webp",
+     "frames": 18,
+     "fps": 6.0,
+     "loop": false,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "take": {
+     "image": "meadow_take-38fdc5df1229.webp",
+     "frames": 18,
+     "fps": 6.0,
+     "loop": false,
+     "dirs": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+     ]
+    },
+    "cheer": {
+     "image": "meadow_cheer-735857cf5c98.webp",
+     "frames": 15,
+     "fps": 8.0,
+     "loop": false,
+     "dirs": [
+      "SE",
+      "S",
+      "SW"
+     ]
+    },
+    "dance": {
+     "image": "meadow_dance-0fd4d088af62.webp",
      "frames": 31,
      "fps": 4.8,
      "loop": true,

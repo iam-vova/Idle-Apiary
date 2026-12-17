@@ -1,0 +1,60 @@
+// Сцена праздника: на весь экран поверх игры, холст с площадкой; заголовок проступает и гаснет.
+.festival-show {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  background: #000;
+  &__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  &__loading {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff3cf;
+    transform: translate(-50%, -50%);
+  }
+  &__title {
+    position: absolute;
+    top: 9%;
+    left: 50%;
+    margin: 0;
+    font-size: clamp(28px, 5vw, 56px);
+    font-weight: 800;
+    color: #fff3cf;
+    text-shadow:
+      0 3px 0 #a5641c,
+      0 6px 18px rgb(0 0 0 / 45%);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(-50%);
+    animation: festival-show-title 5.5s ease 1s forwards;
+  }
+  &__skip {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+  }
+}
+
+@keyframes festival-show-title {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  20%,
+  70% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}

@@ -533,6 +533,104 @@ plan = {
 json.dump(plan, open(os.path.join(OUT, 'valley_plan.json'), 'w'), ensure_ascii=False, indent=1)
 
 
+# ====================== ТВЁРДОЕ ДЛЯ ПРОВЕРКИ ХОДЬБЫ ======================
+def hull2(pts):
+    pts = sorted(set(pts))
+    if len(pts) < 3:
+        return pts
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, up = [], []
+    for p in pts:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0:
+            lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(up) >= 2 and cross(up[-2], up[-1], p) <= 0:
+            up.pop()
+        up.append(p)
+    return lo[:-1] + up[:-1]
+
+
+def islands(o, below=None):
+    """Связные куски меша → выпуклые оболочки на земле (только вершины ниже below над основанием куска)."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = o.evaluated_get(dg).to_mesh()
+    mw = o.matrix_world
+    co = np.array([tuple(mw @ v.co) for v in me.vertices])
+    parent = list(range(len(co)))
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    for e in me.edges:
+        a, b = find(e.vertices[0]), find(e.vertices[1])
+        if a != b:
+            parent[a] = b
+    groups = {}
+    for i in range(len(co)):
+        groups.setdefault(find(i), []).append(i)
+    o.evaluated_get(dg).to_mesh_clear()
+    out = []
+    for idx in groups.values():
+        p = co[idx]
+        if below is not None:
+            p = p[p[:, 2] < p[:, 2].min() + below]
+        h = hull2([(round(float(x), 2), round(float(y), 2)) for x, y in p[:, :2]])
+        if len(h) >= 3:
+            out.append(h)
+    return out
+
+
+def coll_hull(name, below=0.35):
+    pts = []
+    for o in D.collections[name].objects:
+        if o.type != 'MESH' or '_Cut' in o.name:
+            continue
+        for v in o.data.vertices:
+            p = o.matrix_world @ v.co
+            pts.append((round(p.x, 2), round(p.y, 2), p.z))
+    if not pts:
+        return None
+    z0 = min(p[2] for p in pts)
+    return hull2([(x, y) for x, y, z in pts if z < z0 + below])
+
+
+if '--solids' in sys.argv:
+    solids = []
+    def add(kind, stage, hulls):
+        for h in hulls:
+            solids.append({'id': kind, 'stage': stage, 'hull': [list(p) for p in h]})
+    env = {'Trees_Trunks': None, 'Trees_Pines': 1.6, 'Bushes': None, 'Rocks': None, 'Waterfall_Rocks': None, 'Signpost': None,
+           'Valley_Trunks': None, 'Valley_Pines': 1.6, 'Valley_Bushes': None, 'Valley_Rocks': None, 'Valley_Fence_Posts': None,
+           'Valley_Fence_Rails': None, 'Valley_Decor': None}
+    for n in [o.name for o in scene.objects if o.type == 'MESH' and o.name.split('_s')[0] in ('Props', 'Lantern_Posts', 'Fence_Posts', 'Fence_Rails') and '_s' in o.name]:
+        env[n] = None
+    for n, below in env.items():
+        o = D.objects[n]
+        st = 6 if n.startswith('Valley') else int(o.get('stage', 1))
+        add('env:' + n, st, islands(o, below))
+    add('env:Cottage', 1, [coll_hull('Cottage', 0.5)])
+    for n in ('River_Water', 'Valley_Pond'):
+        o = D.objects[n]
+        add('water', 6 if n.startswith('Valley') else 1, [[[round((o.matrix_world @ o.data.vertices[i].co).x, 2), round((o.matrix_world @ o.data.vertices[i].co).y, 2)] for i in f.vertices] for f in o.data.polygons])
+    add('bridge', 1, [coll_hull('Map_Built', 5.0)])
+    built = {'Hive': 'hive_1', 'Hive_2': 'hive_2', 'Hive_3': 'hive_3', 'Hive_4': 'hive_4', 'Bed_clover_1': 'bed_clover_1',
+             'Bed_clover_2': 'bed_clover_2', 'LavenderBed': 'bed_lavender_5', 'Bed_lavender_6': 'bed_lavender_6',
+             'Bed_buckwheat_7': 'bed_buckwheat_7', 'Bed_buckwheat_8': 'bed_buckwheat_8', 'Shop': 'shop', 'Extractor': 'extractor',
+             'Festival': 'festival', 'Well': 'well'}
+    for sid, kinds in VALLEY_OBJECTS.items():
+        for k, c in kinds.items():
+            built[c.name] = 'v_' + sid.replace(':', '_') + ('' if k == 'hive' else '_' + k)
+    for cname, lid in built.items():
+        h = coll_hull(cname)
+        if h:
+            add(lid, 0, [h])
+    json.dump({'solids': solids}, open(os.path.join(OUT, 'walk_solids.json'), 'w'), separators=(',', ':'))
+    print('SOLIDS', len(solids))
+    sys.exit(0)
+
 # ====================== РЕНДЕР ======================
 def show_beds(choice):
     for sid, kinds in VALLEY_OBJECTS.items():

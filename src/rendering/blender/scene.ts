@@ -13,6 +13,7 @@ import {
 } from './farm'
 import { standaloneBoard, boardPlacement } from './board'
 import { FrameInvalidation } from './frame-cache'
+import { createWalkWorld } from './walk'
 import catBodyUrl from '../../assets/blender/cat/cat-body.webp'
 import benchUrl from '../../assets/blender/bench/bench.webp'
 import benchRig from '../../assets/blender/bench/bench.json'
@@ -40,8 +41,6 @@ const BEE_SCALE = 1.5
 const KEEPER_SCALE = 2
 /** Потолок плотности пикселей: на ретине 1,5 почти не отличим от 2, а рисовать вдвое меньше. */
 const MAX_DPR = 1.5
-/** Насколько пасечник отступает от входа постройки, метры. */
-const KEEPER_STEP_BACK = 0.8
 /** Сколько мёда лавка должна собрать, чтобы пасечник отнёс к ней ящик. */
 const KEEPER_SHOP_BATCH = 4
 
@@ -746,61 +745,24 @@ export async function createBlenderScene(
   // Пасечник: дом у крыльца на первой дорожке. Дела от игры — осмотреть новое, отнести мёд домой
   // и ящик к доске заказов; без дел бродит между постройками.
   // Дорожки по главам: пасечник ходит по тем, что уже видны на карте (глава окружения ≥ главы дорожки).
-  const pathsUpTo = (n: number) =>
-    (pack.manifest.paths ?? []).filter((p) => p.chapter <= n && (p.until ?? n) >= n).map((p) => p.world)
+  const walk = createWalkWorld(pack.manifest, farm.places, lanterns, frame)
+  const pathsUpTo = walk.pathsUpTo
   /** Глава дорожек и оград, по которым ходят: открытая долина добавляет свои. */
   const walkStage = () => (valleyShown ? VALLEY_CHAPTER : groundStage)
-  const paths = pathsUpTo(1)
   /** Дорожки открытых глав — по ним ходят покупатели (пасечник получает тот же граф). */
-  let walkGraph = pathGraph(paths)
-  const porch = paths[0]?.[1]
-  const home = porch ? { x: porch[0], y: porch[1] } : farm.places.get('cottage')!.access
-  const footprints = new Map(pack.manifest.objects.map((o) => [o.id, o.footprint_half_m]))
-  const bodyClearance = 0.24
-  const groundOrigin = projectPoint({ x: 0, y: 0, z: 0 })
-  const ppm = frame.width / frame.ortho
-  const lanternFootprints = lanterns.map(({ base, chapter }) => {
-    const sum = (base[0] - groundOrigin.x) / (ppm * Math.SQRT1_2)
-    const difference = (base[1] - groundOrigin.y) / (ppm * Math.SQRT1_2 * Math.sin(frame.elevation))
-    const half = 0.12 + bodyClearance
-    return { chapter, at: { x: (sum + difference) / 2, y: (sum - difference) / 2 }, half: { x: half, y: half } }
-  })
-  const fenceFootprints = (pack.manifest.fences ?? []).map(({ chapter, world: [[ax, ay], [bx, by]] }) => {
-    const padding = 0.1 + bodyClearance
-    return {
-      chapter,
-      at: { x: (ax + bx) / 2, y: (ay + by) / 2 },
-      half: { x: Math.abs(ax - bx) / 2 + padding, y: Math.abs(ay - by) / 2 + padding },
-    }
-  })
+  let walkGraph = pathGraph(pathsUpTo(1))
+  const home = walk.home
   let keeperObstacles: Obstacle[] = []
   let obstacleKey = ''
   let keeperGroundStage = walkStage()
   walkGraph = pathGraph(pathsUpTo(keeperGroundStage))
   /** Где стоять у постройки: перед входом, за пределами всех оснований. */
-  const spotOf = (id: string) => {
-    const place = farm.places.get(id)
-    if (!place) return null
-    const dx = place.access.x - place.anchor.x,
-      dy = place.access.y - place.anchor.y,
-      d = Math.hypot(dx, dy) || 1
-    const at = clearPoint(
-      {
-        x: place.access.x + (dx / d) * KEEPER_STEP_BACK,
-        y: place.access.y + (dy / d) * KEEPER_STEP_BACK,
-      },
-      keeperObstacles,
-    )
-    return at && { at, face: { x: place.anchor.x, y: place.anchor.y } }
-  }
+  const spotOf = (id: string) => walk.spotOf(id, keeperObstacles)
   /**
    * Лавка у дома. Нарисованная в окружении мала для пасечника (он вдвое крупнее карты) — поверх неё
    * ставим свою, покрупнее (assets/blender/bench). Сиденье смотрит в −y на земле (SW на экране).
    */
-  const benchAt = (() => {
-    const bench = pack.manifest.decor?.find((d) => d.id === 'bench')
-    return bench ? { x: bench.world[0], y: bench.world[1] } : null
-  })()
+  const benchAt = walk.benchAt
   let benchImage: Picture | null = null
   if (benchAt)
     void load(benchUrl)
@@ -851,17 +813,7 @@ export async function createBlenderScene(
     const key = keeperGroundStage + ':' + obstacleIds.join(',')
     if (key !== obstacleKey) {
       obstacleKey = key
-      keeperObstacles = [
-        ...obstacleIds.map((id) => {
-          const at = anchorOf(id)
-          const [x, y] = footprints.get(id) ?? [0.8, 0.8]
-          return { at, half: { x: x + bodyClearance, y: y + bodyClearance } }
-        }),
-        ...lanternFootprints.filter((lamp) => lamp.chapter <= groundStage),
-        ...fenceFootprints.filter((fence) => fence.chapter <= keeperGroundStage),
-        // своя лавка (1,5 × 0,5 м) — её обходят; сидеть на неё пасечник заходит отдельно
-        ...(benchAt ? [{ at: benchAt, half: { x: 0.75 + bodyClearance, y: 0.25 + bodyClearance } }] : []),
-      ]
+      keeperObstacles = walk.obstacles(obstacleIds, groundStage, keeperGroundStage)
       keeper.refreshObstacles()
     }
     if (production) {

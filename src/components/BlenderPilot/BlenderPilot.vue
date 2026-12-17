@@ -58,6 +58,7 @@ import FestivalPanel from '../FestivalPanel/FestivalPanel.vue'
 import WorkshopPanel from '../WorkshopPanel/WorkshopPanel.vue'
 import ShopBar from '../ShopBar/ShopBar.vue'
 import FestivalFinale, { type FinaleStats } from '../FestivalFinale/FestivalFinale.vue'
+import FestivalShow from '../FestivalShow/FestivalShow.vue'
 import LoadingScreen from '../LoadingScreen/LoadingScreen.vue'
 import KeeperDialog from '../KeeperDialog/KeeperDialog.vue'
 import KeeperLine from '../KeeperLine/KeeperLine.vue'
@@ -349,6 +350,12 @@ const honeyStock = computedFromGame(() => {
   return stock
 })
 const finale = ref(false)
+/** Идёт сцена праздника (поверх карты). */
+const festivalShow = ref(false)
+function festivalShowEnd() {
+  festivalShow.value = false
+  finale.value = true
+}
 const finaleStats = computedFromGame((): FinaleStats => {
   const g = session.game
   return {
@@ -725,10 +732,7 @@ function cheat(kind: Cheat) {
   if (kind === 'buyer' || kind === 'party') {
     cheatsOpen.value = false
     if (kind === 'buyer' && !scene?.cheatBuyer()) say('Покупателей нет: атласы не загружены')
-    if (kind === 'party') {
-      scene?.focusPlace('festival', 1.6)
-      scene?.celebrate('festival', true)
-    }
+    if (kind === 'party') festivalShow.value = true
     return
   }
   if (kind === 'cat' || kind === 'swarm' || kind === 'comb') {
@@ -1298,13 +1302,10 @@ function step(now: number) {
     syncInteraction()
     if (!hadBoard && session.homestead.board) sfx.build()
     if (festivalBefore !== 'done' && session.homestead.festival === 'done') {
-      // Праздник: камера к площадке, через миг — итоги и титры.
-      scene?.focusPlace('festival', 1.6)
-      scene?.celebrate('festival', true)
+      // Праздник: своя сцена на вечерней поляне, после неё — итоги и титры.
       records.value = recordFinish('apiary', session.elapsedMs)
       checkAchievements()
-      sfx.festival()
-      setTimeout(() => (finale.value = true), 3500)
+      festivalShow.value = true
     }
     if (receipt && receipt.id !== receiptId && !isFestivalOrder(receipt)) {
       if (VALLEY_PLAYTEST && isValleyOrder(receipt.id)) {
@@ -1795,6 +1796,7 @@ onBeforeUnmount(() => {
     />
     <AchievementToast v-if="achievementToasts[0]" :key="achievementToasts[0].id" :achievement="achievementToasts[0]" />
     <JarFinale v-if="jarFinale" v-bind="jarFinale" :statue="jar.statue" @close="leaveJar" />
+    <FestivalShow v-if="festivalShow" @end="festivalShowEnd" />
     <FestivalFinale v-if="finale" :stats="finaleStats" @close="closeFinale" />
   </div>
 </template>
