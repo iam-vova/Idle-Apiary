@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import songUrl from '../../assets/blender/festival-scene/festival-song.mp3?url'
 import { setMusicTheme } from '../../audio/music'
 import { audioGraph, isMusicOn, musicVolume } from '../../audio/sfx'
 import { createFestivalShow, loadFestivalShow } from '../../rendering/festival/show'
@@ -8,56 +7,42 @@ import { createFestivalShow, loadFestivalShow } from '../../rendering/festival/s
 /** Песня громче фоновой темы: она и есть праздник (громкость музыки из настроек сверху). */
 const SONG_GAIN = 0.45
 
-/** Сцена праздника поверх игры: площадка, гости и камера постановки под свою песню; по окончании или «Пропустить» — end. */
+/** Сцена праздника поверх игры: видео постановки с её песней и камерой; по окончании или «Пропустить» — end. */
 const emit = defineEmits<{ end: [] }>()
 const canvas = ref<HTMLCanvasElement>()
 const ready = ref(false)
 let show: ReturnType<typeof createFestivalShow> | null = null
+let sound: { source: MediaElementAudioSourceNode; gain: GainNode } | null = null
 let resize: (() => void) | null = null
-let song: HTMLAudioElement | null = null
-let songNode: { source: MediaElementAudioSourceNode; gain: GainNode } | null = null
 let finished = false
 
 function finish() {
   if (finished) return
   finished = true
-  stopSong()
   setMusicTheme('morning')
   emit('end')
 }
 
-function playSong() {
-  song = new Audio(songUrl)
-  song.preload = 'auto'
+/** Звук видео — через общую шину музыки: громкость и «выкл» из настроек действуют и здесь. */
+function connectSound(video: HTMLVideoElement) {
   const graph = audioGraph()
-  if (graph) {
-    // через общую шину музыки: громкость и «выкл» из настроек действуют и здесь
-    const source = graph.ctx.createMediaElementSource(song)
-    const gain = graph.ctx.createGain()
-    gain.gain.value = SONG_GAIN
-    source.connect(gain).connect(graph.musicBus)
-    songNode = { source, gain }
-  } else song.volume = isMusicOn() ? SONG_GAIN * musicVolume() : 0
-  song.play().catch(() => {
-    song = null // браузер не дал звук — сцена идёт по часам
-  })
-}
-function stopSong() {
-  song?.pause()
-  songNode?.source.disconnect()
-  songNode?.gain.disconnect()
-  song = songNode = null
+  if (!graph) {
+    video.volume = isMusicOn() ? SONG_GAIN * musicVolume() : 0
+    return
+  }
+  const source = graph.ctx.createMediaElementSource(video)
+  const gain = graph.ctx.createGain()
+  gain.gain.value = SONG_GAIN
+  source.connect(gain).connect(graph.musicBus)
+  sound = { source, gain }
 }
 
 onMounted(async () => {
   setMusicTheme('quiet')
-  const assets = await loadFestivalShow().catch((e) => {
-    console.error(e)
-    return null
-  })
+  const video = await loadFestivalShow()
   const el = canvas.value
   if (finished) return
-  if (!assets || !el) return finish() // комплекта сцены нет — сразу к итогам
+  if (!video || !el) return finish() // видео не открылось — сразу к итогам
   resize = () => {
     const dpr = Math.min(2, window.devicePixelRatio || 1)
     el.width = Math.round(el.clientWidth * dpr)
@@ -65,18 +50,15 @@ onMounted(async () => {
   }
   resize()
   window.addEventListener('resize', resize)
-  show = createFestivalShow(el, assets, {
-    // сцена идёт за песней, пока та играет: движения и камера в такт
-    clock: () => (song && !song.paused && song.readyState >= 2 ? song.currentTime : null),
-    end: finish,
-  })
+  connectSound(video)
+  show = createFestivalShow(el, video, { end: finish })
   ready.value = true
-  playSong()
-  show.start()
+  void show.start()
 })
 onBeforeUnmount(() => {
   show?.dispose()
-  stopSong()
+  sound?.source.disconnect()
+  sound?.gain.disconnect()
   if (resize) window.removeEventListener('resize', resize)
   if (!finished) setMusicTheme('morning')
 })

@@ -5,8 +5,9 @@ python3 festival_set.py <farm_stages_v3.blend> <вывод> --set <HoneyFestival
   [--from <вывод>/festival_build.blend] — не строить поляну заново (лес строится ~15 мин)
 
 Набор кладётся как есть, повёрнутым на 45°: его ось x — экранная u, ось y — глубина v (ворота к камере).
-Рендер 2048×1152: dusk — закат, огни погашены; night — сумерки, всё горит; depth — глубина набора и леса
-(без земли) для перекрытия фигур. План для игры — festival_plan.json: проекция, пути гостей и пасечника.
+Рендер 3200×2000 (150 px/м, камера карты): fest_dusk — закат, огни погашены; fest_night — вечер, всё горит.
+festival_plan.json — проекция кадра, пути фигур и камера постановки в пикселях фона (для render_actors.py,
+compose.py). Фигуры сюда не входят: их рисует actors/render_actors.py.
 """
 import bpy, bmesh, math, random, sys, os, json
 import numpy as np
@@ -244,22 +245,6 @@ json.dump(plan, open(os.path.join(OUT, 'festival_plan.json'), 'w'), ensure_ascii
 if '--plan-only' in sys.argv:
     print('FEST_DONE')
     sys.exit(0)
-from mathutils.bvhtree import BVHTree
-dg = bpy.context.evaluated_depsgraph_get()
-
-
-def bvh_of(objs):
-    verts, polys = [], []
-    for o in objs:
-        ev = o.evaluated_get(dg)
-        me_ = ev.to_mesh()
-        mw = o.matrix_world
-        base = len(verts)
-        verts += [mw @ v.co for v in me_.vertices]
-        polys += [[base + i for i in p.vertices] for p in me_.polygons]
-        ev.to_mesh_clear()
-    return BVHTree.FromPolygons(verts, polys)
-
 
 # ---------- огни (вечером): фонари набора, лампочки гирлянд ----------
 POINTS = [(L.data, 90.0) for L in LANTERNS]
@@ -322,23 +307,6 @@ for mode in arg('--modes', 'dusk,night').split(','):
     r.filepath = os.path.join(OUT, f'fest_{mode}.png')
     bpy.ops.render.render(write_still=True)
 
-# ---------- глубина: набор, лес, кусты (без земли) — что стоит перед фигурой, закрывает её ----------
-occ = [o for o in scene.objects if o.type == 'MESH' and not o.hide_render and o.name != 'Fest_Ground']
-OCC_BVH = bvh_of(occ)
-DW, DH = int(W * scale) // 2, int(H * scale) // 2       # глубина вдвое мельче кадра: хватает для краёв
-depth = np.full((DH, DW), 65535, np.uint16)
-D0 = 40.0                       # глубина 0 в карте — 40 м от камеры; шаг 1 мм
-for yy in range(DH):
-    for xx in range(DW):
-        o_ = cam.location + Rv * ((xx + 0.5 - DW / 2) / (PPM * scale / 2)) - Uv * ((yy + 0.5 - DH / 2) / (PPM * scale / 2))
-        loc, *_ = OCC_BVH.ray_cast(o_, F)
-        if loc is not None:
-            d = (loc - cam.location).dot(F)
-            depth[yy, xx] = int(np.clip((d - D0) * 1000, 0, 65534))
-rgb_ = np.stack([depth >> 8, depth & 255, np.zeros_like(depth)], -1).astype(np.uint8)
-Image.fromarray(rgb_).save(os.path.join(OUT, 'fest_depth.png'))
-plan['depth'] = {'d0': D0, 'unit': 0.001, 'far': 65535}
-json.dump(plan, open(os.path.join(OUT, 'festival_plan.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 if '--save' in sys.argv:
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'festival_set.blend'))
 print('FEST_DONE')
