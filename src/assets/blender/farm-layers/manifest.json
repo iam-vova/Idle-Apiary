@@ -2318,78 +2318,6 @@
       369,
       1339
     ],
-    "statue-stand-c5bf8e30bfa6.webp": [
-      1732,
-      492
-    ],
-    "statue-stand-shadow-0f7650337eea.webp": [
-      1686,
-      411
-    ],
-    "statue-13491c9d217b.webp": [
-      1817,
-      370
-    ],
-    "statue-shadow-2faf5a83d993.webp": [
-      1749,
-      375
-    ],
-    "statue-veil-75b7b6ca27fd.webp": [
-      1790,
-      374
-    ],
-    "statue-veil-shadow-139fc36a3a58.webp": [
-      1749,
-      411
-    ],
-    "workshop-fa7ef92c1b7f.webp": [
-      1342,
-      758
-    ],
-    "workshop-shadow-a4cd5b202e14.webp": [
-      1302,
-      762
-    ],
-    "statue-prop-1-2c9ab39e9d33.webp": [
-      1700,
-      642
-    ],
-    "statue-prop-1-shadow-70fea8600d45.webp": [
-      1680,
-      682
-    ],
-    "statue-prop-2-fee571a423b1.webp": [
-      1931,
-      701
-    ],
-    "statue-prop-2-shadow-8a027871636b.webp": [
-      1933,
-      709
-    ],
-    "statue-prop-3-f6c0652f0b5f.webp": [
-      1614,
-      459
-    ],
-    "statue-prop-3-shadow-9455499f7f63.webp": [
-      1617,
-      478
-    ],
-    "statue-prop-4-11da2a29831a.webp": [
-      2082,
-      609
-    ],
-    "statue-prop-4-shadow-bb333a493df8.webp": [
-      2072,
-      578
-    ],
-    "statue-prop-5-ae7ad588a277.webp": [
-      1818,
-      682
-    ],
-    "statue-prop-5-shadow-893a54e97ed5.webp": [
-      1819,
-      699
-    ],
     "festival-65ba0f58c89b.webp": [
       864,
       928
@@ -2397,6 +2325,78 @@
     "festival-shadow-4409445ae5cb.webp": [
       806,
       874
+    ],
+    "statue-stand-63daca6d4891.webp": [
+      1732,
+      492
+    ],
+    "statue-stand-shadow-6575a3e03715.webp": [
+      1686,
+      411
+    ],
+    "statue-ba31848cc75a.webp": [
+      1777,
+      352
+    ],
+    "statue-shadow-33e7f7945722.webp": [
+      1736,
+      257
+    ],
+    "statue-veil-e764b9a4e4e5.webp": [
+      1789,
+      364
+    ],
+    "statue-veil-shadow-6f5c4b27f61a.webp": [
+      1743,
+      380
+    ],
+    "workshop-6bcf7c5dc0a7.webp": [
+      1342,
+      758
+    ],
+    "workshop-shadow-cb8ecd944231.webp": [
+      1302,
+      762
+    ],
+    "statue-prop-1-302bcf54cf87.webp": [
+      1700,
+      642
+    ],
+    "statue-prop-1-shadow-236a782dbfd9.webp": [
+      1680,
+      682
+    ],
+    "statue-prop-2-85f59d543f6c.webp": [
+      1931,
+      701
+    ],
+    "statue-prop-2-shadow-a4df00e6ca58.webp": [
+      1933,
+      709
+    ],
+    "statue-prop-3-974d3022f146.webp": [
+      1614,
+      459
+    ],
+    "statue-prop-3-shadow-bb8d60cbf648.webp": [
+      1617,
+      478
+    ],
+    "statue-prop-4-21c982aad9d2.webp": [
+      2082,
+      609
+    ],
+    "statue-prop-4-shadow-9aea4d41fb84.webp": [
+      2072,
+      578
+    ],
+    "statue-prop-5-3ad22e716af5.webp": [
+      1818,
+      682
+    ],
+    "statue-prop-5-shadow-f44ba6c02f25.webp": [
+      1819,
+      699
     ]
   },
   "grounds": {
@@ -3112,34 +3112,34 @@
     }
   },
   "statue": {
-    "stand": "statue-stand-c5bf8e30bfa6.webp",
-    "standShadow": "statue-stand-shadow-0f7650337eea.webp",
-    "image": "statue-13491c9d217b.webp",
-    "shadow": "statue-shadow-2faf5a83d993.webp",
-    "veil": "statue-veil-75b7b6ca27fd.webp",
-    "veilShadow": "statue-veil-shadow-139fc36a3a58.webp",
-    "workshop": "workshop-fa7ef92c1b7f.webp",
-    "workshopShadow": "workshop-shadow-a4cd5b202e14.webp",
+    "stand": "statue-stand-63daca6d4891.webp",
+    "standShadow": "statue-stand-shadow-6575a3e03715.webp",
+    "image": "statue-ba31848cc75a.webp",
+    "shadow": "statue-shadow-33e7f7945722.webp",
+    "veil": "statue-veil-e764b9a4e4e5.webp",
+    "veilShadow": "statue-veil-shadow-6f5c4b27f61a.webp",
+    "workshop": "workshop-6bcf7c5dc0a7.webp",
+    "workshopShadow": "workshop-shadow-cb8ecd944231.webp",
     "props": [
       {
-        "image": "statue-prop-1-2c9ab39e9d33.webp",
-        "shadow": "statue-prop-1-shadow-70fea8600d45.webp"
+        "image": "statue-prop-1-302bcf54cf87.webp",
+        "shadow": "statue-prop-1-shadow-236a782dbfd9.webp"
       },
       {
-        "image": "statue-prop-2-fee571a423b1.webp",
-        "shadow": "statue-prop-2-shadow-8a027871636b.webp"
+        "image": "statue-prop-2-85f59d543f6c.webp",
+        "shadow": "statue-prop-2-shadow-a4df00e6ca58.webp"
       },
       {
-        "image": "statue-prop-3-f6c0652f0b5f.webp",
-        "shadow": "statue-prop-3-shadow-9455499f7f63.webp"
+        "image": "statue-prop-3-974d3022f146.webp",
+        "shadow": "statue-prop-3-shadow-bb8d60cbf648.webp"
       },
       {
-        "image": "statue-prop-4-11da2a29831a.webp",
-        "shadow": "statue-prop-4-shadow-bb333a493df8.webp"
+        "image": "statue-prop-4-21c982aad9d2.webp",
+        "shadow": "statue-prop-4-shadow-9aea4d41fb84.webp"
       },
       {
-        "image": "statue-prop-5-ae7ad588a277.webp",
-        "shadow": "statue-prop-5-shadow-893a54e97ed5.webp"
+        "image": "statue-prop-5-3ad22e716af5.webp",
+        "shadow": "statue-prop-5-shadow-f44ba6c02f25.webp"
       }
     ]
   },

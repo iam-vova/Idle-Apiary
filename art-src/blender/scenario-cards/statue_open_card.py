@@ -36,18 +36,37 @@ def bounds(o):
 stand, statue = load(stand_glb), load(statue_glb)
 smn, smx = bounds(stand)
 bmn, bmx = bounds(statue)
-TOP = 0.248  # верх площадки подставки (в единицах модели), как в export_statue.py
 k = 0.9 / 1.31  # подошва статуи 1,31 → 0,9 (площадка 1,17 × 0,96)
-statue.matrix_world = (Matrix.Translation((0, 0, TOP)) @ Matrix.Scale(k, 4)
-                       @ Matrix.Translation((-(bmn.x + bmx.x) / 2, -(bmn.y + bmx.y) / 2, -bmn.z)) @ statue.matrix_world)
+TURN = math.radians(35)  # доворот к зрителю, как в export_statue.py
 stand.matrix_world = Matrix.Translation((0, 0, -smn.z)) @ stand.matrix_world
+statue.matrix_world = (Matrix.Rotation(TURN, 4, 'Z') @ Matrix.Scale(k, 4)
+                       @ Matrix.Translation((-(bmn.x + bmx.x) / 2, -(bmn.y + bmx.y) / 2, -bmn.z)) @ statue.matrix_world)
+bpy.context.view_layer.update()
+# на настоящий верх площадки под подошвой (лучи сверху), как в export_statue.py — не в доски
+from mathutils.bvhtree import BVHTree
+dg = bpy.context.evaluated_depsgraph_get()
+me = stand.evaluated_get(dg).to_mesh()
+bvh = BVHTree.FromPolygons([stand.matrix_world @ v.co for v in me.vertices], [list(f.vertices) for f in me.polygons])
+me = statue.evaluated_get(dg).to_mesh()
+foot = [statue.matrix_world @ v.co for v in me.vertices]
+low = min(p.z for p in foot)
+floor = 0.0
+for p in [p for p in foot if p.z < low + 0.02][::10]:
+    hit = bvh.ray_cast(Vector((p.x, p.y, 5.0)), Vector((0, 0, -1)))
+    if hit[0] is not None:
+        floor = max(floor, hit[0].z)
+statue.matrix_world = Matrix.Translation((0, 0, floor + 0.004 - low)) @ statue.matrix_world
 bpy.context.view_layer.update()
 meshes = [stand, statue]
 pts = [o.matrix_world @ Vector(b) for o in meshes for b in o.bound_box]
 mn = Vector([min(p[i] for p in pts) for i in range(3)]); mx = Vector([max(p[i] for p in pts) for i in range(3)])
 c = (mn + mx) / 2
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam)
-cam.data.type = 'ORTHO'; cam.data.ortho_scale = max(mx - mn) * 1.15
 d = Vector((0.55, -0.75, 0.42)).normalized()
 cam.location = c + d * 20; cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); sc.camera = cam
+# кадр — по проекции углов на экран камеры (а не по размеру коробки): статуя теперь выше, низ подставки не срезается
+bpy.context.view_layer.update()
+R, U = cam.matrix_world.col[0].xyz, cam.matrix_world.col[1].xyz
+cam.data.type = 'ORTHO'
+cam.data.ortho_scale = max(max(abs((p - c).dot(R)) for p in pts), max(abs((p - c).dot(U)) for p in pts)) * 2 * 1.08
 sc.render.filepath = out; bpy.ops.render.render(write_still=True)

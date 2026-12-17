@@ -1,6 +1,6 @@
 """«Восковой шедевр» на карте — на месте большой банки, в планировке сценария банки.
 python3 export_statue.py <папка farm_stages_v3> <подставка.glb> <статуя.glb> <покрывало.glb> <папка_вывода> [--samples 40]
-    [--height 3.0] [--ground map_ground_jar.png] [--plan plan_jar.json] [--stage 4]
+    [--height 3.0] [--turn 35] [--ground map_ground_jar.png] [--plan plan_jar.json] [--stage 4]
 
 Модели Meshy (в репозиторий не кладём): подставка — Flowered Wooden Platform, статуя — Honeybee Bliss, покрывало —
 Royal Honey Veil (у него свой постамент: срезаем всё ниже ткани). Исходный .blend только читается. Подставка — по осям
@@ -82,22 +82,46 @@ bpy.context.view_layer.update()
 smn, smx = bounds([stand])
 bmn, bmx = bounds([statue])
 vmn, vmx = bounds([veil])
-TOP = 0.248  # верх площадки подставки (в единицах модели подставки)
+TOP = 0.248  # прежняя оценка верха площадки (в единицах модели подставки); теперь верх ищется лучами
+# лицом к камере: TURN — сколько ещё довернуть статую к зрителю (градусы, против часовой сверху)
+TURN = math.radians(float(arg('--turn', 35)))
 yaw = math.atan2(BACK[1], BACK[0]) - math.atan2(-0.75, 0.55)
 k = 0.9 / 1.31  # подошва статуи 1,31 → 0,9 (площадка 1,17 × 0,96)
-kv = 1.3 / max(vmx.x - vmn.x, vmx.y - vmn.y)  # ткань чуть шире площадки — свисает с краёв
-statue.matrix_world = (Matrix.Translation((0, 0, TOP)) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Scale(k, 4)
-                       @ Matrix.Translation((-(bmn.x + bmx.x) / 2, -(bmn.y + bmx.y) / 2, -bmn.z)) @ statue.matrix_world)
-veil.matrix_world = (Matrix.Translation((0, 0, TOP - 0.02)) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Scale(kv, 4)
-                     @ Matrix.Translation((-(vmn.x + vmx.x) / 2, -(vmn.y + vmx.y) / 2, -vmn.z)) @ veil.matrix_world)
+kv = 1.15 / max(vmx.x - vmn.x, vmx.y - vmn.y)  # ткань чуть шире статуи — ложится на верхнюю ступень
 stand.matrix_world = Matrix.Translation((0, 0, -smn.z)) @ stand.matrix_world
+bpy.context.view_layer.update()
+# статуя встаёт на настоящий верх площадки: самый высокий пол под её подошвой (лучи сверху), а не на TOP —
+# иначе низ статуи уходит в доски, и подставка (holdout) его срезает
+statue.matrix_world = (Matrix.Rotation(yaw + TURN, 4, 'Z') @ Matrix.Scale(k, 4)
+                       @ Matrix.Translation((-(bmn.x + bmx.x) / 2, -(bmn.y + bmx.y) / 2, -bmn.z)) @ statue.matrix_world)
+bpy.context.view_layer.update()
+from mathutils.bvhtree import BVHTree
+dg = bpy.context.evaluated_depsgraph_get()
+_me = stand.evaluated_get(dg).to_mesh()
+_bvh = BVHTree.FromPolygons([stand.matrix_world @ v.co for v in _me.vertices], [list(f.vertices) for f in _me.polygons])
+stand.evaluated_get(dg).to_mesh_clear()
+_me = statue.evaluated_get(dg).to_mesh()
+foot = [statue.matrix_world @ v.co for v in _me.vertices]
+statue.evaluated_get(dg).to_mesh_clear()
+low = min(p.z for p in foot)
+foot = [p for p in foot if p.z < low + 0.02]          # подошва
+floor = 0.0
+for p in foot[:: max(1, len(foot) // 400)]:
+    hit = _bvh.ray_cast(Vector((p.x, p.y, 5.0)), Vector((0, 0, -1)))
+    if hit[0] is not None:
+        floor = max(floor, hit[0].z)
+statue.matrix_world = Matrix.Translation((0, 0, floor + 0.004 - low)) @ statue.matrix_world
+print('STATUE_FLOOR', round(floor, 4), 'TOP', TOP, 'low', round(low, 4))
+veil.matrix_world = (Matrix.Translation((0, 0, floor - 0.02)) @ Matrix.Rotation(yaw + TURN, 4, 'Z') @ Matrix.Scale(kv, 4)
+                     @ Matrix.Translation((-(vmn.x + vmx.x) / 2, -(vmn.y + vmx.y) / 2, -vmn.z)) @ veil.matrix_world)
 ROOT = D.objects.new('StatueRoot', None)
 scene.collection.objects.link(ROOT)
 for o in (stand, statue, veil): o.parent = ROOT
 bpy.context.view_layer.update()
 zmin = min(bounds([o])[0].z for o in (stand, statue))
 zmax = max(bounds([o])[1].z for o in (stand, statue))
-scale = HEIGHT / (zmax - zmin)
+# масштаб — как при прежней посадке на TOP: подставка того же размера, статуя просто стоит выше на (floor − TOP)
+scale = HEIGHT / (zmax - (floor + 0.004 - TOP) - zmin)
 ax, ay = at('jar')['x'], at('jar')['y']
 ROOT.scale = (scale, scale, scale)
 ROOT.location = (ax, ay, -zmin * scale)
