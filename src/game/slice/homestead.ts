@@ -1,7 +1,7 @@
 import type { BuildingType, GameState, Order, Point } from '../model/state'
 import { CONFIG, VARIETIES, type Config, type Variety } from '../model/config'
 import * as commands from '../commands/commands'
-import { freeSlots, slotOf } from '../world/slots'
+import { findSlot, freeSlots, slotOf } from '../world/slots'
 import { orderBaseValue, orderNeed, orderReady } from '../systems/orders'
 import { catchUp } from '../systems/clock'
 import { DEFAULT_HOMESTEAD_MAP, route, sitePoint, type HomesteadMap } from './map'
@@ -174,7 +174,7 @@ export function inspectBoard(s: Homestead) {
   })
 }
 export function requestBuild(s: Homestead, kind: BuildingType, slot: string) {
-  const price = commands.buildingPrice(s.game, kind, s.config, s.variety)
+  const price = commands.buildingPrice(s.game, kind, s.config, s.variety, findSlot(slot, s.config))
   if (
     tasks(s).some((t) => t.building === kind) ||
     !freeSlots(s.game, kind).some((p) => p.id === slot) ||

@@ -5,6 +5,7 @@ import {
   CONFIG,
   gladePrice,
   hiveBees,
+  placeScale,
   type Config,
   type Variety,
   VARIETIES,
@@ -58,16 +59,29 @@ export const beePrice = (state: GameState, cfg: Config = CONFIG, hiveId?: Id) =>
   const purchasedInHive = hive
     ? Math.max(0, state.bees.filter((bee) => bee.hiveId === hive.id).length - freeInHive)
     : state.purchasedBeeCount
-  return Math.ceil(cfg.prices.beeBase * cfg.prices.beeGrowth ** purchasedInHive)
+  return Math.ceil(cfg.prices.beeBase * cfg.prices.beeGrowth ** purchasedInHive * placeScale(cfg, hive))
 }
 
 /** Первый и второй ульи стоят иначе, остальные — по базовой цене. */
-export const hivePrice = (state: GameState, cfg: Config = CONFIG) =>
-  state.hives.length === 0
-    ? cfg.prices.firstHive
-    : state.hives.length === 1
-      ? cfg.prices.firstExtraHive
-      : cfg.prices.hive
+/** Сколько построек этого рода уже стоит в долине: каждая следующая там дороже (prices.valleyGrowth). */
+const valleyCount = (list: readonly { x: number; y: number }[], cfg: Config) =>
+  list.filter((o) => placeScale(cfg, o) !== 1).length
+/** Множитель цены постройки на месте at: двор — 1, долина — prices.valley × рост за уже построенные. */
+const placePrice = (state: GameState, cfg: Config, kind: 'hive' | 'bed', at?: { x: number; y: number } | null) =>
+  placeScale(cfg, at) === 1
+    ? 1
+    : cfg.prices.valley *
+      cfg.prices.valleyGrowth[kind] ** valleyCount(kind === 'hive' ? state.hives : state.flowers, cfg)
+
+/** Цена улья; at — место постройки: в долине дороже и с каждым ульем там ещё дороже. */
+export const hivePrice = (state: GameState, cfg: Config = CONFIG, at?: { x: number; y: number } | null) =>
+  Math.round(
+    (state.hives.length === 0
+      ? cfg.prices.firstHive
+      : state.hives.length === 1
+        ? cfg.prices.firstExtraHive
+        : cfg.prices.hive) * placePrice(state, cfg, 'hive', at),
+  )
 
 /** Цена постройки для магазина и команды — одна функция, чтобы они не разошлись. */
 export const buildingPrice = (
@@ -75,7 +89,13 @@ export const buildingPrice = (
   type: BuildingType,
   cfg: Config = CONFIG,
   variety: Variety = 'clover',
-) => (type === 'hive' ? hivePrice(state, cfg) : type === 'flower' ? bedPriceOf(cfg, variety) : cfg.prices[type])
+  at?: { x: number; y: number } | null,
+) =>
+  type === 'hive'
+    ? hivePrice(state, cfg, at)
+    : type === 'flower'
+      ? Math.round(bedPriceOf(cfg, variety) * placePrice(state, cfg, 'bed', at))
+      : cfg.prices[type]
 
 export function purchaseBee(state: GameState, hiveId: Id, cfg: Config = CONFIG): CommandResult {
   const hive = state.hives.find((h) => h.id === hiveId)
@@ -109,7 +129,7 @@ export function placeBuilding(
   if (!isPlotOpen(state, slot.plot)) return fail('slotLocked')
   if (occupant(state, slot)) return fail('slotTaken')
   if (type === 'flower' && !openVarieties(state, cfg).includes(variety)) return fail('varietyLocked')
-  const price = buildingPrice(state, type, cfg, variety)
+  const price = buildingPrice(state, type, cfg, variety, slot)
   if (state.coins < price) return fail('notEnoughCoins')
 
   state.coins -= price
@@ -142,8 +162,10 @@ export function unlockPlot(state: GameState, plotId: string, cfg: Config = CONFI
 }
 
 /** Цена следующей надставки улья; null — улей уже максимального уровня. */
-export const upgradePrice = (hive: { level: number }, cfg: Config = CONFIG) =>
-  cfg.prices.hiveUpgrade[hive.level - 1] ?? null
+export const upgradePrice = (hive: { level: number; x?: number; y?: number }, cfg: Config = CONFIG) => {
+  const price = cfg.prices.hiveUpgrade[hive.level - 1]
+  return price === undefined ? null : price * placeScale(cfg, hive)
+}
 
 /** Надставка: новый корпус — больше нектара и мёда, переработка быстрее. */
 export function upgradeHive(state: GameState, hiveId: Id, cfg: Config = CONFIG): CommandResult {

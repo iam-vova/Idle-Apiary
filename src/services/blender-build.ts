@@ -192,8 +192,14 @@ export function buildOptions(session: BlenderProduction, chapter: number, festiv
     const variety = BED_VARIETY[option.kind as BuildKind]
     const soil = variety ? CONFIG.glades.find((g) => g.id === glade)?.soil?.[variety] : undefined
     const name = VALLEY_TEXT[glade].title
+    const at = findSlot(slot!)
     return {
       ...option,
+      // в долине всё дороже: цена с места постройки
+      price:
+        option.kind.endsWith('Hive') || option.kind === 'hive'
+          ? commands.hivePrice(game, CONFIG, at)
+          : commands.buildingPrice(game, 'flower', CONFIG, variety ?? 'clover', at),
       title: VALLEY_TITLE[option.kind as keyof typeof VALLEY_TITLE] ?? option.title,
       text: soil ? `${name}: нектара ×${String(soil).replace('.', ',')}` : name,
     }

@@ -53,6 +53,7 @@ import {
   startFestival,
   FAIR_ORDER,
 } from '../game/slice/homestead'
+import { findSlot } from '../game/world/slots'
 import * as commands from '../game/commands/commands'
 import { decodeFarm, encodeFarm } from './blender-save'
 import { bedPriceOf, bedUpgradePrice, CONFIG, wellPrice, workshopUpgradePrice } from '../game/model/config'
@@ -453,9 +454,9 @@ describe('темп главы 5 «Медовый фестиваль»', () => {
   })
 })
 
-/** После праздника: бот гонится за целями «Мастер-пасечника», всегда покупая самое дешёвое из нужного. */
+/** После акта 2 (как в игре): бот гонится за целями «Мастер-пасечника», всегда покупая самое дешёвое из нужного. */
 function masterRun(cadence: number, onTick?: Tick) {
-  const s = festivalRun(cadence, onTick).session,
+  const s = act2Run(cadence, onTick).session,
     g = s.game
   const done: { id: string; at: number }[] = []
   for (let t = 0; t <= 4 * 3600 && done.length < MASTER_QUESTS.length; t++) {
@@ -468,18 +469,23 @@ function masterRun(cadence: number, onTick?: Tick) {
       if (s.homestead.board && !g.orders.active && s.homestead.phase === 'idle' && g.orders.offers[2])
         takeOrder(s.homestead, g.orders.offers[2].id)
       const options: { price: number | null; act: () => unknown }[] = []
+      // только то, что двигает невыполненные цели: после акта 2 прочего на пасеке и так много
+      const open = (id: string) => !done.some((d) => d.id === id)
+      const hivesOpen = open('max-hive') || open('all-hives'),
+        beesOpen = open('max-family') || open('bees-26')
       for (const hive of g.hives) {
-        options.push({
-          price: commands.upgradePrice(hive),
-          act: () => purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: hive.id }),
-        })
-        if (g.bees.filter((b) => b.hiveId === hive.id).length < CONFIG.hiveLevels[hive.level - 1]!.bees)
+        if (hivesOpen)
+          options.push({
+            price: commands.upgradePrice(hive),
+            act: () => purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: hive.id }),
+          })
+        if (beesOpen && g.bees.filter((b) => b.hiveId === hive.id).length < CONFIG.hiveLevels[hive.level - 1]!.bees)
           options.push({
             price: commands.beePrice(g, CONFIG, hive.id),
             act: () => purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: hive.id }),
           })
       }
-      for (const bed of g.flowers)
+      for (const bed of open('max-beds') ? g.flowers : [])
         options.push({
           price: bedUpgradePrice(CONFIG, bed),
           act: () => purchaseBlenderUpgrade(s, { kind: 'bed', bedId: bed.id }),
@@ -501,16 +507,16 @@ function masterRun(cadence: number, onTick?: Tick) {
   return { done, bees: g.bees.length, levels: g.hives.map((h) => h.level), coins: g.coins }
 }
 
-describe('после праздника: «Мастер-пасечник»', () => {
-  it('все цели полной прокачки достижимы за 20–120 минут', () => {
+describe('после акта 2: «Мастер-пасечник»', () => {
+  it('все цели полной прокачки (лавка до 12-го уровня) достижимы за 8–60 минут', () => {
     const run = masterRun(5)
     console.info(
       `Мастер: пчёл ${run.bees}, ульи ${run.levels}, монет ${run.coins}\n` +
         run.done.map((d) => `${clock(d.at).padStart(7)} ${d.id}`).join('\n'),
     )
     expect(run.done).toHaveLength(MASTER_QUESTS.length)
-    expect(run.done.at(-1)!.at).toBeGreaterThan(20 * 60)
-    expect(run.done.at(-1)!.at).toBeLessThan(120 * 60)
+    expect(run.done.at(-1)!.at).toBeGreaterThan(8 * 60)
+    expect(run.done.at(-1)!.at).toBeLessThan(60 * 60)
   })
 })
 
@@ -684,21 +690,34 @@ function act2Run(cadence: number, onTick?: Tick) {
         meadow = s.game.plots.some((p) => p.id === 'g4' && p.unlocked)
       if (!slope) options.push({ price: valleyPrice('g3'), act: () => openValley(s, 'g3') })
       else {
-        if (valleySlot(s, 'g3', 'flower'))
-          options.push({ price: bedPriceOf(CONFIG, 'lavender'), act: () => buildValleyBed(s, 'g3', 'lavender') })
-        if (valleySlot(s, 'g3', 'hive') && valleyBeds('g3') > valleyHivesOf('g3').length)
-          options.push({ price: commands.hivePrice(g), act: () => buildValleyHive(s, 'g3', 'lavender') })
+        const bed = valleySlot(s, 'g3', 'flower'),
+          hive = valleySlot(s, 'g3', 'hive')
+        if (bed)
+          options.push({
+            price: commands.buildingPrice(g, 'flower', CONFIG, 'lavender', findSlot(bed)),
+            act: () => buildValleyBed(s, 'g3', 'lavender'),
+          })
+        if (hive && valleyBeds('g3') > valleyHivesOf('g3').length)
+          options.push({
+            price: commands.hivePrice(g, CONFIG, findSlot(hive)),
+            act: () => buildValleyHive(s, 'g3', 'lavender'),
+          })
       }
       if (chapter >= 1) {
         if (!meadow) options.push({ price: valleyPrice('g4'), act: () => openValley(s, 'g4') })
         else {
           const kind = (valleyBeds('g4') % 2 ? 'buckwheat' : 'clover') as 'clover' | 'buckwheat'
-          if (valleySlot(s, 'g4', 'flower'))
-            options.push({ price: bedPriceOf(CONFIG, kind), act: () => buildValleyBed(s, 'g4', kind) })
-          const hives = valleyHivesOf('g4')
-          if (valleySlot(s, 'g4', 'hive') && valleyBeds('g4') > hives.length)
+          const bed = valleySlot(s, 'g4', 'flower'),
+            hive = valleySlot(s, 'g4', 'hive')
+          if (bed)
             options.push({
-              price: commands.hivePrice(g),
+              price: commands.buildingPrice(g, 'flower', CONFIG, kind, findSlot(bed)),
+              act: () => buildValleyBed(s, 'g4', kind),
+            })
+          const hives = valleyHivesOf('g4')
+          if (hive && valleyBeds('g4') > hives.length)
+            options.push({
+              price: commands.hivePrice(g, CONFIG, findSlot(hive)),
               act: () => buildValleyHive(s, 'g4', hives.some((h) => h.variety === 'clover') ? 'buckwheat' : 'clover'),
             })
         }
@@ -727,7 +746,24 @@ function act2Run(cadence: number, onTick?: Tick) {
             act: () => purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: hive.id }),
           })
       }
-      const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
+      // лавка после праздника: каждый уровень поднимает цену мёда
+      if (g.shop)
+        options.push({
+          price: workshopUpgradePrice(CONFIG, 'shop', g.shop.level),
+          act: () => upgradeBlenderWorkshop(s, 'shop'),
+        })
+      // уход за клумбами долины: нектар — вот что кормит новых пчёл
+      for (const bed of g.flowers)
+        if (valleySlotOf(bed))
+          options.push({
+            price: bedUpgradePrice(CONFIG, bed),
+            act: () => purchaseBlenderUpgrade(s, { kind: 'bed', bedId: bed.id }),
+          })
+      // во второй главе цели ждут луг: копит на него, мелочь не покупает
+      const meadowFirst = chapter >= 1 && !meadow
+      const pick = meadowFirst
+        ? { price: valleyPrice('g4'), act: () => openValley(s, 'g4') }
+        : options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
       if (pick && availableCoins(s.homestead) >= pick.price!) pick.act()
     }
     onTick?.(s, 'Акт 2')

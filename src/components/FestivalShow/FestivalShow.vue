@@ -2,25 +2,33 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { setMusicTheme } from '../../audio/music'
 import { audioGraph, isMusicOn, musicVolume } from '../../audio/sfx'
-import { createFestivalShow, loadFestivalShow } from '../../rendering/festival/show'
+import { createFestivalShow } from '../../rendering/festival/show'
 
 /** Песня громче фоновой темы: она и есть праздник (громкость музыки из настроек сверху). */
 const SONG_GAIN = 0.45
 
 /** Сцена праздника поверх игры: видео постановки с её песней и камерой; по окончании или «Пропустить» — end. */
 const emit = defineEmits<{ end: [] }>()
-const canvas = ref<HTMLCanvasElement>()
+const film = ref<HTMLVideoElement>()
+const skip = ref<HTMLButtonElement>()
 const ready = ref(false)
-let show: ReturnType<typeof createFestivalShow> | null = null
+const opening = ref(true)
+const fading = ref(false)
+let stop: (() => void) | undefined
 let sound: { source: MediaElementAudioSourceNode; gain: GainNode } | null = null
-let resize: (() => void) | null = null
 let finished = false
 
 function finish() {
   if (finished) return
   finished = true
-  setMusicTheme('morning')
   emit('end')
+}
+
+function updateFade() {
+  const video = film.value
+  if (!video) return
+  opening.value = video.currentTime < 2.5
+  fading.value = video.duration - video.currentTime < 0.8
 }
 
 /** Звук видео — через общую шину музыки: громкость и «выкл» из настроек действуют и здесь. */
@@ -37,39 +45,46 @@ function connectSound(video: HTMLVideoElement) {
   sound = { source, gain }
 }
 
-onMounted(async () => {
+onMounted(() => {
+  const video = film.value!
+  skip.value?.focus({ preventScroll: true })
   setMusicTheme('quiet')
-  const video = await loadFestivalShow()
-  const el = canvas.value
-  if (finished) return
-  if (!video || !el) return finish() // видео не открылось — сразу к итогам
-  resize = () => {
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
-    el.width = Math.round(el.clientWidth * dpr)
-    el.height = Math.round(el.clientHeight * dpr)
-  }
-  resize()
-  window.addEventListener('resize', resize)
   connectSound(video)
-  show = createFestivalShow(el, video, { end: finish })
-  ready.value = true
-  void show.start()
+  stop = createFestivalShow(video, finish)
 })
 onBeforeUnmount(() => {
-  show?.dispose()
+  stop?.()
   sound?.source.disconnect()
   sound?.gain.disconnect()
-  if (resize) window.removeEventListener('resize', resize)
-  if (!finished) setMusicTheme('morning')
+  setMusicTheme('morning')
 })
 </script>
 
 <template>
   <div class="festival-show" role="dialog" aria-modal="true" aria-label="Медовый фестиваль">
-    <canvas ref="canvas" class="festival-show__canvas"></canvas>
-    <p v-if="!ready" class="festival-show__loading">Готовим праздник…</p>
-    <p v-if="ready" class="festival-show__title">Медовый фестиваль</p>
-    <button class="game-button game-button--pill festival-show__skip" @click="finish">Пропустить</button>
+    <video
+      ref="film"
+      class="festival-show__film"
+      :class="{ 'festival-show__film--visible': ready && !fading }"
+      aria-label="Праздник на пасеке"
+      playsinline
+      crossorigin="anonymous"
+      disablepictureinpicture
+      @playing="ready = true"
+      @timeupdate="updateFade"
+    ></video>
+    <p v-if="!ready" class="festival-show__loading" role="status">Готовим праздник…</p>
+    <p v-else class="festival-show__title" :class="{ 'festival-show__title--hidden': !opening }">
+      <i class="game-icon game-icon--bee" aria-hidden="true"></i>
+      Медовый фестиваль
+    </p>
+    <button ref="skip" class="game-button festival-show__skip" @keydown.tab.prevent @click="finish">
+      Пропустить
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="m3 3 7 5-7 5z" fill="currentColor" />
+        <path d="M13 3v10" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+    </button>
   </div>
 </template>
 

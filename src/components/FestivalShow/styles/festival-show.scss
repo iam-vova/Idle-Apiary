@@ -1,60 +1,102 @@
-// Сцена праздника: на весь экран поверх игры, холст с площадкой; заголовок проступает и гаснет.
 .festival-show {
   position: absolute;
   inset: 0;
   z-index: 45;
-  background: #000;
-  &__canvas {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #fff4dc;
+  background: radial-gradient(ellipse at 49% 43%, #404b3b, #28332d 54%, #18221e 90%);
+
+  // Внутри мастера 3:2 режиссёрский кадр 16:9 занимает 15/16 ширины.
+  // На узком и сверхшироком экране обрезаем только запас вокруг него.
+  &__film {
     display: block;
-    width: 100%;
-    height: 100%;
-  }
-  &__loading {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    margin: 0;
-    font-size: 18px;
-    font-weight: 700;
-    color: #fff3cf;
-    transform: translate(-50%, -50%);
-  }
-  &__title {
-    position: absolute;
-    top: 9%;
-    left: 50%;
-    margin: 0;
-    font-size: clamp(28px, 5vw, 56px);
-    font-weight: 800;
-    color: #fff3cf;
-    text-shadow:
-      0 3px 0 #a5641c,
-      0 6px 18px rgb(0 0 0 / 45%);
-    white-space: nowrap;
+    width: min(100vw, 188dvh);
+    height: min(100dvh, 70vw);
+    object-fit: cover;
     pointer-events: none;
     opacity: 0;
-    transform: translateX(-50%);
-    animation: festival-show-title 5.5s ease 1s forwards;
+    transition: opacity 0.55s ease;
+    &--visible {
+      opacity: 1;
+    }
+    @media (max-aspect-ratio: 10/7) {
+      mask-image: linear-gradient(transparent, black 9% 91%, transparent);
+    }
+    @media (min-aspect-ratio: 188/100) {
+      mask-image: linear-gradient(to right, transparent, black 3% 97%, transparent);
+    }
   }
+
+  &__loading {
+    position: absolute;
+    font-size: 18px;
+  }
+
+  &__title {
+    position: absolute;
+    top: max(env(safe-area-inset-top), 3%);
+    left: 2.5%;
+    font:
+      400 clamp(17px, 2vw, 32px) / 1.15 'Underdog',
+      sans-serif;
+    text-shadow: 0 2px 6px #151c14;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+    .game-icon {
+      display: none;
+    }
+    @media (orientation: landscape) {
+      &--hidden {
+        opacity: 0;
+      }
+    }
+  }
+
   &__skip {
     position: absolute;
-    right: 16px;
-    bottom: 16px;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    height: 42px;
+    padding: 0 15px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff4dc;
+    background: rgb(29 38 32 / 88%);
+    border: 1px solid rgb(255 244 220 / 30%);
+    border-radius: 24px;
+    &:hover {
+      background: #384338;
+    }
   }
-}
 
-@keyframes festival-show-title {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, 12px);
+  @media (orientation: portrait) {
+    &__title {
+      inset: auto auto calc(50% + 35vw + 3dvh);
+      font-size: clamp(23px, 7vw, 38px);
+      @media (max-aspect-ratio: 4/5) {
+        .game-icon {
+          display: block;
+          width: min(8dvh, 68px);
+          height: min(8dvh, 68px);
+          margin: 0 auto 1.5dvh;
+          filter: drop-shadow(0 0 22px rgb(255 188 72 / 32%));
+        }
+      }
+    }
+    &__skip {
+      inset: min(calc(50% + 35vw + 3dvh), 100% - 50px) auto auto;
+    }
   }
-  20%,
-  70% {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -8px);
+
+  @media (max-height: 480px) and (orientation: landscape) {
+    &__skip {
+      right: max(8px, env(safe-area-inset-right));
+      bottom: max(8px, env(safe-area-inset-bottom));
+      height: 36px;
+      padding: 0 10px;
+      font-size: 13px;
+    }
   }
 }

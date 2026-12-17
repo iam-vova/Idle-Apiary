@@ -26,6 +26,10 @@ export const JAR_CONFIG: Config = Object.freeze({
   ...CONFIG,
   flowerRegen: 1.6,
   prices: Object.freeze({ ...CONFIG.prices, beeGrowth: 1.25 }),
+  // праздника в сценарии нет: лавка — пять уровней, как до него
+  shopLevels: CONFIG.shopLevels
+    .filter((l) => !l.afterFestival)
+    .map((l, i, all) => (i === all.length - 1 ? { ...l, upgradePrice: null } : l)),
 })
 
 export const jarFill = (session: BlenderProduction) =>

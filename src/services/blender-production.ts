@@ -1,6 +1,6 @@
 import { advanceHomestead, createHomestead, demoOffers, availableCoins, refreshOffers } from '../game/slice/homestead'
 import { buildSlot } from '../game/world/build-sites'
-import { freeSlots } from '../game/world/slots'
+import { findSlot, freeSlots } from '../game/world/slots'
 import { createBlenderWorld } from './blender-world'
 import { drainEvents, type GameEvent } from '../game/commands/events'
 import { createSliceSession } from './slice-session'
@@ -84,7 +84,8 @@ export function buildBlenderHive(session: BlenderProduction, variety: Variety = 
   const game = session.game
   const slot = buildSlot(game, HIVE_KIND[variety])
   if (!slot) return { ok: false, error: 'slotTaken' }
-  if (availableCoins(session.homestead) < hivePrice(game)) return { ok: false, error: 'notEnoughCoins' }
+  if (availableCoins(session.homestead) < hivePrice(game, CONFIG, findSlot(slot)))
+    return { ok: false, error: 'notEnoughCoins' }
   const result = placeBuilding(game, 'hive', slot)
   if (result.ok) {
     setHiveVariety(game, game.nextId - 1, variety)
@@ -99,7 +100,7 @@ export function buildBlenderBed(session: BlenderProduction, variety: Variety = '
   const game = session.game
   const slot = buildSlot(game, BED_KIND[variety])
   if (!slot) return { ok: false, error: 'slotTaken' }
-  if (availableCoins(session.homestead) < buildingPrice(game, 'flower', CONFIG, variety))
+  if (availableCoins(session.homestead) < buildingPrice(game, 'flower', CONFIG, variety, findSlot(slot)))
     return { ok: false, error: 'notEnoughCoins' }
   const result = placeBuilding(game, 'flower', slot, CONFIG, variety)
   drainEvents(game)
@@ -147,8 +148,9 @@ export function buildBlenderWorkshop(session: BlenderProduction, kind: 'extracto
 export function upgradeBlenderWorkshop(session: BlenderProduction, kind: WorkshopKind): CommandResult {
   const workshop = session.game[kind]
   if (!workshop) return { ok: false, error: 'notFound' }
-  const price = workshopUpgradePrice(CONFIG, kind, workshop.level)
-  if (price !== null && availableCoins(session.homestead) < price) return { ok: false, error: 'notEnoughCoins' }
+  const price = workshopUpgradePrice(CONFIG, kind, workshop.level, session.homestead.festival === 'done')
+  if (price === null) return { ok: false, error: 'maxLevel' }
+  if (availableCoins(session.homestead) < price) return { ok: false, error: 'notEnoughCoins' }
   const result = upgradeWorkshop(session.game, kind)
   if (result.ok && kind === 'shop') refreshOffers(session.homestead)
   drainEvents(session.game)
@@ -225,7 +227,8 @@ export function buildValleyHive(session: BlenderProduction, glade: ValleyGlade, 
   const game = session.game,
     slot = valleySlot(session, glade, 'hive')
   if (!slot) return { ok: false, error: 'slotTaken' }
-  if (availableCoins(session.homestead) < hivePrice(game)) return { ok: false, error: 'notEnoughCoins' }
+  if (availableCoins(session.homestead) < hivePrice(game, CONFIG, findSlot(slot)))
+    return { ok: false, error: 'notEnoughCoins' }
   const result = placeBuilding(game, 'hive', slot)
   if (result.ok) {
     setHiveVariety(game, game.nextId - 1, variety)
@@ -239,7 +242,7 @@ export function buildValleyBed(session: BlenderProduction, glade: ValleyGlade, v
   const game = session.game,
     slot = valleySlot(session, glade, 'flower')
   if (!slot) return { ok: false, error: 'slotTaken' }
-  if (availableCoins(session.homestead) < buildingPrice(game, 'flower', CONFIG, variety))
+  if (availableCoins(session.homestead) < buildingPrice(game, 'flower', CONFIG, variety, findSlot(slot)))
     return { ok: false, error: 'notEnoughCoins' }
   const result = placeBuilding(game, 'flower', slot, CONFIG, variety)
   drainEvents(game)

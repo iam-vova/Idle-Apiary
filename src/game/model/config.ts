@@ -56,14 +56,24 @@ export const CONFIG = {
     { speed: 2, upgradePrice: 500 },
     { speed: 2.5, upgradePrice: null },
   ],
-  /** Лавка: множитель рыночной цены мёда; улучшения дороги, но работают сразу для всей пасеки. */
+  /**
+   * Лавка: каждый уровень поднимает цену мёда. 1–5 — до праздника; 6–12 (afterFestival) — после него, когда
+   * доход уже большой: дорогие, каждый +15 % к цене, окупаются за 10–20 минут — долгая цель на весь акт 2.
+   */
   shopLevels: [
     { priceMultiplier: 1, upgradePrice: 250 },
     { priceMultiplier: 1.3, upgradePrice: 550 },
     { priceMultiplier: 1.7, upgradePrice: 1000 },
     { priceMultiplier: 2.2, upgradePrice: 1700 },
-    { priceMultiplier: 2.8, upgradePrice: null },
-  ],
+    { priceMultiplier: 2.8, upgradePrice: 3000 },
+    { priceMultiplier: 3.2, upgradePrice: 4500, afterFestival: true },
+    { priceMultiplier: 3.7, upgradePrice: 6500, afterFestival: true },
+    { priceMultiplier: 4.3, upgradePrice: 9500, afterFestival: true },
+    { priceMultiplier: 5, upgradePrice: 14000, afterFestival: true },
+    { priceMultiplier: 5.8, upgradePrice: 20000, afterFestival: true },
+    { priceMultiplier: 6.7, upgradePrice: 29000, afterFestival: true },
+    { priceMultiplier: 7.7, upgradePrice: null, afterFestival: true },
+  ] as readonly { priceMultiplier: number; upgradePrice: number | null; afterFestival?: true }[],
 
   flowerCapacity: 36,
   flowerRegen: 1.1, // нектара/сек: меньше, чем уносят пчёлы полного улья, — клумба заметно пустеет
@@ -100,6 +110,13 @@ export const CONFIG = {
     shop: 300,
     hiveUpgrade: [60, 150, 350, 700, 1400, 2400, 3800], // надставки: на 2–5-й уровень, 6–8-й — в долине
     bedUpgrade: [1.5, 4], // уход за грядкой: цена — во столько раз дороже самой грядки сорта (2-й и 3-й уровень)
+    /**
+     * Долина (акт 2) дороже двора: к ней доход уже в разы больше. Во столько раз дороже ульи, клумбы,
+     * пчёлы, надставки и уход за грядкой на её участках (участки — у кого есть почва).
+     */
+    valley: 5,
+    /** И каждая следующая постройка в долине дороже предыдущей: улей ×1,6, клумба ×1,45. */
+    valleyGrowth: { hive: 1.6, bed: 1.45 },
   },
   /**
    * Пасека — один компактный двор (как на картинке-референсе): всё на одном экране, без листания.
@@ -128,7 +145,7 @@ export const CONFIG = {
     {
       id: 'g4',
       name: 'Заливной луг',
-      price: 3000,
+      price: 5000,
       x: 8,
       y: 12,
       w: 8,
@@ -194,8 +211,14 @@ export const wellPrice = (cfg: Config, wellLevel: number) => cfg.wellLevels[well
 
 export type WorkshopKind = 'extractor' | 'shop'
 export const maxWorkshopLevel = (cfg: Config, kind: WorkshopKind) => cfg[`${kind}Levels`].length
-export const workshopUpgradePrice = (cfg: Config, kind: WorkshopKind, level: number) =>
-  cfg[`${kind}Levels`][level - 1]?.upgradePrice ?? null
+/** Цена следующего уровня; festival — праздник прошёл: открыты уровни лавки afterFestival. null — дальше нельзя. */
+export const workshopUpgradePrice = (cfg: Config, kind: WorkshopKind, level: number, festival = true) =>
+  kind === 'shop' && !festival && cfg.shopLevels[level]?.afterFestival
+    ? null
+    : (cfg[`${kind}Levels`][level - 1]?.upgradePrice ?? null)
+/** Сколько уровней доступно сейчас: до праздника у лавки — только первые пять. */
+export const workshopLevelCap = (cfg: Config, kind: WorkshopKind, festival = true) =>
+  kind === 'shop' && !festival ? cfg.shopLevels.filter((l) => !l.afterFestival).length : maxWorkshopLevel(cfg, kind)
 export const extractorSpeedMultiplier = (cfg: Config, level: number) =>
   level > 0 ? (cfg.extractorLevels[level - 1]?.speed ?? 1) : 1
 export const shopPriceMultiplier = (cfg: Config, level: number) =>
@@ -228,10 +251,13 @@ export const bedRegen = (cfg: Config, bed: { variety: Variety; level: number; x?
 /** Сколько пчёл собирают на грядке одновременно. */
 export const bedSlots = (cfg: Config, bed: { level: number }) => bedLevelOf(cfg, bed).slots
 /** Цена ухода за грядкой до следующего уровня; null — уже максимум. */
-export const bedUpgradePrice = (cfg: Config, bed: { variety: Variety; level: number }) => {
+export const bedUpgradePrice = (cfg: Config, bed: { variety: Variety; level: number; x?: number; y?: number }) => {
   const k = cfg.prices.bedUpgrade[bed.level - 1]
-  return k === undefined ? null : Math.round(bedPriceOf(cfg, bed.variety) * k)
+  return k === undefined ? null : Math.round(bedPriceOf(cfg, bed.variety) * k * placeScale(cfg, bed))
 }
+/** Множитель цены на этом месте: в долине (участки с почвой) — prices.valley, во дворе и без координат — 1. */
+export const placeScale = (cfg: Config, at?: { x?: number; y?: number } | null) =>
+  at?.x !== undefined && at.y !== undefined && gladeAt(cfg, at.x, at.y)?.soil ? cfg.prices.valley : 1
 
 /** Длительность переработки 1 мёда: уровень медогонки и уровень улья ускоряют. */
 export const processDuration = (cfg: Config, extractorLevel: number, hive: { level: number }) =>

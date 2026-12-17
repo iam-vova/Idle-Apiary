@@ -20,6 +20,7 @@ import {
   waterDurationOf,
   wellOf,
   wellPrice,
+  workshopLevelCap,
   workshopUpgradePrice,
 } from '../game/model/config'
 import type { FlowerBed, Hive } from '../game/model/state'
@@ -201,8 +202,8 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     wellPrice: wellPrice(cfg, game.wellLevel),
     shopOwned: game.shop !== null,
     shopLevel: game.shop?.level ?? 0,
-    shopLevelMax: maxWorkshopLevel(cfg, 'shop'),
-    shopUpgrade: game.shop ? workshopUpgradePrice(cfg, 'shop', game.shop.level) : null,
+    shopLevelMax: workshopLevelCap(cfg, 'shop', trade.festival === 'done'),
+    shopUpgrade: game.shop ? workshopUpgradePrice(cfg, 'shop', game.shop.level, trade.festival === 'done') : null,
     shopPriceMultiplier: shopPriceMultiplier(cfg, game.shop?.level ?? 0),
     shopNextPriceMultiplier: game.shop ? shopPriceMultiplier(cfg, game.shop.level + 1) : null,
     extractorLevel: game.extractor?.level ?? 0,
