@@ -25,6 +25,8 @@ export interface FarmObject {
   levels?: Record<string, { image: string; shadow: string }>
   /** Вид из manifest.looks: улей и клумба — по сорту и уровню, лавка — по уровню. image/shadow — вид по умолчанию. */
   look?: LookKind
+  /** Заслон по главам: окружение (ограда, куст, столб) перед постройкой — кладётся поверх неё. pack_covers.py. */
+  covers?: Record<string, string>
   /** Слой политого цветника: тёмная влажная земля и капли. Тень общая. */
   wet?: string
   /** Покадровая анимация поверх слоя (рукоятка медогонки): кадры в ряд, x/y — место в кадре карты. */
@@ -446,17 +448,17 @@ const SPOTS = [
 ] as const
 
 /**
- * Высота, на которой пчела зависает над клумбой (места сбора SPOTS, y — сдвиг от центра клумбы).
- * Клумбы на Spine (look 'bed'): цветы до 0,6 м. Над передней половиной пчела выше — иначе на экране
- * за ней торчат цветы задних рядов и она будто сидит внутри букета (проверено по силуэтам всех скинов:
- * низ пчелы над верхушками в её столбце). Рисованные клумбы «Большой банки» ниже: стебли клевера 0,34 м,
- * у лаванды колоски на 0,2 м выше.
+ * Где пчела зависает над клумбой. Клумбы на Spine (look 'bed'): цветы до 0,6 м, пчела на 0,85 м — чуть выше
+ * верхушек. Рисованные клумбы «Большой банки» ниже: стебли клевера 0,34 м, у лаванды колоски на 0,2 м выше.
  */
-function hover(o: FarmObject, y: number, i: number) {
-  const ground = o.anchor.world[2] ?? 0,
-    step = i * 0.02
-  if (o.look === 'bed') return ground + (y < 0 ? 1.25 : 0.7) + step
-  return ground + 0.43 + (o.variety === 'lavender' ? 0.2 : 0) + step
+function picking(o: FarmObject): Point3[] {
+  const [x0, y0, ground = 0] = o.anchor.world
+  const spine = o.look === 'bed'
+  return SPOTS.map(([x, y], i) => ({
+    x: x0! + x!,
+    y: y0! + y!,
+    z: ground + (spine ? 0.85 : 0.43 + (o.variety === 'lavender' ? 0.2 : 0)) + i * 0.02,
+  }))
 }
 
 export function farmGeometry(manifest: FarmManifest) {
@@ -465,11 +467,7 @@ export function farmGeometry(manifest: FarmManifest) {
     second = get('hive_2'),
     bed = get('bed_clover_1'),
     flower = point3(bed.anchor.world)
-  const pickingPoints: Point3[] = SPOTS.map(([x, y], i) => ({
-    x: flower.x + x!,
-    y: flower.y + y!,
-    z: hover(bed, y!, i),
-  }))
+  const pickingPoints = picking(bed)
   // The rear hive's arc passes in front of the entire hive group, outside the first footprint.
   // Улей второго ряда летит к лаванде за домом: сначала вбок, мимо первого улья.
   const departure = (hive: FarmObject) => {
@@ -488,8 +486,8 @@ export function farmGeometry(manifest: FarmManifest) {
           access: point3(o.access.world),
           entrance: o.entrance ? point3(o.entrance.world) : undefined,
           departure: o.entrance ? departure(o) : undefined,
-          target: { ...anchor, z: hover(o, 0.25, 0) + 0.04 },
-          picking: SPOTS.map(([x, y], i) => ({ x: anchor.x + x!, y: anchor.y + y!, z: hover(o, y!, i) })),
+          target: { ...anchor, z: picking(o)[0]!.z + 0.04 },
+          picking: picking(o),
         },
       ] as const
     }),
@@ -645,6 +643,14 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
     melterSpine: (!scenario && manifest.melter?.spine) || null,
     /** Скелет колодца. */
     wellSpine: manifest.objects.find((o) => o.id === 'well')?.spine ?? null,
+    /** Заслоны построек по главам (id объекта → глава → URL); только на обычной карте, у сценариев своя земля. */
+    covers: new Map(
+      scenario
+        ? []
+        : manifest.objects.flatMap((o) =>
+            o.covers ? [[o.id, new Map(Object.entries(o.covers).map(([k, v]) => [Number(k), url(v)]))] as const] : [],
+          ),
+    ),
     /** Где в кадре карты стоит обрезанный слой, по URL картинки. */
     offsets: new Map([
       ...Object.entries(manifest.offsets ?? {}).map(([name, at]) => [url(name), at] as const),

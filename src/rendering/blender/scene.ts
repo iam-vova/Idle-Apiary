@@ -164,6 +164,14 @@ export async function createBlenderScene(
     if (!image) request(url)
     return image
   }
+  /**
+   * Заслон постройки в этой главе: ограда, куст или столб, что стоят перед ней, — кусок земли главы поверх
+   * постройки и её скелета (постройки на Spine нарисованы не в сцене Blender, окружение их само не закрывает).
+   */
+  const coverOf = (id: string) => {
+    const url = pack?.covers.get(id)?.get(groundStage)
+    return url ? pic(url) : undefined
+  }
   const ready = (src: Src): Skin | undefined => {
     const image = art.get(src.image),
       shadow = art.get(src.shadow)
@@ -1755,6 +1763,8 @@ export async function createBlenderScene(
             blitPart(ctx!, item.skin.image, x, y, w, h)
         for (const lantern of lanterns)
           if (lantern.chapter <= groundStage && lantern.base[1] > depth) blitPart(ctx!, lantern.image, x, y, w, h)
+        const cover = coverOf(id)
+        if (cover) blitPart(ctx!, cover, x, y, w, h)
       },
     })
   }
@@ -2254,7 +2264,11 @@ export async function createBlenderScene(
         boardLayer.size?.width ?? frame.width,
         boardLayer.size?.height ?? frame.height,
       )
-    for (const item of scene) put(item.skin.image)
+    for (const item of scene) {
+      put(item.skin.image)
+      const cover = item.layer.id ? coverOf(item.layer.id) : undefined
+      if (cover) put(cover)
+    }
     g.restore()
   }
   function paint(now: number) {

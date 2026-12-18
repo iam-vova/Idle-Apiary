@@ -31,3 +31,10 @@ python3 art-src/blender/wax-melter/pack_melter.py src/assets/blender/farm-layers
 - Колодец: высохшая клумба полилась — `DrawWater`, затем `Collect`; иначе `Idle`.
 
 В «Большой банке» у клумб свой рисованный вид, скелеты там не рисуются.
+
+Заслоны. Постройки на Spine нарисованы не в сцене Blender, поэтому ограды, кусты и столбы перед ними сами их не закрывают. `../blender/farm-layers/export_covers.py` (bpy, сцена farm_stages_v3.blend) для каждого места и главы находит пиксели окружения перед коробкой постройки, `../blender/farm-layers/pack_covers.py` вырезает их из земли главы — `cover-*.webp`, у объекта `covers`. Игра кладёт заслон поверх вида постройки и поверх скелета. После перестановки построек или смены окружения — перевыгрузить:
+
+```sh
+python3 art-src/blender/farm-layers/export_covers.py <папка farm_stages_v3.blend> src/assets/blender/farm-layers/manifest.json <вывод>
+python3 art-src/blender/farm-layers/pack_covers.py src/assets/blender/farm-layers <вывод>
+```

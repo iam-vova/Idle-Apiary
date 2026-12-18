@@ -295,6 +295,13 @@
           "Well",
           "shadow"
         ]
+      },
+      "covers": {
+        "1": "cover-well-a4f8e5457c0b.webp",
+        "2": "cover-well-ef7c4f2ba6cc.webp",
+        "3": "cover-well-e68192b71094.webp",
+        "4": "cover-well-573d15bbcdec.webp",
+        "5": "cover-well-f404af00a1f3.webp"
       }
     },
     {
@@ -599,7 +606,13 @@
       "exported": true,
       "image": "look-bed-clover-1-c95b5777c83f.webp",
       "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp",
-      "look": "bed"
+      "look": "bed",
+      "covers": {
+        "2": "cover-bed_clover_2-f35118fb3a16.webp",
+        "3": "cover-bed_clover_2-6e21b7332695.webp",
+        "4": "cover-bed_clover_2-2d615762600c.webp",
+        "5": "cover-bed_clover_2-50cc35886682.webp"
+      }
     },
     {
       "id": "bed_clover_3",
@@ -671,7 +684,11 @@
       "exported": false,
       "look": "bed",
       "image": "look-bed-clover-1-c95b5777c83f.webp",
-      "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp"
+      "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp",
+      "covers": {
+        "4": "cover-bed_clover_4-52fb6a3dc601.webp",
+        "5": "cover-bed_clover_4-fca658c80c21.webp"
+      }
     },
     {
       "id": "bed_lavender_5",
@@ -707,7 +724,11 @@
       "exported": true,
       "image": "look-bed-clover-1-c95b5777c83f.webp",
       "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp",
-      "look": "bed"
+      "look": "bed",
+      "covers": {
+        "4": "cover-bed_lavender_5-da63157ce63a.webp",
+        "5": "cover-bed_lavender_5-5e27ff37a3b0.webp"
+      }
     },
     {
       "id": "bed_lavender_6",
@@ -743,7 +764,14 @@
       "exported": true,
       "image": "look-bed-clover-1-c95b5777c83f.webp",
       "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp",
-      "look": "bed"
+      "look": "bed",
+      "covers": {
+        "1": "cover-bed_lavender_6-a9f7cd4dadc5.webp",
+        "2": "cover-bed_lavender_6-817758368518.webp",
+        "3": "cover-bed_lavender_6-783af179fc65.webp",
+        "4": "cover-bed_lavender_6-4e63d38b0bcc.webp",
+        "5": "cover-bed_lavender_6-973e0ebcfa0d.webp"
+      }
     },
     {
       "id": "bed_buckwheat_7",
@@ -815,7 +843,14 @@
       "exported": true,
       "image": "look-bed-clover-1-c95b5777c83f.webp",
       "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp",
-      "look": "bed"
+      "look": "bed",
+      "covers": {
+        "1": "cover-bed_buckwheat_8-b30c9042c222.webp",
+        "2": "cover-bed_buckwheat_8-5a789496fd26.webp",
+        "3": "cover-bed_buckwheat_8-c3bd828474cf.webp",
+        "4": "cover-bed_buckwheat_8-dd64b0719fdd.webp",
+        "5": "cover-bed_buckwheat_8-538a67a7d4d9.webp"
+      }
     }
   ],
   "points": {
@@ -2105,6 +2140,98 @@
     "well-shadow-c2a389c25c5a.webp": [
       1783,
       636
+    ],
+    "cover-well-a4f8e5457c0b.webp": [
+      1839,
+      688
+    ],
+    "cover-well-ef7c4f2ba6cc.webp": [
+      1839,
+      688
+    ],
+    "cover-well-e68192b71094.webp": [
+      1839,
+      688
+    ],
+    "cover-well-573d15bbcdec.webp": [
+      1839,
+      688
+    ],
+    "cover-well-f404af00a1f3.webp": [
+      1839,
+      688
+    ],
+    "cover-bed_clover_2-f35118fb3a16.webp": [
+      1915,
+      770
+    ],
+    "cover-bed_clover_2-6e21b7332695.webp": [
+      1915,
+      770
+    ],
+    "cover-bed_clover_2-2d615762600c.webp": [
+      1857,
+      770
+    ],
+    "cover-bed_clover_2-50cc35886682.webp": [
+      1857,
+      770
+    ],
+    "cover-bed_clover_4-52fb6a3dc601.webp": [
+      2076,
+      669
+    ],
+    "cover-bed_clover_4-fca658c80c21.webp": [
+      2076,
+      669
+    ],
+    "cover-bed_lavender_5-da63157ce63a.webp": [
+      1756,
+      273
+    ],
+    "cover-bed_lavender_5-5e27ff37a3b0.webp": [
+      1756,
+      273
+    ],
+    "cover-bed_lavender_6-a9f7cd4dadc5.webp": [
+      1949,
+      418
+    ],
+    "cover-bed_lavender_6-817758368518.webp": [
+      1949,
+      418
+    ],
+    "cover-bed_lavender_6-783af179fc65.webp": [
+      1949,
+      418
+    ],
+    "cover-bed_lavender_6-4e63d38b0bcc.webp": [
+      1949,
+      418
+    ],
+    "cover-bed_lavender_6-973e0ebcfa0d.webp": [
+      1949,
+      418
+    ],
+    "cover-bed_buckwheat_8-b30c9042c222.webp": [
+      726,
+      923
+    ],
+    "cover-bed_buckwheat_8-5a789496fd26.webp": [
+      726,
+      923
+    ],
+    "cover-bed_buckwheat_8-c3bd828474cf.webp": [
+      726,
+      923
+    ],
+    "cover-bed_buckwheat_8-dd64b0719fdd.webp": [
+      726,
+      923
+    ],
+    "cover-bed_buckwheat_8-538a67a7d4d9.webp": [
+      726,
+      923
     ]
   },
   "grounds": {
