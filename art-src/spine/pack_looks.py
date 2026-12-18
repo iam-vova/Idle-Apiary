@@ -23,10 +23,8 @@ mpath = os.path.join(DST, 'manifest.json')
 raw = open(mpath).read()
 m = json.loads(raw)
 
-# Масштаб: ульи — в метрах (рендер 100 px/м). Клумба в Spine 346 px/м, на карте уменьшена до 0,7 — 1,5 × 0,8 м,
-# и отражена по горизонтали: в Spine длинная сторона идёт вдоль Y карты, а места клумб вытянуты вдоль X.
-# Лавка — 285 px/м в натуральную величину.
-BED_SCALE, SHOP_SCALE = 0.7 * 100 / 346, 100 / 285
+# Масштаб: ульи — в метрах (рендер 100 px/м). Клумба отражена по горизонтали: в Spine длинная сторона идёт
+# вдоль Y карты, а места клумб вытянуты вдоль X. Масштаб и поправка ракурса клумб и лавки — ниже, у spine_looks.
 for old in glob.glob(os.path.join(DST, 'look-*.webp')):
     os.remove(old)
 
@@ -60,7 +58,24 @@ for f in sorted(glob.glob(os.path.join(HIVES, '*-[0-9].png'))):
         Image.open(f).convert('RGBA'), Image.open(f[:-4] + '-shadow.png').convert('RGBA'), name.lower(), (250, 380))
 
 
-def spine_looks(kind, folder, scale, shadows, key, flip=False):
+def fit_shape(footprint, ppm):
+    """Поправка ракурса Spine под камеру карты (азимут 45°, наклон 35°): стороны опорного прямоугольника
+    ложатся вдоль осей карты, вертикали остаются вертикальными. Возвращает (a, c, d) и стороны в метрах."""
+    import numpy as np
+    f = np.array(footprint, float)
+    e1, e2 = f[1] - f[0], f[2] - f[1]
+    if e1[1] > 0:  # первая — та, что уходит вправо вниз (ось X карты)
+        e1, e2 = e2, e1
+    u1, u2 = np.array([0.70711, -0.40558]), np.array([0.70711, 0.40558])
+    # x' = a·ex; y' = c·ex + d·ey; длины сторон L1, L2 подбираются так, чтобы направления совпали точно
+    a = 1.0
+    l1, l2 = a * abs(e1[0]) / (u1[0] * ppm), a * abs(e2[0]) / (u2[0] * ppm)
+    t1, t2 = l1 * ppm * u1 * np.sign(e1[0]), l2 * ppm * u2 * np.sign(e2[0])
+    c, d = np.linalg.solve(np.array([[e1[0], e1[1]], [e2[0], e2[1]]]), np.array([t1[1], t2[1]]))
+    return (a, round(float(c), 5), round(float(d), 5)), (l1, l2)
+
+
+def spine_looks(kind, folder, scale, shadows, key, flip=False, shape=None):
     """Скелет в игру и неподвижные виды по скинам: слоты без анимации — в картинку, тени — в тень."""
     name, sk, _, _ = load(folder)
     game = os.path.join(ASSETS, 'spine', kind)
@@ -82,18 +97,28 @@ def spine_looks(kind, folder, scale, shadows, key, flip=False):
 
     still = [s['name'] for s in sk['slots'] if not moving(s['bone']) and s['name'] not in flicker and s['name'] not in shadows]
     size, origin = 700, (350, 470)
-    out = {'spine': {'scale': round(scale, 6), 'skip': still + shadows, **({'flip': True} if flip else {})}, 'skins': {}}
+    out = {'spine': {'scale': round(scale, 6), 'skip': still + shadows, **({'flip': True} if flip else {}),
+                     **({'shape': list(shape)} if shape else {})}, 'skins': {}}
     turn = ImageOps.mirror if flip else (lambda im: im)  # основание — по центру холста: отражение вокруг него
     for skin in [s['name'] for s in sk['skins'] if s['name'] != 'default']:
         k = key(skin)
-        out['skins'][k] = look(turn(compose(folder, still, scale, size, origin, skin=skin)),
-                               turn(compose(folder, shadows, scale, size, origin, skin=skin)), f'{kind}-{k}', origin)
+        out['skins'][k] = look(turn(compose(folder, still, scale, size, origin, skin=skin, shape=shape)),
+                               turn(compose(folder, shadows, scale, size, origin, skin=skin, shape=shape)), f'{kind}-{k}', origin)
     return out
 
 
-looks['bed'] = spine_looks('flowerbeds', BEDS, BED_SCALE, ['shadow'], lambda s: s.lower(), flip=True)
+# Клумбы и лавка нарисованы в Spine в своём ракурсе: стороны идут под другими углами, чем на карте, и постройки
+# стоят криво относительно дорожек и площадок. Поправка (fit_shape) разворачивает стороны вдоль осей карты;
+# размер — по длинной стороне: клумба 1,5 м, лавка 2,3 м (как прежняя и её мощёная площадка).
+spec = json.load(open(os.path.join(HERE, 'flowerbeds-honeyshop.json')))
+bed_shape, (b1, b2) = fit_shape(spec['Flowerbeds']['footprint'], spec['Flowerbeds']['pixelsPerMeter'])
+shop_shape, (s1, s2) = fit_shape(spec['HoneyShop']['footprint'], spec['HoneyShop']['pixelsPerMeter'])
+BED_SCALE = 100 / spec['Flowerbeds']['pixelsPerMeter'] * 1.5 / max(b1, b2)
+SHOP_SCALE = 100 / spec['HoneyShop']['pixelsPerMeter'] * 2.3 / max(s1, s2)
+looks['bed'] = spine_looks('flowerbeds', BEDS, BED_SCALE, ['shadow'], lambda s: s.lower(), flip=True, shape=bed_shape)
 looks['shop'] = spine_looks('honey-shop', SHOP, SHOP_SCALE, ['shadow', 'potShadow', 'crateShadow'],
-                            lambda s: str(int(s.split('-')[1])))
+                            lambda s: str(int(s.split('-')[1])), shape=shop_shape)
+print('shape', bed_shape, (b1, b2), shop_shape, (s1, s2))
 m['looks'] = looks
 
 # объекты: вид по типу; прежние картинки ульев, клумб и лавки больше не нужны
@@ -128,7 +153,7 @@ def icon(img, out):
 icon(Image.open(os.path.join(HIVES, 'Clover-2.png')).convert('RGBA'), 'hive.webp')
 _, bsk, _, _ = load(BEDS)
 for v in ('Clover', 'Lavender', 'Buckwheat'):
-    icon(ImageOps.mirror(compose(BEDS, [s['name'] for s in bsk['slots'] if s['name'] != 'shadow'], 1, 1100, (550, 700), skin=f'{v}-3')), f'{v.lower()}.webp')
+    icon(ImageOps.mirror(compose(BEDS, [s['name'] for s in bsk['slots'] if s['name'] != 'shadow'], 1, 1100, (550, 700), skin=f'{v}-3', shape=bed_shape)), f'{v.lower()}.webp')
 _, ssk, _, _ = load(SHOP)
-icon(compose(SHOP, [s['name'] for s in ssk['slots'] if 'hadow' not in s['name']], 1, 1300, (650, 950), skin='Shop-07'), 'shop.webp')
+icon(compose(SHOP, [s['name'] for s in ssk['slots'] if 'hadow' not in s['name']], 1, 1300, (650, 950), skin='Shop-07', shape=shop_shape), 'shop.webp')
 print('looks', {k: len(v['skins']) for k, v in looks.items()}, 'skip', {k: v.get('spine', {}).get('skip') for k, v in looks.items()})

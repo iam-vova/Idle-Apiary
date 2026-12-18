@@ -1721,13 +1721,16 @@ export async function createBlenderScene(
     image: Picture,
     name: string,
     time: number,
-    at: { x: number; y: number; scale: number; flip?: boolean },
+    at: { x: number; y: number; scale: number; flip?: boolean; shape?: number[] },
     skip: ReadonlySet<string>,
     skin?: string,
   ) {
+    // рамка скелета с запасом: поправка ракурса и отражение сдвигают её края
     const b = data.bounds,
-      x = at.flip ? -(b.x + b.width) : b.x
-    coverActor(at.x + x * at.scale, at.y - (b.y + b.height) * at.scale, b.width * at.scale, b.height * at.scale)
+      r = Math.max(Math.abs(b.x), Math.abs(b.x + b.width)) * at.scale * 1.3,
+      top = (b.y + b.height) * at.scale * 1.3,
+      bottom = Math.abs(b.y) * at.scale * 1.3
+    coverActor(at.x - r, at.y - top, 2 * r, top + bottom)
     drawSkeleton(ctx!, data, image, name, time, at, skip, skin)
   }
   /** Медогонка: пока ульи перерабатывают нектар — полный цикл (загрузка, отжим, слив), иначе над ней летает пчела. */
@@ -1807,7 +1810,7 @@ export async function createBlenderScene(
         image,
         name,
         time,
-        { x: at[0], y: at[1], scale: spine.scale, flip: spine.flip },
+        { x: at[0], y: at[1], scale: spine.scale, flip: spine.flip, shape: spine.shape },
         bedSkip,
         `${capital(bed.variety)}-${Math.min(3, bed.level)}`,
       )
@@ -1841,7 +1844,7 @@ export async function createBlenderScene(
       image,
       name,
       time,
-      { x: at[0], y: at[1], scale: spine.scale, flip: spine.flip },
+      { x: at[0], y: at[1], scale: spine.scale, flip: spine.flip, shape: spine.shape },
       shopSkip,
       `Shop-${String(level).padStart(2, '0')}`,
     )

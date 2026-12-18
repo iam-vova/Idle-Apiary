@@ -71,7 +71,8 @@ export interface Look {
 export interface LookSet {
   skins: Record<string, Look>
   /** flip — скелет отражён по горизонтали (клумба: длинной стороной вдоль X карты). */
-  spine?: { scale: number; skip: string[]; flip?: boolean }
+  /** shape — поправка ракурса Spine под камеру карты: (a, c, d), x' = a·x, y' = c·x + d·y. */
+  spine?: { scale: number; skip: string[]; flip?: boolean; shape?: [number, number, number] }
 }
 export interface FarmManifest {
   version: 3

@@ -34,8 +34,11 @@ def world(sk):
     return mats
 
 
-def compose(folder, slots, scale, size, origin, alpha=True, skin=None):
-    """slots — имена слотов (None — все видимые). alpha — учитывать прозрачность слота из позы по умолчанию."""
+def compose(folder, slots, scale, size, origin, alpha=True, skin=None, shape=None):
+    """slots — имена слотов (None — все видимые). alpha — учитывать прозрачность слота из позы по умолчанию.
+    shape — (a, c, d): поправка ракурса в осях скелета, x' = a·x, y' = c·x + d·y (вертикали остаются вертикальными)."""
+    a_, c_, d_ = shape or (1, 0, 1)
+    fix = np.array([[a_, 0, 0], [c_, d_, 0], [0, 0, 1]])
     _, sk, atlas, page = load(folder)
     mats = world(sk)
     skins = {s['name']: s['attachments'] for s in sk['skins']}
@@ -62,7 +65,7 @@ def compose(folder, slots, scale, size, origin, alpha=True, skin=None):
         # пиксель картинки (u, v; v вниз) → вложение (ось Y вверх, центр в середине)
         uv = np.array([[aw / w, 0, -aw / 2], [0, -ah / h, ah / 2], [0, 0, 1]])
         to_canvas = np.array([[scale * SS, 0, origin[0] * SS], [0, -scale * SS, origin[1] * SS], [0, 0, 1]])
-        m = to_canvas @ mats[slot['bone']] @ att @ uv
+        m = to_canvas @ fix @ mats[slot['bone']] @ att @ uv
         inv = np.linalg.inv(m)
         layer = part.transform(out.size, Image.AFFINE, tuple(inv[:2].flatten()), resample=Image.BICUBIC)
         out.alpha_composite(layer)
