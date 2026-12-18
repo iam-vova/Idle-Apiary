@@ -1,0 +1,868 @@
+{
+  "Flowerbeds": {
+    "skins": [
+      "Clover-1",
+      "Clover-2",
+      "Clover-3",
+      "Lavender-1",
+      "Lavender-2",
+      "Lavender-3",
+      "Buckwheat-1",
+      "Buckwheat-2",
+      "Buckwheat-3"
+    ],
+    "pixelsPerMeter": 400,
+    "gameScale": 0.25,
+    "footprint": [
+      [
+        -325.2691,
+        56.7812
+      ],
+      [
+        98.9949,
+        -186.5667
+      ],
+      [
+        325.2691,
+        -56.7812
+      ],
+      [
+        -98.9949,
+        186.5667
+      ]
+    ],
+    "footprintMeters": [
+      1.5,
+      0.8
+    ],
+    "footprintShape": "rectangle",
+    "sprite": {
+      "size": [
+        1600,
+        1600
+      ],
+      "anchor": [
+        800,
+        1200
+      ]
+    },
+    "atlas": [
+      1344,
+      1344
+    ],
+    "animations": {
+      "Idle": {
+        "duration": 4,
+        "loop": true,
+        "events": []
+      },
+      "Water": {
+        "duration": 2.2,
+        "loop": false,
+        "events": [
+          {
+            "name": "watered",
+            "time": 1.73333
+          }
+        ]
+      },
+      "Watered": {
+        "duration": 4,
+        "loop": true,
+        "events": []
+      },
+      "Dry": {
+        "duration": 1,
+        "loop": false,
+        "events": [
+          {
+            "name": "dried",
+            "time": 0.73333
+          }
+        ]
+      }
+    },
+    "staticSlots": [
+      "bed",
+      "leaves",
+      "Stud0",
+      "Stud1",
+      "Stud2"
+    ],
+    "shadows": [
+      "shadow"
+    ],
+    "dynamicSlots": [
+      "bloom00",
+      "bloom03",
+      "bloom01",
+      "bloom06",
+      "bloom04",
+      "bloom02",
+      "bloom09",
+      "bloom05",
+      "bloom07",
+      "bloom12",
+      "bloom08",
+      "bloom10",
+      "bloom15",
+      "bloom13",
+      "bloom11",
+      "bloom18",
+      "bloom16",
+      "bloom14",
+      "bloom21",
+      "bloom19",
+      "bloom17",
+      "bloom22",
+      "bloom20",
+      "bloom23",
+      "dew0",
+      "dew1",
+      "dew2",
+      "dew3",
+      "dew4",
+      "dew5",
+      "dew6",
+      "dew7",
+      "dew8",
+      "dew9",
+      "dew10",
+      "dew11",
+      "glint0",
+      "glint1",
+      "glint3",
+      "glint6",
+      "glint8",
+      "glint9",
+      "glint10",
+      "glint11",
+      "marker",
+      "water0",
+      "splash0",
+      "bead0_0",
+      "bead0_1",
+      "water1",
+      "splash1",
+      "water2",
+      "splash2",
+      "bead2_0",
+      "bead2_1",
+      "water3",
+      "splash3",
+      "water4",
+      "splash4",
+      "bead4_0",
+      "bead4_1",
+      "water5",
+      "splash5",
+      "water6",
+      "splash6",
+      "bead6_0",
+      "bead6_1",
+      "water7",
+      "splash7",
+      "water8",
+      "splash8",
+      "bead8_0",
+      "bead8_1",
+      "water9",
+      "splash9",
+      "water10",
+      "splash10",
+      "bead10_0",
+      "bead10_1",
+      "water11",
+      "splash11",
+      "water12",
+      "splash12",
+      "bead12_0",
+      "bead12_1",
+      "water13",
+      "splash13",
+      "water14",
+      "splash14",
+      "bead14_0",
+      "bead14_1",
+      "water15",
+      "splash15",
+      "water16",
+      "splash16",
+      "bead16_0",
+      "bead16_1",
+      "water17",
+      "splash17",
+      "water18",
+      "splash18",
+      "bead18_0",
+      "bead18_1",
+      "water19",
+      "splash19",
+      "water20",
+      "splash20",
+      "bead20_0",
+      "bead20_1",
+      "water21",
+      "splash21",
+      "water22",
+      "splash22",
+      "bead22_0",
+      "bead22_1",
+      "water23",
+      "splash23"
+    ],
+    "path": "Spine-4.2/Flowerbeds/Flowerbeds",
+    "groundShadows": [
+      "shadow"
+    ],
+    "localShadows": [],
+    "alphaMode": "straight",
+    "pma": false,
+    "fps": 30
+  },
+  "HoneyShop": {
+    "skins": [
+      "Shop-01",
+      "Shop-02",
+      "Shop-03",
+      "Shop-04",
+      "Shop-05",
+      "Shop-06",
+      "Shop-07",
+      "Shop-08",
+      "Shop-09",
+      "Shop-10",
+      "Shop-11",
+      "Shop-12"
+    ],
+    "pixelsPerMeter": 400,
+    "gameScale": 0.25,
+    "footprint": [
+      [
+        -523.259,
+        73.0044
+      ],
+      [
+        127.2792,
+        -300.129
+      ],
+      [
+        523.259,
+        -73.0044
+      ],
+      [
+        -127.2792,
+        300.129
+      ]
+    ],
+    "footprintMeters": [
+      2.3,
+      1.4
+    ],
+    "footprintShape": "rectangle",
+    "sprite": {
+      "size": [
+        1600,
+        1600
+      ],
+      "anchor": [
+        800,
+        1200
+      ]
+    },
+    "atlas": [
+      2176,
+      2240
+    ],
+    "animations": {
+      "Idle": {
+        "duration": 5,
+        "loop": true,
+        "events": []
+      },
+      "Sale": {
+        "duration": 2,
+        "loop": false,
+        "events": [
+          {
+            "name": "sold",
+            "time": 0.6
+          }
+        ]
+      },
+      "Upgrade": {
+        "duration": 2,
+        "loop": false,
+        "events": [
+          {
+            "name": "upgraded",
+            "time": 0.73333
+          }
+        ]
+      }
+    },
+    "staticSlots": [
+      "stall",
+      "Stock0",
+      "Rivets",
+      "Straps",
+      "Pot",
+      "Crate",
+      "LampHook"
+    ],
+    "shadows": [
+      "shadow",
+      "shadowPot",
+      "shadowCrate"
+    ],
+    "dynamicSlots": [
+      "Sign",
+      "Hex0",
+      "Hex1",
+      "Hex2",
+      "FrontBee",
+      "Jar0",
+      "Jar1",
+      "Jar2",
+      "Jar3",
+      "Jar4",
+      "spark0",
+      "spark2",
+      "spark4",
+      "Lamp",
+      "warm",
+      "Hem0",
+      "Hem1",
+      "Hem2",
+      "Hem3",
+      "Hem4",
+      "Hem5",
+      "Hem6",
+      "Hem7",
+      "coin",
+      "magic0",
+      "magic1",
+      "magic2",
+      "magic3",
+      "magic4",
+      "magic5",
+      "magic6",
+      "magic7",
+      "magic8",
+      "magic9",
+      "magic10"
+    ],
+    "path": "Spine-4.2/HoneyShop/HoneyShop",
+    "groundShadows": [
+      "shadow",
+      "shadowPot",
+      "shadowCrate"
+    ],
+    "localShadows": [],
+    "alphaMode": "straight",
+    "pma": false,
+    "fps": 30
+  },
+  "HoneyExtractor": {
+    "skins": [
+      "default"
+    ],
+    "pixelsPerMeter": 400,
+    "gameScale": 0.25,
+    "footprint": [
+      [
+        -557.2001,
+        24.3348
+      ],
+      [
+        42.4264,
+        -319.5969
+      ],
+      [
+        557.2001,
+        -24.3348
+      ],
+      [
+        -42.4264,
+        319.5969
+      ]
+    ],
+    "footprintMeters": [
+      2.12,
+      1.82
+    ],
+    "footprintShape": "rectangle",
+    "sprite": {
+      "size": [
+        1600,
+        1600
+      ],
+      "anchor": [
+        800,
+        1200
+      ]
+    },
+    "atlas": [
+      2304,
+      2816
+    ],
+    "animations": {
+      "Cycle": {
+        "duration": 10,
+        "loop": false,
+        "events": [
+          {
+            "time": 1.64,
+            "name": "frameLoaded"
+          },
+          {
+            "name": "pourStart",
+            "time": 4.61
+          },
+          {
+            "name": "pourStop",
+            "time": 8.168
+          },
+          {
+            "name": "honeyReady",
+            "time": 8.809
+          }
+        ]
+      },
+      "Spin": {
+        "duration": 4,
+        "loop": true,
+        "events": []
+      },
+      "Pour": {
+        "duration": 6,
+        "loop": false,
+        "events": [
+          {
+            "name": "pourStart",
+            "time": 0.61
+          },
+          {
+            "name": "pourStop",
+            "time": 4.168
+          },
+          {
+            "name": "honeyReady",
+            "time": 4.809
+          }
+        ]
+      },
+      "Load": {
+        "duration": 4,
+        "loop": false,
+        "events": [
+          {
+            "time": 3.6,
+            "name": "frameLoaded"
+          }
+        ]
+      },
+      "Idle": {
+        "duration": 4,
+        "loop": true,
+        "events": []
+      }
+    },
+    "staticSlots": [
+      "body",
+      "yoke",
+      "boss",
+      "tap"
+    ],
+    "shadows": [
+      "shadow"
+    ],
+    "dynamicSlots": [
+      "basket",
+      "driveArm",
+      "handgrip",
+      "frame",
+      "lip",
+      "bucket",
+      "wave",
+      "splash",
+      "flow",
+      "drop",
+      "pailFront",
+      "lever",
+      "star0",
+      "star1",
+      "star2",
+      "star3",
+      "star4",
+      "wingFar",
+      "beeBody",
+      "wingNear"
+    ],
+    "path": "Spine-4.2/HoneyExtractor/HoneyExtractor",
+    "groundShadows": [
+      "shadow"
+    ],
+    "localShadows": [],
+    "alphaMode": "straight",
+    "pma": false,
+    "fps": 30
+  },
+  "WaxMelter-Spine": {
+    "skins": [
+      "default"
+    ],
+    "pixelsPerMeter": 400,
+    "gameScale": 0.25,
+    "footprint": [
+      [
+        -459.7608,
+        20.8468
+      ],
+      [
+        36.3453,
+        -263.708
+      ],
+      [
+        459.7608,
+        -20.8468
+      ],
+      [
+        -36.3453,
+        263.708
+      ]
+    ],
+    "footprintMeters": [
+      1.754,
+      1.497
+    ],
+    "footprintShape": "rectangle",
+    "sprite": {
+      "size": [
+        1600,
+        1600
+      ],
+      "anchor": [
+        800,
+        1200
+      ]
+    },
+    "atlas": [
+      1216,
+      1792
+    ],
+    "animations": {
+      "Idle": {
+        "duration": 4,
+        "loop": true,
+        "events": []
+      },
+      "Melt": {
+        "duration": 4,
+        "loop": true,
+        "events": []
+      },
+      "CastBar": {
+        "duration": 6,
+        "loop": false,
+        "events": [
+          {
+            "time": 0.6,
+            "name": "pourStart"
+          },
+          {
+            "time": 4.1,
+            "name": "pourStop"
+          },
+          {
+            "time": 4.97,
+            "name": "productReady",
+            "string": "bar"
+          }
+        ]
+      },
+      "CastCandle": {
+        "duration": 10,
+        "loop": false,
+        "events": [
+          {
+            "time": 0.6,
+            "name": "pourStart"
+          },
+          {
+            "time": 8.1,
+            "name": "pourStop"
+          },
+          {
+            "time": 8.97,
+            "name": "productReady",
+            "string": "candle"
+          }
+        ]
+      }
+    },
+    "staticSlots": [
+      "body",
+      "logs",
+      "spout",
+      "front"
+    ],
+    "shadows": [
+      "shadow",
+      "shadowComb",
+      "shadowReward"
+    ],
+    "dynamicSlots": [
+      "smoke1",
+      "smoke2",
+      "smoke3",
+      "smoke4",
+      "heat",
+      "fire1",
+      "fire2",
+      "fire3",
+      "fire4",
+      "shine",
+      "ember1",
+      "ember2",
+      "ember3",
+      "ember4",
+      "ember5",
+      "comb",
+      "glint1",
+      "glint2",
+      "glint3",
+      "bubble1",
+      "ring1",
+      "bubble2",
+      "bubble3",
+      "ring3",
+      "bubble4",
+      "bubble5",
+      "ring5",
+      "bubble6",
+      "bubble7",
+      "ring7",
+      "eddy",
+      "paddle",
+      "shaft",
+      "grip",
+      "waxLevel",
+      "pool",
+      "splash",
+      "pour",
+      "lightRun",
+      "drop",
+      "bar",
+      "candle",
+      "star1",
+      "star2",
+      "star3",
+      "star4",
+      "star5"
+    ],
+    "path": "Spine-4.2/WaxMelter/WaxMelter-Spine",
+    "groundShadows": [
+      "shadow"
+    ],
+    "localShadows": [
+      "shadowComb",
+      "shadowReward"
+    ],
+    "alphaMode": "straight",
+    "pma": false,
+    "fps": 30
+  },
+  "Well": {
+    "skins": [
+      "default"
+    ],
+    "pixelsPerMeter": 400,
+    "gameScale": 0.25,
+    "footprint": [
+      [
+        -579.8276,
+        0
+      ],
+      [
+        0,
+        -332.5754
+      ],
+      [
+        579.8276,
+        0
+      ],
+      [
+        0,
+        332.5754
+      ]
+    ],
+    "footprintMeters": [
+      2.05,
+      2.05
+    ],
+    "footprintShape": "circle",
+    "sprite": {
+      "size": [
+        1600,
+        1600
+      ],
+      "anchor": [
+        800,
+        1200
+      ]
+    },
+    "atlas": [
+      1344,
+      1280
+    ],
+    "animations": {
+      "Idle": {
+        "duration": 4,
+        "loop": true,
+        "events": []
+      },
+      "DrawWater": {
+        "duration": 4.8,
+        "loop": false,
+        "events": [
+          {
+            "name": "splash",
+            "time": 0.6
+          },
+          {
+            "name": "waterReady",
+            "time": 4.2
+          }
+        ]
+      },
+      "Full": {
+        "duration": 4,
+        "loop": true,
+        "events": []
+      },
+      "Collect": {
+        "duration": 1.6,
+        "loop": false,
+        "events": [
+          {
+            "name": "collected",
+            "time": 0.8
+          }
+        ]
+      },
+      "Lower": {
+        "duration": 2,
+        "loop": false,
+        "events": [
+          {
+            "name": "splash",
+            "time": 0.6
+          }
+        ]
+      },
+      "Raise": {
+        "duration": 2.8,
+        "loop": false,
+        "events": [
+          {
+            "name": "waterReady",
+            "time": 2.2
+          }
+        ]
+      },
+      "Cycle": {
+        "duration": 8,
+        "loop": true,
+        "events": [
+          {
+            "name": "splash",
+            "time": 1.2
+          },
+          {
+            "name": "waterReady",
+            "time": 4.8
+          },
+          {
+            "name": "collected",
+            "time": 7.2
+          }
+        ]
+      }
+    },
+    "staticSlots": [
+      "Well",
+      "Surface",
+      "NearWall",
+      "AxleLip"
+    ],
+    "shadows": [
+      "shadow",
+      "shadowWater"
+    ],
+    "dynamicSlots": [
+      "Ripple0",
+      "Ripple1",
+      "Ripple2",
+      "Ripple3",
+      "Ripple4",
+      "Ripple5",
+      "Line",
+      "Pail",
+      "Fill",
+      "Current0",
+      "Current1",
+      "Current2",
+      "Glint0",
+      "Glint1",
+      "Front0",
+      "Front1",
+      "Front2",
+      "Front3",
+      "Front4",
+      "Front5",
+      "Spray0",
+      "Spray1",
+      "Spray2",
+      "Spray3",
+      "Spray4",
+      "Spray5",
+      "Spray6",
+      "Spray7",
+      "Spray8",
+      "Spray9",
+      "Spray10",
+      "Spray11",
+      "Spray12",
+      "Spray13",
+      "Spray14",
+      "Drip0",
+      "Drip1",
+      "Drip2",
+      "Drip3",
+      "CollectDrop0",
+      "CollectShine0",
+      "CollectDrop1",
+      "CollectShine1",
+      "CollectDrop2",
+      "CollectShine2",
+      "CollectDrop3",
+      "CollectShine3",
+      "CollectDrop4",
+      "CollectShine4",
+      "FullShine",
+      "Arm",
+      "Grip"
+    ],
+    "path": "Spine-4.2/Well/Well",
+    "groundShadows": [
+      "shadow"
+    ],
+    "localShadows": [
+      "shadowWater"
+    ],
+    "alphaMode": "straight",
+    "pma": false,
+    "fps": 30
+  }
+}

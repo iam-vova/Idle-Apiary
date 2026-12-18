@@ -141,8 +141,8 @@
         0.85
       ],
       "exported": true,
-      "image": "look-honey-shop-1-df7613f76cc7.webp",
-      "shadow": "look-honey-shop-1-shadow-d58477c79260.webp",
+      "image": "look-shop-1-20cb553aea83.webp",
+      "shadow": "look-shop-1-shadow-8b978b8838e6.webp",
       "look": "shop"
     },
     {
@@ -177,19 +177,13 @@
         0.85
       ],
       "exported": true,
-      "image": "extractor-8accca6ead17.webp",
-      "shadow": "extractor-shadow-a1ac703af14e.webp",
+      "image": "extractor-75e83b1786b9.webp",
+      "shadow": "extractor-shadow-5cf7a78b0e42.webp",
       "spine": {
-        "scale": 0.316456,
+        "scale": 0.25,
         "skip": [
-          "shadow",
-          "body"
-        ],
-        "shape": [
-          0.98,
-          0.1019,
-          -0.093,
-          1.0107
+          "body",
+          "shadow"
         ]
       }
     },
@@ -293,8 +287,15 @@
         0.48
       ],
       "exported": true,
-      "image": "well-8559e9aad005.png",
-      "shadow": "well-shadow-ccb6459e32f1.png"
+      "image": "well-3d6497b2aabd.webp",
+      "shadow": "well-shadow-39c6a000c317.webp",
+      "spine": {
+        "scale": 0.25,
+        "skip": [
+          "Well",
+          "shadow"
+        ]
+      }
     },
     {
       "id": "hive_1",
@@ -557,11 +558,11 @@
       },
       "footprint_half_m": [
         0.75,
-        0.42
+        0.4
       ],
       "exported": true,
-      "image": "look-flowerbeds-clover-1-6e1fd0ad3f74.webp",
-      "shadow": "look-flowerbeds-clover-1-shadow-71a29cd351f6.webp",
+      "image": "look-bed-clover-1-c95b5777c83f.webp",
+      "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp",
       "look": "bed"
     },
     {
@@ -593,11 +594,11 @@
       },
       "footprint_half_m": [
         0.75,
-        0.42
+        0.4
       ],
       "exported": true,
-      "image": "look-flowerbeds-clover-1-6e1fd0ad3f74.webp",
-      "shadow": "look-flowerbeds-clover-1-shadow-71a29cd351f6.webp",
+      "image": "look-bed-clover-1-c95b5777c83f.webp",
+      "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp",
       "look": "bed"
     },
     {
@@ -629,12 +630,12 @@
       },
       "footprint_half_m": [
         0.75,
-        0.42
+        0.4
       ],
       "exported": false,
       "look": "bed",
-      "image": "look-flowerbeds-clover-1-6e1fd0ad3f74.webp",
-      "shadow": "look-flowerbeds-clover-1-shadow-71a29cd351f6.webp"
+      "image": "look-bed-clover-1-c95b5777c83f.webp",
+      "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp"
     },
     {
       "id": "bed_clover_4",
@@ -665,12 +666,12 @@
       },
       "footprint_half_m": [
         0.75,
-        0.42
+        0.4
       ],
       "exported": false,
       "look": "bed",
-      "image": "look-flowerbeds-clover-1-6e1fd0ad3f74.webp",
-      "shadow": "look-flowerbeds-clover-1-shadow-71a29cd351f6.webp"
+      "image": "look-bed-clover-1-c95b5777c83f.webp",
+      "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp"
     },
     {
       "id": "bed_lavender_5",
@@ -701,11 +702,11 @@
       },
       "footprint_half_m": [
         0.75,
-        0.42
+        0.4
       ],
       "exported": true,
-      "image": "look-flowerbeds-clover-1-6e1fd0ad3f74.webp",
-      "shadow": "look-flowerbeds-clover-1-shadow-71a29cd351f6.webp",
+      "image": "look-bed-clover-1-c95b5777c83f.webp",
+      "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp",
       "look": "bed"
     },
     {
@@ -737,11 +738,11 @@
       },
       "footprint_half_m": [
         0.75,
-        0.42
+        0.4
       ],
       "exported": true,
-      "image": "look-flowerbeds-clover-1-6e1fd0ad3f74.webp",
-      "shadow": "look-flowerbeds-clover-1-shadow-71a29cd351f6.webp",
+      "image": "look-bed-clover-1-c95b5777c83f.webp",
+      "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp",
       "look": "bed"
     },
     {
@@ -773,11 +774,11 @@
       },
       "footprint_half_m": [
         0.75,
-        0.42
+        0.4
       ],
       "exported": true,
-      "image": "look-flowerbeds-clover-1-6e1fd0ad3f74.webp",
-      "shadow": "look-flowerbeds-clover-1-shadow-71a29cd351f6.webp",
+      "image": "look-bed-clover-1-c95b5777c83f.webp",
+      "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp",
       "look": "bed"
     },
     {
@@ -809,11 +810,11 @@
       },
       "footprint_half_m": [
         0.75,
-        0.42
+        0.4
       ],
       "exported": true,
-      "image": "look-flowerbeds-clover-1-6e1fd0ad3f74.webp",
-      "shadow": "look-flowerbeds-clover-1-shadow-71a29cd351f6.webp",
+      "image": "look-bed-clover-1-c95b5777c83f.webp",
+      "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp",
       "look": "bed"
     }
   ],
@@ -1897,14 +1898,6 @@
     "cell_border_alpha": 0
   },
   "offsets": {
-    "well-8559e9aad005.png": [
-      1793,
-      554
-    ],
-    "well-shadow-ccb6459e32f1.png": [
-      1760,
-      494
-    ],
     "lantern-s1-1-69cfd90e66c0.png": [
       1440,
       363
@@ -2085,25 +2078,33 @@
       1819,
       699
     ],
-    "wax-melter-base-e8bc96dde1b6.webp": [
-      1288,
-      1408
+    "extractor-75e83b1786b9.webp": [
+      1338,
+      826
+    ],
+    "extractor-shadow-5cf7a78b0e42.webp": [
+      1333,
+      920
+    ],
+    "well-3d6497b2aabd.webp": [
+      1739,
+      428
+    ],
+    "well-shadow-39c6a000c317.webp": [
+      1721,
+      601
+    ],
+    "wax-melter-base-f5b76b401bed.webp": [
+      1285,
+      1412
     ],
     "wax-melter-050fdb27db42.webp": [
       1365,
       771
     ],
-    "wax-melter-shadow-43273aad4f51.webp": [
-      1287,
-      1542
-    ],
-    "extractor-8accca6ead17.webp": [
-      1341,
-      822
-    ],
-    "extractor-shadow-a1ac703af14e.webp": [
-      1337,
-      930
+    "wax-melter-shadow-1b40ae565010.webp": [
+      1278,
+      1550
     ]
   },
   "grounds": {
@@ -2826,7 +2827,7 @@
     "veil": "statue-veil-e764b9a4e4e5.webp",
     "veilShadow": "statue-veil-shadow-6f5c4b27f61a.webp",
     "workshop": "wax-melter-050fdb27db42.webp",
-    "workshopShadow": "wax-melter-shadow-43273aad4f51.webp",
+    "workshopShadow": "wax-melter-shadow-1b40ae565010.webp",
     "props": [
       {
         "image": "statue-prop-1-302bcf54cf87.webp",
@@ -6450,8 +6451,8 @@
     ]
   ],
   "melter": {
-    "image": "wax-melter-base-e8bc96dde1b6.webp",
-    "shadow": "wax-melter-shadow-43273aad4f51.webp",
+    "image": "wax-melter-base-f5b76b401bed.webp",
+    "shadow": "wax-melter-shadow-1b40ae565010.webp",
     "anchor": {
       "world": [
         12.23,
@@ -6484,19 +6485,19 @@
         771
       ],
       "shadow": [
-        1366,
-        926
+        1357,
+        934
       ]
     },
     "spine": {
       "origin": [
-        1400.31,
-        1628.0
+        1399.81,
+        1624.5
       ],
       "scale": 0.25,
       "skip": [
-        "groundShadow",
-        "body"
+        "body",
+        "shadow"
       ]
     }
   },
@@ -6505,11 +6506,11 @@
       "skins": {
         "buckwheat-1": {
           "image": "look-buckwheat-1-5b8dcf58e12f.webp",
-          "shadow": "look-buckwheat-1-shadow-cbd66ea1d165.webp",
           "at": [
             -73,
             -102
           ],
+          "shadow": "look-buckwheat-1-shadow-cbd66ea1d165.webp",
           "shadowAt": [
             -57,
             -56
@@ -6517,11 +6518,11 @@
         },
         "buckwheat-2": {
           "image": "look-buckwheat-2-056e7d008857.webp",
-          "shadow": "look-buckwheat-2-shadow-258c1b211ef0.webp",
           "at": [
             -73,
             -125
           ],
+          "shadow": "look-buckwheat-2-shadow-258c1b211ef0.webp",
           "shadowAt": [
             -54,
             -62
@@ -6529,11 +6530,11 @@
         },
         "buckwheat-3": {
           "image": "look-buckwheat-3-d132c0ca0867.webp",
-          "shadow": "look-buckwheat-3-shadow-5c9c0c43128d.webp",
           "at": [
             -73,
             -149
           ],
+          "shadow": "look-buckwheat-3-shadow-5c9c0c43128d.webp",
           "shadowAt": [
             -67,
             -69
@@ -6541,11 +6542,11 @@
         },
         "buckwheat-4": {
           "image": "look-buckwheat-4-7e0d935ddd4d.webp",
-          "shadow": "look-buckwheat-4-shadow-4b7cddbfad7c.webp",
           "at": [
             -73,
             -149
           ],
+          "shadow": "look-buckwheat-4-shadow-4b7cddbfad7c.webp",
           "shadowAt": [
             -67,
             -69
@@ -6553,11 +6554,11 @@
         },
         "buckwheat-5": {
           "image": "look-buckwheat-5-bcc632d03ba5.webp",
-          "shadow": "look-buckwheat-5-shadow-0ac792020dd9.webp",
           "at": [
             -73,
             -149
           ],
+          "shadow": "look-buckwheat-5-shadow-0ac792020dd9.webp",
           "shadowAt": [
             -67,
             -69
@@ -6565,11 +6566,11 @@
         },
         "clover-1": {
           "image": "look-clover-1-d20de684f92a.webp",
-          "shadow": "look-clover-1-shadow-197738bc4721.webp",
           "at": [
             -73,
             -102
           ],
+          "shadow": "look-clover-1-shadow-197738bc4721.webp",
           "shadowAt": [
             -57,
             -56
@@ -6577,11 +6578,11 @@
         },
         "clover-2": {
           "image": "look-clover-2-b690b372d6de.webp",
-          "shadow": "look-clover-2-shadow-93d2b5514627.webp",
           "at": [
             -73,
             -125
           ],
+          "shadow": "look-clover-2-shadow-93d2b5514627.webp",
           "shadowAt": [
             -54,
             -62
@@ -6589,11 +6590,11 @@
         },
         "clover-3": {
           "image": "look-clover-3-6f8578ef3be7.webp",
-          "shadow": "look-clover-3-shadow-3b0afb96bdf1.webp",
           "at": [
             -73,
             -149
           ],
+          "shadow": "look-clover-3-shadow-3b0afb96bdf1.webp",
           "shadowAt": [
             -68,
             -69
@@ -6601,11 +6602,11 @@
         },
         "clover-4": {
           "image": "look-clover-4-a28f9f75aa85.webp",
-          "shadow": "look-clover-4-shadow-1980a48ab121.webp",
           "at": [
             -73,
             -149
           ],
+          "shadow": "look-clover-4-shadow-1980a48ab121.webp",
           "shadowAt": [
             -68,
             -69
@@ -6613,11 +6614,11 @@
         },
         "clover-5": {
           "image": "look-clover-5-5e6f9afbd088.webp",
-          "shadow": "look-clover-5-shadow-c3c43a14fc90.webp",
           "at": [
             -73,
             -149
           ],
+          "shadow": "look-clover-5-shadow-c3c43a14fc90.webp",
           "shadowAt": [
             -68,
             -69
@@ -6625,11 +6626,11 @@
         },
         "lavender-1": {
           "image": "look-lavender-1-bb6ddfb4d238.webp",
-          "shadow": "look-lavender-1-shadow-57e1b66e03f5.webp",
           "at": [
             -73,
             -102
           ],
+          "shadow": "look-lavender-1-shadow-57e1b66e03f5.webp",
           "shadowAt": [
             -57,
             -56
@@ -6637,11 +6638,11 @@
         },
         "lavender-2": {
           "image": "look-lavender-2-61a9d5f69052.webp",
-          "shadow": "look-lavender-2-shadow-7bf41fe3eae8.webp",
           "at": [
             -73,
             -125
           ],
+          "shadow": "look-lavender-2-shadow-7bf41fe3eae8.webp",
           "shadowAt": [
             -54,
             -62
@@ -6649,11 +6650,11 @@
         },
         "lavender-3": {
           "image": "look-lavender-3-a2a378258ba6.webp",
-          "shadow": "look-lavender-3-shadow-599b0f60b4db.webp",
           "at": [
             -73,
             -149
           ],
+          "shadow": "look-lavender-3-shadow-599b0f60b4db.webp",
           "shadowAt": [
             -67,
             -69
@@ -6661,11 +6662,11 @@
         },
         "lavender-4": {
           "image": "look-lavender-4-80cac5252ce0.webp",
-          "shadow": "look-lavender-4-shadow-e8608325a001.webp",
           "at": [
             -73,
             -149
           ],
+          "shadow": "look-lavender-4-shadow-e8608325a001.webp",
           "shadowAt": [
             -67,
             -69
@@ -6673,11 +6674,11 @@
         },
         "lavender-5": {
           "image": "look-lavender-5-5b43d2ad942b.webp",
-          "shadow": "look-lavender-5-shadow-6084673cf0d0.webp",
           "at": [
             -73,
             -149
           ],
+          "shadow": "look-lavender-5-shadow-6084673cf0d0.webp",
           "shadowAt": [
             -67,
             -69
@@ -6690,299 +6691,283 @@
       }
     },
     "bed": {
+      "skins": {
+        "clover-1": {
+          "image": "look-bed-clover-1-c95b5777c83f.webp",
+          "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp",
+          "at": [
+            -83,
+            -68
+          ],
+          "shadowAt": [
+            -86,
+            -52
+          ]
+        },
+        "clover-2": {
+          "image": "look-bed-clover-2-c95b5777c83f.webp",
+          "shadow": "look-bed-clover-2-shadow-b665b92c2733.webp",
+          "at": [
+            -83,
+            -68
+          ],
+          "shadowAt": [
+            -86,
+            -52
+          ]
+        },
+        "clover-3": {
+          "image": "look-bed-clover-3-c95b5777c83f.webp",
+          "shadow": "look-bed-clover-3-shadow-b665b92c2733.webp",
+          "at": [
+            -83,
+            -68
+          ],
+          "shadowAt": [
+            -86,
+            -52
+          ]
+        },
+        "lavender-1": {
+          "image": "look-bed-lavender-1-461149887bf6.webp",
+          "shadow": "look-bed-lavender-1-shadow-b665b92c2733.webp",
+          "at": [
+            -83,
+            -69
+          ],
+          "shadowAt": [
+            -86,
+            -52
+          ]
+        },
+        "lavender-2": {
+          "image": "look-bed-lavender-2-461149887bf6.webp",
+          "shadow": "look-bed-lavender-2-shadow-b665b92c2733.webp",
+          "at": [
+            -83,
+            -69
+          ],
+          "shadowAt": [
+            -86,
+            -52
+          ]
+        },
+        "lavender-3": {
+          "image": "look-bed-lavender-3-461149887bf6.webp",
+          "shadow": "look-bed-lavender-3-shadow-b665b92c2733.webp",
+          "at": [
+            -83,
+            -69
+          ],
+          "shadowAt": [
+            -86,
+            -52
+          ]
+        },
+        "buckwheat-1": {
+          "image": "look-bed-buckwheat-1-0c5db3387874.webp",
+          "shadow": "look-bed-buckwheat-1-shadow-b665b92c2733.webp",
+          "at": [
+            -83,
+            -72
+          ],
+          "shadowAt": [
+            -86,
+            -52
+          ]
+        },
+        "buckwheat-2": {
+          "image": "look-bed-buckwheat-2-0c5db3387874.webp",
+          "shadow": "look-bed-buckwheat-2-shadow-b665b92c2733.webp",
+          "at": [
+            -83,
+            -72
+          ],
+          "shadowAt": [
+            -86,
+            -52
+          ]
+        },
+        "buckwheat-3": {
+          "image": "look-bed-buckwheat-3-0c5db3387874.webp",
+          "shadow": "look-bed-buckwheat-3-shadow-b665b92c2733.webp",
+          "at": [
+            -83,
+            -72
+          ],
+          "shadowAt": [
+            -86,
+            -52
+          ]
+        }
+      },
       "spine": {
-        "scale": 0.198952,
+        "scale": 0.25,
         "skip": [
           "bed",
           "leaves",
           "shadow"
-        ],
-        "flip": true,
-        "shape": [
-          1.0,
-          0.0,
-          0.02002,
-          1.02509
         ]
-      },
-      "skins": {
-        "clover-1": {
-          "image": "look-flowerbeds-clover-1-6e1fd0ad3f74.webp",
-          "shadow": "look-flowerbeds-clover-1-shadow-71a29cd351f6.webp",
-          "at": [
-            -83,
-            -69
-          ],
-          "shadowAt": [
-            -85,
-            -49
-          ]
-        },
-        "clover-2": {
-          "image": "look-flowerbeds-clover-2-6e1fd0ad3f74.webp",
-          "shadow": "look-flowerbeds-clover-2-shadow-71a29cd351f6.webp",
-          "at": [
-            -83,
-            -69
-          ],
-          "shadowAt": [
-            -85,
-            -49
-          ]
-        },
-        "clover-3": {
-          "image": "look-flowerbeds-clover-3-6e1fd0ad3f74.webp",
-          "shadow": "look-flowerbeds-clover-3-shadow-71a29cd351f6.webp",
-          "at": [
-            -83,
-            -69
-          ],
-          "shadowAt": [
-            -85,
-            -49
-          ]
-        },
-        "lavender-1": {
-          "image": "look-flowerbeds-lavender-1-c881d16c0ebb.webp",
-          "shadow": "look-flowerbeds-lavender-1-shadow-71a29cd351f6.webp",
-          "at": [
-            -83,
-            -69
-          ],
-          "shadowAt": [
-            -85,
-            -49
-          ]
-        },
-        "lavender-2": {
-          "image": "look-flowerbeds-lavender-2-c881d16c0ebb.webp",
-          "shadow": "look-flowerbeds-lavender-2-shadow-71a29cd351f6.webp",
-          "at": [
-            -83,
-            -69
-          ],
-          "shadowAt": [
-            -85,
-            -49
-          ]
-        },
-        "lavender-3": {
-          "image": "look-flowerbeds-lavender-3-c881d16c0ebb.webp",
-          "shadow": "look-flowerbeds-lavender-3-shadow-71a29cd351f6.webp",
-          "at": [
-            -83,
-            -69
-          ],
-          "shadowAt": [
-            -85,
-            -49
-          ]
-        },
-        "buckwheat-1": {
-          "image": "look-flowerbeds-buckwheat-1-7223dbbbf3eb.webp",
-          "shadow": "look-flowerbeds-buckwheat-1-shadow-71a29cd351f6.webp",
-          "at": [
-            -83,
-            -71
-          ],
-          "shadowAt": [
-            -85,
-            -49
-          ]
-        },
-        "buckwheat-2": {
-          "image": "look-flowerbeds-buckwheat-2-7223dbbbf3eb.webp",
-          "shadow": "look-flowerbeds-buckwheat-2-shadow-71a29cd351f6.webp",
-          "at": [
-            -83,
-            -71
-          ],
-          "shadowAt": [
-            -85,
-            -49
-          ]
-        },
-        "buckwheat-3": {
-          "image": "look-flowerbeds-buckwheat-3-7223dbbbf3eb.webp",
-          "shadow": "look-flowerbeds-buckwheat-3-shadow-71a29cd351f6.webp",
-          "at": [
-            -83,
-            -71
-          ],
-          "shadowAt": [
-            -85,
-            -49
-          ]
-        }
       }
     },
     "shop": {
+      "skins": {
+        "1": {
+          "image": "look-shop-1-20cb553aea83.webp",
+          "shadow": "look-shop-1-shadow-8b978b8838e6.webp",
+          "at": [
+            -153,
+            -288
+          ],
+          "shadowAt": [
+            -140,
+            -85
+          ]
+        },
+        "2": {
+          "image": "look-shop-2-20cb553aea83.webp",
+          "shadow": "look-shop-2-shadow-8b978b8838e6.webp",
+          "at": [
+            -153,
+            -288
+          ],
+          "shadowAt": [
+            -140,
+            -85
+          ]
+        },
+        "3": {
+          "image": "look-shop-3-8adb0fc2b318.webp",
+          "shadow": "look-shop-3-shadow-8b978b8838e6.webp",
+          "at": [
+            -153,
+            -288
+          ],
+          "shadowAt": [
+            -140,
+            -85
+          ]
+        },
+        "4": {
+          "image": "look-shop-4-8adb0fc2b318.webp",
+          "shadow": "look-shop-4-shadow-8b978b8838e6.webp",
+          "at": [
+            -153,
+            -288
+          ],
+          "shadowAt": [
+            -140,
+            -85
+          ]
+        },
+        "5": {
+          "image": "look-shop-5-8adb0fc2b318.webp",
+          "shadow": "look-shop-5-shadow-8b978b8838e6.webp",
+          "at": [
+            -153,
+            -288
+          ],
+          "shadowAt": [
+            -140,
+            -85
+          ]
+        },
+        "6": {
+          "image": "look-shop-6-8adb0fc2b318.webp",
+          "shadow": "look-shop-6-shadow-8b978b8838e6.webp",
+          "at": [
+            -153,
+            -288
+          ],
+          "shadowAt": [
+            -140,
+            -85
+          ]
+        },
+        "7": {
+          "image": "look-shop-7-8adb0fc2b318.webp",
+          "shadow": "look-shop-7-shadow-e45ba93d543c.webp",
+          "at": [
+            -153,
+            -288
+          ],
+          "shadowAt": [
+            -140,
+            -85
+          ]
+        },
+        "8": {
+          "image": "look-shop-8-8adb0fc2b318.webp",
+          "shadow": "look-shop-8-shadow-3db233cdb862.webp",
+          "at": [
+            -153,
+            -288
+          ],
+          "shadowAt": [
+            -140,
+            -85
+          ]
+        },
+        "9": {
+          "image": "look-shop-9-556de2912d95.webp",
+          "shadow": "look-shop-9-shadow-3db233cdb862.webp",
+          "at": [
+            -153,
+            -288
+          ],
+          "shadowAt": [
+            -140,
+            -85
+          ]
+        },
+        "10": {
+          "image": "look-shop-10-556de2912d95.webp",
+          "shadow": "look-shop-10-shadow-3db233cdb862.webp",
+          "at": [
+            -153,
+            -288
+          ],
+          "shadowAt": [
+            -140,
+            -85
+          ]
+        },
+        "11": {
+          "image": "look-shop-11-556de2912d95.webp",
+          "shadow": "look-shop-11-shadow-3db233cdb862.webp",
+          "at": [
+            -153,
+            -288
+          ],
+          "shadowAt": [
+            -140,
+            -85
+          ]
+        },
+        "12": {
+          "image": "look-shop-12-556de2912d95.webp",
+          "shadow": "look-shop-12-shadow-3db233cdb862.webp",
+          "at": [
+            -153,
+            -288
+          ],
+          "shadowAt": [
+            -140,
+            -85
+          ]
+        }
+      },
       "spine": {
-        "scale": 0.350877,
+        "scale": 0.25,
         "skip": [
           "stall",
           "Stock0",
           "Rivets",
           "Straps",
-          "Pot",
-          "Crate",
-          "LampHook",
           "shadow",
-          "potShadow",
-          "crateShadow"
-        ],
-        "shape": [
-          0.9331,
-          0.0641,
-          -0.1475,
-          1.0616
+          "shadowPot",
+          "shadowCrate"
         ]
-      },
-      "skins": {
-        "1": {
-          "image": "look-honey-shop-1-df7613f76cc7.webp",
-          "shadow": "look-honey-shop-1-shadow-d58477c79260.webp",
-          "at": [
-            -140,
-            -314
-          ],
-          "shadowAt": [
-            -141,
-            -80
-          ]
-        },
-        "2": {
-          "image": "look-honey-shop-2-df7613f76cc7.webp",
-          "shadow": "look-honey-shop-2-shadow-d58477c79260.webp",
-          "at": [
-            -140,
-            -314
-          ],
-          "shadowAt": [
-            -141,
-            -80
-          ]
-        },
-        "3": {
-          "image": "look-honey-shop-3-ac60dcc76e7b.webp",
-          "shadow": "look-honey-shop-3-shadow-d58477c79260.webp",
-          "at": [
-            -140,
-            -314
-          ],
-          "shadowAt": [
-            -141,
-            -80
-          ]
-        },
-        "4": {
-          "image": "look-honey-shop-4-ac60dcc76e7b.webp",
-          "shadow": "look-honey-shop-4-shadow-d58477c79260.webp",
-          "at": [
-            -140,
-            -314
-          ],
-          "shadowAt": [
-            -141,
-            -80
-          ]
-        },
-        "5": {
-          "image": "look-honey-shop-5-ac60dcc76e7b.webp",
-          "shadow": "look-honey-shop-5-shadow-d58477c79260.webp",
-          "at": [
-            -140,
-            -314
-          ],
-          "shadowAt": [
-            -141,
-            -80
-          ]
-        },
-        "6": {
-          "image": "look-honey-shop-6-ac60dcc76e7b.webp",
-          "shadow": "look-honey-shop-6-shadow-d58477c79260.webp",
-          "at": [
-            -140,
-            -314
-          ],
-          "shadowAt": [
-            -141,
-            -80
-          ]
-        },
-        "7": {
-          "image": "look-honey-shop-7-96a2fe2274a7.webp",
-          "shadow": "look-honey-shop-7-shadow-bfbc64c86487.webp",
-          "at": [
-            -140,
-            -314
-          ],
-          "shadowAt": [
-            -141,
-            -80
-          ]
-        },
-        "8": {
-          "image": "look-honey-shop-8-cc858450472e.webp",
-          "shadow": "look-honey-shop-8-shadow-e169d980529b.webp",
-          "at": [
-            -140,
-            -314
-          ],
-          "shadowAt": [
-            -141,
-            -80
-          ]
-        },
-        "9": {
-          "image": "look-honey-shop-9-3f23bdecc4d3.webp",
-          "shadow": "look-honey-shop-9-shadow-e169d980529b.webp",
-          "at": [
-            -140,
-            -314
-          ],
-          "shadowAt": [
-            -141,
-            -80
-          ]
-        },
-        "10": {
-          "image": "look-honey-shop-10-a46c98f03e3b.webp",
-          "shadow": "look-honey-shop-10-shadow-e169d980529b.webp",
-          "at": [
-            -140,
-            -314
-          ],
-          "shadowAt": [
-            -141,
-            -80
-          ]
-        },
-        "11": {
-          "image": "look-honey-shop-11-a46c98f03e3b.webp",
-          "shadow": "look-honey-shop-11-shadow-e169d980529b.webp",
-          "at": [
-            -140,
-            -314
-          ],
-          "shadowAt": [
-            -141,
-            -80
-          ]
-        },
-        "12": {
-          "image": "look-honey-shop-12-a46c98f03e3b.webp",
-          "shadow": "look-honey-shop-12-shadow-e169d980529b.webp",
-          "at": [
-            -140,
-            -314
-          ],
-          "shadowAt": [
-            -141,
-            -80
-          ]
-        }
       }
     }
   }

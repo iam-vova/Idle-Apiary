@@ -27,7 +27,7 @@ function fakeCtx() {
 
 describe('Spine-скелет воскоплавки', () => {
   it('читает атлас и все слоты с картинками', () => {
-    expect(atlas.get('workshop')).toEqual({ x: 4, y: 4, width: 900, height: 1100 })
+    expect(atlas.get('workshop')).toEqual({ x: 4, y: 4, width: 902, height: 1103 })
     expect(data.slots.every((s) => s.attachment && s.attachments.has(s.attachment))).toBe(true)
   })
 
@@ -45,7 +45,7 @@ describe('Spine-скелет воскоплавки', () => {
       'CastCandle',
       5,
       { x: 0, y: 0, scale: 0.25 },
-      new Set(['body', 'groundShadow']),
+      new Set(['body', 'shadow']),
     )
     const all = fakeCtx()
     drawSkeleton(all.ctx, data, {} as CanvasImageSource, 'CastCandle', 5, { x: 0, y: 0, scale: 0.25 })

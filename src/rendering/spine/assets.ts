@@ -7,6 +7,9 @@ import bedsPage from '../../assets/spine/flowerbeds/flowerbeds.png'
 import shop from '../../assets/spine/honey-shop/honey-shop.atlas?raw'
 import shopJson from '../../assets/spine/honey-shop/honey-shop.json?url'
 import shopPage from '../../assets/spine/honey-shop/honey-shop.png'
+import wellAtlas from '../../assets/spine/well/well.atlas?raw'
+import wellJson from '../../assets/spine/well/well.json?url'
+import wellPage from '../../assets/spine/well/well.png'
 import { parseAtlas, parseSkeleton, type SkeletonData } from './skeleton'
 
 /** Скелет грузится, когда впервые нужен: JSON по сети, атлас-текст уже в сборке. */
@@ -23,3 +26,5 @@ export const beehives = { page: hivesPage, load: loader(hives, hivesJson) }
 export const flowerbeds = { page: bedsPage, load: loader(beds, bedsJson) }
 /** Медовая лавка: скины «Shop-01»…«Shop-12», клипы Idle, Sale, Upgrade. */
 export const honeyShop = { page: shopPage, load: loader(shop, shopJson) }
+/** Колодец: клипы Idle, DrawWater (ведро вниз и вверх), Collect (воду забрали), Full, Lower, Raise, Cycle. */
+export const well = { page: wellPage, load: loader(wellAtlas, wellJson) }

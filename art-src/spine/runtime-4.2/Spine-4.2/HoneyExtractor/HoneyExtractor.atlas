@@ -1,0 +1,128 @@
+HoneyExtractor.png
+size: 2304,2816
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+extractor
+  bounds: 4,4,1106,1032
+footprint
+  bounds: 4,1044,1230,760
+cage10
+  bounds: 1242,4,402,284
+cage11
+  bounds: 1652,4,402,284
+cage12
+  bounds: 1118,296,402,284
+cage13
+  bounds: 1118,588,402,284
+cage15
+  bounds: 1528,296,402,284
+cage16
+  bounds: 1528,588,402,284
+cage17
+  bounds: 1242,880,402,284
+cage09
+  bounds: 1652,880,402,283
+cage14
+  bounds: 1652,1171,402,283
+cage18
+  bounds: 1242,1172,402,283
+cage19
+  bounds: 1652,1462,402,282
+cage08
+  bounds: 1242,1463,402,281
+cage20
+  bounds: 1242,1752,402,281
+cage07
+  bounds: 1652,1752,402,279
+cage21
+  bounds: 1652,2039,402,279
+cage06
+  bounds: 4,2326,402,277
+cage22
+  bounds: 4,2041,402,277
+cage05
+  bounds: 414,2326,402,275
+cage23
+  bounds: 414,2041,402,274
+cage04
+  bounds: 824,1812,402,272
+cage00
+  bounds: 1234,2041,402,271
+cageOpen
+  bounds: 824,2092,402,271
+cage03
+  bounds: 1234,2320,402,268
+cage01
+  bounds: 824,2371,402,267
+cage02
+  bounds: 1644,2326,402,265
+topBar
+  bounds: 4,2611,528,201
+frontLip
+  bounds: 1234,2596,284,215
+loadFrame
+  bounds: 4,1812,227,214
+pail00
+  bounds: 540,2609,197,195
+pail01
+  bounds: 1526,2599,197,195
+pail02
+  bounds: 1731,2599,197,195
+pail03
+  bounds: 1936,2599,197,195
+pail04
+  bounds: 239,1812,197,195
+pail05
+  bounds: 444,1812,197,195
+pail06
+  bounds: 2062,4,197,195
+pail07
+  bounds: 2062,207,197,195
+pail08
+  bounds: 2062,410,197,195
+pail09
+  bounds: 2062,613,197,195
+pail10
+  bounds: 2062,816,197,195
+pail11
+  bounds: 2062,1019,197,195
+pail12
+  bounds: 2062,1222,197,195
+pail13
+  bounds: 2062,1425,197,195
+pail14
+  bounds: 2062,1628,197,195
+pail15
+  bounds: 2062,1831,197,195
+pail16
+  bounds: 2062,2034,197,195
+pailFront
+  bounds: 745,2646,195,145
+tap
+  bounds: 1118,4,111,193
+grip
+  bounds: 1118,880,61,149
+beam
+  bounds: 2062,2237,180,42
+beeBody
+  bounds: 1118,205,100,68
+hub
+  bounds: 1938,296,90,71
+valve
+  bounds: 2141,2287,131,40
+honey
+  bounds: 2267,4,28,149
+wave
+  bounds: 2062,2287,70,39
+wingFar
+  bounds: 1187,880,40,57
+glint
+  bounds: 1187,945,34,46
+splash
+  bounds: 745,2609,41,26
+wingNear
+  bounds: 1187,999,45,20
+drop
+  bounds: 2036,296,17,23

@@ -6,7 +6,7 @@ import type { LookKind } from './farm'
 import { drawSkeleton, type SkeletonData } from '../spine/skeleton'
 import { loadWaxMelter, waxMelterPage } from '../spine/wax-melter'
 import { honeyExtractorPage, loadHoneyExtractor } from '../spine/honey-extractor'
-import { beehives, flowerbeds, honeyShop } from '../spine/assets'
+import { beehives, flowerbeds, honeyShop, well } from '../spine/assets'
 import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './production'
 import {
   availableFarmPack,
@@ -106,6 +106,7 @@ export async function createBlenderScene(
     beehives.page,
     flowerbeds.page,
     honeyShop.page,
+    well.page,
   ])
   /** layer — слой карты: без записи о месте он должен быть во весь кадр. */
   // Цветокоррекция карты: все слои проходят её при загрузке. Фон «Большой банки» уже скорректирован вручную —
@@ -1728,11 +1729,11 @@ export async function createBlenderScene(
     image: Picture,
     name: string,
     time: number,
-    at: { x: number; y: number; scale: number; flip?: boolean; shape?: number[] },
+    at: { x: number; y: number; scale: number },
     skip: ReadonlySet<string>,
     skin?: string,
   ) {
-    // рамка скелета с запасом: поправка ракурса и отражение сдвигают её края
+    // рамка скелета с запасом
     const b = data.bounds,
       r = Math.max(Math.abs(b.x), Math.abs(b.x + b.width)) * at.scale * 1.3,
       top = (b.y + b.height) * at.scale * 1.3,
@@ -1776,14 +1777,14 @@ export async function createBlenderScene(
       image,
       name,
       seconds % anim.duration,
-      { x: at.x, y: at.y, scale: spine.scale, shape: spine.shape },
+      { x: at.x, y: at.y, scale: spine.scale },
       extractorSkip,
     )
   }
   /** Точка основания постройки в кадре карты: с ней совпадает начало скелета. */
   const anchorPixel = new Map(pack.manifest.objects.map((o) => [o.id, o.anchor.pixel]))
   const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1)
-  /** Улей: пчела вылетает из летка и возвращается, у 4–5 уровней качается фонарь; у каждого улья своя фаза. */
+  /** Улей: у 4–5 уровней качается фонарь, у каждого улья своя фаза. Пчелу скелета не рисуем — летают пчёлы игры. */
   function drawHives() {
     const spine = pack?.lookSpine.hive
     if (!spine || !production) return
@@ -1795,7 +1796,7 @@ export async function createBlenderScene(
       const id = layerOf(hive),
         layer = id ? layerById.get(id) : undefined,
         at = id ? anchorPixel.get(id) : undefined
-      if (!layer || layer.look !== 'hive' || !at) continue
+      if (!layer || layer.look !== 'hive' || !at || hiveModel(hive.level) < 4) continue
       const time = (seconds + hive.id * 1.37) % duration
       drawSpine(
         id!,
@@ -1804,12 +1805,12 @@ export async function createBlenderScene(
         'Idle',
         time,
         { x: at[0], y: at[1], scale: spine.scale },
-        noSkip,
+        hiveSkip,
         `L${hiveModel(hive.level)}`,
       )
     }
   }
-  const noSkip = new Set<string>()
+  const hiveSkip = new Set(['bee'])
   /** Клумба: качается; полили — струя (Water), потом капли (Watered); высохла — Dry, потом снова Idle. */
   const bedSkip = new Set(pack.lookSpine.bed?.skip ?? [])
   const bedWet = new Map<number, { wet: boolean; since: number }>()
@@ -1844,7 +1845,7 @@ export async function createBlenderScene(
         image,
         name,
         time,
-        { x: at[0], y: at[1], scale: spine.scale, flip: spine.flip, shape: spine.shape },
+        { x: at[0], y: at[1], scale: spine.scale },
         bedSkip,
         `${capital(bed.variety)}-${Math.min(3, bed.level)}`,
       )
@@ -1879,7 +1880,7 @@ export async function createBlenderScene(
       image,
       name,
       time,
-      { x: at[0], y: at[1], scale: spine.scale, flip: spine.flip, shape: spine.shape },
+      { x: at[0], y: at[1], scale: spine.scale },
       shopSkip,
       `Shop-${String(level).padStart(2, '0')}`,
     )
@@ -1908,6 +1909,25 @@ export async function createBlenderScene(
       : seconds % anim.duration
     const [ox, oy] = spine.origin
     drawSpine('melter', waxMelter, image, name, time, { x: ox, y: oy, scale: spine.scale }, melterSkip)
+  }
+  /** Колодец: высохшие клумбы поливаются из него — ведро опускается и поднимается (DrawWater), воду забирают (Collect). */
+  const wellSkip = new Set(pack?.wellSpine?.skip ?? [])
+  let wellDrawn = -Infinity
+  const wellDry = new Set<number>()
+  function drawWell() {
+    const spine = pack?.wellSpine,
+      at = anchorPixel.get('well')
+    if (!spine || !at || !production?.wellLevel) return
+    for (const bed of production.flowers)
+      if (bed.water <= 0) wellDry.add(bed.id)
+      else if (wellDry.delete(bed.id) && seconds - wellDrawn > 6.4) wellDrawn = seconds
+    const data = skeleton('well', well.load),
+      image = pic(well.page)
+    if (!data || !image) return
+    const after = seconds - wellDrawn
+    const [name, time] =
+      after < 4.8 ? ['DrawWater', after] : after < 6.4 ? ['Collect', after - 4.8] : ['Idle', seconds % 4]
+    drawSpine('well', data, image, name, time, { x: at[0], y: at[1], scale: spine.scale }, wellSkip)
   }
   function drawWatering() {
     if (!production) return
@@ -2326,6 +2346,7 @@ export async function createBlenderScene(
     spineJobs = []
     drawExtractor()
     drawMelter()
+    drawWell()
     drawHives()
     drawBeds()
     drawShop()

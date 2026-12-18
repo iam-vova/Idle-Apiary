@@ -1,0 +1,178 @@
+Flowerbeds.png
+size: 1344,1344
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+shadow
+  bounds: 4,4,728,452
+bed
+  bounds: 4,464,646,447
+BuckwheatLeaves
+  bounds: 740,4,572,352
+LavenderLeaves
+  bounds: 740,364,583,341
+CloverLeaves
+  bounds: 4,919,570,333
+Buckwheat04
+  bounds: 582,919,88,124
+Buckwheat20
+  bounds: 658,713,85,115
+Buckwheat23
+  bounds: 582,1051,85,114
+Buckwheat22
+  bounds: 582,1173,82,117
+Buckwheat21
+  bounds: 672,1173,88,104
+Buckwheat05
+  bounds: 675,1051,86,103
+Buckwheat06
+  bounds: 768,1162,80,101
+Buckwheat03
+  bounds: 678,836,87,90
+Buckwheat01
+  bounds: 678,934,79,95
+wet
+  bounds: 765,934,76,96
+Buckwheat08
+  bounds: 658,464,65,105
+shine
+  bounds: 751,713,76,84
+Lavender16
+  bounds: 835,713,48,132
+Buckwheat17
+  bounds: 658,577,62,100
+splash
+  bounds: 768,1271,110,56
+Buckwheat02
+  bounds: 773,853,85,70
+Lavender22
+  bounds: 849,931,43,137
+Lavender14
+  bounds: 856,1076,42,139
+Buckwheat07
+  bounds: 769,1076,74,77
+Lavender07
+  bounds: 891,713,44,129
+Buckwheat18
+  bounds: 4,1260,70,79
+Lavender23
+  bounds: 900,850,37,149
+Buckwheat16
+  bounds: 886,1223,51,108
+Clover14
+  bounds: 943,713,51,104
+Lavender20
+  bounds: 906,1007,38,136
+Clover15
+  bounds: 945,825,54,94
+Lavender09
+  bounds: 945,1151,45,112
+Lavender10
+  bounds: 952,927,43,115
+Lavender19
+  bounds: 998,1050,33,145
+Lavender04
+  bounds: 998,1203,39,122
+Buckwheat19
+  bounds: 82,1260,79,60
+Buckwheat10
+  bounds: 1002,713,50,94
+Lavender01
+  bounds: 1003,927,48,96
+Buckwheat14
+  bounds: 1007,815,51,90
+Lavender00
+  bounds: 1039,1031,39,117
+Lavender15
+  bounds: 1045,1156,37,122
+Lavender18
+  bounds: 1059,913,43,104
+Buckwheat13
+  bounds: 1060,713,54,82
+Lavender03
+  bounds: 1122,713,35,125
+Lavender11
+  bounds: 1086,1025,40,109
+Buckwheat15
+  bounds: 169,1260,58,75
+Clover22
+  bounds: 1066,803,47,92
+Lavender12
+  bounds: 1110,903,38,111
+Lavender08
+  bounds: 1090,1142,37,112
+Lavender17
+  bounds: 1134,1022,37,106
+Clover10
+  bounds: 1090,1262,54,72
+Clover08
+  bounds: 1135,1136,47,82
+Buckwheat00
+  bounds: 235,1260,57,67
+Buckwheat12
+  bounds: 1152,1226,44,86
+Clover07
+  bounds: 1156,846,46,81
+Lavender13
+  bounds: 1165,713,38,98
+Clover20
+  bounds: 1211,713,45,82
+Lavender21
+  bounds: 1264,713,32,114
+Buckwheat09
+  bounds: 1156,935,50,70
+Clover03
+  bounds: 1214,803,41,85
+Clover00
+  bounds: 300,1260,52,67
+Lavender06
+  bounds: 1304,713,36,95
+Buckwheat11
+  bounds: 360,1260,44,75
+Lavender05
+  bounds: 952,1050,35,92
+rain
+  bounds: 412,1260,46,70
+Clover12
+  bounds: 466,1260,48,67
+Clover01
+  bounds: 522,1260,47,67
+Lavender02
+  bounds: 1179,1013,38,82
+Clover16
+  bounds: 945,1271,45,68
+Clover21
+  bounds: 1263,835,49,62
+Clover05
+  bounds: 1214,905,51,59
+Clover19
+  bounds: 1273,905,52,57
+Clover04
+  bounds: 1273,970,51,58
+Clover13
+  bounds: 1190,1103,46,64
+Clover17
+  bounds: 1244,1036,48,60
+Clover11
+  bounds: 672,1285,52,55
+Clover06
+  bounds: 1244,1104,49,53
+Clover02
+  bounds: 1244,1165,48,54
+Clover23
+  bounds: 1204,1227,51,48
+Clover09
+  bounds: 1204,1283,48,44
+Clover18
+  bounds: 1260,1283,43,49
+dew
+  bounds: 1045,1286,36,36
+Stud1
+  bounds: 732,1285,28,31
+Stud0
+  bounds: 1121,846,27,31
+Stud2
+  bounds: 1214,972,27,31
+blank
+  bounds: 1066,903,2,2

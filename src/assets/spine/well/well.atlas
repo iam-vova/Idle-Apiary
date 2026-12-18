@@ -1,0 +1,38 @@
+Well.png
+size: 1344,1280
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+Well
+  bounds: 4,4,820,1191
+Shadow
+  bounds: 832,4,500,288
+NearWall
+  bounds: 832,300,456,202
+Surface
+  bounds: 832,510,220,218
+Pail
+  bounds: 1060,510,149,221
+Shade
+  bounds: 832,736,188,112
+AxleLip
+  bounds: 1217,510,110,151
+RingBack
+  bounds: 4,1203,212,64
+RingFront
+  bounds: 224,1203,212,64
+Grip
+  bounds: 444,1203,88,71
+Fill
+  bounds: 540,1203,107,58
+Ray
+  bounds: 655,1203,66,70
+Line
+  bounds: 1028,736,20,220
+Arm
+  bounds: 1296,300,36,100
+Wave
+  bounds: 729,1203,75,46
+Bead
+  bounds: 1296,408,42,54

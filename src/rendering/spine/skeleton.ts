@@ -220,7 +220,7 @@ export function drawSkeleton(
   image: CanvasImageSource,
   animation: string,
   time: number,
-  at: { x: number; y: number; scale: number; flip?: boolean; shape?: number[] },
+  at: { x: number; y: number; scale: number },
   skip: ReadonlySet<string> = new Set(),
   skin?: string,
 ) {
@@ -275,9 +275,7 @@ export function drawSkeleton(
   })
   ctx.save()
   ctx.translate(at.x, at.y)
-  ctx.scale(at.flip ? -at.scale : at.scale, -at.scale)
-  // поправка ракурса: x' = a·x + b·y, y' = c·x + d·y в осях скелета (ось Y вверх)
-  if (at.shape) ctx.transform(at.shape[0]!, at.shape[2]!, at.shape[1]!, at.shape[3]!, 0, 0)
+  ctx.scale(at.scale, -at.scale)
   data.slots.forEach((slot, i) => {
     const name = shown[i],
       att = name ? (own?.get(i)?.get(name) ?? slot.attachments.get(name)) : undefined,

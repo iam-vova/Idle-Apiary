@@ -29,8 +29,11 @@ export interface FarmObject {
   wet?: string
   /** Покадровая анимация поверх слоя (рукоятка медогонки): кадры в ряд, x/y — место в кадре карты. */
   animation?: { image: string; x: number; y: number; width: number; height: number; frames: number; fps: number }
-  /** Скелет Spine поверх слоя (медогонка): начало скелета — в anchor, scale — пикселей карты на единицу Spine. */
-  spine?: { scale: number; skip: string[]; shape?: [number, number, number, number] }
+  /**
+   * Скелет Spine поверх слоя (медогонка, колодец): начало скелета — в anchor, scale — пикселей карты на единицу Spine,
+   * skip — слоты, которые уже есть в неподвижном слое и тени.
+   */
+  spine?: { scale: number; skip: string[] }
 }
 export interface ValleyLayout {
   ground: string
@@ -70,9 +73,7 @@ export interface Look {
 /** Виды построек одного типа (общие для всех мест) и скелет Spine поверх неподвижного вида. */
 export interface LookSet {
   skins: Record<string, Look>
-  /** flip — скелет отражён по горизонтали (клумба: длинной стороной вдоль X карты). */
-  /** shape — поправка ракурса Spine под камеру карты: (a, b, c, d), x' = a·x + b·y, y' = c·x + d·y. */
-  spine?: { scale: number; skip: string[]; flip?: boolean; shape?: [number, number, number, number] }
+  spine?: { scale: number; skip: string[] }
 }
 export interface FarmManifest {
   version: 3
@@ -450,11 +451,11 @@ export function farmGeometry(manifest: FarmManifest) {
     second = get('hive_2'),
     bed = get('bed_clover_1'),
     flower = point3(bed.anchor.world)
-  // Clover stems in farm_stages_v3.py reach .34 m; the bee hovers just above them.
+  // Цветы клумбы (Spine, Paseka-Runtime-4.2) поднимаются примерно на 0,6 м; пчела зависает над ними.
   const pickingPoints: Point3[] = SPOTS.map(([x, y], i) => ({
     x: flower.x + x!,
     y: flower.y + y!,
-    z: flower.z + 0.43 + i * 0.02,
+    z: flower.z + 0.7 + i * 0.02,
   }))
   // The rear hive's arc passes in front of the entire hive group, outside the first footprint.
   // Улей второго ряда летит к лаванде за домом: сначала вбок, мимо первого улья.
@@ -476,11 +477,11 @@ export function farmGeometry(manifest: FarmManifest) {
           access: point3(o.access.world),
           entrance: o.entrance ? point3(o.entrance.world) : undefined,
           departure: o.entrance ? departure(o) : undefined,
-          target: { ...anchor, z: anchor.z + 0.47 + lift },
+          target: { ...anchor, z: anchor.z + 0.74 + lift },
           picking: SPOTS.map(([x, y], i) => ({
             x: anchor.x + x!,
             y: anchor.y + y!,
-            z: anchor.z + 0.43 + lift + i * 0.02,
+            z: anchor.z + 0.7 + lift + i * 0.02,
           })),
         },
       ] as const
@@ -494,7 +495,7 @@ export function farmGeometry(manifest: FarmManifest) {
     entrances: [point3(first.entrance!.world), point3(second.entrance!.world)],
     departures: [departure(first), departure(second)],
     pickingPoints,
-    target: { ...flower, z: flower.z + 0.47 },
+    target: { ...flower, z: flower.z + 0.74 },
     startRect: manifest.views.start.rect_px,
     places,
   }
@@ -635,6 +636,8 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
     extractorSpine: (scenario !== 'statue' && manifest.objects.find((o) => o.id === 'extractor')?.spine) || null,
     /** Скелет воскоплавки в долине: где и в каком масштабе рисовать. */
     melterSpine: (!scenario && manifest.melter?.spine) || null,
+    /** Скелет колодца. */
+    wellSpine: manifest.objects.find((o) => o.id === 'well')?.spine ?? null,
     /** Где в кадре карты стоит обрезанный слой, по URL картинки. */
     offsets: new Map([
       ...Object.entries(manifest.offsets ?? {}).map(([name, at]) => [url(name), at] as const),

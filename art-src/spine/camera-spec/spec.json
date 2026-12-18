@@ -1,0 +1,23 @@
+{
+  "projection": "orthographic",
+  "azimuth_deg": 45,
+  "elevation_deg": 35,
+  "view_from_blender": [0.57923, -0.57923, 0.57358],
+  "screen_right_blender": [0.70711, 0.70711, 0.0],
+  "pixels_per_meter": 400,
+  "game_scale": 0.25,
+  "map_pixels_per_meter": 100,
+  "ground_axes_on_screen_deg": { "world_x": -29.8, "world_y": 29.8 },
+  "root": "центр основания на уровне земли",
+  "front": "фасад смотрит в −Y Blender (+Z glTF), на экране — влево-вниз",
+  "sun": {
+    "direction_blender": [0.32884, 0.62779, -0.70551],
+    "energy": 4.4,
+    "color": [1.0, 0.92, 0.78],
+    "angle_deg": 14
+  },
+  "sky": { "color": [0.8, 0.89, 1.0], "strength": 0.62 },
+  "color_management": { "view_transform": "Standard", "look": "None" },
+  "alpha": "straight (pma false)",
+  "spine": { "version": "4.2", "fps": 30 }
+}

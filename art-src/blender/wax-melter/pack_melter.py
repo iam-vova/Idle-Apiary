@@ -1,7 +1,7 @@
 """Воскоплавка → в игру: слой и тень (обрезка по непрозрачному, WebP, имена с хэшем), места на карте. Значки — pack_icons.py.
-python3 pack_melter.py <src/assets/blender/farm-layers> --spine <папка экспорта Spine>
+python3 pack_melter.py <src/assets/blender/farm-layers> --spine <Paseka-Runtime-4.2>/Spine-4.2/WaxMelter
 
-В долине неподвижный слой — тело постройки из Spine-атласа (wax-melter-base.png собирается здесь), поверх него
+В долине неподвижный слой и тень — из Spine-атласа (wax-melter-base*.png собираются здесь), поверх них
 игра рисует скелет Spine (manifest.melter.spine, src/assets/spine/wax-melter). В «Восковом шедевре» —
 неподвижный wax-melter-map.png (кадр ожидания из Blender целиком).
 
@@ -64,10 +64,11 @@ def pack(src, prefix, quality):
 
 
 if SPINE:
-    # Spine-экспорт (JSON 4.x, .atlas, .png) — в игру как есть; неподвижный слой долины — тело постройки
-    # из того же атласа в позе по умолчанию. 400 единиц Spine = 1 м: на карте масштаб 0,25.
-    # Начало скелета (центр основания) в слое 500×500 — найдено подгонкой тела под wax-melter-map.png.
-    SCALE, ORIGIN = 0.25, (190.5, 330.5)
+    # Spine-экспорт (Paseka-Runtime-4.2, камера карты, 400 px/м; начало скелета — центр основания) — в игру как есть.
+    # Неподвижный слой долины — неподвижные слоты до первого подвижного, тень — тени на земле (spine_pose.layers).
+    sys.path.insert(0, os.path.join(HERE, '..', '..', 'spine'))
+    from spine_pose import compose, layers
+    SCALE = 0.25
     name = next(f[:-5] for f in os.listdir(SPINE) if f.endswith('.json'))
     game = os.path.join(DST, '..', '..', 'spine', 'wax-melter')
     os.makedirs(game, exist_ok=True)
@@ -75,37 +76,15 @@ if SPINE:
         os.remove(os.path.join(game, old))
     for ext in ('json', 'atlas', 'png'):
         shutil.copy(os.path.join(SPINE, f'{name}.{ext}'), os.path.join(game, f'wax-melter.{ext}'))
-    sk = json.load(open(os.path.join(SPINE, f'{name}.json')))
-    atlas, region = {}, None
-    for line in open(os.path.join(SPINE, f'{name}.atlas')).read().splitlines():
-        line = line.strip()
-        if line and ':' not in line:
-            region = line
-        elif region and line.startswith('bounds:'):
-            atlas[region] = [int(v) for v in line[7:].split(',')]
-    page = Image.open(os.path.join(SPINE, f'{name}.png')).convert('RGBA')
-    skin = next(sk_ for sk_ in sk['skins'] if sk_['name'] == 'default')['attachments']
-    base_img = Image.new('RGBA', (500, 500))
-    for slot in sk['slots']:
-        if slot['name'] != 'body':  # пятно под постройкой (groundShadow) не берём: тень — свой слой из Blender
-            continue
-        a = skin[slot['name']][slot['attachment']]
-        x, y, w, h = atlas[slot['attachment']]
-        part = page.crop((x, y, x + w, y + h))
-        sw, sh = round(a['width'] * a.get('scaleX', 1) * SCALE), round(a['height'] * a.get('scaleY', 1) * SCALE)
-        part = part.resize((sw, sh), Image.LANCZOS)
-        alpha = int(slot.get('color', 'ffffffff')[6:8], 16) / 255
-        if alpha < 1:
-            part.putalpha(part.getchannel('A').point(lambda v: round(v * alpha)))
-        cx, cy = ORIGIN[0] + a.get('x', 0) * SCALE, ORIGIN[1] - a.get('y', 0) * SCALE  # кости тела — в начале скелета
-        layer = Image.new('RGBA', (500, 500))
-        layer.paste(part, (round(cx - sw / 2), round(cy - sh / 2)))
-        base_img.alpha_composite(layer)
-    base_img.save(os.path.join(HERE, 'wax-melter-base.png'))
+    entry = json.load(open(os.path.join(SPINE, '..', '..', 'manifest.json')))[name]
+    baked, ground, SKIP = layers(SPINE, entry)
+    # тот же кадр 500×500, что у рендеров Blender: центр основания — в (190, 327)
+    compose(SPINE, baked, SCALE, 500, (190, 327)).save(os.path.join(HERE, 'wax-melter-base.png'))
+    compose(SPINE, ground, SCALE, 500, (190, 327)).save(os.path.join(HERE, 'wax-melter-base-shadow.png'))
 
 image, ibox = pack('wax-melter-map.png', 'wax-melter', 92)
 base, bbox = pack('wax-melter-base.png', 'wax-melter-base', 92)
-shadow, sbox = pack('wax-melter-shadow.png', 'wax-melter-shadow', 90)
+shadow, sbox = pack('wax-melter-base-shadow.png' if SPINE else 'wax-melter-shadow.png', 'wax-melter-shadow', 90)
 
 
 def place(world, box=ibox):
@@ -127,8 +106,7 @@ m['melter'] = {
 }
 if SPINE:
     vx, vy = px(VALLEY)
-    m['melter']['spine'] = {'origin': [round(vx - 190 + ORIGIN[0], 2), round(vy - 327 + ORIGIN[1], 2)], 'scale': SCALE,
-                            'skip': ['groundShadow', 'body']}
+    m['melter']['spine'] = {'origin': [round(vx, 2), round(vy, 2)], 'scale': SCALE, 'skip': SKIP}
     print('spine', m['melter']['spine'])
 if 'statue' in m:   # «Восковой шедевр»: неподвижный кадр целиком, его место — в offsets; тень общая (melter.statue)
     m['statue']['workshop'], m['statue']['workshopShadow'] = image, shadow

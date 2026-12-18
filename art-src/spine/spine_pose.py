@@ -34,11 +34,8 @@ def world(sk):
     return mats
 
 
-def compose(folder, slots, scale, size, origin, alpha=True, skin=None, shape=None):
-    """slots — имена слотов (None — все видимые). alpha — учитывать прозрачность слота из позы по умолчанию.
-    shape — (a, b, c, d): поправка ракурса в осях скелета, x' = a·x + b·y, y' = c·x + d·y."""
-    a_, b_, c_, d_ = shape or (1, 0, 0, 1)
-    fix = np.array([[a_, b_, 0], [c_, d_, 0], [0, 0, 1]])
+def compose(folder, slots, scale, size, origin, alpha=True, skin=None):
+    """slots — имена слотов (None — все видимые). alpha — учитывать прозрачность слота из позы по умолчанию."""
     _, sk, atlas, page = load(folder)
     mats = world(sk)
     skins = {s['name']: s['attachments'] for s in sk['skins']}
@@ -65,8 +62,25 @@ def compose(folder, slots, scale, size, origin, alpha=True, skin=None, shape=Non
         # пиксель картинки (u, v; v вниз) → вложение (ось Y вверх, центр в середине)
         uv = np.array([[aw / w, 0, -aw / 2], [0, -ah / h, ah / 2], [0, 0, 1]])
         to_canvas = np.array([[scale * SS, 0, origin[0] * SS], [0, -scale * SS, origin[1] * SS], [0, 0, 1]])
-        m = to_canvas @ fix @ mats[slot['bone']] @ att @ uv
+        m = to_canvas @ mats[slot['bone']] @ att @ uv
         inv = np.linalg.inv(m)
         layer = part.transform(out.size, Image.AFFINE, tuple(inv[:2].flatten()), resample=Image.BICUBIC)
         out.alpha_composite(layer)
     return out.resize((size, size), Image.LANCZOS)
+
+
+def layers(folder, entry):
+    """Какие слоты запечь в неподвижный слой, а какие — в тень, по описанию объекта из manifest.json экспорта.
+
+    Запекаем только неподвижные слоты, которые в порядке отрисовки стоят раньше первого подвижного: слой лежит
+    под скелетом, и неподвижная часть поверх подвижных (передняя стенка, ящик, кран) должна рисоваться вместе
+    со скелетом — иначе подвижные части окажутся перед ней. Тени на земле (groundShadows) — в слой теней.
+    Возвращает (запечь, тени, skip — что скелету уже не рисовать).
+    """
+    _, sk, _, _ = load(folder)
+    order = [s['name'] for s in sk['slots']]
+    ground = list(entry.get('groundShadows', []))
+    dynamic = [s for s in entry.get('dynamicSlots', []) if s in order]
+    first = min((order.index(s) for s in dynamic), default=len(order))
+    baked = [s for s in entry.get('staticSlots', []) if s in order and order.index(s) < first and s not in ground]
+    return baked, ground, baked + ground

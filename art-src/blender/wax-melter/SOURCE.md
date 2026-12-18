@@ -38,11 +38,11 @@ python3 pack_icons.py ../../../src/assets
 
 ## Анимация (Spine)
 
-`spine/` — экспорт Spine 4.2: `WaxMelter-Spine.json`, `.atlas` и `.png`, а в `images/` лежат исходные картинки частей. Клипы `Idle` и `Melt` длятся по 4 с и крутятся по кругу. `CastBar` (6 с) и `CastCandle` (10 с) по длине совпадают с отливкой в игре. Ещё есть события `pourStart`, `pourStop` и `productReady`, игра их пока не использует.
+Скелет — `art-src/spine/runtime-4.2/Spine-4.2/WaxMelter` (Paseka-Runtime-4.2, камера карты, 400 px/м, начало — центр основания). Клипы `Idle` и `Melt` по 4 с по кругу, `CastBar` (6 с) и `CastCandle` (10 с) совпадают с отливкой в игре. События `pourStart`, `pourStop`, `productReady` игра пока не использует.
 
-Игра проигрывает скелет своим проигрывателем (`src/rendering/spine/skeleton.ts`), без официальных библиотек Spine. Он понимает кости со сдвигом, поворотом и масштабом, слоты с прозрачностью и additive, прямоугольные вложения из атласа и линейные или ступенчатые ключи. Сетки, IK и смена вложений не поддерживаются.
+Игра проигрывает скелет своим проигрывателем (`src/rendering/spine/skeleton.ts`), без официальных библиотек Spine.
 
-`pack_melter.py --spine spine` копирует экспорт в `src/assets/spine/wax-melter/`. Тело постройки (слот `body`) из атласа он кладёт неподвижным слоем долины `wax-melter-base.png`, а в манифест пишет `melter.spine`: начало скелета на карте, масштаб 0,25 (400 единиц Spine — 1 м) и слоты, которые игра не рисует (`body` и `groundShadow`, вместо него тень из Blender). Начало скелета в слое 500×500, (190,5; 330,5), подобрано по совпадению тела с `wax-melter-map.png`.
+`pack_melter.py --spine art-src/spine/runtime-4.2/Spine-4.2/WaxMelter` копирует экспорт в `src/assets/spine/wax-melter/`. Неподвижный слой долины (`wax-melter-base.png`) — неподвижные слоты до первого подвижного, тень (`wax-melter-base-shadow.png`) — тень на земле. В манифест пишется `melter.spine`: начало скелета — точка основания на карте, масштаб 0,25 и слоты, которые уже лежат в слоях.
 
 Слой «Воскового шедевра» `wax-melter-map.png` — это кадр 601 (ожидание) из `WaxMelter-Animated.blend`. Его рендерит `render_anim.py` в свете и камере карты.
 

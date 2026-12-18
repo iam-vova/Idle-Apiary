@@ -1,66 +1,66 @@
 WaxMelter-Spine.png
-size: 1280,1152
+size: 1216,1792
 format: RGBA8888
 filter: Linear,Linear
 repeat: none
 pma: false
 workshop
-  bounds: 4,4,900,1100
+  bounds: 4,4,902,1103
 footprint
-  bounds: 912,4,350,188
-mouldRim
-  bounds: 912,200,222,171
+  bounds: 4,1115,1028,640
 paddle
-  bounds: 912,379,159,226
+  bounds: 1040,4,160,216
 comb
-  bounds: 912,613,221,146
-logs
-  bounds: 912,767,236,114
+  bounds: 914,228,222,146
+mouldRim
+  bounds: 914,382,205,117
 glow
-  bounds: 1079,379,144,144
-candle
-  bounds: 1156,531,98,178
-waxBar
-  bounds: 912,889,154,94
+  bounds: 1040,507,144,144
 liquid
-  bounds: 1074,889,176,74
-fire3
-  bounds: 912,991,71,129
-castShadow
-  bounds: 1156,717,116,54
-smoke
-  bounds: 1156,779,81,73
-waxThread
-  bounds: 1231,200,22,244
-fire2
-  bounds: 1142,200,53,79
-fire1
-  bounds: 1142,287,49,82
-fire4
-  bounds: 1079,531,51,72
-ripple
-  bounds: 4,1112,72,30
-handle
-  bounds: 84,1112,77,27
+  bounds: 914,659,178,111
+candle
+  bounds: 1100,659,100,173
+waxBar
+  bounds: 1040,840,156,102
+logs
+  bounds: 1040,950,132,90
 nozzle
-  bounds: 991,991,53,39
-twinkle
-  bounds: 1231,452,39,53
+  bounds: 914,507,74,134
+fire3
+  bounds: 914,4,71,124
+castShadow
+  bounds: 914,778,116,54
+smoke
+  bounds: 1127,382,81,73
+waxThread
+  bounds: 1180,950,22,244
+fire2
+  bounds: 914,136,55,76
+fire1
+  bounds: 977,136,50,79
+fire4
+  bounds: 1144,228,52,70
+handle
+  bounds: 914,1048,79,41
 stem
-  bounds: 1245,779,31,64
+  bounds: 996,507,34,75
 glint1
-  bounds: 169,1128,106,18
+  bounds: 4,1763,107,21
+ripple
+  bounds: 1127,463,72,30
+twinkle
+  bounds: 993,4,39,53
 splash
-  bounds: 283,1112,55,31
+  bounds: 1144,306,55,31
 bubble
-  bounds: 346,1112,37,25
+  bounds: 119,1763,37,25
 lastDrop
-  bounds: 1245,851,21,29
+  bounds: 1144,345,21,29
 glint2
-  bounds: 391,1128,38,11
+  bounds: 1173,345,39,14
 glint3
-  bounds: 1262,513,13,22
+  bounds: 1192,501,14,26
 glimmer
-  bounds: 1270,4,6,45
+  bounds: 1204,228,6,45
 ember
-  bounds: 1138,531,9,13
+  bounds: 1192,535,9,13
