@@ -1698,7 +1698,8 @@ export async function createBlenderScene(
     context.stroke()
     context.restore()
   }
-  // Полив: капли падают на цветник в момент полива, пока он действует — над листьями мерцают блики.
+  // Полив рисованных клумб «Большой банки»: капли падают на цветник в момент полива, пока он действует — над
+  // листьями мерцают блики. Клумбы на Spine поливаются своей анимацией (Water, Watered), здесь их нет.
   // Клумбы, которые были сухими: их полив показывается падающими каплями. Политые при загрузке — сразу блестят.
   const dryBeds = new Set<number>()
   const wateredAt = new Map<number, number>()
@@ -1944,7 +1945,10 @@ export async function createBlenderScene(
     const unit = frame.width / frame.ortho
     ctx!.save()
     for (const item of placed()) {
-      const bed = item.layer.kind === 'flower' ? production.flowers.find((f) => f.id === item.gameId) : undefined
+      const bed =
+        item.layer.kind === 'flower' && item.layer.look !== 'bed'
+          ? production.flowers.find((f) => f.id === item.gameId)
+          : undefined
       if (!bed) continue
       if (bed.water <= 0) {
         dryBeds.add(bed.id)
