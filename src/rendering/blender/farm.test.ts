@@ -28,7 +28,8 @@ it('переносит лавандовые постройки и их слои 
     const layer = valley.objects.find((object) => object.id === id)!
     const offset = valley.offsets.get(layer.image)!
     const old = campaign.offsets.get(layer.image)!
-    expect(offset[1] - old[1]).toBeCloseTo(anchor.y - original.anchor.pixel[1], 5)
+    // положения видов округлены до пикселя
+    expect(Math.abs(offset[1] - old[1] - (anchor.y - original.anchor.pixel[1]))).toBeLessThanOrEqual(1)
   }
 })
 
@@ -198,26 +199,27 @@ describe('farm chapter one', () => {
       expect(() => parseFarmManifest(m)).toThrow()
     }
   })
-  it('gives every hive a layer for each upgraded level', () => {
-    const pack = availableFarmPack()!
+  it('ульи, клумбы и лавка выбирают вид по сорту и уровню', () => {
+    const pack = availableFarmPack()!,
+      keys = (id: string) => pack.objects.find((o) => o.id === id)!.looks.map((v) => v.key)
+    const varieties = ['clover', 'lavender', 'buckwheat']
     for (const id of ['hive_1', 'hive_2', 'hive_3', 'hive_4'])
-      expect(pack.objects.find((o) => o.id === id)!.levels.map((v) => v.level)).toEqual([2, 3, 4, 5])
+      expect(keys(id).sort()).toEqual(varieties.flatMap((v) => [1, 2, 3, 4, 5].map((l) => `${v}-${l}`)).sort())
+    expect(keys('bed_clover_1').sort()).toEqual(varieties.flatMap((v) => [1, 2, 3].map((l) => `${v}-${l}`)).sort())
+    expect(keys('shop')).toHaveLength(12)
     expect([1, 2, 3, 4, 5, 6].map(hiveModel)).toEqual([1, 2, 3, 4, 5, 5])
+    // у каждого места свой адрес картинки: один файл стоит в разных точках карты
+    const a = pack.objects.find((o) => o.id === 'hive_1')!.looks[0]!.image,
+      b = pack.objects.find((o) => o.id === 'hive_2')!.looks[0]!.image
+    expect(a).not.toBe(b)
+    expect(pack.offsets.get(a)).not.toEqual(pack.offsets.get(b))
+    expect(pack.lookSpine.bed?.skip).toContain('bed')
     expect(() =>
       parseFarmManifest({
         ...valid(),
-        objects: valid().objects.map((o: { id: string }) =>
-          o.id === 'hive_1' ? { ...o, levels: { 2: { image: '../x.png', shadow: 'a.png' } } } : o,
-        ),
-      }),
-    ).toThrow()
-  })
-  it('ships a watered layer for the starting flower bed', () => {
-    expect(availableFarmPack()!.objects.find((o) => o.id === 'bed_clover_1')!.wet).toBeTruthy()
-    expect(() =>
-      parseFarmManifest({
-        ...valid(),
-        objects: valid().objects.map((o: { id: string }) => (o.id === 'bed_clover_1' ? { ...o, wet: '../x.png' } : o)),
+        looks: {
+          hive: { skins: { 'clover-1': { image: '../x.png', shadow: 'a.png', at: [0, 0], shadowAt: [0, 0] } } },
+        },
       }),
     ).toThrow()
   })

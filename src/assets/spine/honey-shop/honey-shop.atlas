@@ -1,0 +1,70 @@
+HoneyShop.png
+size: 1536,1536
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+stall
+  bounds: 4,4,908,1000
+Rivets
+  bounds: 4,1012,695,402
+Straps
+  bounds: 920,4,534,319
+shadow
+  bounds: 920,331,461,269
+light
+  bounds: 707,1012,226,226
+Crate
+  bounds: 707,1246,224,201
+contact
+  bounds: 939,1246,240,140
+Sign
+  bounds: 939,1394,204,126
+Pot
+  bounds: 1389,331,124,185
+coin
+  bounds: 1151,1394,118,128
+Jar2
+  bounds: 1389,524,83,120
+Lamp
+  bounds: 1277,608,76,112
+Jar0
+  bounds: 4,1422,77,110
+Hex0
+  bounds: 89,1422,84,97
+Hex1
+  bounds: 181,1422,84,97
+Hex2
+  bounds: 273,1422,84,97
+Jar4
+  bounds: 1462,4,70,101
+Stock0
+  bounds: 1462,113,69,99
+shine
+  bounds: 1187,608,76,84
+Hem0
+  bounds: 365,1455,78,76
+Hem1
+  bounds: 451,1455,78,76
+Hem2
+  bounds: 537,1455,78,76
+Hem3
+  bounds: 623,1455,78,76
+Hem5
+  bounds: 709,1455,78,76
+Hem6
+  bounds: 795,1455,78,76
+Hem7
+  bounds: 1187,700,78,76
+Hem4
+  bounds: 1361,652,77,76
+Jar3
+  bounds: 1462,220,60,87
+Jar1
+  bounds: 1277,728,57,82
+LampHook
+  bounds: 1187,784,73,54
+FrontBee
+  bounds: 1446,652,59,54
+blank
+  bounds: 881,1530,2,2

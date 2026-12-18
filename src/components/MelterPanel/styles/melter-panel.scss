@@ -1,37 +1,160 @@
-// Панель воскоплавки: запасы столбиком, статус отливки и выбор изделия.
+// Панель воскоплавки: запасы сот и воска, карточки изделий с полоской отливки, улучшение.
 .melter-panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  &__stock {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4px 12px;
-    margin: 0;
-    div {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
+  &__raw {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  &__res {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 6px 10px 6px 6px;
+    background: #f6e6bd;
+    border-radius: 14px;
+    > img {
+      flex: none;
+      width: 40px;
+      height: 40px;
     }
-    dt {
+    span {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+    small {
+      font-size: 12px;
+      font-weight: 700;
       color: #6b4a2b;
     }
-    dd {
-      margin: 0;
+    b {
+      font-size: 17px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    em {
+      font-size: 12px;
+      font-style: normal;
       font-weight: 700;
+      color: #4f7a2a;
     }
   }
-  &__status {
-    margin: 0;
-    font-weight: 700;
+  &__help {
+    flex: none;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: help;
+    .game-icon {
+      width: 26px;
+      height: 26px;
+    }
   }
   &__label {
-    margin: 4px 0 0;
+    margin: 2px 0 -4px;
     font-size: 14px;
+    color: #6b4a2b;
+  }
+  &__goods {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
   }
   &__good {
-    width: 36px;
-    height: 36px;
-    object-fit: contain;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 12px 8px 18px;
+    overflow: hidden;
+    color: inherit;
+    background: #fff8e6;
+    border: 3px solid transparent;
+    border-radius: 16px;
+    > img {
+      width: 64px;
+      height: 64px;
+    }
+    b {
+      font-size: 15px;
+      font-weight: 800;
+    }
+    &--picked {
+      background: #e3f0cf;
+      border-color: #2f4a1c;
+    }
+  }
+  &__check {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: 24px;
+    height: 24px;
+    background-color: #3f7a1e;
+    background-size: 70%;
+    border-radius: 50%;
+  }
+  &__stock {
+    position: absolute;
+    top: 7px;
+    right: 9px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  &__order {
+    position: absolute;
+    top: 28px;
+    right: 6px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 6px 1px 2px;
+    font-size: 12px;
+    font-weight: 800;
+    background: #ffe7a6;
+    border-radius: 10px;
+    .game-icon {
+      width: 18px;
+      height: 18px;
+    }
+  }
+  &__recipe,
+  &__price {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 13px;
+    font-weight: 700;
+    img,
+    .game-icon {
+      width: 18px;
+      height: 18px;
+    }
+  }
+  &__price {
+    font-weight: 800;
+  }
+  &__cast.game-bar {
+    position: absolute;
+    inset: auto 10px 6px;
+    height: 8px;
+    border-width: 1px;
+  }
+  &__idle {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    color: #8a4a1e;
+  }
+  &__new {
+    font-weight: 800;
+    color: #3f7a1e;
   }
 }

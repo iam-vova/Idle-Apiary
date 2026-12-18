@@ -210,7 +210,7 @@ const jar = computedFromGame(() => jarView(session.game, session.homestead.confi
 /** «Восковой шедевр»: этап, воск, мастерская и детали; в других историях — null. */
 const statue = computedFromGame(() => statueView(session.game))
 /** Воскоплавка акта 2; не построена — null. */
-const melter = computedFromGame(() => melterView(session.game))
+const melter = computedFromGame(() => melterView(session.game, session.homestead.config))
 const jarOpen = ref(false)
 /** Сколько построек доступно и по карману прямо сейчас — число на кнопке «Магазин». */
 /** Вкладка «Улучшения» в магазине: открывается со вторым ульем, до этого улучшать почти нечего. */
@@ -1288,6 +1288,8 @@ function step(now: number) {
     if (advanceBlenderProduction(session, (now - previous) * speed.value, events)) revision.value++
     flyOrderHoney(order)
     if (JAR) showJarSales(events, now)
+    // лавка продала мёд — сцена показывает продажу на прилавке
+    if (events.some((e) => e.type === 'honey' && e.by === 'shop' && e.coins > 0)) scene?.shopSale()
   }
   if (JAR && previous !== null) jarDisplay(now - previous)
   const boostNow = Math.ceil(boostLeft(session.game))

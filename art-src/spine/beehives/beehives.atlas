@@ -1,0 +1,10 @@
+beehives.png
+size:149,91
+filter:Linear,Linear
+pma:false
+bee-a
+bounds:2,2,29,35
+bee-b
+bounds:33,2,32,30
+lantern
+bounds:67,2,80,87

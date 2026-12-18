@@ -1,0 +1,128 @@
+HoneyExtractor.png
+size: 2048,1664
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+extractor
+  bounds: 4,4,874,797
+cage08
+  bounds: 4,809,317,211
+cage09
+  bounds: 4,1028,317,211
+cage11
+  bounds: 4,1247,317,211
+cage13
+  bounds: 329,809,317,211
+cage15
+  bounds: 329,1028,317,211
+cage16
+  bounds: 329,1247,317,211
+cage10
+  bounds: 654,809,316,211
+cage12
+  bounds: 654,1028,316,211
+cage14
+  bounds: 654,1247,316,211
+cage07
+  bounds: 886,4,317,210
+cage17
+  bounds: 886,222,317,210
+cage06
+  bounds: 886,440,317,209
+cage18
+  bounds: 1211,4,317,209
+cage05
+  bounds: 1536,4,317,208
+cage19
+  bounds: 1536,220,317,208
+footprint
+  bounds: 4,1466,350,188
+cage04
+  bounds: 1211,221,317,206
+cage20
+  bounds: 1211,435,317,206
+cage03
+  bounds: 1536,436,317,204
+cage21
+  bounds: 1536,648,317,204
+cage02
+  bounds: 1211,649,317,202
+cage22
+  bounds: 978,859,317,202
+cage01
+  bounds: 978,1069,316,199
+cage23
+  bounds: 978,1276,316,199
+cageOpen
+  bounds: 1302,1069,317,197
+cage00
+  bounds: 1303,860,317,197
+topBar
+  bounds: 1628,860,415,146
+frontLip
+  bounds: 362,1483,213,174
+loadFrame
+  bounds: 1861,4,178,162
+pail00
+  bounds: 583,1483,155,151
+pail01
+  bounds: 746,1483,155,151
+pail02
+  bounds: 909,1483,155,151
+pail03
+  bounds: 1072,1483,155,151
+pail04
+  bounds: 1235,1483,155,151
+pail05
+  bounds: 1861,174,155,151
+pail06
+  bounds: 1861,333,155,151
+pail07
+  bounds: 1861,492,155,151
+pail08
+  bounds: 1861,651,155,151
+pail09
+  bounds: 978,657,155,151
+pail10
+  bounds: 1302,1274,155,151
+pail11
+  bounds: 1398,1433,155,151
+pail12
+  bounds: 1465,1274,155,151
+pail13
+  bounds: 1627,1065,155,151
+pail14
+  bounds: 1561,1433,155,151
+pail15
+  bounds: 1628,1224,155,151
+pail16
+  bounds: 1790,1014,155,151
+pailFront
+  bounds: 1791,1173,151,114
+tap
+  bounds: 1724,1383,98,145
+grip
+  bounds: 1724,1536,46,118
+beam
+  bounds: 978,816,149,31
+beeBody
+  bounds: 886,657,78,55
+honey
+  bounds: 1141,657,28,149
+hub
+  bounds: 886,720,70,54
+valve
+  bounds: 1861,810,99,35
+wave
+  bounds: 1968,810,70,39
+glint
+  bounds: 1398,1592,34,46
+wingFar
+  bounds: 1628,1014,32,43
+splash
+  bounds: 1135,816,41,26
+wingNear
+  bounds: 583,1646,35,14
+drop
+  bounds: 1184,657,17,23

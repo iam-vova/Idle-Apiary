@@ -1,0 +1,148 @@
+{
+  "Flowerbeds": {
+    "skins": [
+      "Clover-1",
+      "Clover-2",
+      "Clover-3",
+      "Lavender-1",
+      "Lavender-2",
+      "Lavender-3",
+      "Buckwheat-1",
+      "Buckwheat-2",
+      "Buckwheat-3"
+    ],
+    "pixelsPerMeter": 346,
+    "footprint": [
+      [
+        -407.409,
+        -62.387
+      ],
+      [
+        -125.717,
+        -225.504
+      ],
+      [
+        407.409,
+        62.387
+      ],
+      [
+        125.717,
+        225.504
+      ]
+    ],
+    "sprite": {
+      "size": [
+        928,
+        796
+      ],
+      "anchor": [
+        464,
+        523
+      ]
+    },
+    "animations": {
+      "Idle": {
+        "duration": 4,
+        "loop": true,
+        "events": []
+      },
+      "Water": {
+        "duration": 2.2,
+        "loop": false,
+        "events": [
+          {
+            "name": "watered",
+            "time": 1.73333
+          }
+        ]
+      },
+      "Watered": {
+        "duration": 4,
+        "loop": true,
+        "events": []
+      },
+      "Dry": {
+        "duration": 1,
+        "loop": false,
+        "events": [
+          {
+            "name": "dried",
+            "time": 0.73333
+          }
+        ]
+      }
+    }
+  },
+  "HoneyShop": {
+    "skins": [
+      "Shop-01",
+      "Shop-02",
+      "Shop-03",
+      "Shop-04",
+      "Shop-05",
+      "Shop-06",
+      "Shop-07",
+      "Shop-08",
+      "Shop-09",
+      "Shop-10",
+      "Shop-11",
+      "Shop-12"
+    ],
+    "pixelsPerMeter": 285,
+    "footprint": [
+      [
+        -393.298,
+        -1.513
+      ],
+      [
+        118.567,
+        -181.81
+      ],
+      [
+        393.298,
+        1.513
+      ],
+      [
+        -118.567,
+        181.81
+      ]
+    ],
+    "sprite": {
+      "size": [
+        1040,
+        1152
+      ],
+      "anchor": [
+        520,
+        856
+      ]
+    },
+    "animations": {
+      "Idle": {
+        "duration": 5,
+        "loop": true,
+        "events": []
+      },
+      "Sale": {
+        "duration": 2,
+        "loop": false,
+        "events": [
+          {
+            "name": "sold",
+            "time": 0.6
+          }
+        ]
+      },
+      "Upgrade": {
+        "duration": 2,
+        "loop": false,
+        "events": [
+          {
+            "name": "upgraded",
+            "time": 0.73333
+          }
+        ]
+      }
+    }
+  }
+}

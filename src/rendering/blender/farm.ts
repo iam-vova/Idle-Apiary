@@ -23,10 +23,14 @@ export interface FarmObject {
   landing?: Landmark
   /** Слои улучшенного улья по номеру модели: 2 — третий корпус, 3 — с медовой надставкой. */
   levels?: Record<string, { image: string; shadow: string }>
+  /** Вид из manifest.looks: улей и клумба — по сорту и уровню, лавка — по уровню. image/shadow — вид по умолчанию. */
+  look?: LookKind
   /** Слой политого цветника: тёмная влажная земля и капли. Тень общая. */
   wet?: string
   /** Покадровая анимация поверх слоя (рукоятка медогонки): кадры в ряд, x/y — место в кадре карты. */
   animation?: { image: string; x: number; y: number; width: number; height: number; frames: number; fps: number }
+  /** Скелет Spine поверх слоя (медогонка): начало скелета — в anchor, scale — пикселей карты на единицу Spine. */
+  spine?: { scale: number; skip: string[] }
 }
 export interface ValleyLayout {
   ground: string
@@ -54,6 +58,20 @@ export interface JarHoney {
   b: number
   bottom: number
   top: number
+}
+export type LookKind = 'hive' | 'bed' | 'shop'
+/** Вид постройки: картинки и сдвиг их левых верхних углов от точки основания, в пикселях карты. */
+export interface Look {
+  image: string
+  shadow: string
+  at: [number, number]
+  shadowAt: [number, number]
+}
+/** Виды построек одного типа (общие для всех мест) и скелет Spine поверх неподвижного вида. */
+export interface LookSet {
+  skins: Record<string, Look>
+  /** flip — скелет отражён по горизонтали (клумба: длинной стороной вдоль X карты). */
+  spine?: { scale: number; skip: string[]; flip?: boolean }
 }
 export interface FarmManifest {
   version: 3
@@ -133,6 +151,8 @@ export interface FarmManifest {
    * Воскоплавка (акт 2 «Маленькой пасеки»): слой и тень, место в долине; statue — где те же картинки стоят
    * восковой мастерской «Воскового шедевра» (левые верхние углы обрезанных слоёв).
    */
+  /** Виды ульев, клумб и лавки по ключу: 'clover-3' (сорт-уровень), у лавки — '7'. */
+  looks?: Partial<Record<LookKind, LookSet>>
   melter?: {
     image: string
     shadow: string
@@ -140,10 +160,21 @@ export interface FarmManifest {
     access: Landmark
     footprint_half_m: [number, number]
     statue: { image: [number, number]; shadow: [number, number] }
+    /**
+     * Анимация в долине — скелет Spine (src/assets/spine/wax-melter): слой image — тело постройки из того же атласа,
+     * поверх игра рисует скелет. origin — начало скелета в кадре карты, scale — пикселей карты на единицу Spine,
+     * skip — слоты, которые уже есть в неподвижном слое.
+     */
+    spine?: MelterSpine
   }
   /** Слои построек обрезаны до непрозрачного: где вырез стоит в кадре карты. Нет записи — слой во весь кадр. */
   offsets?: Record<string, [number, number]>
   objects: FarmObject[]
+}
+export interface MelterSpine {
+  origin: [number, number]
+  scale: number
+  skip: string[]
 }
 const manifests = import.meta.glob<unknown>('../../assets/blender/farm-layers/manifest.json', {
   eager: true,
@@ -259,6 +290,21 @@ export function parseFarmManifest(value: unknown): FarmManifest {
   )
     return fail('неверные постройки или ссылки на слои.')
   if (new Set(value.objects.map((o) => o.id)).size !== value.objects.length) return fail('повторяющиеся постройки.')
+  if (
+    value.looks !== undefined &&
+    !(
+      record(value.looks) &&
+      Object.values(value.looks).every(
+        (set) =>
+          record(set) &&
+          record(set.skins) &&
+          Object.values(set.skins).every(
+            (v) => record(v) && file(v.image) && file(v.shadow) && vector(v.at, 2) && vector(v.shadowAt, 2),
+          ),
+      )
+    )
+  )
+    return fail('неверные виды построек.')
   for (const [id, kind] of [
     ['hive_1', 'hive'],
     ['hive_2', 'hive'],
@@ -479,7 +525,9 @@ export function jarLayout(manifest: FarmManifest): FarmManifest {
         access: at.access,
         footprint_half_m: at.footprint_half_m,
         variety: at.variety ?? o.variety,
-        ...(art ? { image: art.image, shadow: art.shadow, wet: art.wet, levels: undefined, exported: true } : {}),
+        ...(art
+          ? { image: art.image, shadow: art.shadow, wet: art.wet, levels: undefined, look: undefined, exported: true }
+          : {}),
       }
     }),
   }
@@ -539,21 +587,61 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
     return value
   }
   const { manifest, layers: valleyLayers } = scenario ? { manifest: base, layers: [] } : withValley(base, url)
+  const lookOffsets: Offsets = []
+  // виды построек дополняют lookOffsets — до того, как из них соберутся положения картинок
+  const objects = manifest.objects
+    .filter((o) => o.exported)
+    .map((o) => ({
+      id: o.id,
+      kind: o.kind as LayerKind,
+      image: url(o.image!),
+      shadow: url(o.shadow!),
+      wet: o.wet ? url(o.wet) : null,
+      animation: o.animation ? { ...o.animation, image: url(o.animation.image) } : null,
+      offset: { x: 0, y: 0 },
+      looks: Object.entries(o.levels ?? {}).map(([level, v]) => ({
+        key: level,
+        image: url(v.image),
+        shadow: url(v.shadow),
+      })),
+      look: null as LookKind | null,
+      // вид по сорту и уровню: свои адреса с меткой места
+      ...(lookLayers(manifest, url, o, o.id, o.anchor.pixel, lookOffsets) ?? {}),
+      // «Восковой шедевр»: на месте медогонки — восковая мастерская
+      ...(scenario === 'statue' && o.id === 'extractor' && manifest.statue
+        ? {
+            image: url(manifest.statue.workshop),
+            shadow: url(manifest.statue.workshopShadow),
+            animation: null,
+            looks: [],
+            look: null,
+          }
+        : {}),
+    }))
+    .concat(valleyLayers.map((l) => l.layer))
   return {
     manifest,
     valley: manifest.valley
       ? { ground: url(manifest.valley.ground), top: manifest.valley.top, gate: manifest.valley.gate }
       : null,
+    /** Скелеты Spine поверх неподвижных видов клумб и лавки. */
+    lookSpine: {
+      hive: manifest.looks?.hive?.spine ?? null,
+      bed: manifest.looks?.bed?.spine ?? null,
+      shop: manifest.looks?.shop?.spine ?? null,
+    },
+    /** Скелет медогонки (кроме «Воскового шедевра», где на её месте мастерская). */
+    extractorSpine: (scenario !== 'statue' && manifest.objects.find((o) => o.id === 'extractor')?.spine) || null,
+    /** Скелет воскоплавки в долине: где и в каком масштабе рисовать. */
+    melterSpine: (!scenario && manifest.melter?.spine) || null,
     /** Где в кадре карты стоит обрезанный слой, по URL картинки. */
     offsets: new Map([
       ...Object.entries(manifest.offsets ?? {}).map(([name, at]) => [url(name), at] as const),
       ...valleyLayers.flatMap((l) => l.offsets),
-      // «Восковой шедевр»: воскоплавка стоит восковой мастерской на месте медогонки
+      ...lookOffsets,
+      // «Восковой шедевр»: тень воскоплавки — у восковой мастерской на месте медогонки (картинка своя, место — в offsets)
       ...(scenario === 'statue' && manifest.melter
-        ? ([
-            [url(manifest.melter.image), manifest.melter.statue.image],
-            [url(manifest.melter.shadow), manifest.melter.statue.shadow],
-          ] as const)
+        ? ([[url(manifest.melter.shadow), manifest.melter.statue.shadow]] as const)
         : []),
     ]),
     ground: url(manifest.ground),
@@ -581,32 +669,7 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
         } satisfies StatueLayers)
       : null,
     atlas: url(manifest.bee.image),
-    objects: manifest.objects
-      .filter((o) => o.exported)
-      .map((o) => ({
-        id: o.id,
-        kind: o.kind as LayerKind,
-        image: url(o.image!),
-        shadow: url(o.shadow!),
-        wet: o.wet ? url(o.wet) : null,
-        animation: o.animation ? { ...o.animation, image: url(o.animation.image) } : null,
-        offset: { x: 0, y: 0 },
-        levels: Object.entries(o.levels ?? {}).map(([level, v]) => ({
-          level: Number(level),
-          image: url(v.image),
-          shadow: url(v.shadow),
-        })),
-        // «Восковой шедевр»: на месте медогонки — восковая мастерская
-        ...(scenario === 'statue' && o.id === 'extractor' && manifest.statue
-          ? {
-              image: url(manifest.statue.workshop),
-              shadow: url(manifest.statue.workshopShadow),
-              animation: null,
-              levels: [],
-            }
-          : {}),
-      }))
-      .concat(valleyLayers.map((l) => l.layer)),
+    objects,
   }
 }
 
@@ -618,6 +681,33 @@ const near = (line: [number, number][], x: number, y: number) =>
  * получает метку места (#v_g3_h1): браузер грузит тот же файл, а сцена хранит отдельное положение.
  */
 type Offsets = (readonly [string, [number, number]])[]
+/**
+ * Виды постройки на её месте: у одной картинки в каждом месте своё положение, поэтому адрес получает метку
+ * места (#id). Положение — точка основания плюс сдвиг вида.
+ */
+function lookLayers(
+  manifest: FarmManifest,
+  url: (name: string) => string,
+  o: FarmObject,
+  id: string,
+  [ax, ay]: [number, number],
+  offsets: Offsets,
+) {
+  const set = o.look ? manifest.looks?.[o.look] : undefined
+  if (!set) return null
+  const place = (name: string, [dx, dy]: [number, number]) => {
+    const tagged = `${url(name)}#${id}`
+    offsets.push([tagged, [Math.round(ax + dx), Math.round(ay + dy)]] as const)
+    return tagged
+  }
+  const looks = Object.entries(set.skins).map(([key, v]) => ({
+    key,
+    image: place(v.image, v.at),
+    shadow: place(v.shadow, v.shadowAt),
+  }))
+  const first = looks.find((l) => l.key === (o.look === 'shop' ? '1' : 'clover-1')) ?? looks[0]!
+  return { looks, image: first.image, shadow: first.shadow, look: o.look! }
+}
 /** Слой-копия на месте долины: адреса с меткой места, положения сдвинуты на (dx, dy). */
 function valleyLayer(
   manifest: FarmManifest,
@@ -634,19 +724,24 @@ function valleyLayer(
     offsets.push([tagged, [Math.round(x + dx), Math.round(y + dy)]] as const)
     return tagged
   }
+  const p: [number, number] = [src.anchor.pixel[0] + dx, src.anchor.pixel[1] + dy]
+  const own = lookLayers(manifest, url, src, id, p, offsets)
   return {
     id,
     kind: src.kind as LayerKind,
-    image: at(src.image)!,
-    shadow: at(src.shadow)!,
+    image: own ? own.image : at(src.image)!,
+    shadow: own ? own.shadow : at(src.shadow)!,
     wet: at(src.wet),
     animation: null,
     offset: { x: 0, y: 0 },
-    levels: Object.entries(src.levels ?? {}).map(([level, v]) => ({
-      level: Number(level),
-      image: at(v.image)!,
-      shadow: at(v.shadow)!,
-    })),
+    look: own?.look ?? null,
+    looks:
+      own?.looks ??
+      Object.entries(src.levels ?? {}).map(([level, v]) => ({
+        key: level,
+        image: at(v.image)!,
+        shadow: at(v.shadow)!,
+      })),
   }
 }
 type ValleyPiece = { layer: ReturnType<typeof valleyLayer>; offsets: Offsets }
@@ -708,7 +803,8 @@ function withValley(
         wet: null,
         animation: null,
         offset: { x: 0, y: 0 },
-        levels: [],
+        looks: [],
+        look: null,
       },
       offsets: [],
     })

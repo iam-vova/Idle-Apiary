@@ -1,0 +1,297 @@
+/**
+ * Свой проигрыватель Spine-экспорта (JSON 4.x + .atlas) для Canvas 2D — без официальных библиотек Spine.
+ * Умеет то, что есть в наших файлах: кости (сдвиг, поворот, масштаб), слоты с прозрачностью и additive,
+ * прямоугольные вложения из атласа, скины (вложение ищется в скине, затем в default); таймлайны rotate / translate / scale костей, alpha и смены вложения
+ * слотов, линейно или ступенькой. Сетки, IK и деформация не поддерживаются — встретятся, будут пропущены.
+ */
+
+interface BoneData {
+  name: string
+  parent: number
+  x: number
+  y: number
+  rotation: number
+  scaleX: number
+  scaleY: number
+}
+interface Region {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+interface Attachment {
+  x: number
+  y: number
+  rotation: number
+  scaleX: number
+  scaleY: number
+  width: number
+  height: number
+  region: Region
+}
+interface SlotData {
+  name: string
+  bone: number
+  alpha: number
+  additive: boolean
+  /** Вложения слота по имени (скин default); attachment — что стоит в позе по умолчанию, null — пусто. */
+  attachments: Map<string, Attachment>
+  attachment: string | null
+}
+type Key = { time: number; a: number; b: number; stepped: boolean }
+interface Animation {
+  duration: number
+  bones: { bone: number; kind: 'rotate' | 'translate' | 'scale'; keys: Key[] }[]
+  slots: { slot: number; keys: Key[] }[]
+  /** Смена вложения слота — ступенькой: имя или null. */
+  swaps: { slot: number; keys: { time: number; name: string | null }[] }[]
+  events: { time: number; name: string; value: string }[]
+}
+export interface SkeletonData {
+  bones: BoneData[]
+  slots: SlotData[]
+  /** Именованные скины: свои вложения по номеру слота поверх default. */
+  skins: Map<string, Map<number, Map<string, Attachment>>>
+  animations: Record<string, Animation>
+  /** Рамка скелета в его единицах (ось Y вверх). */
+  bounds: { x: number; y: number; width: number; height: number }
+}
+
+/** Области атласа по имени: формат .atlas (страница, затем «имя» и строка bounds: x,y,w,h). */
+export function parseAtlas(text: string): Map<string, Region> {
+  const regions = new Map<string, Region>()
+  let name: string | null = null
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    if (!line) continue
+    const colon = line.indexOf(':')
+    if (colon < 0) {
+      name = line
+      continue
+    }
+    if (name && line.startsWith('bounds:')) {
+      const [x, y, width, height] = line
+        .slice(colon + 1)
+        .split(',')
+        .map(Number) as [number, number, number, number]
+      regions.set(name, { x, y, width, height })
+    }
+  }
+  return regions
+}
+
+const keysOf = (list: Record<string, unknown>[], a: string, b: string | null, base: number): Key[] =>
+  list.map((k) => ({
+    time: Number(k.time ?? 0),
+    a: Number(k[a] ?? base),
+    b: b ? Number(k[b] ?? base) : 0,
+    stepped: k.curve === 'stepped',
+  }))
+
+/** Разбор JSON-экспорта Spine. Неизвестное пропускается. */
+export function parseSkeleton(json: any, atlas: Map<string, Region>): SkeletonData {
+  const boneIndex = new Map<string, number>()
+  const bones: BoneData[] = (json.bones ?? []).map((b: any, i: number) => {
+    boneIndex.set(b.name, i)
+    return {
+      name: b.name,
+      parent: b.parent ? boneIndex.get(b.parent)! : -1,
+      x: b.x ?? 0,
+      y: b.y ?? 0,
+      rotation: b.rotation ?? 0,
+      scaleX: b.scaleX ?? 1,
+      scaleY: b.scaleY ?? 1,
+    }
+  })
+  const skin = (json.skins ?? []).find((s: any) => s.name === 'default')?.attachments ?? {}
+  const attachmentsOf = (list: Record<string, any>) => {
+    const out = new Map<string, Attachment>()
+    for (const [name, a] of Object.entries<any>(list)) {
+      const region = (a.type ?? 'region') === 'region' ? atlas.get(a.path ?? name) : undefined
+      if (region)
+        out.set(name, {
+          x: a.x ?? 0,
+          y: a.y ?? 0,
+          rotation: a.rotation ?? 0,
+          scaleX: a.scaleX ?? 1,
+          scaleY: a.scaleY ?? 1,
+          width: a.width ?? region.width,
+          height: a.height ?? region.height,
+          region,
+        })
+    }
+    return out
+  }
+  const slotIndex = new Map<string, number>()
+  const slots: SlotData[] = (json.slots ?? []).map((s: any, i: number) => {
+    slotIndex.set(s.name, i)
+    const attachments = attachmentsOf(skin[s.name] ?? {})
+    return {
+      name: s.name,
+      bone: boneIndex.get(s.bone)!,
+      alpha: s.color ? parseInt(String(s.color).slice(6, 8) || 'ff', 16) / 255 : 1,
+      additive: s.blend === 'additive',
+      attachments,
+      attachment: s.attachment ?? null,
+    }
+  })
+  const skins = new Map<string, Map<number, Map<string, Attachment>>>()
+  for (const sk of json.skins ?? []) {
+    if (sk.name === 'default') continue
+    const bySlot = new Map<number, Map<string, Attachment>>()
+    for (const [slot, list] of Object.entries<any>(sk.attachments ?? {})) {
+      const index = slotIndex.get(slot)
+      if (index !== undefined) bySlot.set(index, attachmentsOf(list))
+    }
+    skins.set(sk.name, bySlot)
+  }
+  const animations: Record<string, Animation> = {}
+  for (const [name, anim] of Object.entries<any>(json.animations ?? {})) {
+    const out: Animation = { duration: 0, bones: [], slots: [], swaps: [], events: [] }
+    for (const [bone, timelines] of Object.entries<any>(anim.bones ?? {})) {
+      const index = boneIndex.get(bone)
+      if (index === undefined) continue
+      for (const kind of ['rotate', 'translate', 'scale'] as const) {
+        if (!timelines[kind]) continue
+        const keys =
+          kind === 'rotate'
+            ? keysOf(timelines[kind], 'value', null, 0)
+            : keysOf(timelines[kind], 'x', 'y', kind === 'scale' ? 1 : 0)
+        out.bones.push({ bone: index, kind, keys })
+      }
+    }
+    for (const [slot, timelines] of Object.entries<any>(anim.slots ?? {})) {
+      const index = slotIndex.get(slot)
+      if (index === undefined) continue
+      if (timelines.alpha) out.slots.push({ slot: index, keys: keysOf(timelines.alpha, 'value', null, 1) })
+      if (timelines.attachment)
+        out.swaps.push({
+          slot: index,
+          keys: timelines.attachment.map((k: any) => ({ time: k.time ?? 0, name: k.name ?? null })),
+        })
+    }
+    for (const e of anim.events ?? []) out.events.push({ time: e.time ?? 0, name: e.name, value: e.string ?? '' })
+    out.duration = Math.max(
+      0,
+      ...out.bones.flatMap((t) => t.keys.map((k) => k.time)),
+      ...out.slots.flatMap((t) => t.keys.map((k) => k.time)),
+      ...out.swaps.flatMap((t) => t.keys.map((k) => k.time)),
+      ...out.events.map((e) => e.time),
+    )
+    animations[name] = out
+  }
+  const s = json.skeleton ?? {}
+  return {
+    bones,
+    slots,
+    skins,
+    animations,
+    bounds: { x: s.x ?? 0, y: s.y ?? 0, width: s.width ?? 0, height: s.height ?? 0 },
+  }
+}
+
+/** Значение таймлайна в момент time: до первого ключа — первый, после последнего — последний. */
+function sample(keys: Key[], time: number): [number, number] {
+  const first = keys[0]!
+  if (time <= first.time || keys.length === 1) return [first.a, first.b]
+  for (let i = 1; i < keys.length; i++) {
+    const next = keys[i]!
+    if (time < next.time) {
+      const prev = keys[i - 1]!
+      if (prev.stepped) return [prev.a, prev.b]
+      const t = (time - prev.time) / (next.time - prev.time)
+      return [prev.a + (next.a - prev.a) * t, prev.b + (next.b - prev.b) * t]
+    }
+  }
+  const last = keys[keys.length - 1]!
+  return [last.a, last.b]
+}
+
+/**
+ * Рисует позу анимации в момент time (секунды от начала клипа).
+ * Начало координат скелета ставится в (x, y) холста, scale — пикселей холста на единицу Spine; ось Y скелета
+ * смотрит вверх. skip — слоты, которые уже есть в неподвижном слое (тело постройки, тень под ней);
+ * skin — именованный скин (вид по уровню и сорту).
+ */
+export function drawSkeleton(
+  ctx: CanvasRenderingContext2D,
+  data: SkeletonData,
+  image: CanvasImageSource,
+  animation: string,
+  time: number,
+  at: { x: number; y: number; scale: number; flip?: boolean },
+  skip: ReadonlySet<string> = new Set(),
+  skin?: string,
+) {
+  const anim = data.animations[animation],
+    own = skin ? data.skins.get(skin) : undefined
+  const local = data.bones.map((b) => ({ x: b.x, y: b.y, rotation: b.rotation, scaleX: b.scaleX, scaleY: b.scaleY }))
+  const alpha = data.slots.map((s) => s.alpha)
+  const shown = data.slots.map((s) => s.attachment)
+  if (anim) {
+    for (const t of anim.bones) {
+      const [a, b] = sample(t.keys, time),
+        bone = local[t.bone]!,
+        setup = data.bones[t.bone]!
+      if (t.kind === 'rotate') bone.rotation = setup.rotation + a
+      else if (t.kind === 'translate') {
+        bone.x = setup.x + a
+        bone.y = setup.y + b
+      } else {
+        bone.scaleX = setup.scaleX * a
+        bone.scaleY = setup.scaleY * b
+      }
+    }
+    for (const t of anim.slots) alpha[t.slot] = sample(t.keys, time)[0]
+    for (const t of anim.swaps) {
+      // ступенькой: последний ключ, чьё время уже наступило; до первого — поза по умолчанию
+      let name: string | null | undefined
+      for (const k of t.keys) if (k.time <= time) name = k.name
+      if (name !== undefined) shown[t.slot] = name
+    }
+  }
+  // мировые матрицы костей: родитель раньше потомка (так их пишет экспорт)
+  const world = new Float64Array(data.bones.length * 6)
+  data.bones.forEach((b, i) => {
+    const l = local[i]!,
+      r = (l.rotation * Math.PI) / 180,
+      la = Math.cos(r) * l.scaleX,
+      lb = -Math.sin(r) * l.scaleY,
+      lc = Math.sin(r) * l.scaleX,
+      ld = Math.cos(r) * l.scaleY
+    const p = b.parent * 6,
+      [pa, pb, pc, pd, px, py] =
+        b.parent < 0
+          ? [1, 0, 0, 1, 0, 0]
+          : [world[p]!, world[p + 1]!, world[p + 2]!, world[p + 3]!, world[p + 4]!, world[p + 5]!]
+    const o = i * 6
+    world[o] = pa * la + pb * lc
+    world[o + 1] = pa * lb + pb * ld
+    world[o + 2] = pc * la + pd * lc
+    world[o + 3] = pc * lb + pd * ld
+    world[o + 4] = pa * l.x + pb * l.y + px
+    world[o + 5] = pc * l.x + pd * l.y + py
+  })
+  ctx.save()
+  ctx.translate(at.x, at.y)
+  ctx.scale(at.flip ? -at.scale : at.scale, -at.scale)
+  data.slots.forEach((slot, i) => {
+    const name = shown[i],
+      att = name ? (own?.get(i)?.get(name) ?? slot.attachments.get(name)) : undefined,
+      a = alpha[i]!
+    if (!att || a <= 0.003 || skip.has(slot.name)) return
+    const o = slot.bone * 6
+    ctx.save()
+    ctx.transform(world[o]!, world[o + 2]!, world[o + 1]!, world[o + 3]!, world[o + 4]!, world[o + 5]!)
+    ctx.translate(att.x, att.y)
+    ctx.rotate((att.rotation * Math.PI) / 180)
+    ctx.scale(att.scaleX, -att.scaleY) // картинка атласа — ось Y вниз
+    ctx.globalAlpha = Math.min(1, a)
+    ctx.globalCompositeOperation = slot.additive ? 'lighter' : 'source-over'
+    const r = att.region
+    ctx.drawImage(image, r.x, r.y, r.width, r.height, -att.width / 2, -att.height / 2, att.width, att.height)
+    ctx.restore()
+  })
+  ctx.restore()
+}

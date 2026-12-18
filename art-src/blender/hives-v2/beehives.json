@@ -1,0 +1,626 @@
+{
+  "name": "Beehives",
+  "unit": "meter",
+  "up": "+Y",
+  "front": "+Z",
+  "pivot": [
+    0,
+    0,
+    0
+  ],
+  "animation": {
+    "name": "Idle",
+    "seconds": 6,
+    "loop": true
+  },
+  "sprite": {
+    "width": 640,
+    "height": 640,
+    "anchor": [
+      0.5,
+      0.8488
+    ]
+  },
+  "variants": [
+    {
+      "name": "Clover-1",
+      "variety": "clover",
+      "level": 1,
+      "boxes": 1,
+      "lantern": false,
+      "jars": 0,
+      "icon": "Icons/Clover.png",
+      "sprite": "Sprites/Clover-1.png",
+      "detailed": {
+        "file": "GLB/Clover-1.glb",
+        "triangles": 12042,
+        "bytes": 388648,
+        "boundsMin": [
+          -0.55307,
+          0.0,
+          -0.50015
+        ],
+        "boundsMax": [
+          0.55307,
+          0.9778,
+          0.5413
+        ]
+      },
+      "map": {
+        "file": "Map/Clover-1.glb",
+        "triangles": 3546,
+        "bytes": 174368,
+        "boundsMin": [
+          -0.55148,
+          0.0,
+          -0.50015
+        ],
+        "boundsMax": [
+          0.55148,
+          0.9778,
+          0.5413
+        ]
+      }
+    },
+    {
+      "name": "Clover-2",
+      "variety": "clover",
+      "level": 2,
+      "boxes": 2,
+      "lantern": false,
+      "jars": 0,
+      "icon": "Icons/Clover.png",
+      "sprite": "Sprites/Clover-2.png",
+      "detailed": {
+        "file": "GLB/Clover-2.glb",
+        "triangles": 14226,
+        "bytes": 473272,
+        "boundsMin": [
+          -0.55307,
+          0.0,
+          -0.50015
+        ],
+        "boundsMax": [
+          0.55307,
+          1.2628,
+          0.5413
+        ]
+      },
+      "map": {
+        "file": "Map/Clover-2.glb",
+        "triangles": 4194,
+        "bytes": 215520,
+        "boundsMin": [
+          -0.55148,
+          0.0,
+          -0.50015
+        ],
+        "boundsMax": [
+          0.55148,
+          1.2628,
+          0.5413
+        ]
+      }
+    },
+    {
+      "name": "Clover-3",
+      "variety": "clover",
+      "level": 3,
+      "boxes": 3,
+      "lantern": false,
+      "jars": 0,
+      "icon": "Icons/Clover.png",
+      "sprite": "Sprites/Clover-3.png",
+      "detailed": {
+        "file": "GLB/Clover-3.glb",
+        "triangles": 19322,
+        "bytes": 626864,
+        "boundsMin": [
+          -0.55307,
+          0.0,
+          -0.51305
+        ],
+        "boundsMax": [
+          0.55307,
+          1.5478,
+          0.5413
+        ]
+      },
+      "map": {
+        "file": "Map/Clover-3.glb",
+        "triangles": 6694,
+        "bytes": 299856,
+        "boundsMin": [
+          -0.55148,
+          0.0,
+          -0.51145
+        ],
+        "boundsMax": [
+          0.55148,
+          1.5478,
+          0.5413
+        ]
+      }
+    },
+    {
+      "name": "Clover-4",
+      "variety": "clover",
+      "level": 4,
+      "boxes": 3,
+      "lantern": true,
+      "jars": 2,
+      "icon": "Icons/Clover.png",
+      "sprite": "Sprites/Clover-4.png",
+      "detailed": {
+        "file": "GLB/Clover-4.glb",
+        "triangles": 22372,
+        "bytes": 711352,
+        "boundsMin": [
+          -0.55307,
+          -6e-05,
+          -0.51305
+        ],
+        "boundsMax": [
+          0.66664,
+          1.5478,
+          0.5413
+        ]
+      },
+      "map": {
+        "file": "Map/Clover-4.glb",
+        "triangles": 8664,
+        "bytes": 361492,
+        "boundsMin": [
+          -0.55148,
+          -6e-05,
+          -0.51145
+        ],
+        "boundsMax": [
+          0.66664,
+          1.5478,
+          0.5413
+        ]
+      }
+    },
+    {
+      "name": "Clover-5",
+      "variety": "clover",
+      "level": 5,
+      "boxes": 3,
+      "lantern": true,
+      "jars": 4,
+      "icon": "Icons/Clover.png",
+      "sprite": "Sprites/Clover-5.png",
+      "detailed": {
+        "file": "GLB/Clover-5.glb",
+        "triangles": 31636,
+        "bytes": 917468,
+        "boundsMin": [
+          -0.55795,
+          -6e-05,
+          -0.51305
+        ],
+        "boundsMax": [
+          0.66664,
+          1.5478,
+          0.5413
+        ]
+      },
+      "map": {
+        "file": "Map/Clover-5.glb",
+        "triangles": 12702,
+        "bytes": 480892,
+        "boundsMin": [
+          -0.55727,
+          -6e-05,
+          -0.51145
+        ],
+        "boundsMax": [
+          0.66664,
+          1.5478,
+          0.5413
+        ]
+      }
+    },
+    {
+      "name": "Lavender-1",
+      "variety": "lavender",
+      "level": 1,
+      "boxes": 1,
+      "lantern": false,
+      "jars": 0,
+      "icon": "Icons/Lavender.png",
+      "sprite": "Sprites/Lavender-1.png",
+      "detailed": {
+        "file": "GLB/Lavender-1.glb",
+        "triangles": 13914,
+        "bytes": 428064,
+        "boundsMin": [
+          -0.55307,
+          0.0,
+          -0.50015
+        ],
+        "boundsMax": [
+          0.55307,
+          0.9778,
+          0.5413
+        ]
+      },
+      "map": {
+        "file": "Map/Lavender-1.glb",
+        "triangles": 4282,
+        "bytes": 184672,
+        "boundsMin": [
+          -0.55148,
+          0.0,
+          -0.50015
+        ],
+        "boundsMax": [
+          0.55148,
+          0.9778,
+          0.5413
+        ]
+      }
+    },
+    {
+      "name": "Lavender-2",
+      "variety": "lavender",
+      "level": 2,
+      "boxes": 2,
+      "lantern": false,
+      "jars": 0,
+      "icon": "Icons/Lavender.png",
+      "sprite": "Sprites/Lavender-2.png",
+      "detailed": {
+        "file": "GLB/Lavender-2.glb",
+        "triangles": 16098,
+        "bytes": 512688,
+        "boundsMin": [
+          -0.55307,
+          0.0,
+          -0.50015
+        ],
+        "boundsMax": [
+          0.55307,
+          1.2628,
+          0.5413
+        ]
+      },
+      "map": {
+        "file": "Map/Lavender-2.glb",
+        "triangles": 4930,
+        "bytes": 225824,
+        "boundsMin": [
+          -0.55148,
+          0.0,
+          -0.50015
+        ],
+        "boundsMax": [
+          0.55148,
+          1.2628,
+          0.5413
+        ]
+      }
+    },
+    {
+      "name": "Lavender-3",
+      "variety": "lavender",
+      "level": 3,
+      "boxes": 3,
+      "lantern": false,
+      "jars": 0,
+      "icon": "Icons/Lavender.png",
+      "sprite": "Sprites/Lavender-3.png",
+      "detailed": {
+        "file": "GLB/Lavender-3.glb",
+        "triangles": 21210,
+        "bytes": 667496,
+        "boundsMin": [
+          -0.55307,
+          0.0,
+          -0.51305
+        ],
+        "boundsMax": [
+          0.55307,
+          1.5478,
+          0.5413
+        ]
+      },
+      "map": {
+        "file": "Map/Lavender-3.glb",
+        "triangles": 8230,
+        "bytes": 328404,
+        "boundsMin": [
+          -0.55148,
+          0.0,
+          -0.51145
+        ],
+        "boundsMax": [
+          0.55148,
+          1.5478,
+          0.5413
+        ]
+      }
+    },
+    {
+      "name": "Lavender-4",
+      "variety": "lavender",
+      "level": 4,
+      "boxes": 3,
+      "lantern": true,
+      "jars": 2,
+      "icon": "Icons/Lavender.png",
+      "sprite": "Sprites/Lavender-4.png",
+      "detailed": {
+        "file": "GLB/Lavender-4.glb",
+        "triangles": 24260,
+        "bytes": 751984,
+        "boundsMin": [
+          -0.55307,
+          -6e-05,
+          -0.51305
+        ],
+        "boundsMax": [
+          0.66664,
+          1.5478,
+          0.5413
+        ]
+      },
+      "map": {
+        "file": "Map/Lavender-4.glb",
+        "triangles": 10200,
+        "bytes": 390036,
+        "boundsMin": [
+          -0.55148,
+          -6e-05,
+          -0.51145
+        ],
+        "boundsMax": [
+          0.66664,
+          1.5478,
+          0.5413
+        ]
+      }
+    },
+    {
+      "name": "Lavender-5",
+      "variety": "lavender",
+      "level": 5,
+      "boxes": 3,
+      "lantern": true,
+      "jars": 4,
+      "icon": "Icons/Lavender.png",
+      "sprite": "Sprites/Lavender-5.png",
+      "detailed": {
+        "file": "GLB/Lavender-5.glb",
+        "triangles": 33524,
+        "bytes": 958096,
+        "boundsMin": [
+          -0.55795,
+          -6e-05,
+          -0.51305
+        ],
+        "boundsMax": [
+          0.66664,
+          1.5478,
+          0.5413
+        ]
+      },
+      "map": {
+        "file": "Map/Lavender-5.glb",
+        "triangles": 14238,
+        "bytes": 509436,
+        "boundsMin": [
+          -0.55727,
+          -6e-05,
+          -0.51145
+        ],
+        "boundsMax": [
+          0.66664,
+          1.5478,
+          0.5413
+        ]
+      }
+    },
+    {
+      "name": "Buckwheat-1",
+      "variety": "buckwheat",
+      "level": 1,
+      "boxes": 1,
+      "lantern": false,
+      "jars": 0,
+      "icon": "Icons/Buckwheat.png",
+      "sprite": "Sprites/Buckwheat-1.png",
+      "detailed": {
+        "file": "GLB/Buckwheat-1.glb",
+        "triangles": 13602,
+        "bytes": 421488,
+        "boundsMin": [
+          -0.55307,
+          0.0,
+          -0.50015
+        ],
+        "boundsMax": [
+          0.55307,
+          0.9778,
+          0.5413
+        ]
+      },
+      "map": {
+        "file": "Map/Buckwheat-1.glb",
+        "triangles": 4138,
+        "bytes": 181348,
+        "boundsMin": [
+          -0.55148,
+          0.0,
+          -0.50015
+        ],
+        "boundsMax": [
+          0.55148,
+          0.9778,
+          0.5413
+        ]
+      }
+    },
+    {
+      "name": "Buckwheat-2",
+      "variety": "buckwheat",
+      "level": 2,
+      "boxes": 2,
+      "lantern": false,
+      "jars": 0,
+      "icon": "Icons/Buckwheat.png",
+      "sprite": "Sprites/Buckwheat-2.png",
+      "detailed": {
+        "file": "GLB/Buckwheat-2.glb",
+        "triangles": 15786,
+        "bytes": 506112,
+        "boundsMin": [
+          -0.55307,
+          0.0,
+          -0.50015
+        ],
+        "boundsMax": [
+          0.55307,
+          1.2628,
+          0.5413
+        ]
+      },
+      "map": {
+        "file": "Map/Buckwheat-2.glb",
+        "triangles": 4786,
+        "bytes": 222500,
+        "boundsMin": [
+          -0.55148,
+          0.0,
+          -0.50015
+        ],
+        "boundsMax": [
+          0.55148,
+          1.2628,
+          0.5413
+        ]
+      }
+    },
+    {
+      "name": "Buckwheat-3",
+      "variety": "buckwheat",
+      "level": 3,
+      "boxes": 3,
+      "lantern": false,
+      "jars": 0,
+      "icon": "Icons/Buckwheat.png",
+      "sprite": "Sprites/Buckwheat-3.png",
+      "detailed": {
+        "file": "GLB/Buckwheat-3.glb",
+        "triangles": 21282,
+        "bytes": 666360,
+        "boundsMin": [
+          -0.55307,
+          0.0,
+          -0.51305
+        ],
+        "boundsMax": [
+          0.55307,
+          1.5478,
+          0.5413
+        ]
+      },
+      "map": {
+        "file": "Map/Buckwheat-3.glb",
+        "triangles": 7286,
+        "bytes": 306836,
+        "boundsMin": [
+          -0.55148,
+          0.0,
+          -0.51145
+        ],
+        "boundsMax": [
+          0.55148,
+          1.5478,
+          0.5413
+        ]
+      }
+    },
+    {
+      "name": "Buckwheat-4",
+      "variety": "buckwheat",
+      "level": 4,
+      "boxes": 3,
+      "lantern": true,
+      "jars": 2,
+      "icon": "Icons/Buckwheat.png",
+      "sprite": "Sprites/Buckwheat-4.png",
+      "detailed": {
+        "file": "GLB/Buckwheat-4.glb",
+        "triangles": 24332,
+        "bytes": 750852,
+        "boundsMin": [
+          -0.55307,
+          -6e-05,
+          -0.51305
+        ],
+        "boundsMax": [
+          0.66664,
+          1.5478,
+          0.5413
+        ]
+      },
+      "map": {
+        "file": "Map/Buckwheat-4.glb",
+        "triangles": 9256,
+        "bytes": 368472,
+        "boundsMin": [
+          -0.55148,
+          -6e-05,
+          -0.51145
+        ],
+        "boundsMax": [
+          0.66664,
+          1.5478,
+          0.5413
+        ]
+      }
+    },
+    {
+      "name": "Buckwheat-5",
+      "variety": "buckwheat",
+      "level": 5,
+      "boxes": 3,
+      "lantern": true,
+      "jars": 4,
+      "icon": "Icons/Buckwheat.png",
+      "sprite": "Sprites/Buckwheat-5.png",
+      "detailed": {
+        "file": "GLB/Buckwheat-5.glb",
+        "triangles": 33596,
+        "bytes": 956964,
+        "boundsMin": [
+          -0.55795,
+          -6e-05,
+          -0.51305
+        ],
+        "boundsMax": [
+          0.66664,
+          1.5478,
+          0.5413
+        ]
+      },
+      "map": {
+        "file": "Map/Buckwheat-5.glb",
+        "triangles": 13294,
+        "bytes": 487872,
+        "boundsMin": [
+          -0.55727,
+          -6e-05,
+          -0.51145
+        ],
+        "boundsMax": [
+          0.66664,
+          1.5478,
+          0.5413
+        ]
+      }
+    }
+  ]
+}

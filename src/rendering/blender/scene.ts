@@ -1,6 +1,12 @@
 import { project, wingFrame, type Point3 } from './flight'
 import type { GameState } from '../../game/model/state'
 import { centerOf } from '../../game/world/grid'
+import { MELTER_RULES } from '../../game/slice/melter'
+import type { LookKind } from './farm'
+import { drawSkeleton, type SkeletonData } from '../spine/skeleton'
+import { loadWaxMelter, waxMelterPage } from '../spine/wax-melter'
+import { honeyExtractorPage, loadHoneyExtractor } from '../spine/honey-extractor'
+import { beehives, flowerbeds, honeyShop } from '../spine/assets'
 import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './production'
 import {
   availableFarmPack,
@@ -69,6 +75,11 @@ const load = (url: string) =>
     image.src = url
   })
 
+/** Ключи видов из manifest.looks: улей и клумба — «сорт-уровень» (у улья — номер модели), лавка — уровень. */
+const hiveKey = (hive: { variety: string; level: number }) => `${hive.variety}-${hiveModel(hive.level)}`
+const bedKey = (bed: { variety: string; level: number }) => `${bed.variety}-${bed.level}`
+const shopKey = (shop: { level: number }) => String(shop.level)
+
 export async function createBlenderScene(
   host: HTMLElement,
   initial: SceneOptions,
@@ -85,11 +96,16 @@ export async function createBlenderScene(
     atlasInfo = pack.manifest.bee
   /** Где в кадре карты стоит обрезанный слой; без записи картинка — во весь кадр. */
   const placement = new WeakMap<Picture, { x: number; y: number }>()
-  /** Спрайты со своим местом и размером (доска, анимация медогонки): не слои во весь кадр. */
+  /** Спрайты со своим местом и размером (доска, анимация медогонки, атлас Spine воскоплавки): не слои во весь кадр. */
   const sprites = new Set([
     standaloneBoard.image,
     standaloneBoard.shadow,
     ...pack.objects.flatMap((o) => (o.animation ? [o.animation.image] : [])),
+    waxMelterPage,
+    honeyExtractorPage,
+    beehives.page,
+    flowerbeds.page,
+    honeyShop.page,
   ])
   /** layer — слой карты: без записи о месте он должен быть во весь кадр. */
   // Цветокоррекция карты: все слои проходят её при загрузке. Фон «Большой банки» уже скорректирован вручную —
@@ -114,17 +130,18 @@ export async function createBlenderScene(
       kind: 'board',
       src: { image: standaloneBoard.image, shadow: standaloneBoard.shadow },
       wet: null,
-      levels: [],
+      looks: [],
+      look: null,
       animation: null,
       ...boardPlacement(standaloneBoard.anchor, farmGeometry(pack.manifest).board, frame),
     })
   const layerById = new Map(objects.filter((o) => o.id).map((o) => [o.id!, o]))
   const boardLayer = objects.find((o) => o.kind === 'board')!
-  /** Вид постройки, который нужен для уровня улья: если слоя уровня нет — ближайший нижний. */
-  const variants = (layer: Layer, level?: number): Src[] => [
-    ...[...layer.levels].sort((a, b) => b.level - a.level).filter((v) => v.level <= hiveModel(level)),
-    layer.src,
-  ]
+  /** Вид постройки по ключу (сорт и уровень); пока его нет — вид по умолчанию. */
+  const variants = (layer: Layer, key?: string): Src[] => {
+    const own = key === undefined ? undefined : layer.looks.find((v) => v.key === key)
+    return own ? [own, layer.src] : [layer.src]
+  }
   const art = new Map<string, Picture>()
   const pending = new Set<string>()
   /** Растёт с каждой догруженной картинкой: статичный слой карты перерисовывается с ней. */
@@ -152,8 +169,8 @@ export async function createBlenderScene(
     return image && shadow ? { image, shadow } : undefined
   }
   /** Вид постройки сейчас: нужный, если загружен; пока грузится — прежний загруженный (нижний уровень, сухая). */
-  function look(layer: Layer, level?: number, wet = false): Skin | undefined {
-    const want = variants(layer, level)
+  function look(layer: Layer, key?: string, wet = false, next?: string): Skin | undefined {
+    const want = variants(layer, key)
     if (wet && layer.wet) {
       const image = pic(layer.wet),
         shadow = pic(layer.src.shadow)
@@ -161,9 +178,9 @@ export async function createBlenderScene(
     }
     pic(want[0]!.image)
     pic(want[0]!.shadow)
-    // заранее — следующий уровень улья и политая клумба: улучшение и полив не ждут сети
-    const next = layer.levels.find((v) => v.level === hiveModel(level) + 1)
-    if (next) [next.image, next.shadow].forEach(request)
+    // заранее — следующий уровень и политая клумба: улучшение и полив не ждут сети
+    const ahead = next === undefined ? undefined : layer.looks.find((v) => v.key === next)
+    if (ahead) [ahead.image, ahead.shadow].forEach(request)
     if (layer.wet) request(layer.wet)
     for (const src of want) {
       const skin = ready(src)
@@ -174,19 +191,19 @@ export async function createBlenderScene(
   /** Картинки, без которых хозяйство из сохранения не показать: их ждёт загрузочный экран. */
   function startUrls(state: GameState | null | undefined) {
     const urls = [boardLayer.src.image, boardLayer.src.shadow]
-    const add = (id: string | undefined, level?: number, wet = false) => {
+    const add = (id: string | undefined, key?: string, wet = false) => {
       const layer = id ? layerById.get(id) : undefined
       if (!layer) return
-      const src = variants(layer, level)[0]!
+      const src = variants(layer, key)[0]!
       urls.push(src.image, src.shadow)
       if (wet && layer.wet) urls.push(layer.wet)
       if (layer.animation) urls.push(layer.animation.image)
     }
-    for (const hive of state?.hives ?? []) add(layerOf(hive), hive.level)
-    for (const bed of state?.flowers ?? []) add(layerOf(bed), undefined, bed.water > 0)
+    for (const hive of state?.hives ?? []) add(layerOf(hive), hiveKey(hive))
+    for (const bed of state?.flowers ?? []) add(layerOf(bed), bedKey(bed), bed.water > 0)
     if (state?.wellLevel) add('well')
     if (state?.extractor) add('extractor')
-    if (state?.shop) add('shop')
+    if (state?.shop) add('shop', shopKey(state.shop))
     if (state?.melter) add('melter')
     return [...new Set(urls)]
   }
@@ -327,7 +344,9 @@ export async function createBlenderScene(
     /** Адреса картинок: сам слой, политая клумба, уровни улья, анимация. Загружаются по надобности. */
     src: { image: string; shadow: string }
     wet: string | null
-    levels: { level: number; image: string; shadow: string }[]
+    /** Виды по ключу: улей и клумба — сорт-уровень, лавка — уровень. look — тип вида (null — один вид). */
+    looks: { key: string; image: string; shadow: string }[]
+    look: LookKind | null
     animation: {
       image: string
       x: number
@@ -695,8 +714,9 @@ export async function createBlenderScene(
     if (!production) return `-:${artVersion}`
     const p = production
     let sig = `${artVersion}|${p.wellLevel}|${!!p.extractor || !!p.statue?.workshop}|${!!p.shop}|${!!p.melter && valleyShown}|${interaction.festival ?? ''}|${jarFill !== null}|`
-    for (const h of p.hives) sig += `h${h.id}:${h.x},${h.y}:${hiveModel(h.level)};`
-    for (const b of p.flowers) sig += `f${b.id}:${b.x},${b.y}:${b.water > 0};`
+    for (const h of p.hives) sig += `h${h.id}:${h.x},${h.y}:${hiveKey(h)};`
+    for (const b of p.flowers) sig += `f${b.id}:${b.x},${b.y}:${bedKey(b)}:${b.water > 0};`
+    if (p.shop) sig += `s${shopKey(p.shop)}`
     return sig
   }
   function placed(): Placed[] {
@@ -709,18 +729,21 @@ export async function createBlenderScene(
   }
   function buildPlaced(): Placed[] {
     const list: Placed[] = []
-    const put = (id: string | undefined, gameId?: number, level?: number, wet = false) => {
+    const put = (id: string | undefined, gameId?: number, key?: string, wet = false, next?: string) => {
       const layer = id ? layerById.get(id) : undefined
       if (!layer) return
-      const skin = look(layer, level, wet)
-      if (skin) list.push({ layer, gameId, skin, key: `${id}:${hiveModel(level)}:${wet}` })
+      const skin = look(layer, key, wet, next)
+      if (skin) list.push({ layer, gameId, skin, key: `${id}:${key ?? ''}:${wet}` })
     }
     if (production) {
-      for (const hive of production.hives) put(layerOf(hive), hive.id, hive.level)
-      for (const bed of production.flowers) put(layerOf(bed), bed.id, undefined, bed.water > 0)
+      for (const hive of production.hives)
+        put(layerOf(hive), hive.id, hiveKey(hive), false, hiveKey({ ...hive, level: hive.level + 1 }))
+      for (const bed of production.flowers)
+        put(layerOf(bed), bed.id, bedKey(bed), bed.water > 0, bedKey({ ...bed, level: bed.level + 1 }))
       if (production.wellLevel > 0) put('well')
       if (production.extractor || production.statue?.workshop) put('extractor')
-      if (production.shop) put('shop')
+      if (production.shop)
+        put('shop', undefined, shopKey(production.shop), false, shopKey({ level: production.shop.level + 1 }))
       // воскоплавка стоит в долине — видна, когда долина показана
       if (production.melter && valleyShown) put('melter')
       if (interaction.festival && interaction.festival !== 'none') put('festival')
@@ -1680,15 +1703,173 @@ export async function createBlenderScene(
     [-0.56, 0.3, 0.48],
     [0.58, 0.34, 0.5],
   ] as const
-  /** Медогонка работает, пока ульи перерабатывают нектар: крутится рукоятка, из крана течёт мёд. */
+  /** Скелет Spine поверх неподвижного слоя постройки; данные грузятся при первом показе. */
+  const skeletons = new Map<string, SkeletonData | 'loading'>()
+  function skeleton(id: string, load: () => Promise<SkeletonData>) {
+    const got = skeletons.get(id)
+    if (got === undefined) {
+      skeletons.set(id, 'loading')
+      void load().then((data) => {
+        skeletons.set(id, data)
+        invalidation.invalidateActors()
+      })
+    }
+    return got === 'loading' ? undefined : got
+  }
+  function drawSpine(
+    data: SkeletonData,
+    image: Picture,
+    name: string,
+    time: number,
+    at: { x: number; y: number; scale: number; flip?: boolean },
+    skip: ReadonlySet<string>,
+    skin?: string,
+  ) {
+    const b = data.bounds,
+      x = at.flip ? -(b.x + b.width) : b.x
+    coverActor(at.x + x * at.scale, at.y - (b.y + b.height) * at.scale, b.width * at.scale, b.height * at.scale)
+    drawSkeleton(ctx!, data, image, name, time, at, skip, skin)
+  }
+  /** Медогонка: пока ульи перерабатывают нектар — полный цикл (загрузка, отжим, слив), иначе над ней летает пчела. */
+  const extractorSkip = new Set(pack?.extractorSpine?.skip ?? [])
   function drawExtractor() {
-    const anim = layerById.get('extractor')?.animation
-    if (!anim || !production?.extractor || !production.hives.some((h) => h.processingProgress !== null)) return
-    const image = pic(anim.image)
-    if (!image) return
-    const f = Math.floor(seconds * anim.fps) % anim.frames
-    coverActor(anim.x, anim.y, anim.width, anim.height)
-    ctx!.drawImage(image, f * anim.width, 0, anim.width, anim.height, anim.x, anim.y, anim.width, anim.height)
+    const spine = pack?.extractorSpine,
+      place = farm.places.get('extractor')
+    if (!spine || !place || !production?.extractor) return
+    const data = skeleton('extractor', loadHoneyExtractor),
+      image = pic(honeyExtractorPage)
+    if (!data || !image) return
+    const name = production.hives.some((h) => h.processingProgress !== null) ? 'Cycle' : 'Idle'
+    const anim = data.animations[name]
+    if (!anim) return
+    const at = projectPoint({ ...place.anchor, z: 0 })
+    drawSpine(data, image, name, seconds % anim.duration, { x: at.x, y: at.y, scale: spine.scale }, extractorSkip)
+  }
+  /** Точка основания постройки в кадре карты: с ней совпадает начало скелета. */
+  const anchorPixel = new Map(pack.manifest.objects.map((o) => [o.id, o.anchor.pixel]))
+  const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1)
+  /** Улей: пчела вылетает из летка и возвращается, у 4–5 уровней качается фонарь; у каждого улья своя фаза. */
+  function drawHives() {
+    const spine = pack?.lookSpine.hive
+    if (!spine || !production) return
+    const data = skeleton('beehives', beehives.load),
+      image = pic(beehives.page)
+    if (!data || !image) return
+    const duration = data.animations.Idle?.duration ?? 6
+    for (const hive of production.hives) {
+      const id = layerOf(hive),
+        layer = id ? layerById.get(id) : undefined,
+        at = id ? anchorPixel.get(id) : undefined
+      if (!layer || layer.look !== 'hive' || !at) continue
+      const time = (seconds + hive.id * 1.37) % duration
+      drawSpine(
+        data,
+        image,
+        'Idle',
+        time,
+        { x: at[0], y: at[1], scale: spine.scale },
+        noSkip,
+        `L${hiveModel(hive.level)}`,
+      )
+    }
+  }
+  const noSkip = new Set<string>()
+  /** Клумба: качается; полили — струя (Water), потом капли (Watered); высохла — Dry, потом снова Idle. */
+  const bedSkip = new Set(pack.lookSpine.bed?.skip ?? [])
+  const bedWet = new Map<number, { wet: boolean; since: number }>()
+  function drawBeds() {
+    const spine = pack?.lookSpine.bed
+    if (!spine || !production) return
+    const data = skeleton('flowerbeds', flowerbeds.load),
+      image = pic(flowerbeds.page)
+    if (!data || !image) return
+    for (const bed of production.flowers) {
+      const id = layerOf(bed),
+        layer = id ? layerById.get(id) : undefined,
+        at = id ? anchorPixel.get(id) : undefined
+      if (!layer || layer.look !== 'bed' || !at) continue
+      const wet = bed.water > 0
+      let state = bedWet.get(bed.id)
+      // при загрузке — сразу нужное состояние, без перехода
+      if (!state) bedWet.set(bed.id, (state = { wet, since: -Infinity }))
+      if (state.wet !== wet) Object.assign(state, { wet, since: seconds })
+      const after = seconds - state.since,
+        phase = bed.id * 0.73
+      const [name, time] = wet
+        ? after < 2.2
+          ? ['Water', after]
+          : ['Watered', (seconds + phase) % 4]
+        : after < 1
+          ? ['Dry', after]
+          : ['Idle', (seconds + phase) % 4]
+      drawSpine(
+        data,
+        image,
+        name,
+        time,
+        { x: at[0], y: at[1], scale: spine.scale, flip: spine.flip },
+        bedSkip,
+        `${capital(bed.variety)}-${Math.min(3, bed.level)}`,
+      )
+    }
+  }
+  /** Лавка: колышется навес; продажа — банка уходит, всплывает монета (Sale); улучшение — Upgrade. */
+  const shopSkip = new Set(pack.lookSpine.shop?.skip ?? [])
+  let shopLevel: number | null = null,
+    shopUpgraded = -Infinity,
+    shopSold = -Infinity
+  function drawShop() {
+    const spine = pack?.lookSpine.shop,
+      shop = production?.shop,
+      layer = layerById.get('shop'),
+      at = anchorPixel.get('shop')
+    if (!spine || !shop || layer?.look !== 'shop' || !at) return
+    if (shopLevel !== null && shop.level > shopLevel) shopUpgraded = seconds
+    shopLevel = shop.level
+    const data = skeleton('honey-shop', honeyShop.load),
+      image = pic(honeyShop.page)
+    if (!data || !image) return
+    const [name, time] =
+      seconds - shopUpgraded < 2
+        ? ['Upgrade', seconds - shopUpgraded]
+        : seconds - shopSold < 2
+          ? ['Sale', seconds - shopSold]
+          : ['Idle', seconds % 5]
+    const level = Math.max(1, Math.min(12, shop.level))
+    drawSpine(
+      data,
+      image,
+      name,
+      time,
+      { x: at[0], y: at[1], scale: spine.scale, flip: spine.flip },
+      shopSkip,
+      `Shop-${String(level).padStart(2, '0')}`,
+    )
+  }
+  /**
+   * Воскоплавка в долине: неподвижный слой — тело постройки, поверх — скелет Spine.
+   * Отливает — клип изделия по ходу отливки (6 и 10 с, как в игре); плавит соты — плавка; иначе ожидание.
+   */
+  let meltSeen = -Infinity
+  const melterSkip = new Set(pack?.melterSpine?.skip ?? [])
+  function drawMelter() {
+    const spine = pack?.melterSpine,
+      m = production?.melter
+    if (!spine || !m || !valleyShown) return
+    const waxMelter = skeleton('melter', loadWaxMelter),
+      image = pic(waxMelterPage)
+    if (!waxMelter || !image) return
+    // соты приходят понемногу и тут же плавятся: плавку держим ещё 3 с после последней
+    if (m.comb > 0.01) meltSeen = seconds
+    const casting = m.progress !== null
+    const name = casting ? (m.mode === 'bar' ? 'CastBar' : 'CastCandle') : seconds - meltSeen < 3 ? 'Melt' : 'Idle'
+    const anim = waxMelter.animations[name]
+    if (!anim) return
+    const time = casting
+      ? Math.min(1, m.progress! / MELTER_RULES.goods[m.mode].time) * anim.duration
+      : seconds % anim.duration
+    const [ox, oy] = spine.origin
+    drawSpine(waxMelter, image, name, time, { x: ox, y: oy, scale: spine.scale }, melterSkip)
   }
   function drawWatering() {
     if (!production) return
@@ -2105,6 +2286,10 @@ export async function createBlenderScene(
     }
     drawWatering()
     drawExtractor()
+    drawMelter()
+    drawHives()
+    drawBeds()
+    drawShop()
     const keeperAnim = keeper?.pose().anim
     syncKeeper(options.playing && !document.hidden ? dt : 0)
     if (keeper && keeperAnim !== 'sit' && keeper.pose().anim === 'sit') initial.onSound?.('bench')
@@ -2249,6 +2434,10 @@ export async function createBlenderScene(
       const p = projectPoint({ ...farm.board, z: 1.75 })
       return { x: camera.x + p.x * camera.scale, y: camera.y + p.y * camera.scale }
     },
+    /** Лавка продала мёд: банка уходит с прилавка, всплывает монета. Не чаще раза в 20 с — продажи идут часто. */
+    shopSale() {
+      if (seconds - shopSold >= 20) shopSold = seconds
+    },
     /** Положение камеры одной строкой: значки над постройками пересчитываются, только когда она меняется. */
     viewKey: () => `${camera.x}|${camera.y}|${camera.scale}`,
     /** Экранные точки для значков над постройками: верх каждого улья и цветник. */
@@ -2257,7 +2446,7 @@ export async function createBlenderScene(
         const q = projectPoint(p)
         return { x: camera.x + q.x * camera.scale, y: camera.y + q.y * camera.scale }
       }
-      const top = (level?: number) => [1.8, 2.25, 2.75, 2.75, 2.75][hiveModel(level) - 1]!
+      const top = (level?: number) => [1.3, 1.6, 1.9, 1.9, 1.9][hiveModel(level) - 1]!
       const hives: Record<number, { x: number; y: number }> = {},
         flowers: Record<number, { x: number; y: number }> = {}
       for (const hive of production?.hives ?? []) {

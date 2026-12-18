@@ -28,7 +28,7 @@ export const MELTER_RULES = {
 }
 
 /** Названия уровней для панели. */
-export const MELTER_TITLES = ['Плавит соты в воск', 'Пресс для рамок', 'Большой котёл', 'Двойная чаша']
+export const MELTER_TITLES = ['Воскоплавка', 'Пресс для рамок', 'Медовые рамки', 'Литьё медалей']
 
 export const melterPrice = (m: MelterState | undefined | null) =>
   m ? (MELTER_RULES.price[m.level] ?? null) : MELTER_RULES.price[0]!

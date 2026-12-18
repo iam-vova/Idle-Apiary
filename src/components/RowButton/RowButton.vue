@@ -26,7 +26,9 @@ withDefaults(
     <span class="row-button__text">
       <b>{{ title }}</b>
       <small>
-        <span v-for="line in text.split('\n')" :key="line">{{ line }}</span>
+        <slot name="text">
+          <span v-for="line in text.split('\n')" :key="line">{{ line }}</span>
+        </slot>
       </small>
       <em v-if="warning">{{ warning }}</em>
     </span>

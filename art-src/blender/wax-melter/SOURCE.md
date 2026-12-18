@@ -29,9 +29,24 @@ ffmpeg -n -framerate 24 -i /tmp/wax-model/frames/%03d.png -vf 'scale=out_color_m
 
 ## В игру
 
-`pack_melter.py` обрезает оба слоя по непрозрачному и сохраняет их в WebP с хэшем в имени. Он записывает в `manifest.json` раздел `melter` (точка в долине, подход, размер площадки, смещения для «Воскового шедевра») и ставит те же файлы в `statue.workshop`. Ещё он обновляет значки `melter.webp` и `workshop.webp`. `goods.py` рендерит значки изделий `src/assets/goods/bar.webp` и `candle.webp`.
+`pack_melter.py` обрезает оба слоя по непрозрачному и сохраняет их в WebP с хэшем в имени. Он записывает в `manifest.json` раздел `melter` (точка в долине, подход, размер площадки, смещения для «Воскового шедевра») и ставит те же файлы в `statue.workshop`. Значки (постройка, соты, воск, брусок, свеча, улучшения) нарисованы отдельно: лист `icons/sheet.png`, вырезанные `icons/*.png`; `pack_icons.py` раскладывает их по `src/assets` в WebP 128 px.
 
 ```sh
-python3 pack_melter.py ../../../src/assets/blender/farm-layers ../../../src/assets/building-icons
-blender -b --factory-startup --python-exit-code 1 -P goods.py -- ../../../src/assets/goods
+python3 pack_melter.py ../../../src/assets/blender/farm-layers
+python3 pack_icons.py ../../../src/assets
+```
+
+## Анимация (Spine)
+
+`spine/` — экспорт Spine 4.2: `WaxMelter-Spine.json`, `.atlas` и `.png`, а в `images/` лежат исходные картинки частей. Клипы `Idle` и `Melt` длятся по 4 с и крутятся по кругу. `CastBar` (6 с) и `CastCandle` (10 с) по длине совпадают с отливкой в игре. Ещё есть события `pourStart`, `pourStop` и `productReady`, игра их пока не использует.
+
+Игра проигрывает скелет своим проигрывателем (`src/rendering/spine/skeleton.ts`), без официальных библиотек Spine. Он понимает кости со сдвигом, поворотом и масштабом, слоты с прозрачностью и additive, прямоугольные вложения из атласа и линейные или ступенчатые ключи. Сетки, IK и смена вложений не поддерживаются.
+
+`pack_melter.py --spine spine` копирует экспорт в `src/assets/spine/wax-melter/`. Тело постройки (слот `body`) из атласа он кладёт неподвижным слоем долины `wax-melter-base.png`, а в манифест пишет `melter.spine`: начало скелета на карте, масштаб 0,25 (400 единиц Spine — 1 м) и слоты, которые игра не рисует (`body` и `groundShadow`, вместо него тень из Blender). Начало скелета в слое 500×500, (190,5; 330,5), подобрано по совпадению тела с `wax-melter-map.png`.
+
+Слой «Воскового шедевра» `wax-melter-map.png` — это кадр 601 (ожидание) из `WaxMelter-Animated.blend`. Его рендерит `render_anim.py` в свете и камере карты.
+
+```sh
+blender -b WaxMelter-Animated.blend -P render_anim.py -- /tmp/wax-full 601 && cp /tmp/wax-full/601.png wax-melter-map.png
+python3 pack_melter.py ../../../src/assets/blender/farm-layers --spine spine
 ```

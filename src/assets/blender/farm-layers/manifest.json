@@ -141,8 +141,9 @@
         0.85
       ],
       "exported": true,
-      "image": "shop-0e269735dd90.png",
-      "shadow": "shop-shadow-643fc4886f38.png"
+      "image": "look-honey-shop-1-bda6a6aec908.webp",
+      "shadow": "look-honey-shop-1-shadow-3a49bfdb8c86.webp",
+      "look": "shop"
     },
     {
       "id": "extractor",
@@ -176,16 +177,14 @@
         0.85
       ],
       "exported": true,
-      "image": "extractor-1e1d70a504c1.png",
-      "shadow": "extractor-shadow-d70a6ed968ab.png",
-      "animation": {
-        "image": "extractor-crank-468f03773420.png",
-        "x": 1392,
-        "y": 910,
-        "width": 48,
-        "height": 87,
-        "frames": 12,
-        "fps": 10
+      "image": "extractor-6502723cb316.webp",
+      "shadow": "extractor-shadow-894409ea6689.webp",
+      "spine": {
+        "scale": 0.316456,
+        "skip": [
+          "shadow",
+          "body"
+        ]
       }
     },
     {
@@ -323,8 +322,8 @@
         0.67
       ],
       "exported": true,
-      "image": "hive_1-6918e01fe27d.png",
-      "shadow": "hive_1-shadow-3d744578be2e.png",
+      "image": "look-clover-1-d20de684f92a.webp",
+      "shadow": "look-clover-1-shadow-197738bc4721.webp",
       "entrance": {
         "world": [
           -2.9,
@@ -347,24 +346,7 @@
           651.1
         ]
       },
-      "levels": {
-        "2": {
-          "image": "hive_1-l2-9ad6882d1372.png",
-          "shadow": "hive_1-l2-shadow-32085c546469.png"
-        },
-        "3": {
-          "image": "hive_1-l3-e967d078d1f1.png",
-          "shadow": "hive_1-l3-shadow-d94d9a8928a4.png"
-        },
-        "4": {
-          "image": "hive_1-l4-6c7a136f7e2c.png",
-          "shadow": "hive_1-l4-shadow-392f30bda575.png"
-        },
-        "5": {
-          "image": "hive_1-l5-35d098606fbf.png",
-          "shadow": "hive_1-l5-shadow-ac88ebafd498.png"
-        }
-      }
+      "look": "hive"
     },
     {
       "id": "hive_2",
@@ -398,8 +380,8 @@
         0.67
       ],
       "exported": true,
-      "image": "hive_2-3b141c9a6ac3.png",
-      "shadow": "hive_2-shadow-6ef8c5ad3213.png",
+      "image": "look-clover-1-d20de684f92a.webp",
+      "shadow": "look-clover-1-shadow-197738bc4721.webp",
       "entrance": {
         "world": [
           -5.2,
@@ -422,24 +404,7 @@
           557.8
         ]
       },
-      "levels": {
-        "2": {
-          "image": "hive_2-l2-8fbcb71d388a.png",
-          "shadow": "hive_2-l2-shadow-05e38d8f34a8.png"
-        },
-        "3": {
-          "image": "hive_2-l3-1599e0b6565c.png",
-          "shadow": "hive_2-l3-shadow-fb6f12eb28a9.png"
-        },
-        "4": {
-          "image": "hive_2-l4-79cea9e6028f.png",
-          "shadow": "hive_2-l4-shadow-bb7f439482a4.png"
-        },
-        "5": {
-          "image": "hive_2-l5-79b158075a32.png",
-          "shadow": "hive_2-l5-shadow-f0dfe58ac509.png"
-        }
-      }
+      "look": "hive"
     },
     {
       "id": "hive_3",
@@ -495,26 +460,9 @@
           740.3
         ]
       },
-      "image": "hive_3-123f4bc74247.png",
-      "shadow": "hive_3-shadow-ebf44d9feb12.png",
-      "levels": {
-        "2": {
-          "image": "hive_3-l2-2e7927664195.png",
-          "shadow": "hive_3-l2-shadow-6ad344914bf5.png"
-        },
-        "3": {
-          "image": "hive_3-l3-0c0570d6383f.png",
-          "shadow": "hive_3-l3-shadow-6b8a3936e7fd.png"
-        },
-        "4": {
-          "image": "hive_3-l4-34eb24fc8599.png",
-          "shadow": "hive_3-l4-shadow-60bdcf59a020.png"
-        },
-        "5": {
-          "image": "hive_3-l5-a0a7c19e9059.png",
-          "shadow": "hive_3-l5-shadow-1988178926dd.png"
-        }
-      }
+      "image": "look-clover-1-d20de684f92a.webp",
+      "shadow": "look-clover-1-shadow-197738bc4721.webp",
+      "look": "hive"
     },
     {
       "id": "hive_4",
@@ -570,26 +518,9 @@
           647.1
         ]
       },
-      "image": "hive_4-5d9624b1e89f.png",
-      "shadow": "hive_4-shadow-bf59e41f403c.png",
-      "levels": {
-        "2": {
-          "image": "hive_4-l2-9809fe6ab45b.png",
-          "shadow": "hive_4-l2-shadow-546f0620085d.png"
-        },
-        "3": {
-          "image": "hive_4-l3-095c22f91d03.png",
-          "shadow": "hive_4-l3-shadow-2f8b309b6eaf.png"
-        },
-        "4": {
-          "image": "hive_4-l4-80d3f20c37c8.png",
-          "shadow": "hive_4-l4-shadow-76d7c235f9d6.png"
-        },
-        "5": {
-          "image": "hive_4-l5-29f21e7fc0b8.png",
-          "shadow": "hive_4-l5-shadow-6eb8d7fb8da8.png"
-        }
-      }
+      "image": "look-clover-1-d20de684f92a.webp",
+      "shadow": "look-clover-1-shadow-197738bc4721.webp",
+      "look": "hive"
     },
     {
       "id": "bed_clover_1",
@@ -619,13 +550,13 @@
         ]
       },
       "footprint_half_m": [
-        0.7,
-        0.5
+        0.75,
+        0.42
       ],
       "exported": true,
-      "image": "bed_clover_1-67b249415693.png",
-      "shadow": "bed_clover_1-shadow-fb69bc9a3448.png",
-      "wet": "bed_clover_1-wet-612258ac2a02.png"
+      "image": "look-flowerbeds-clover-1-8f8d7251d701.webp",
+      "shadow": "look-flowerbeds-clover-1-shadow-99fd1ee21bff.webp",
+      "look": "bed"
     },
     {
       "id": "bed_clover_2",
@@ -655,13 +586,13 @@
         ]
       },
       "footprint_half_m": [
-        0.7,
-        0.5
+        0.75,
+        0.42
       ],
       "exported": true,
-      "image": "bed_clover_2-81adf86b055a.png",
-      "shadow": "bed_clover_2-shadow-fc6fb700622e.png",
-      "wet": "bed_clover_2-wet-cf1dc16a2f1a.png"
+      "image": "look-flowerbeds-clover-1-8f8d7251d701.webp",
+      "shadow": "look-flowerbeds-clover-1-shadow-99fd1ee21bff.webp",
+      "look": "bed"
     },
     {
       "id": "bed_clover_3",
@@ -691,10 +622,13 @@
         ]
       },
       "footprint_half_m": [
-        0.7,
-        0.5
+        0.75,
+        0.42
       ],
-      "exported": false
+      "exported": false,
+      "look": "bed",
+      "image": "look-flowerbeds-clover-1-8f8d7251d701.webp",
+      "shadow": "look-flowerbeds-clover-1-shadow-99fd1ee21bff.webp"
     },
     {
       "id": "bed_clover_4",
@@ -724,10 +658,13 @@
         ]
       },
       "footprint_half_m": [
-        0.7,
-        0.5
+        0.75,
+        0.42
       ],
-      "exported": false
+      "exported": false,
+      "look": "bed",
+      "image": "look-flowerbeds-clover-1-8f8d7251d701.webp",
+      "shadow": "look-flowerbeds-clover-1-shadow-99fd1ee21bff.webp"
     },
     {
       "id": "bed_lavender_5",
@@ -757,13 +694,13 @@
         ]
       },
       "footprint_half_m": [
-        0.7,
-        0.5
+        0.75,
+        0.42
       ],
       "exported": true,
-      "image": "bed_lavender_5-f24b7b9606c8.png",
-      "shadow": "bed_lavender_5-shadow-0d18d763466b.png",
-      "wet": "bed_lavender_5-wet-feb1f37ac366.png"
+      "image": "look-flowerbeds-clover-1-8f8d7251d701.webp",
+      "shadow": "look-flowerbeds-clover-1-shadow-99fd1ee21bff.webp",
+      "look": "bed"
     },
     {
       "id": "bed_lavender_6",
@@ -793,13 +730,13 @@
         ]
       },
       "footprint_half_m": [
-        0.7,
-        0.5
+        0.75,
+        0.42
       ],
       "exported": true,
-      "image": "bed_lavender_6-b1a401d5eed4.png",
-      "shadow": "bed_lavender_6-shadow-9dbd8005a534.png",
-      "wet": "bed_lavender_6-wet-d7f74922606a.png"
+      "image": "look-flowerbeds-clover-1-8f8d7251d701.webp",
+      "shadow": "look-flowerbeds-clover-1-shadow-99fd1ee21bff.webp",
+      "look": "bed"
     },
     {
       "id": "bed_buckwheat_7",
@@ -829,13 +766,13 @@
         ]
       },
       "footprint_half_m": [
-        0.7,
-        0.5
+        0.75,
+        0.42
       ],
       "exported": true,
-      "image": "bed_buckwheat_7-0547dc608eee.png",
-      "shadow": "bed_buckwheat_7-shadow-ac9ca70a3d00.png",
-      "wet": "bed_buckwheat_7-wet-084fd4eefd06.png"
+      "image": "look-flowerbeds-clover-1-8f8d7251d701.webp",
+      "shadow": "look-flowerbeds-clover-1-shadow-99fd1ee21bff.webp",
+      "look": "bed"
     },
     {
       "id": "bed_buckwheat_8",
@@ -865,13 +802,13 @@
         ]
       },
       "footprint_half_m": [
-        0.7,
-        0.5
+        0.75,
+        0.42
       ],
       "exported": true,
-      "image": "bed_buckwheat_8-7079134575f0.png",
-      "shadow": "bed_buckwheat_8-shadow-97902ed3d980.png",
-      "wet": "bed_buckwheat_8-wet-665768c5f77c.png"
+      "image": "look-flowerbeds-clover-1-8f8d7251d701.webp",
+      "shadow": "look-flowerbeds-clover-1-shadow-99fd1ee21bff.webp",
+      "look": "bed"
     }
   ],
   "points": {
@@ -1954,22 +1891,6 @@
     "cell_border_alpha": 0
   },
   "offsets": {
-    "shop-0e269735dd90.png": [
-      1114,
-      616
-    ],
-    "shop-shadow-643fc4886f38.png": [
-      1031,
-      681
-    ],
-    "extractor-1e1d70a504c1.png": [
-      1340,
-      756
-    ],
-    "extractor-shadow-d70a6ed968ab.png": [
-      1351,
-      706
-    ],
     "well-8559e9aad005.png": [
       1793,
       554
@@ -1977,238 +1898,6 @@
     "well-shadow-ccb6459e32f1.png": [
       1760,
       494
-    ],
-    "hive_1-6918e01fe27d.png": [
-      1008,
-      485
-    ],
-    "hive_1-shadow-3d744578be2e.png": [
-      981,
-      404
-    ],
-    "hive_1-l2-9ad6882d1372.png": [
-      994,
-      446
-    ],
-    "hive_1-l2-shadow-32085c546469.png": [
-      917,
-      350
-    ],
-    "hive_1-l3-e967d078d1f1.png": [
-      998,
-      421
-    ],
-    "hive_1-l3-shadow-d94d9a8928a4.png": [
-      926,
-      329
-    ],
-    "hive_2-3b141c9a6ac3.png": [
-      845,
-      392
-    ],
-    "hive_2-shadow-6ef8c5ad3213.png": [
-      772,
-      299
-    ],
-    "hive_2-l2-8fbcb71d388a.png": [
-      832,
-      353
-    ],
-    "hive_2-l2-shadow-05e38d8f34a8.png": [
-      750,
-      256
-    ],
-    "hive_2-l3-1599e0b6565c.png": [
-      836,
-      327
-    ],
-    "hive_2-l3-shadow-fb6f12eb28a9.png": [
-      753,
-      233
-    ],
-    "hive_3-123f4bc74247.png": [
-      852,
-      574
-    ],
-    "hive_3-shadow-ebf44d9feb12.png": [
-      799,
-      588
-    ],
-    "hive_3-l2-2e7927664195.png": [
-      838,
-      536
-    ],
-    "hive_3-l2-shadow-6ad344914bf5.png": [
-      799,
-      464
-    ],
-    "hive_3-l3-0c0570d6383f.png": [
-      842,
-      510
-    ],
-    "hive_3-l3-shadow-6b8a3936e7fd.png": [
-      773,
-      427
-    ],
-    "hive_4-5d9624b1e89f.png": [
-      690,
-      481
-    ],
-    "hive_4-shadow-bf59e41f403c.png": [
-      622,
-      383
-    ],
-    "hive_4-l2-9809fe6ab45b.png": [
-      676,
-      442
-    ],
-    "hive_4-l2-shadow-546f0620085d.png": [
-      594,
-      345
-    ],
-    "hive_4-l3-095c22f91d03.png": [
-      680,
-      416
-    ],
-    "hive_4-l3-shadow-2f8b309b6eaf.png": [
-      598,
-      322
-    ],
-    "bed_clover_1-67b249415693.png": [
-      1538,
-      598
-    ],
-    "bed_clover_1-shadow-fb69bc9a3448.png": [
-      1541,
-      590
-    ],
-    "bed_clover_1-wet-612258ac2a02.png": [
-      1526,
-      597
-    ],
-    "bed_buckwheat_7-0547dc608eee.png": [
-      466,
-      760
-    ],
-    "bed_buckwheat_7-shadow-ac9ca70a3d00.png": [
-      462,
-      759
-    ],
-    "bed_buckwheat_7-wet-084fd4eefd06.png": [
-      454,
-      760
-    ],
-    "bed_buckwheat_8-7079134575f0.png": [
-      593,
-      833
-    ],
-    "bed_buckwheat_8-shadow-97902ed3d980.png": [
-      595,
-      859
-    ],
-    "bed_buckwheat_8-wet-665768c5f77c.png": [
-      581,
-      833
-    ],
-    "bed_lavender_6-b1a401d5eed4.png": [
-      1951,
-      372
-    ],
-    "bed_lavender_6-shadow-9dbd8005a534.png": [
-      1961,
-      335
-    ],
-    "bed_lavender_6-wet-d7f74922606a.png": [
-      1945,
-      372
-    ],
-    "bed_clover_2-81adf86b055a.png": [
-      1778,
-      735
-    ],
-    "bed_clover_2-shadow-fc6fb700622e.png": [
-      1781,
-      710
-    ],
-    "bed_clover_2-wet-cf1dc16a2f1a.png": [
-      1766,
-      735
-    ],
-    "bed_lavender_5-f24b7b9606c8.png": [
-      1683,
-      218
-    ],
-    "bed_lavender_5-shadow-0d18d763466b.png": [
-      1650,
-      125
-    ],
-    "bed_lavender_5-wet-feb1f37ac366.png": [
-      1671,
-      218
-    ],
-    "hive_1-l4-6c7a136f7e2c.png": [
-      998,
-      421
-    ],
-    "hive_1-l4-shadow-392f30bda575.png": [
-      918,
-      332
-    ],
-    "hive_1-l5-35d098606fbf.png": [
-      998,
-      421
-    ],
-    "hive_1-l5-shadow-ac88ebafd498.png": [
-      918,
-      332
-    ],
-    "hive_2-l4-79cea9e6028f.png": [
-      836,
-      327
-    ],
-    "hive_2-l4-shadow-bb7f439482a4.png": [
-      753,
-      233
-    ],
-    "hive_2-l5-79b158075a32.png": [
-      836,
-      327
-    ],
-    "hive_2-l5-shadow-f0dfe58ac509.png": [
-      753,
-      233
-    ],
-    "hive_3-l4-34eb24fc8599.png": [
-      842,
-      510
-    ],
-    "hive_3-l4-shadow-60bdcf59a020.png": [
-      787,
-      436
-    ],
-    "hive_3-l5-a0a7c19e9059.png": [
-      842,
-      510
-    ],
-    "hive_3-l5-shadow-1988178926dd.png": [
-      775,
-      418
-    ],
-    "hive_4-l4-80d3f20c37c8.png": [
-      680,
-      416
-    ],
-    "hive_4-l4-shadow-76d7c235f9d6.png": [
-      598,
-      322
-    ],
-    "hive_4-l5-29f21e7fc0b8.png": [
-      680,
-      416
-    ],
-    "hive_4-l5-shadow-6eb8d7fb8da8.png": [
-      598,
-      322
     ],
     "lantern-s1-1-69cfd90e66c0.png": [
       1440,
@@ -2390,13 +2079,25 @@
       1819,
       699
     ],
-    "wax-melter-e7563bd05a04.webp": [
-      1286,
-      1414
+    "wax-melter-base-e8bc96dde1b6.webp": [
+      1288,
+      1408
+    ],
+    "wax-melter-050fdb27db42.webp": [
+      1365,
+      771
     ],
     "wax-melter-shadow-43273aad4f51.webp": [
       1287,
       1542
+    ],
+    "extractor-6502723cb316.webp": [
+      1338,
+      824
+    ],
+    "extractor-shadow-894409ea6689.webp": [
+      1335,
+      933
     ]
   },
   "grounds": {
@@ -3118,7 +2819,7 @@
     "shadow": "statue-shadow-33e7f7945722.webp",
     "veil": "statue-veil-e764b9a4e4e5.webp",
     "veilShadow": "statue-veil-shadow-6f5c4b27f61a.webp",
-    "workshop": "wax-melter-e7563bd05a04.webp",
+    "workshop": "wax-melter-050fdb27db42.webp",
     "workshopShadow": "wax-melter-shadow-43273aad4f51.webp",
     "props": [
       {
@@ -6743,7 +6444,7 @@
     ]
   ],
   "melter": {
-    "image": "wax-melter-e7563bd05a04.webp",
+    "image": "wax-melter-base-e8bc96dde1b6.webp",
     "shadow": "wax-melter-shadow-43273aad4f51.webp",
     "anchor": {
       "world": [
@@ -6774,12 +6475,497 @@
     "statue": {
       "image": [
         1365,
-        797
+        771
       ],
       "shadow": [
         1366,
         926
       ]
+    },
+    "spine": {
+      "origin": [
+        1400.31,
+        1628.0
+      ],
+      "scale": 0.25,
+      "skip": [
+        "groundShadow",
+        "body"
+      ]
+    }
+  },
+  "looks": {
+    "hive": {
+      "skins": {
+        "buckwheat-1": {
+          "image": "look-buckwheat-1-5b8dcf58e12f.webp",
+          "shadow": "look-buckwheat-1-shadow-cbd66ea1d165.webp",
+          "at": [
+            -73,
+            -102
+          ],
+          "shadowAt": [
+            -57,
+            -56
+          ]
+        },
+        "buckwheat-2": {
+          "image": "look-buckwheat-2-056e7d008857.webp",
+          "shadow": "look-buckwheat-2-shadow-258c1b211ef0.webp",
+          "at": [
+            -73,
+            -125
+          ],
+          "shadowAt": [
+            -54,
+            -62
+          ]
+        },
+        "buckwheat-3": {
+          "image": "look-buckwheat-3-d132c0ca0867.webp",
+          "shadow": "look-buckwheat-3-shadow-5c9c0c43128d.webp",
+          "at": [
+            -73,
+            -149
+          ],
+          "shadowAt": [
+            -67,
+            -69
+          ]
+        },
+        "buckwheat-4": {
+          "image": "look-buckwheat-4-7e0d935ddd4d.webp",
+          "shadow": "look-buckwheat-4-shadow-4b7cddbfad7c.webp",
+          "at": [
+            -73,
+            -149
+          ],
+          "shadowAt": [
+            -67,
+            -69
+          ]
+        },
+        "buckwheat-5": {
+          "image": "look-buckwheat-5-bcc632d03ba5.webp",
+          "shadow": "look-buckwheat-5-shadow-0ac792020dd9.webp",
+          "at": [
+            -73,
+            -149
+          ],
+          "shadowAt": [
+            -67,
+            -69
+          ]
+        },
+        "clover-1": {
+          "image": "look-clover-1-d20de684f92a.webp",
+          "shadow": "look-clover-1-shadow-197738bc4721.webp",
+          "at": [
+            -73,
+            -102
+          ],
+          "shadowAt": [
+            -57,
+            -56
+          ]
+        },
+        "clover-2": {
+          "image": "look-clover-2-b690b372d6de.webp",
+          "shadow": "look-clover-2-shadow-93d2b5514627.webp",
+          "at": [
+            -73,
+            -125
+          ],
+          "shadowAt": [
+            -54,
+            -62
+          ]
+        },
+        "clover-3": {
+          "image": "look-clover-3-6f8578ef3be7.webp",
+          "shadow": "look-clover-3-shadow-3b0afb96bdf1.webp",
+          "at": [
+            -73,
+            -149
+          ],
+          "shadowAt": [
+            -68,
+            -69
+          ]
+        },
+        "clover-4": {
+          "image": "look-clover-4-a28f9f75aa85.webp",
+          "shadow": "look-clover-4-shadow-1980a48ab121.webp",
+          "at": [
+            -73,
+            -149
+          ],
+          "shadowAt": [
+            -68,
+            -69
+          ]
+        },
+        "clover-5": {
+          "image": "look-clover-5-5e6f9afbd088.webp",
+          "shadow": "look-clover-5-shadow-c3c43a14fc90.webp",
+          "at": [
+            -73,
+            -149
+          ],
+          "shadowAt": [
+            -68,
+            -69
+          ]
+        },
+        "lavender-1": {
+          "image": "look-lavender-1-bb6ddfb4d238.webp",
+          "shadow": "look-lavender-1-shadow-57e1b66e03f5.webp",
+          "at": [
+            -73,
+            -102
+          ],
+          "shadowAt": [
+            -57,
+            -56
+          ]
+        },
+        "lavender-2": {
+          "image": "look-lavender-2-61a9d5f69052.webp",
+          "shadow": "look-lavender-2-shadow-7bf41fe3eae8.webp",
+          "at": [
+            -73,
+            -125
+          ],
+          "shadowAt": [
+            -54,
+            -62
+          ]
+        },
+        "lavender-3": {
+          "image": "look-lavender-3-a2a378258ba6.webp",
+          "shadow": "look-lavender-3-shadow-599b0f60b4db.webp",
+          "at": [
+            -73,
+            -149
+          ],
+          "shadowAt": [
+            -67,
+            -69
+          ]
+        },
+        "lavender-4": {
+          "image": "look-lavender-4-80cac5252ce0.webp",
+          "shadow": "look-lavender-4-shadow-e8608325a001.webp",
+          "at": [
+            -73,
+            -149
+          ],
+          "shadowAt": [
+            -67,
+            -69
+          ]
+        },
+        "lavender-5": {
+          "image": "look-lavender-5-5b43d2ad942b.webp",
+          "shadow": "look-lavender-5-shadow-6084673cf0d0.webp",
+          "at": [
+            -73,
+            -149
+          ],
+          "shadowAt": [
+            -67,
+            -69
+          ]
+        }
+      },
+      "spine": {
+        "scale": 0.25,
+        "skip": []
+      }
+    },
+    "bed": {
+      "spine": {
+        "scale": 0.202312,
+        "skip": [
+          "bed",
+          "leaves",
+          "shadow"
+        ],
+        "flip": true
+      },
+      "skins": {
+        "clover-1": {
+          "image": "look-flowerbeds-clover-1-8f8d7251d701.webp",
+          "shadow": "look-flowerbeds-clover-1-shadow-99fd1ee21bff.webp",
+          "at": [
+            -84,
+            -68
+          ],
+          "shadowAt": [
+            -87,
+            -48
+          ]
+        },
+        "clover-2": {
+          "image": "look-flowerbeds-clover-2-8f8d7251d701.webp",
+          "shadow": "look-flowerbeds-clover-2-shadow-99fd1ee21bff.webp",
+          "at": [
+            -84,
+            -68
+          ],
+          "shadowAt": [
+            -87,
+            -48
+          ]
+        },
+        "clover-3": {
+          "image": "look-flowerbeds-clover-3-8f8d7251d701.webp",
+          "shadow": "look-flowerbeds-clover-3-shadow-99fd1ee21bff.webp",
+          "at": [
+            -84,
+            -68
+          ],
+          "shadowAt": [
+            -87,
+            -48
+          ]
+        },
+        "lavender-1": {
+          "image": "look-flowerbeds-lavender-1-054d681fdb39.webp",
+          "shadow": "look-flowerbeds-lavender-1-shadow-99fd1ee21bff.webp",
+          "at": [
+            -84,
+            -68
+          ],
+          "shadowAt": [
+            -87,
+            -48
+          ]
+        },
+        "lavender-2": {
+          "image": "look-flowerbeds-lavender-2-054d681fdb39.webp",
+          "shadow": "look-flowerbeds-lavender-2-shadow-99fd1ee21bff.webp",
+          "at": [
+            -84,
+            -68
+          ],
+          "shadowAt": [
+            -87,
+            -48
+          ]
+        },
+        "lavender-3": {
+          "image": "look-flowerbeds-lavender-3-054d681fdb39.webp",
+          "shadow": "look-flowerbeds-lavender-3-shadow-99fd1ee21bff.webp",
+          "at": [
+            -84,
+            -68
+          ],
+          "shadowAt": [
+            -87,
+            -48
+          ]
+        },
+        "buckwheat-1": {
+          "image": "look-flowerbeds-buckwheat-1-c167e59f6cd8.webp",
+          "shadow": "look-flowerbeds-buckwheat-1-shadow-99fd1ee21bff.webp",
+          "at": [
+            -84,
+            -70
+          ],
+          "shadowAt": [
+            -87,
+            -48
+          ]
+        },
+        "buckwheat-2": {
+          "image": "look-flowerbeds-buckwheat-2-c167e59f6cd8.webp",
+          "shadow": "look-flowerbeds-buckwheat-2-shadow-99fd1ee21bff.webp",
+          "at": [
+            -84,
+            -70
+          ],
+          "shadowAt": [
+            -87,
+            -48
+          ]
+        },
+        "buckwheat-3": {
+          "image": "look-flowerbeds-buckwheat-3-c167e59f6cd8.webp",
+          "shadow": "look-flowerbeds-buckwheat-3-shadow-99fd1ee21bff.webp",
+          "at": [
+            -84,
+            -70
+          ],
+          "shadowAt": [
+            -87,
+            -48
+          ]
+        }
+      }
+    },
+    "shop": {
+      "spine": {
+        "scale": 0.350877,
+        "skip": [
+          "stall",
+          "Stock0",
+          "Rivets",
+          "Straps",
+          "Pot",
+          "Crate",
+          "LampHook",
+          "shadow",
+          "potShadow",
+          "crateShadow"
+        ]
+      },
+      "skins": {
+        "1": {
+          "image": "look-honey-shop-1-bda6a6aec908.webp",
+          "shadow": "look-honey-shop-1-shadow-3a49bfdb8c86.webp",
+          "at": [
+            -162,
+            -291
+          ],
+          "shadowAt": [
+            -151,
+            -69
+          ]
+        },
+        "2": {
+          "image": "look-honey-shop-2-bda6a6aec908.webp",
+          "shadow": "look-honey-shop-2-shadow-3a49bfdb8c86.webp",
+          "at": [
+            -162,
+            -291
+          ],
+          "shadowAt": [
+            -151,
+            -69
+          ]
+        },
+        "3": {
+          "image": "look-honey-shop-3-701578dd56c8.webp",
+          "shadow": "look-honey-shop-3-shadow-3a49bfdb8c86.webp",
+          "at": [
+            -162,
+            -291
+          ],
+          "shadowAt": [
+            -151,
+            -69
+          ]
+        },
+        "4": {
+          "image": "look-honey-shop-4-701578dd56c8.webp",
+          "shadow": "look-honey-shop-4-shadow-3a49bfdb8c86.webp",
+          "at": [
+            -162,
+            -291
+          ],
+          "shadowAt": [
+            -151,
+            -69
+          ]
+        },
+        "5": {
+          "image": "look-honey-shop-5-701578dd56c8.webp",
+          "shadow": "look-honey-shop-5-shadow-3a49bfdb8c86.webp",
+          "at": [
+            -162,
+            -291
+          ],
+          "shadowAt": [
+            -151,
+            -69
+          ]
+        },
+        "6": {
+          "image": "look-honey-shop-6-701578dd56c8.webp",
+          "shadow": "look-honey-shop-6-shadow-3a49bfdb8c86.webp",
+          "at": [
+            -162,
+            -291
+          ],
+          "shadowAt": [
+            -151,
+            -69
+          ]
+        },
+        "7": {
+          "image": "look-honey-shop-7-98efd37544f0.webp",
+          "shadow": "look-honey-shop-7-shadow-df37c9f28e90.webp",
+          "at": [
+            -162,
+            -291
+          ],
+          "shadowAt": [
+            -151,
+            -69
+          ]
+        },
+        "8": {
+          "image": "look-honey-shop-8-51448f8deab0.webp",
+          "shadow": "look-honey-shop-8-shadow-059b8845bc9e.webp",
+          "at": [
+            -162,
+            -291
+          ],
+          "shadowAt": [
+            -151,
+            -69
+          ]
+        },
+        "9": {
+          "image": "look-honey-shop-9-f24b6747cf6c.webp",
+          "shadow": "look-honey-shop-9-shadow-059b8845bc9e.webp",
+          "at": [
+            -162,
+            -291
+          ],
+          "shadowAt": [
+            -151,
+            -69
+          ]
+        },
+        "10": {
+          "image": "look-honey-shop-10-aa36a61b4b3a.webp",
+          "shadow": "look-honey-shop-10-shadow-059b8845bc9e.webp",
+          "at": [
+            -162,
+            -291
+          ],
+          "shadowAt": [
+            -151,
+            -69
+          ]
+        },
+        "11": {
+          "image": "look-honey-shop-11-aa36a61b4b3a.webp",
+          "shadow": "look-honey-shop-11-shadow-059b8845bc9e.webp",
+          "at": [
+            -162,
+            -291
+          ],
+          "shadowAt": [
+            -151,
+            -69
+          ]
+        },
+        "12": {
+          "image": "look-honey-shop-12-aa36a61b4b3a.webp",
+          "shadow": "look-honey-shop-12-shadow-059b8845bc9e.webp",
+          "at": [
+            -162,
+            -291
+          ],
+          "shadowAt": [
+            -151,
+            -69
+          ]
+        }
+      }
     }
   }
 }

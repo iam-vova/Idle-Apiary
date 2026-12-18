@@ -1,22 +1,22 @@
 <script setup lang="ts">
 import { BUILDING_ICONS } from '../../services/building-icons'
-import { GOODS_ICONS } from '../../services/goods-icons'
+import { GOODS_ICONS, MELTER_UPGRADE_ICONS, RAW_ICONS } from '../../services/goods-icons'
+import { coins as coinText } from '../../view-models/blender-farm'
 import type { WaxGood } from '../../game/model/state'
 import type { MelterView } from '../../view-models/melter-view'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
 
-/** Воскоплавка: соты приходят с мёдом, игрок выбирает, что отливать, и улучшает плавку. */
+/** Воскоплавка: запасы сот и воска, карточки изделий (выбор, ход отливки, цена), улучшение. */
 defineProps<{ melter: MelterView; coins: number; ready: boolean }>()
 defineEmits<{ close: []; upgrade: []; mode: [WaxGood] }>()
-const fixed = (n: number) => String(n).replace('.', ',')
 </script>
 
 <template>
   <div class="melter-panel">
     <PanelHead
       title="Воскоплавка"
-      :sub="`Уровень ${melter.level} · ${melter.title}`"
+      :sub="`Ур. ${melter.level}`"
       :pips="{
         level: melter.level,
         max: melter.maxLevel,
@@ -27,53 +27,81 @@ const fixed = (n: number) => String(n).replace('.', ',')
     >
       <img :src="BUILDING_ICONS.melter" alt="" />
     </PanelHead>
-    <p class="game-panel__text">
-      Соты приходят сами: {{ fixed(melter.yield) }} соты с каждой банки мёда. Изделия просят заказы на доске; готовые
-      сами уходят в принятый заказ.
-    </p>
-    <dl class="melter-panel__stock">
-      <div>
-        <dt>Соты</dt>
-        <dd>{{ melter.comb }} / {{ melter.combCap }}</dd>
+
+    <div class="melter-panel__raw">
+      <div class="melter-panel__res" title="Соты: приходят сами с каждой банки мёда">
+        <img :src="RAW_ICONS.comb" alt="" />
+        <span>
+          <small>Соты</small>
+          <b>{{ melter.comb }} / {{ melter.combCap }}</b>
+        </span>
       </div>
-      <div>
-        <dt>Воск</dt>
-        <dd>{{ melter.wax }} · +{{ fixed(melter.melt) }}/с</dd>
+      <div class="melter-panel__res" title="Воск: плавится из сот">
+        <img :src="RAW_ICONS.wax" alt="" />
+        <span>
+          <small>Воск</small>
+          <b>
+            {{ melter.wax }}
+            <em>+{{ melter.melt }}/с</em>
+          </b>
+        </span>
       </div>
-      <div v-for="g in melter.goods" :key="g.good">
-        <dt>{{ g.plural[0]!.toUpperCase() + g.plural.slice(1) }}</dt>
-        <dd>
-          {{ g.stock }} / {{ g.cap }}
-          <template v-if="g.want">· в заказе {{ g.got }} из {{ g.want }}</template>
-        </dd>
-      </div>
-    </dl>
-    <p class="melter-panel__status">{{ melter.status }}</p>
-    <h3 class="melter-panel__label">Что отливать</h3>
-    <RowButton
-      v-for="g in melter.goods"
-      :key="g.good"
-      :title="g.name"
-      :text="`${g.wax} воска · ${g.time} с · стоит как ${g.honey} банки лугового`"
-      :price="null"
-      :show-price="false"
-      :picked="melter.mode === g.good"
-      :disabled="!ready"
-      @click="$emit('mode', g.good)"
-    >
-      <img class="melter-panel__good" :src="GOODS_ICONS[g.good]" alt="" />
-    </RowButton>
+      <button class="melter-panel__help" type="button" :title="melter.help" :aria-label="melter.help">
+        <i class="game-icon game-icon--question" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <h3 class="melter-panel__label">Производство</h3>
+    <div class="melter-panel__goods">
+      <button
+        v-for="g in melter.goods"
+        :key="g.good"
+        class="melter-panel__good game-button"
+        :class="{ 'melter-panel__good--picked': melter.mode === g.good }"
+        :disabled="!ready"
+        :aria-pressed="melter.mode === g.good"
+        @click="$emit('mode', g.good)"
+      >
+        <i v-if="melter.mode === g.good" class="melter-panel__check game-icon game-icon--check" aria-hidden="true"></i>
+        <span class="melter-panel__stock">{{ g.stock }} / {{ g.cap }}</span>
+        <img :src="GOODS_ICONS[g.good]" alt="" />
+        <b>{{ g.name }}</b>
+        <span class="melter-panel__recipe">
+          <img :src="RAW_ICONS.wax" alt="воск" />
+          {{ g.wax }} · {{ g.time }} сек
+        </span>
+        <span class="melter-panel__price">
+          <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+          {{ coinText(g.price) }}
+        </span>
+        <span v-if="g.want" class="melter-panel__order" title="Принятый заказ">
+          <i class="game-icon game-icon--board" aria-hidden="true"></i>
+          {{ g.got }} / {{ g.want }}
+        </span>
+        <span v-if="melter.mode === g.good" class="game-bar melter-panel__cast" aria-hidden="true">
+          <span class="game-bar__fill" :style="{ width: `${(g.progress ?? 0) * 100}%` }"></span>
+        </span>
+      </button>
+    </div>
+    <p v-if="melter.idle" class="melter-panel__idle">{{ melter.idle }}</p>
+
     <RowButton
       v-if="melter.upgrade"
-      :title="`Улучшить: ${melter.upgrade.title.toLowerCase()}`"
-      :text="melter.upgrade.text"
+      :title="melter.upgrade.title"
+      text=""
       :price="melter.upgrade.price"
       :disabled="!ready || coins < melter.upgrade.price"
       @click="$emit('upgrade')"
     >
-      <i class="game-icon game-icon--box" aria-hidden="true"></i>
+      <img :src="MELTER_UPGRADE_ICONS[melter.upgrade.icon]" alt="" />
+      <template #text>
+        <span v-for="line in melter.upgrade.lines" :key="line.label">
+          {{ line.label }}: {{ line.from }} →
+          <strong class="melter-panel__new">{{ line.to }}</strong>
+        </span>
+      </template>
     </RowButton>
-    <p v-else class="game-panel__text">Максимальный уровень.</p>
+    <p v-else class="game-panel__text">Максимальный уровень</p>
   </div>
 </template>
 
