@@ -60,19 +60,24 @@ for f in sorted(glob.glob(os.path.join(HIVES, '*-[0-9].png'))):
 
 def fit_shape(footprint, ppm):
     """Поправка ракурса Spine под камеру карты (азимут 45°, наклон 35°): стороны опорного прямоугольника
-    ложатся вдоль осей карты, вертикали остаются вертикальными. Возвращает (a, c, d) и стороны в метрах."""
+    ложатся вдоль осей карты, вертикали остаются вертикальными. Возвращает (a, b, c, d) и стороны в метрах."""
     import numpy as np
     f = np.array(footprint, float)
     e1, e2 = f[1] - f[0], f[2] - f[1]
     if e1[1] > 0:  # первая — та, что уходит вправо вниз (ось X карты)
         e1, e2 = e2, e1
     u1, u2 = np.array([0.70711, -0.40558]), np.array([0.70711, 0.40558])
-    # x' = a·ex; y' = c·ex + d·ey; длины сторон L1, L2 подбираются так, чтобы направления совпали точно
-    a = 1.0
-    l1, l2 = a * abs(e1[0]) / (u1[0] * ppm), a * abs(e2[0]) / (u2[0] * ppm)
+    # x' = x; y' = c·x + d·y: направления совпадают точно
+    l1, l2 = abs(e1[0]) / (u1[0] * ppm), abs(e2[0]) / (u2[0] * ppm)
     t1, t2 = l1 * ppm * u1 * np.sign(e1[0]), l2 * ppm * u2 * np.sign(e2[0])
     c, d = np.linalg.solve(np.array([[e1[0], e1[1]], [e2[0], e2[1]]]), np.array([t1[1], t2[1]]))
-    return (a, round(float(c), 5), round(float(d), 5)), (l1, l2)
+    return (1.0, 0.0, round(float(c), 5), round(float(d), 5)), (l1, l2)
+
+
+# Лавку в Spine сняли с другого азимута: если только поворачивать стороны, она сжимается в глубину (2,3 × 1,2 м
+# вместо 2,34 × 1,42). Поправка подобрана численно (Nelder–Mead): стороны под 30°, пропорции почти свои (1,74),
+# столбы наклонены на 3,5°, площадь та же.
+SHOP_SHAPE = (0.9331, 0.0641, -0.1475, 1.0616)
 
 
 def spine_looks(kind, folder, scale, shadows, key, flip=False, shape=None):
@@ -109,16 +114,16 @@ def spine_looks(kind, folder, scale, shadows, key, flip=False, shape=None):
 
 # Клумбы и лавка нарисованы в Spine в своём ракурсе: стороны идут под другими углами, чем на карте, и постройки
 # стоят криво относительно дорожек и площадок. Поправка (fit_shape) разворачивает стороны вдоль осей карты;
-# размер — по длинной стороне: клумба 1,5 м, лавка 2,3 м (как прежняя и её мощёная площадка).
+# клумба — 1,5 м по длинной стороне, лавка — в натуральную величину.
 spec = json.load(open(os.path.join(HERE, 'flowerbeds-honeyshop.json')))
 bed_shape, (b1, b2) = fit_shape(spec['Flowerbeds']['footprint'], spec['Flowerbeds']['pixelsPerMeter'])
-shop_shape, (s1, s2) = fit_shape(spec['HoneyShop']['footprint'], spec['HoneyShop']['pixelsPerMeter'])
+shop_shape = SHOP_SHAPE
 BED_SCALE = 100 / spec['Flowerbeds']['pixelsPerMeter'] * 1.5 / max(b1, b2)
-SHOP_SCALE = 100 / spec['HoneyShop']['pixelsPerMeter'] * 2.3 / max(s1, s2)
+SHOP_SCALE = 100 / spec['HoneyShop']['pixelsPerMeter']  # в натуральную величину
 looks['bed'] = spine_looks('flowerbeds', BEDS, BED_SCALE, ['shadow'], lambda s: s.lower(), flip=True, shape=bed_shape)
 looks['shop'] = spine_looks('honey-shop', SHOP, SHOP_SCALE, ['shadow', 'potShadow', 'crateShadow'],
                             lambda s: str(int(s.split('-')[1])), shape=shop_shape)
-print('shape', bed_shape, (b1, b2), shop_shape, (s1, s2))
+print('shape', bed_shape, (b1, b2), shop_shape)
 m['looks'] = looks
 
 # объекты: вид по типу; прежние картинки ульев, клумб и лавки больше не нужны

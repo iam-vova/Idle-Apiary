@@ -30,7 +30,7 @@ export interface FarmObject {
   /** Покадровая анимация поверх слоя (рукоятка медогонки): кадры в ряд, x/y — место в кадре карты. */
   animation?: { image: string; x: number; y: number; width: number; height: number; frames: number; fps: number }
   /** Скелет Spine поверх слоя (медогонка): начало скелета — в anchor, scale — пикселей карты на единицу Spine. */
-  spine?: { scale: number; skip: string[] }
+  spine?: { scale: number; skip: string[]; shape?: [number, number, number, number] }
 }
 export interface ValleyLayout {
   ground: string
@@ -71,8 +71,8 @@ export interface Look {
 export interface LookSet {
   skins: Record<string, Look>
   /** flip — скелет отражён по горизонтали (клумба: длинной стороной вдоль X карты). */
-  /** shape — поправка ракурса Spine под камеру карты: (a, c, d), x' = a·x, y' = c·x + d·y. */
-  spine?: { scale: number; skip: string[]; flip?: boolean; shape?: [number, number, number] }
+  /** shape — поправка ракурса Spine под камеру карты: (a, b, c, d), x' = a·x + b·y, y' = c·x + d·y. */
+  spine?: { scale: number; skip: string[]; flip?: boolean; shape?: [number, number, number, number] }
 }
 export interface FarmManifest {
   version: 3

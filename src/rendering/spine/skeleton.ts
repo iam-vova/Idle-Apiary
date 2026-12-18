@@ -276,8 +276,8 @@ export function drawSkeleton(
   ctx.save()
   ctx.translate(at.x, at.y)
   ctx.scale(at.flip ? -at.scale : at.scale, -at.scale)
-  // поправка ракурса: x' = a·x, y' = c·x + d·y в осях скелета (ось Y вверх)
-  if (at.shape) ctx.transform(at.shape[0]!, at.shape[1]!, 0, at.shape[2]!, 0, 0)
+  // поправка ракурса: x' = a·x + b·y, y' = c·x + d·y в осях скелета (ось Y вверх)
+  if (at.shape) ctx.transform(at.shape[0]!, at.shape[2]!, at.shape[1]!, at.shape[3]!, 0, 0)
   data.slots.forEach((slot, i) => {
     const name = shown[i],
       att = name ? (own?.get(i)?.get(name) ?? slot.attachments.get(name)) : undefined,

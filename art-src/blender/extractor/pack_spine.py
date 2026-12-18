@@ -15,6 +15,10 @@ from spine_pose import compose, load  # noqa: E402
 
 DST, SPINE = sys.argv[1], sys.argv[2]
 SCALE = 100 / 316
+# Медогонку в Spine сняли с другого азимута: квадратная плитка основания видна под 23° и 35° вместо 30° и 30°.
+# Поправка x' = a·x + b·y, y' = c·x + d·y подобрана численно (Nelder–Mead): стороны плитки под 30°, площадь та же,
+# стойки наклонены на 5,8°, плитка чуть вытянута (1,3 : 1) — честный квадрат потребовал бы наклона в 11°.
+SHAPE = (0.98, 0.1019, -0.093, 1.0107)
 mpath = os.path.join(DST, 'manifest.json')
 raw = open(mpath).read()
 m = json.loads(raw)
@@ -55,13 +59,13 @@ def pack(img, prefix):
     return out
 
 
-obj['image'] = pack(compose(SPINE, ['body'], SCALE, SIZE, ORIGIN), 'extractor')
-obj['shadow'] = pack(compose(SPINE, ['shadow'], SCALE, SIZE, ORIGIN), 'extractor-shadow')
-obj['spine'] = {'scale': round(SCALE, 6), 'skip': ['shadow', 'body']}
+obj['image'] = pack(compose(SPINE, ['body'], SCALE, SIZE, ORIGIN, shape=SHAPE), 'extractor')
+obj['shadow'] = pack(compose(SPINE, ['shadow'], SCALE, SIZE, ORIGIN, shape=SHAPE), 'extractor-shadow')
+obj['spine'] = {'scale': round(SCALE, 6), 'skip': ['shadow', 'body'], 'shape': list(SHAPE)}
 open(mpath, 'w').write(json.dumps(m, ensure_ascii=False, indent=2) + ('\n' if raw.endswith('\n') else ''))
 
 # значок: вся медогонка без пятна тени и пчелы, 128 px
-icon = compose(SPINE, [s['name'] for s in sk['slots'] if s['name'] not in ('shadow', 'beeBody', 'wingFar', 'wingNear')], 1, 1200, (600, 900))
+icon = compose(SPINE, [s['name'] for s in sk['slots'] if s['name'] not in ('shadow', 'beeBody', 'wingFar', 'wingNear')], 1, 1200, (600, 900), shape=SHAPE)
 icon = icon.crop(icon.getchannel('A').getbbox())
 side = max(icon.size) + 16
 sq = Image.new('RGBA', (side, side))

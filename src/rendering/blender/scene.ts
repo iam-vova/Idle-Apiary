@@ -1716,7 +1716,14 @@ export async function createBlenderScene(
     }
     return got === 'loading' ? undefined : got
   }
+  /**
+   * Скелеты рисуются вместе с фигурами, по глубине: дальние раньше ближних. После скелета поверх него
+   * заново кладутся постройки и фонари, которые стоят ближе (как у фигур), — иначе флажки, фонари и соседние
+   * постройки оказывались бы под качающимися частями.
+   */
+  let spineJobs: { y: number; draw: () => void }[] = []
   function drawSpine(
+    id: string,
     data: SkeletonData,
     image: Picture,
     name: string,
@@ -1730,8 +1737,25 @@ export async function createBlenderScene(
       r = Math.max(Math.abs(b.x), Math.abs(b.x + b.width)) * at.scale * 1.3,
       top = (b.y + b.height) * at.scale * 1.3,
       bottom = Math.abs(b.y) * at.scale * 1.3
-    coverActor(at.x - r, at.y - top, 2 * r, top + bottom)
-    drawSkeleton(ctx!, data, image, name, time, at, skip, skin)
+    const place = farm.places.get(id)
+    const depth = place ? projectPoint({ ...place.anchor, z: 0 }).y : at.y
+    spineJobs.push({
+      y: depth,
+      draw: () => {
+        coverActor(at.x - r, at.y - top, 2 * r, top + bottom)
+        drawSkeleton(ctx!, data, image, name, time, at, skip, skin)
+        const x = Math.max(0, at.x - r),
+          y = Math.max(0, at.y - top),
+          w = Math.min(frame.width, at.x + r) - x,
+          h = Math.min(mapHeight, at.y + bottom) - y
+        if (w <= 0 || h <= 0) return
+        for (const item of placed())
+          if (item.layer.id !== id && projectPoint(anchorOf(item.layer.id!)).y > depth && touches(item, x, y, w, h))
+            blitPart(ctx!, item.skin.image, x, y, w, h)
+        for (const lantern of lanterns)
+          if (lantern.chapter <= groundStage && lantern.base[1] > depth) blitPart(ctx!, lantern.image, x, y, w, h)
+      },
+    })
   }
   /** Медогонка: пока ульи перерабатывают нектар — полный цикл (загрузка, отжим, слив), иначе над ней летает пчела. */
   const extractorSkip = new Set(pack?.extractorSpine?.skip ?? [])
@@ -1746,7 +1770,15 @@ export async function createBlenderScene(
     const anim = data.animations[name]
     if (!anim) return
     const at = projectPoint({ ...place.anchor, z: 0 })
-    drawSpine(data, image, name, seconds % anim.duration, { x: at.x, y: at.y, scale: spine.scale }, extractorSkip)
+    drawSpine(
+      'extractor',
+      data,
+      image,
+      name,
+      seconds % anim.duration,
+      { x: at.x, y: at.y, scale: spine.scale, shape: spine.shape },
+      extractorSkip,
+    )
   }
   /** Точка основания постройки в кадре карты: с ней совпадает начало скелета. */
   const anchorPixel = new Map(pack.manifest.objects.map((o) => [o.id, o.anchor.pixel]))
@@ -1766,6 +1798,7 @@ export async function createBlenderScene(
       if (!layer || layer.look !== 'hive' || !at) continue
       const time = (seconds + hive.id * 1.37) % duration
       drawSpine(
+        id!,
         data,
         image,
         'Idle',
@@ -1806,6 +1839,7 @@ export async function createBlenderScene(
           ? ['Dry', after]
           : ['Idle', (seconds + phase) % 4]
       drawSpine(
+        id!,
         data,
         image,
         name,
@@ -1840,6 +1874,7 @@ export async function createBlenderScene(
           : ['Idle', seconds % 5]
     const level = Math.max(1, Math.min(12, shop.level))
     drawSpine(
+      'shop',
       data,
       image,
       name,
@@ -1872,7 +1907,7 @@ export async function createBlenderScene(
       ? Math.min(1, m.progress! / MELTER_RULES.goods[m.mode].time) * anim.duration
       : seconds % anim.duration
     const [ox, oy] = spine.origin
-    drawSpine(waxMelter, image, name, time, { x: ox, y: oy, scale: spine.scale }, melterSkip)
+    drawSpine('melter', waxMelter, image, name, time, { x: ox, y: oy, scale: spine.scale }, melterSkip)
   }
   function drawWatering() {
     if (!production) return
@@ -2288,6 +2323,7 @@ export async function createBlenderScene(
       ctx!.restore()
     }
     drawWatering()
+    spineJobs = []
     drawExtractor()
     drawMelter()
     drawHives()
@@ -2298,10 +2334,15 @@ export async function createBlenderScene(
     if (keeper && keeperAnim !== 'sit' && keeper.pose().anim === 'sit') initial.onSound?.('bench')
     syncVisitors(options.playing && !document.hidden ? dt : 0)
     // дальние фигуры первыми: ближняя закрывает дальнюю
-    const actors = figures()
-      .map((f) => ({ f, y: projectPoint({ ...(f.depth ?? f.point), z: 0 }).y }))
-      .sort((a, b) => a.y - b.y)
-    for (const a of actors) drawFigure(a.f)
+    const actors = [
+      ...figures().map((f) => ({
+        y: projectPoint({ ...(f.depth ?? f.point), z: 0 }).y,
+        draw: () => drawFigure(f),
+        again: () => drawFigure(f, false),
+      })),
+      ...spineJobs.map((j) => ({ ...j, again: j.draw })),
+    ].sort((a, b) => a.y - b.y)
+    for (const a of actors) a.draw()
     drawConfetti(dt)
     if (production) syncBeeVisualRoutes(production, beeRoutes)
     const poses = production
@@ -2389,7 +2430,7 @@ export async function createBlenderScene(
     // Фигуры перед доской: доска их не закрывает.
     if (boardVisible()) {
       const board = projectPoint(farm.board).y
-      for (const a of actors) if (a.y > board) drawFigure(a.f, false)
+      for (const a of actors) if (a.y > board) a.again()
     }
     drawCat(options.playing && !document.hidden ? dt : 0)
     metricCpu += performance.now() - cpuStarted

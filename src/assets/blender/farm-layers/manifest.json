@@ -141,8 +141,8 @@
         0.85
       ],
       "exported": true,
-      "image": "look-honey-shop-1-8dfac6992f80.webp",
-      "shadow": "look-honey-shop-1-shadow-7199c6af3427.webp",
+      "image": "look-honey-shop-1-df7613f76cc7.webp",
+      "shadow": "look-honey-shop-1-shadow-d58477c79260.webp",
       "look": "shop"
     },
     {
@@ -177,13 +177,19 @@
         0.85
       ],
       "exported": true,
-      "image": "extractor-6502723cb316.webp",
-      "shadow": "extractor-shadow-894409ea6689.webp",
+      "image": "extractor-8accca6ead17.webp",
+      "shadow": "extractor-shadow-a1ac703af14e.webp",
       "spine": {
         "scale": 0.316456,
         "skip": [
           "shadow",
           "body"
+        ],
+        "shape": [
+          0.98,
+          0.1019,
+          -0.093,
+          1.0107
         ]
       }
     },
@@ -2091,13 +2097,13 @@
       1287,
       1542
     ],
-    "extractor-6502723cb316.webp": [
-      1338,
-      824
+    "extractor-8accca6ead17.webp": [
+      1341,
+      822
     ],
-    "extractor-shadow-894409ea6689.webp": [
-      1335,
-      933
+    "extractor-shadow-a1ac703af14e.webp": [
+      1337,
+      930
     ]
   },
   "grounds": {
@@ -6694,6 +6700,7 @@
         "flip": true,
         "shape": [
           1.0,
+          0.0,
           0.02002,
           1.02509
         ]
@@ -6811,7 +6818,7 @@
     },
     "shop": {
       "spine": {
-        "scale": 0.317731,
+        "scale": 0.350877,
         "skip": [
           "stall",
           "Stock0",
@@ -6825,154 +6832,155 @@
           "crateShadow"
         ],
         "shape": [
-          1.0,
-          -0.17724,
-          1.12519
+          0.9331,
+          0.0641,
+          -0.1475,
+          1.0616
         ]
       },
       "skins": {
         "1": {
-          "image": "look-honey-shop-1-8dfac6992f80.webp",
-          "shadow": "look-honey-shop-1-shadow-7199c6af3427.webp",
+          "image": "look-honey-shop-1-df7613f76cc7.webp",
+          "shadow": "look-honey-shop-1-shadow-d58477c79260.webp",
           "at": [
-            -147,
-            -302
+            -140,
+            -314
           ],
           "shadowAt": [
-            -135,
-            -77
+            -141,
+            -80
           ]
         },
         "2": {
-          "image": "look-honey-shop-2-8dfac6992f80.webp",
-          "shadow": "look-honey-shop-2-shadow-7199c6af3427.webp",
+          "image": "look-honey-shop-2-df7613f76cc7.webp",
+          "shadow": "look-honey-shop-2-shadow-d58477c79260.webp",
           "at": [
-            -147,
-            -302
+            -140,
+            -314
           ],
           "shadowAt": [
-            -135,
-            -77
+            -141,
+            -80
           ]
         },
         "3": {
-          "image": "look-honey-shop-3-e0603367d2e3.webp",
-          "shadow": "look-honey-shop-3-shadow-7199c6af3427.webp",
+          "image": "look-honey-shop-3-ac60dcc76e7b.webp",
+          "shadow": "look-honey-shop-3-shadow-d58477c79260.webp",
           "at": [
-            -147,
-            -302
+            -140,
+            -314
           ],
           "shadowAt": [
-            -135,
-            -77
+            -141,
+            -80
           ]
         },
         "4": {
-          "image": "look-honey-shop-4-e0603367d2e3.webp",
-          "shadow": "look-honey-shop-4-shadow-7199c6af3427.webp",
+          "image": "look-honey-shop-4-ac60dcc76e7b.webp",
+          "shadow": "look-honey-shop-4-shadow-d58477c79260.webp",
           "at": [
-            -147,
-            -302
+            -140,
+            -314
           ],
           "shadowAt": [
-            -135,
-            -77
+            -141,
+            -80
           ]
         },
         "5": {
-          "image": "look-honey-shop-5-e0603367d2e3.webp",
-          "shadow": "look-honey-shop-5-shadow-7199c6af3427.webp",
+          "image": "look-honey-shop-5-ac60dcc76e7b.webp",
+          "shadow": "look-honey-shop-5-shadow-d58477c79260.webp",
           "at": [
-            -147,
-            -302
+            -140,
+            -314
           ],
           "shadowAt": [
-            -135,
-            -77
+            -141,
+            -80
           ]
         },
         "6": {
-          "image": "look-honey-shop-6-e0603367d2e3.webp",
-          "shadow": "look-honey-shop-6-shadow-7199c6af3427.webp",
+          "image": "look-honey-shop-6-ac60dcc76e7b.webp",
+          "shadow": "look-honey-shop-6-shadow-d58477c79260.webp",
           "at": [
-            -147,
-            -302
+            -140,
+            -314
           ],
           "shadowAt": [
-            -135,
-            -77
+            -141,
+            -80
           ]
         },
         "7": {
-          "image": "look-honey-shop-7-c65fc18b3a18.webp",
-          "shadow": "look-honey-shop-7-shadow-99f2b02190d6.webp",
+          "image": "look-honey-shop-7-96a2fe2274a7.webp",
+          "shadow": "look-honey-shop-7-shadow-bfbc64c86487.webp",
           "at": [
-            -147,
-            -302
+            -140,
+            -314
           ],
           "shadowAt": [
-            -135,
-            -77
+            -141,
+            -80
           ]
         },
         "8": {
-          "image": "look-honey-shop-8-fa5a3caf9c9c.webp",
-          "shadow": "look-honey-shop-8-shadow-37acfd85d1dd.webp",
+          "image": "look-honey-shop-8-cc858450472e.webp",
+          "shadow": "look-honey-shop-8-shadow-e169d980529b.webp",
           "at": [
-            -147,
-            -302
+            -140,
+            -314
           ],
           "shadowAt": [
-            -135,
-            -77
+            -141,
+            -80
           ]
         },
         "9": {
-          "image": "look-honey-shop-9-584506134c79.webp",
-          "shadow": "look-honey-shop-9-shadow-37acfd85d1dd.webp",
+          "image": "look-honey-shop-9-3f23bdecc4d3.webp",
+          "shadow": "look-honey-shop-9-shadow-e169d980529b.webp",
           "at": [
-            -147,
-            -302
+            -140,
+            -314
           ],
           "shadowAt": [
-            -135,
-            -77
+            -141,
+            -80
           ]
         },
         "10": {
-          "image": "look-honey-shop-10-927d0ea4711f.webp",
-          "shadow": "look-honey-shop-10-shadow-37acfd85d1dd.webp",
+          "image": "look-honey-shop-10-a46c98f03e3b.webp",
+          "shadow": "look-honey-shop-10-shadow-e169d980529b.webp",
           "at": [
-            -147,
-            -302
+            -140,
+            -314
           ],
           "shadowAt": [
-            -135,
-            -77
+            -141,
+            -80
           ]
         },
         "11": {
-          "image": "look-honey-shop-11-927d0ea4711f.webp",
-          "shadow": "look-honey-shop-11-shadow-37acfd85d1dd.webp",
+          "image": "look-honey-shop-11-a46c98f03e3b.webp",
+          "shadow": "look-honey-shop-11-shadow-e169d980529b.webp",
           "at": [
-            -147,
-            -302
+            -140,
+            -314
           ],
           "shadowAt": [
-            -135,
-            -77
+            -141,
+            -80
           ]
         },
         "12": {
-          "image": "look-honey-shop-12-927d0ea4711f.webp",
-          "shadow": "look-honey-shop-12-shadow-37acfd85d1dd.webp",
+          "image": "look-honey-shop-12-a46c98f03e3b.webp",
+          "shadow": "look-honey-shop-12-shadow-e169d980529b.webp",
           "at": [
-            -147,
-            -302
+            -140,
+            -314
           ],
           "shadowAt": [
-            -135,
-            -77
+            -141,
+            -80
           ]
         }
       }

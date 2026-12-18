@@ -36,9 +36,9 @@ def world(sk):
 
 def compose(folder, slots, scale, size, origin, alpha=True, skin=None, shape=None):
     """slots — имена слотов (None — все видимые). alpha — учитывать прозрачность слота из позы по умолчанию.
-    shape — (a, c, d): поправка ракурса в осях скелета, x' = a·x, y' = c·x + d·y (вертикали остаются вертикальными)."""
-    a_, c_, d_ = shape or (1, 0, 1)
-    fix = np.array([[a_, 0, 0], [c_, d_, 0], [0, 0, 1]])
+    shape — (a, b, c, d): поправка ракурса в осях скелета, x' = a·x + b·y, y' = c·x + d·y."""
+    a_, b_, c_, d_ = shape or (1, 0, 0, 1)
+    fix = np.array([[a_, b_, 0], [c_, d_, 0], [0, 0, 1]])
     _, sk, atlas, page = load(folder)
     mats = world(sk)
     skins = {s['name']: s['attachments'] for s in sk['skins']}
