@@ -287,10 +287,10 @@
         0.48
       ],
       "exported": true,
-      "image": "well-3d6497b2aabd.webp",
-      "shadow": "well-shadow-39c6a000c317.webp",
+      "image": "well-6b63599cbe27.webp",
+      "shadow": "well-shadow-c2a389c25c5a.webp",
       "spine": {
-        "scale": 0.25,
+        "scale": 0.125,
         "skip": [
           "Well",
           "shadow"
@@ -2078,22 +2078,6 @@
       1819,
       699
     ],
-    "extractor-75e83b1786b9.webp": [
-      1338,
-      826
-    ],
-    "extractor-shadow-5cf7a78b0e42.webp": [
-      1333,
-      920
-    ],
-    "well-3d6497b2aabd.webp": [
-      1739,
-      428
-    ],
-    "well-shadow-39c6a000c317.webp": [
-      1721,
-      601
-    ],
     "wax-melter-base-f5b76b401bed.webp": [
       1285,
       1412
@@ -2105,6 +2089,22 @@
     "wax-melter-shadow-1b40ae565010.webp": [
       1278,
       1550
+    ],
+    "extractor-75e83b1786b9.webp": [
+      1338,
+      826
+    ],
+    "extractor-shadow-5cf7a78b0e42.webp": [
+      1333,
+      920
+    ],
+    "well-6b63599cbe27.webp": [
+      1791,
+      548
+    ],
+    "well-shadow-c2a389c25c5a.webp": [
+      1783,
+      636
     ]
   },
   "grounds": {

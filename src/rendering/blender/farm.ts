@@ -445,17 +445,30 @@ const SPOTS = [
   [0.3, 0.25],
 ] as const
 
+/**
+ * Высота, на которой пчела зависает над клумбой (места сбора SPOTS, y — сдвиг от центра клумбы).
+ * Клумбы на Spine (look 'bed'): цветы до 0,6 м. Над передней половиной пчела выше — иначе на экране
+ * за ней торчат цветы задних рядов и она будто сидит внутри букета (проверено по силуэтам всех скинов:
+ * низ пчелы над верхушками в её столбце). Рисованные клумбы «Большой банки» ниже: стебли клевера 0,34 м,
+ * у лаванды колоски на 0,2 м выше.
+ */
+function hover(o: FarmObject, y: number, i: number) {
+  const ground = o.anchor.world[2] ?? 0,
+    step = i * 0.02
+  if (o.look === 'bed') return ground + (y < 0 ? 1.25 : 0.7) + step
+  return ground + 0.43 + (o.variety === 'lavender' ? 0.2 : 0) + step
+}
+
 export function farmGeometry(manifest: FarmManifest) {
   const get = (id: string) => manifest.objects.find((o) => o.id === id)!
   const first = get('hive_1'),
     second = get('hive_2'),
     bed = get('bed_clover_1'),
     flower = point3(bed.anchor.world)
-  // Цветы клумбы (Spine, Paseka-Runtime-4.2) поднимаются примерно на 0,6 м; пчела зависает над ними.
   const pickingPoints: Point3[] = SPOTS.map(([x, y], i) => ({
     x: flower.x + x!,
     y: flower.y + y!,
-    z: flower.z + 0.7 + i * 0.02,
+    z: hover(bed, y!, i),
   }))
   // The rear hive's arc passes in front of the entire hive group, outside the first footprint.
   // Улей второго ряда летит к лаванде за домом: сначала вбок, мимо первого улья.
@@ -465,11 +478,9 @@ export function farmGeometry(manifest: FarmManifest) {
     return { x: p.x + 0.25, y: p.y - (hive.id === 'hive_2' ? 7 : 1.5), z: p.z + 0.65 }
   }
   // Каждая постройка: точка на земле; у ульев — леток и точка вылета, у клумб — цель и места сбора.
-  // Лаванда выше клевера, пчёлы зависают над её колосками.
   const places = new Map(
     manifest.objects.map((o) => {
-      const anchor = point3(o.anchor.world),
-        lift = o.variety === 'lavender' ? 0.2 : 0
+      const anchor = point3(o.anchor.world)
       return [
         o.id,
         {
@@ -477,12 +488,8 @@ export function farmGeometry(manifest: FarmManifest) {
           access: point3(o.access.world),
           entrance: o.entrance ? point3(o.entrance.world) : undefined,
           departure: o.entrance ? departure(o) : undefined,
-          target: { ...anchor, z: anchor.z + 0.74 + lift },
-          picking: SPOTS.map(([x, y], i) => ({
-            x: anchor.x + x!,
-            y: anchor.y + y!,
-            z: anchor.z + 0.7 + lift + i * 0.02,
-          })),
+          target: { ...anchor, z: hover(o, 0.25, 0) + 0.04 },
+          picking: SPOTS.map(([x, y], i) => ({ x: anchor.x + x!, y: anchor.y + y!, z: hover(o, y!, i) })),
         },
       ] as const
     }),

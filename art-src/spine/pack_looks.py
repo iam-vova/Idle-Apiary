@@ -60,10 +60,10 @@ def save(img, prefix):
     return name, [box[0] - ORIGIN[0], box[1] - ORIGIN[1]]
 
 
-def bake(name, skin, prefix):
+def bake(name, skin, prefix, scale=SCALE):
     baked, ground, skip = layers(folder(name), SPEC[name])
-    image, at = save(compose(folder(name), baked, SCALE, SIZE, ORIGIN, skin=skin), prefix)
-    shadow, shadow_at = save(compose(folder(name), ground, SCALE, SIZE, ORIGIN, skin=skin), prefix + '-shadow')
+    image, at = save(compose(folder(name), baked, scale, SIZE, ORIGIN, skin=skin), prefix)
+    shadow, shadow_at = save(compose(folder(name), ground, scale, SIZE, ORIGIN, skin=skin), prefix + '-shadow')
     return {'image': image, 'shadow': shadow, 'at': at, 'shadowAt': shadow_at}, skip
 
 
@@ -113,8 +113,9 @@ for kind, name, key in (('bed', 'Flowerbeds', lambda s: s.lower()), ('shop', 'Ho
     looks[kind]['spine'] = {'scale': SCALE, 'skip': skip}
 m['looks'] = looks
 
-# --- медогонка и колодец: один вид на месте объекта
-for oid, name, kind in (('extractor', 'HoneyExtractor', 'honey-extractor'), ('well', 'Well', 'well')):
+# --- медогонка и колодец: один вид на месте объекта. Колодец в экспорте 2 м в поперечнике — на карте вдвое меньше,
+# как прежний (около метра): крупнее он заслонял клумбы рядом.
+for oid, name, kind, scale in (('extractor', 'HoneyExtractor', 'honey-extractor', SCALE), ('well', 'Well', 'well', SCALE / 2)):
     to_game(name, kind)
     o = next(o for o in m['objects'] if o['id'] == oid)
     for f in (o.get('image'), o.get('shadow')):
@@ -123,12 +124,12 @@ for oid, name, kind in (('extractor', 'HoneyExtractor', 'honey-extractor'), ('we
             if os.path.exists(os.path.join(DST, f)):
                 os.remove(os.path.join(DST, f))
     o.pop('animation', None)
-    look, skip = bake(name, None, oid)
+    look, skip = bake(name, None, oid, scale)
     ax, ay = o['anchor']['pixel']
     o['image'], o['shadow'] = look['image'], look['shadow']
     m['offsets'][look['image']] = [round(ax + look['at'][0]), round(ay + look['at'][1])]
     m['offsets'][look['shadow']] = [round(ax + look['shadowAt'][0]), round(ay + look['shadowAt'][1])]
-    o['spine'] = {'scale': SCALE, 'skip': skip}
+    o['spine'] = {'scale': scale, 'skip': skip}
 
 # объекты с видами: прежние картинки ульев, клумб и лавки больше не нужны
 for o in m['objects']:
