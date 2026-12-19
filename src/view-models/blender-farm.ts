@@ -36,7 +36,7 @@ import {
   reservedInHive,
   type Homestead,
 } from '../game/slice/homestead'
-import { hiveProblem, hiveStatus, hiveThroughput } from './hive-status'
+import { bedFix, type CanPlant, hiveProblem, hiveStatus, hiveThroughput } from './hive-status'
 import { describeOrders, viewOrder } from './orders'
 import { sliceOrderInfo } from './slice-orders'
 
@@ -64,11 +64,18 @@ const NO_BED: FlowerBed = {
   water: 0,
 }
 
+/** Совет при нехватке цветов — по тому, что игрок реально может сделать. */
+const BED_ADVICE = {
+  plant: 'Цветник ограничивает сбор. Посадите ещё цветник: он даст больше нектара и мест для пчёл.',
+  care: 'Цветник ограничивает сбор. Улучшите уход за цветником: он даст больше нектара и мест для пчёл.',
+  none: 'Цветники на пределе: новые пчёлы мёда не прибавят.',
+} as const
+
 /** Действие полива словами: множители берутся из баланса. */
 export const WATER_EFFECT = `Сбор ×${1 / CONFIG.waterCollectFactor}, нектар растёт ×${String(CONFIG.waterRegenFactor).replace('.', ',')}`
 
 /** Всё, что интерфейс показывает о хозяйстве: счёт, выбранный улей и цветник (или первые), колодец. */
-export function farmView(trade: Homestead, hiveId: number | null, flowerId: number | null = null) {
+export function farmView(trade: Homestead, hiveId: number | null, flowerId: number | null = null, canPlant?: CanPlant) {
   const game = trade.game,
     cfg = trade.config
   const hive = game.hives.find((h) => h.id === hiveId) ?? game.hives[0] ?? NO_HIVE
@@ -81,6 +88,8 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
   const bedLimited =
     crew > 0 && hive.honey < honeyCapacity(cfg, hive) && (flow.limit === 'beds' || problem === 'fewBeds')
   const bedMaxed = flower.level >= maxBedLevel(cfg)
+  // Что реально можно сделать с нехваткой цветов: посадить, улучшить уход или ничего.
+  const fix = bedFix(game, hive.variety, canPlant)
 
   // Что сдерживает улей и что купить: свободные места — пчела, места кончились — уровень улья.
   const crewMax = hiveBees(cfg, hive)
@@ -100,24 +109,32 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
           ? ''
           : 'Все места заняты — повысьте уровень'
       : flow.limit === 'beds'
-        ? 'Улучшите цветник'
+        ? fix === 'plant'
+          ? 'Посадите цветник'
+          : fix === 'care'
+            ? 'Улучшите цветник'
+            : 'Цветы на пределе'
         : slowProcessing
-  if (bedLimited) shortAdvice = game.flowers.some((f) => f.variety === hive.variety) ? 'Мало нектара' : 'Нужен цветник'
+  if (bedLimited)
+    shortAdvice = !game.flowers.some((f) => f.variety === hive.variety)
+      ? 'Нужен цветник'
+      : fix === null
+        ? 'Цветы на пределе'
+        : 'Мало нектара'
   else if (problem === 'honeyFull') shortAdvice = 'Улей полон мёда — соберите мёд'
   else if (problem === 'noBees') shortAdvice = 'Нужны пчёлы'
   else if (problem === 'nectarFull') shortAdvice = slowProcessing
 
   let advice =
-    hiveStatus(game, hive) ??
+    hiveStatus(game, hive, canPlant) ??
     (flow.limit === 'bees'
       ? roomy
         ? 'Ещё одна пчела увеличит сбор нектара.'
         : 'Все места для пчёл заняты. Новый уровень улья добавит места.'
       : flow.limit === 'beds'
-        ? 'Цветник ограничивает сбор. Улучшите уход за цветником.'
+        ? BED_ADVICE[fix ?? 'none']
         : 'Новый уровень улья ускорит переработку нектара.')
-  if (bedLimited)
-    advice = 'Цветник ограничивает сбор. Улучшите уход за цветником: он даст больше нектара и мест для пчёл.'
+  if (bedLimited) advice = BED_ADVICE[fix ?? 'none']
   else if (problem === 'honeyFull') advice = 'Склад заполнен. Продайте готовый мёд.'
   else if (problem === 'nectarFull')
     advice = 'Улей не успевает перерабатывать нектар. Медогонка и новый уровень улья ускорят производство.'

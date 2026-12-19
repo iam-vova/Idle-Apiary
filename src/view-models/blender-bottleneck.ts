@@ -1,6 +1,6 @@
 import { CONFIG, honeyCapacity } from '../game/model/config'
 import type { GameState } from '../game/model/state'
-import { hiveProblem } from './hive-status'
+import { bedFix, type CanPlant, hiveProblem } from './hive-status'
 
 // Подсказка пасечника: одно самое узкое место хозяйства, коротко и по делу.
 
@@ -12,7 +12,7 @@ export interface OrderRowLike {
 }
 
 /** Самая важная сейчас проблема хозяйства одной фразой; если всё в порядке — спокойная реплика. */
-export function bottleneckHint(state: GameState, orderRows: readonly OrderRowLike[] = []): string {
+export function bottleneckHint(state: GameState, orderRows: readonly OrderRowLike[] = [], canPlant?: CanPlant): string {
   if (state.hives.length === 0) return 'Пасеке нужен первый улей — нажми «Постройки»'
   const full = state.hives.filter((h) => h.honey >= honeyCapacity(CONFIG, h))
   if (full.length > 0)
@@ -27,7 +27,14 @@ export function bottleneckHint(state: GameState, orderRows: readonly OrderRowLik
       case 'noBeds':
         return `Пчёлам нечего собирать: нужен цветник «${name}»`
       case 'fewBeds':
-        return `Пчёлам не хватает цветов «${name}» — посади ещё цветник`
+        // Сажать некуда и уход на максимуме — совет бесполезен, смотрим дальше.
+        switch (bedFix(state, hive.variety, canPlant)) {
+          case 'plant':
+            return `Пчёлам не хватает цветов «${name}» — посади ещё цветник`
+          case 'care':
+            return `Пчёлам не хватает цветов «${name}» — улучши уход за цветником`
+        }
+        break
     }
   }
   const missing = orderRows.filter((r) => r.got < r.want)

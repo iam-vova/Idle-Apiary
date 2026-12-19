@@ -1,13 +1,16 @@
 import {
   bedRegen,
   bedSlots,
+  bedUpgradePrice,
   collectTimeOf,
   CONFIG,
   type Config,
   honeyCapacity,
   nectarCapacity,
   processDuration,
+  type Variety,
 } from '../game/model/config'
+import { buildSlot, type BuildKind } from '../game/world/build-sites'
 import { centerOf, distance } from '../game/world/grid'
 import type { GameState, Hive } from '../game/model/state'
 
@@ -31,7 +34,28 @@ export function hiveProblem(state: GameState, hive: Hive): HiveProblem | null {
   return null
 }
 
-export function hiveStatus(state: GameState, hive: Hive): string | null {
+/** Какая постройка сажает цветник этого сорта. */
+export function bedKindOf(variety: Variety): BuildKind {
+  return variety === 'clover' ? 'flower' : variety === 'lavender' ? 'lavenderBed' : 'buckwheatBed'
+}
+
+/** Можно ли сейчас посадить ещё цветник сорта; по умолчанию — есть ли свободное место. */
+export type CanPlant = (variety: Variety) => boolean
+
+/**
+ * Чем помочь, когда пчёлам мало цветов: посадить ещё цветник, улучшить уход за своим —
+ * или ничем (все места заняты, уход на максимуме): тогда советовать нечего.
+ */
+export type BedFix = 'plant' | 'care' | null
+
+export function bedFix(state: GameState, variety: Variety, canPlant?: CanPlant): BedFix {
+  const plantable = canPlant ? canPlant(variety) : buildSlot(state, bedKindOf(variety)) !== null
+  if (plantable) return 'plant'
+  const upgradable = state.flowers.some((f) => f.variety === variety && bedUpgradePrice(CONFIG, f) !== null)
+  return upgradable ? 'care' : null
+}
+
+export function hiveStatus(state: GameState, hive: Hive, canPlant?: CanPlant): string | null {
   const problem = hiveProblem(state, hive)
   const name = CONFIG.varieties[hive.variety].name.toLowerCase()
   switch (problem) {
@@ -46,7 +70,14 @@ export function hiveStatus(state: GameState, hive: Hive): string | null {
     case 'noBeds':
       return `Нет грядок: ${name}. Посади или смени сорт улья`
     case 'fewBeds':
-      return `Пчёлам не хватает нектара: ${name}. Посади ещё грядку`
+      switch (bedFix(state, hive.variety, canPlant)) {
+        case 'plant':
+          return `Пчёлам не хватает нектара: ${name}. Посади ещё грядку`
+        case 'care':
+          return `Пчёлам не хватает нектара: ${name}. Улучши уход за цветником`
+        case null:
+          return `Цветники «${name}» на пределе: новые пчёлы мёда не прибавят`
+      }
   }
 }
 

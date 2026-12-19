@@ -68,6 +68,7 @@ import KeeperLine from '../KeeperLine/KeeperLine.vue'
 import KeeperPanel from '../KeeperPanel/KeeperPanel.vue'
 import HousePanel from '../HousePanel/HousePanel.vue'
 import { bottleneckHint } from '../../view-models/blender-bottleneck'
+import { bedKindOf } from '../../view-models/hive-status'
 import { houseJournal } from '../../view-models/blender-house'
 import TutorialCoach from '../TutorialCoach/TutorialCoach.vue'
 import { CHAPTER_LINES, INTROS, markSeen, skipTutorial, tutorialSkipped, wasSeen } from '../../services/onboarding'
@@ -187,12 +188,18 @@ const trade = computedFromGame(() => tradeView(session.homestead))
 /** Журнал дома: последние заказы, записи и итоги. */
 const house = computedFromGame(() => houseJournal(session.homestead))
 /** Совет пасечника: что сейчас тормозит хозяйство. */
-const bottleneck = computedFromGame(() => bottleneckHint(session.game, trade.value.active?.rows ?? []))
+/** Можно ли прямо сейчас посадить грядку этого сорта: есть место, не закрыто главой и семенами. */
+function canPlantBed(variety: Variety): boolean {
+  const option = buildMenuItems.value.find((o) => o.kind === bedKindOf(variety))
+  return !!option && option.price !== null && !option.locked && option.lockedAt === undefined
+}
+const bottleneck = computedFromGame(() => bottleneckHint(session.game, trade.value.active?.rows ?? [], canPlantBed))
 const farm = computedFromGame(() =>
   farmView(
     session.homestead,
     selected.value?.kind === 'hive' ? selected.value.id : null,
     selected.value?.kind === 'flower' ? selected.value.id : null,
+    canPlantBed,
   ),
 )
 const extraHive = computedFromGame(() => secondHive(session.game))
