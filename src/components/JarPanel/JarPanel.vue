@@ -19,15 +19,23 @@ defineEmits<{ share: [value: number]; finish: []; close: [] }>()
     <PanelHead
       :help="BUILDING_HELP.jar"
       title="Большая банка"
-      :sub="`Наполнено ${jar.filled} / ${jar.target}`"
+      :sub="`Наполнено ${Math.floor(jar.fill * 100)}%`"
       @close="$emit('close')"
     >
       <img :src="BUILDING_ICONS.jar" alt="" />
     </PanelHead>
     <div class="game-panel__scroll">
-      <div class="jar-panel__bar" aria-hidden="true">
-        <i :style="{ width: `${jar.fill * 100}%` }"></i>
-        <span v-for="m in JAR_MILESTONES" :key="m.at" :style="{ left: `${m.at * 100}%` }"></span>
+      <div
+        class="game-bar jar-panel__bar"
+        role="progressbar"
+        aria-label="Мёда в банке"
+        :aria-valuenow="jar.filled"
+        aria-valuemin="0"
+        :aria-valuemax="jar.target"
+      >
+        <span class="game-bar__fill" :style="{ width: `${jar.fill * 100}%` }"></span>
+        <i v-for="m in JAR_MILESTONES" :key="m.at" :style="{ left: `${m.at * 100}%` }"></i>
+        <span class="game-bar__text">{{ jar.filled }} / {{ jar.target }}</span>
       </div>
 
       <p v-if="jar.next && !jar.done" class="game-panel__advice jar-panel__next">
