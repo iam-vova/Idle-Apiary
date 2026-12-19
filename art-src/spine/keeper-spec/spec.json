@@ -1,0 +1,119 @@
+{
+ "camera": "../camera-spec/spec.json",
+ "pixelsPerMeter": 400,
+ "gameScale": 0.25,
+ "heightMeters": 1.8,
+ "root": "ground between feet, frame pixel [800,1200], never moves",
+ "skeleton": "Keeper",
+ "skins": [
+  "E",
+  "SE",
+  "S",
+  "SW",
+  "W",
+  "NW",
+  "N",
+  "NE"
+ ],
+ "directions": {
+  "E": [
+   0.707,
+   0.707
+  ],
+  "SE": [
+   1,
+   0
+  ],
+  "S": [
+   0.707,
+   -0.707
+  ],
+  "SW": [
+   0,
+   -1
+  ],
+  "W": [
+   -0.707,
+   -0.707
+  ],
+  "NW": [
+   -1,
+   0
+  ],
+  "N": [
+   -0.707,
+   0.707
+  ],
+  "NE": [
+   0,
+   1
+  ]
+ },
+ "animationName": "<clip>-<direction>",
+ "clips": {
+  "idle": {
+   "duration": 3,
+   "loop": true
+  },
+  "walk": {
+   "duration": 1,
+   "loop": true,
+   "strideMeters": 0.77,
+   "events": [
+    "step"
+   ]
+  },
+  "carry": {
+   "duration": 1,
+   "loop": true,
+   "strideMeters": 0.77,
+   "events": [
+    "step"
+   ],
+   "propSlot": "crate"
+  },
+  "parcel": {
+   "duration": 1,
+   "loop": true,
+   "strideMeters": 0.77,
+   "events": [
+    "step"
+   ],
+   "propSlot": "parcel"
+  },
+  "wave": {
+   "duration": 3,
+   "loop": false
+  },
+  "sit": {
+   "duration": 10,
+   "loop": true,
+   "directions": [
+    "SW"
+   ]
+  }
+ },
+ "shadowSlots": [
+  "shadow"
+ ],
+ "fps": 30,
+ "player": {
+  "supports": [
+   "bone translate/rotate/scale",
+   "slot alpha",
+   "attachment swap",
+   "additive",
+   "region attachments",
+   "linear and stepped keys"
+  ],
+  "unsupported": [
+   "mesh",
+   "deform",
+   "IK",
+   "path/transform constraints",
+   "shear",
+   "bezier curves"
+  ]
+ },
+ "deliver": "Spine-4.2/Keeper/{Keeper.json,Keeper.atlas,Keeper.png,manifest.json}, pma false"
+}

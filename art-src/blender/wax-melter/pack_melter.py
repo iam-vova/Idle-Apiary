@@ -74,8 +74,19 @@ if SPINE:
     os.makedirs(game, exist_ok=True)
     for old in os.listdir(game):
         os.remove(os.path.join(game, old))
-    for ext in ('json', 'atlas', 'png'):
+    for ext in ('atlas', 'png'):
         shutil.copy(os.path.join(SPINE, f'{name}.{ext}'), os.path.join(game, f'wax-melter.{ext}'))
+    # Ручка крана (кость grip) в экспорте повёрнута на 10,5° закрытой и на −47° с укорочением 0,685 открытой —
+    # не вдоль осей земли, на карте кран выглядел кривым. Ручка лежит на земле вдоль оси: закрытая — вдоль Y
+    # (на экране +29,8°), открытая — вдоль X (−29,8°), длина на экране одна (метр по обеим осям одинаковый).
+    sk = json.load(open(os.path.join(SPINE, f'{name}.json')))
+    for anim in sk['animations'].values():
+        grip = anim.get('bones', {}).get('grip', {})
+        for k in grip.get('rotate', []):
+            k['value'] = round(29.8 + (k.get('value', 0) - 10.54) * 59.6 / (10.54 + 47.44), 2)
+        for k in grip.get('scale', []):
+            k['x'] = 1
+    json.dump(sk, open(os.path.join(game, 'wax-melter.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     entry = json.load(open(os.path.join(SPINE, '..', '..', 'manifest.json')))[name]
     baked, ground, SKIP = layers(SPINE, entry)
     # тот же кадр 500×500, что у рендеров Blender: центр основания — в (190, 327)
