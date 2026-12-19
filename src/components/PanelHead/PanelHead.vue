@@ -29,7 +29,7 @@ onBeforeUnmount(() => removeEventListener('pointerdown', closeHelp))
 <template>
   <header class="panel-head">
     <span class="panel-head__avatar"><slot /></span>
-    <div class="panel-head__body">
+    <div class="panel-head__body" :class="{ 'panel-head__body--single': !sub && !pips }">
       <h2
         class="game-panel__title"
         :class="{ 'panel-head__title--long': title.length > 12, 'panel-head__title--longer': title.length > 14 }"
