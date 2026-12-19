@@ -113,14 +113,17 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
           ? 'Посадите цветник'
           : fix === 'care'
             ? 'Улучшите цветник'
-            : 'Цветы на пределе'
+            : ''
         : slowProcessing
+  // Совет — только когда есть что сделать: цветы на пределе (сажать некуда, уход максимальный) — молчим.
   if (bedLimited)
     shortAdvice = !game.flowers.some((f) => f.variety === hive.variety)
       ? 'Нужен цветник'
-      : fix === null
-        ? 'Цветы на пределе'
-        : 'Мало нектара'
+      : fix === 'plant'
+        ? 'Мало нектара — посадите ещё цветник'
+        : fix === 'care'
+          ? 'Мало нектара — улучшите цветник'
+          : ''
   else if (problem === 'honeyFull') shortAdvice = 'Улей полон мёда — соберите мёд'
   else if (problem === 'noBees') shortAdvice = 'Нужны пчёлы'
   else if (problem === 'nectarFull') shortAdvice = slowProcessing
