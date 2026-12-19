@@ -1758,7 +1758,8 @@ export async function createBlenderScene(
    * Медогонка: скин — уровень. Новый уровень — звёзды (Upgrade); пока ульи перерабатывают нектар — полный цикл
    * (загрузка, отжим, слив), иначе над ней летает пчела.
    */
-  const extractorSkip = new Set(pack?.lookSpine.extractor?.skip ?? [])
+  // пчела у медогонки (wingFar, beeBody, wingNear) не рисуется
+  const extractorSkip = new Set([...(pack?.lookSpine.extractor?.skip ?? []), 'wingFar', 'beeBody', 'wingNear'])
   let extractorLevel: number | null = null,
     extractorUpgraded = -Infinity
   function drawExtractor() {
