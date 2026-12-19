@@ -1553,11 +1553,38 @@ export async function createBlenderScene(
     if (s.kind === 'extractor' || s.kind === 'shop') return { point: anchorOf(s.kind), radius: 1.5 }
     if (s.kind === 'melter') return { point: anchorOf('melter'), radius: 1.3 }
     if (s.kind === 'keeper') return keeper ? { point: { ...keeper.pose().point, z: 0 }, radius: 0.55 } : null
-    if (s.kind === 'house') return farm.places.has('cottage') ? { point: anchorOf('cottage'), radius: 1.9 } : null
+    if (s.kind === 'house') return farm.places.has('cottage') ? { point: anchorOf('cottage'), radius: 2.6 } : null
     const obj =
       s.kind === 'hive' ? production.hives.find((h) => h.id === s.id) : production.flowers.find((f) => f.id === s.id)
     const id = obj && layerOf(obj)
     return id ? { point: anchorOf(id), radius: s.kind === 'flower' ? 1.2 : 1.05 } : null
+  }
+  /** Вырезает из области рисования дом: выпуклую оболочку его основания (половины из манифеста) до конька. */
+  function clipOutCottage(context: CanvasRenderingContext2D) {
+    const place = farm.places.get('cottage')
+    if (!place) return
+    const { anchor } = place,
+      points: { x: number; y: number }[] = []
+    for (const dx of [-1.45, 1.45])
+      for (const dy of [-1.8, 1.8])
+        for (const z of [0, 4]) points.push(projectPoint({ x: anchor.x + dx, y: anchor.y + dy, z }))
+    points.sort((a, b) => a.x - b.x || a.y - b.y)
+    const cross = (o: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) =>
+      (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+    const half = (list: typeof points) => {
+      const out: typeof points = []
+      for (const q of list) {
+        while (out.length >= 2 && cross(out[out.length - 2]!, out[out.length - 1]!, q) <= 0) out.pop()
+        out.push(q)
+      }
+      return out.slice(0, -1)
+    }
+    const hull = [...half(points), ...half([...points].reverse())]
+    context.beginPath()
+    context.rect(-1e5, -1e5, 2e5, 2e5)
+    hull.forEach((q, i) => (i ? context.lineTo(q.x, q.y) : context.moveTo(q.x, q.y)))
+    context.closePath()
+    context.clip('evenodd')
   }
   /** Светящийся эллипс под выбранной постройкой: лежит на земле, сама постройка рисуется поверх. */
   function drawSelection(context: CanvasRenderingContext2D) {
@@ -1567,10 +1594,14 @@ export async function createBlenderScene(
       rx = (frame.width / frame.ortho) * selected.radius,
       ry = rx * Math.sin(frame.elevation)
     context.save()
+    // Дом нарисован в фоне: кольцо вокруг него видно только там, где его не закрывают стены и крыша (без заливки —
+    // у вырезанной области были бы прямые края).
+    const house = interaction.selection?.kind === 'house'
+    if (house) clipOutCottage(context)
     context.beginPath()
     context.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2)
     context.fillStyle = 'rgba(255,224,138,.24)'
-    context.fill()
+    if (!house) context.fill()
     context.shadowColor = 'rgba(255,224,138,.9)'
     context.shadowBlur = 16
     context.strokeStyle = '#ffe08a'
