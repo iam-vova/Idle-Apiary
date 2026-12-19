@@ -1,6 +1,5 @@
 import type { GameState, GridObject, Hive } from '../../game/model/state'
 import { slotOf } from '../../game/world/slots'
-import { valleyLayerId } from './farm'
 import { BOARD_SITE, FESTIVAL_SITE, WELL_SITE, type BuildKind } from '../../game/world/build-sites'
 
 export const HIVE_SITE = { slotId: 'g0:h2', position: { x: 0.65, y: 1.65, z: 0 } } as const
@@ -22,13 +21,12 @@ export const SLOT_LAYER: Readonly<Record<string, string>> = {
   [WELL_SITE]: 'well',
   [FESTIVAL_SITE]: 'festival',
 }
-/** Слой карты для места: во дворе он закреплён за местом, в долине (g3, g4) зависит от сорта клумбы. */
-export const slotLayer = (slot: string, variety?: string | null) =>
-  slot.startsWith('g3:') || slot.startsWith('g4:') ? valleyLayerId(slot, variety) : SLOT_LAYER[slot]
+/** Слой карты для места. */
+export const slotLayer = (slot: string) => SLOT_LAYER[slot]
 /** Слой карты, на котором стоит улей или клумба. */
 export const layerOf = (obj: GridObject & { variety?: string }) => {
   const slot = slotOf(obj)?.id
-  return slot ? slotLayer(slot, obj.variety) : undefined
+  return slot ? slotLayer(slot) : undefined
 }
 export type SceneSelection =
   | { kind: 'board' }
@@ -46,8 +44,6 @@ export interface FarmInteraction {
   buildKind?: BuildKind
   /** Место, где встанет постройка (по правилам сценария); null — строить негде. */
   buildSite?: string | null
-  /** Сорт строящейся клумбы: в долине от него зависит модель. */
-  buildVariety?: string
   boardOwned?: boolean
   boardPending?: boolean
   /** Площадка фестиваля: none — не построена. */

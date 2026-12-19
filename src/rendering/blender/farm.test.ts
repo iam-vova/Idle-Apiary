@@ -41,16 +41,7 @@ describe('farm chapter one', () => {
       pack = availableFarmPack()!
     expect(value).toEqual(before)
     expect(m.objects).toHaveLength(18)
-    // долина: по улью на место и клумба каждого сорта на место — копии слоёв двора
-    const valley = pack.objects.filter((o) => o.id!.startsWith('v_'))
-    expect(valley).toHaveLength(6 + 6 * 3)
-    expect(valley.every((o) => /#v_g[34]_/.test(o.image) && pack.offsets.has(o.image))).toBe(true)
-    expect(
-      pack.objects
-        .filter((o) => !o.id!.startsWith('v_'))
-        .map((o) => o.id)
-        .sort(),
-    ).toEqual(
+    expect(pack.objects.map((o) => o.id).sort()).toEqual(
       [
         'bed_clover_1',
         'bed_clover_2',
@@ -66,7 +57,7 @@ describe('farm chapter one', () => {
         'extractor',
         'shop',
         'festival',
-        // воскоплавка акта 2 — своё место в долине
+        // воскоплавка — своё место во дворе
         'melter',
       ].sort(),
     )

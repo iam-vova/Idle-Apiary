@@ -1,7 +1,7 @@
 import type { BuildingType, GameState, Order, Point, WaxGood } from '../model/state'
 import { CONFIG, VARIETIES, type Config, type Variety } from '../model/config'
 import * as commands from '../commands/commands'
-import { findSlot, freeSlots, slotOf } from '../world/slots'
+import { freeSlots, slotOf } from '../world/slots'
 import { orderBaseValue, orderNeed, orderReady } from '../systems/orders'
 import { catchUp } from '../systems/clock'
 import { isWaxGood } from './melter'
@@ -175,7 +175,7 @@ export function inspectBoard(s: Homestead) {
   })
 }
 export function requestBuild(s: Homestead, kind: BuildingType, slot: string) {
-  const price = commands.buildingPrice(s.game, kind, s.config, s.variety, findSlot(slot, s.config))
+  const price = commands.buildingPrice(s.game, kind, s.config, s.variety)
   if (
     tasks(s).some((t) => t.building === kind) ||
     !freeSlots(s.game, kind).some((p) => p.id === slot) ||
@@ -271,7 +271,7 @@ export function refreshOffers(s: Homestead) {
   }
 }
 /**
- * Акт 2: с открытием долины заказы крупнее (scale), а крупный становится ярмарочным — один сорт, amount банок,
+ * Ярмарка (глава 6): заказы крупнее (scale), а крупный становится ярмарочным — один сорт, amount банок,
  * дороже обычного. Смешанных больших заказов больше нет: выбор — какой сорт растить под ярмарку.
  */
 export const FAIR_ORDER = { scale: 2, amount: 16, premium: 2.1 }

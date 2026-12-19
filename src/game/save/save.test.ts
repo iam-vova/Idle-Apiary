@@ -184,3 +184,28 @@ describe('v9 → v10: неспешные пчёлы', () => {
     expect(checkInvariants(loaded)).toEqual([])
   })
 })
+
+describe('v15 → v16: долины больше нет', () => {
+  it('участки и постройки долины возвращаются деньгами, пчёлы переселяются во двор', () => {
+    const state = midGame()
+    const raw = JSON.parse(JSON.stringify({ version: 15, state, hintsDone: [] }))
+    raw.state.saveVersion = 15
+    raw.state.plots.push({ id: 'g3', unlocked: true }, { id: 'g4', unlocked: false })
+    const hive = { ...raw.state.hives[0], id: raw.state.nextId++, x: 0.4, y: 12.3, level: 2, honey: 0, nectar: 0 }
+    const bed = { ...raw.state.flowers[0], id: raw.state.nextId++, x: 0.4, y: 14.4, variety: 'lavender', level: 1 }
+    raw.state.hives.push(hive)
+    raw.state.flowers.push(bed)
+    raw.state.bees.push({ ...raw.state.bees[0], id: raw.state.nextId++, hiveId: hive.id })
+    const coins = raw.state.coins
+    const result = parse(JSON.stringify(raw))
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    const s = result.data.state
+    expect(s.plots.map((p) => p.id)).toEqual(['g0', 'g1', 'g2'])
+    expect(s.hives.every((h) => h.y < 12) && s.flowers.every((f) => f.y < 12)).toBe(true)
+    expect(s.bees.every((b) => s.hives.some((h) => h.id === b.hiveId))).toBe(true)
+    // участок 1500 + улей (160 + надставка 60) × 5 + лавандовая грядка × 5
+    expect(s.coins).toBeGreaterThan(coins + 1500 + 1100)
+    expect(checkInvariants(s)).toEqual([])
+  })
+})

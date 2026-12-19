@@ -3,7 +3,7 @@ import jsonUrl from '../../assets/spine/wax-melter/wax-melter.json?url'
 import pageUrl from '../../assets/spine/wax-melter/wax-melter.png'
 import { parseAtlas, parseSkeleton, type SkeletonData } from './skeleton'
 
-/** Скелет воскоплавки: JSON грузится, когда впервые нужен (в долине, после постройки). */
+/** Скелет воскоплавки: JSON грузится, когда впервые нужен (после постройки). */
 let loading: Promise<SkeletonData> | null = null
 export const waxMelterPage = pageUrl
 export function loadWaxMelter() {

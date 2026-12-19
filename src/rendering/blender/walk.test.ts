@@ -7,7 +7,7 @@ import solidsFile from './fixtures/walk-solids.json'
 
 /**
  * Пасечник и покупатели не проходят сквозь то, что нарисовано на карте. Твёрдое снято со сцены Blender
- * (art-src/blender/valley-act2/valley_act2.py --solids): стволы, хвоя, кусты, камни, ограды, фонари, мелочи,
+ * (art-src/blender/valley-act2/valley_act2.py --solids, без долины): стволы, хвоя, кусты, камни, ограды, фонари, мелочи,
  * домик, постройки (по основанию), вода — кроме моста. Маршруты строит та же логика, что в сцене.
  */
 type Solid = { id: string; stage: number; hull: [number, number][] }
@@ -35,15 +35,6 @@ const YARD = [
   'shop',
   'well',
   'festival',
-]
-const VALLEY = [
-  ...['g3', 'g4'].flatMap((g) => [1, 2, 3].map((n) => `v_${g}_h${n}`)),
-  'v_g3_f1_lavender',
-  'v_g3_f2_lavender',
-  'v_g3_f3_clover',
-  'v_g4_f1_clover',
-  'v_g4_f2_buckwheat',
-  'v_g4_f3_clover',
 ]
 
 function inside(p: Ground, hull: readonly [number, number][]) {
@@ -75,21 +66,22 @@ const box = (at: Ground, hx: number, hy: number): [number, number][] => [
   [at.x - hx, at.y + hy],
 ]
 
-/** Состояние карты: глава окружения, открыта ли долина, что построено. */
-function world(stage: number, valley: boolean, built: readonly string[]) {
-  const walkStage = valley ? 6 : stage
+/** Состояние карты: глава окружения, что построено. */
+function world(stage: number, built: readonly string[]) {
   const ids = ['cottage', ...built]
-  const obstacles = walk.obstacles(ids, stage, walkStage)
-  const graph = pathGraph(walk.pathsUpTo(walkStage))
+  const obstacles = walk.obstacles(ids, stage)
+  const graph = pathGraph(walk.pathsUpTo(stage))
   const solids: Solid[] = SOLIDS.filter((s) =>
-    s.stage === 0 ? built.includes(s.id) : s.id === 'bridge' ? false : s.stage <= walkStage,
+    s.stage === 0 ? built.includes(s.id) : s.id === 'bridge' ? false : s.stage <= stage,
   )
-  if (built.includes('board'))
-    solids.push({
-      id: 'board',
-      stage: 0,
-      hull: box(farm.places.get('board')!.anchor, ...manifest.objects.find((o) => o.id === 'board')!.footprint_half_m),
-    })
+  // доска и воскоплавка — по основанию
+  for (const id of ['board', 'melter'])
+    if (built.includes(id))
+      solids.push({
+        id,
+        stage: 0,
+        hull: box(farm.places.get(id)!.anchor, ...manifest.objects.find((o) => o.id === id)!.footprint_half_m),
+      })
   const cottage = farm.places.get('cottage')!.anchor
   solids.push({
     id: 'cottage',
@@ -134,8 +126,8 @@ function problems(w: ReturnType<typeof world>, trips: [string, Ground[]][]) {
   return [...found].map(([k, v]) => `${k} @ ${v}`)
 }
 
-function keeperTrips(stage: number, valley: boolean, built: readonly string[]) {
-  const w = world(stage, valley, built)
+function keeperTrips(stage: number, built: readonly string[]) {
+  const w = world(stage, built)
   const spots = new Map<string, Ground>([['дом', walk.home]])
   for (const id of built) {
     const spot = walk.spotOf(id, w.obstacles)
@@ -156,42 +148,35 @@ function keeperTrips(stage: number, valley: boolean, built: readonly string[]) {
 describe('пасечник ходит по карте, не задевая нарисованного', () => {
   for (const stage of [1, 2, 3, 4, 5])
     it(`глава ${stage}: пустой двор и всё построенное`, () => {
-      expect(keeperTrips(stage, false, [])).toEqual([])
-      expect(keeperTrips(stage, false, [...YARD, 'board'])).toEqual([])
+      expect(keeperTrips(stage, [])).toEqual([])
+      expect(keeperTrips(stage, [...YARD, 'board', ...(stage === 5 ? ['melter'] : [])])).toEqual([])
     }, 120_000)
-  it('долина открыта: пусто и всё построено', () => {
-    expect(keeperTrips(5, true, [...YARD, 'board'])).toEqual([])
-    expect(keeperTrips(5, true, [...YARD, 'board', ...VALLEY])).toEqual([])
-  }, 120_000)
 })
 
 describe('покупатель идёт к доске и обратно, не задевая нарисованного', () => {
-  it('по дороге двора и по дороге долины', () => {
-    for (const valley of [false, true]) {
-      const built = [...YARD, 'board', ...(valley ? VALLEY : [])]
-      const w = world(5, valley, built)
-      const spot = walk.spotOf('board', w.obstacles)!
-      const board = farm.places.get('board')!.anchor
-      const d = Math.hypot(spot.at.x - board.x, spot.at.y - board.y)
-      const meet = {
-        x: spot.at.x + ((spot.at.x - board.x) / d) * 1.4,
-        y: spot.at.y + ((spot.at.y - board.y) / d) * 1.4,
-      }
-      const gate = valley
-        ? { x: manifest.valley!.gate[0], y: manifest.valley!.gate[1] }
-        : (() => {
-            const tail = manifest.paths!.find((p) => p.until !== undefined)!.world
-            return { x: tail.at(-1)![0], y: tail.at(-1)![1] }
-          })()
-      const trips: [string, Ground[]][] = []
-      for (const [name, a, b] of [
-        ['приходит', gate, meet],
-        ['уходит', meet, gate],
-      ] as const) {
-        const way = detour(a, route(w.graph, a, b), w.obstacles) ?? [b]
-        trips.push([`${valley ? 'долина' : 'двор'}: ${name}`, [a, ...keepRight(a, way, w.obstacles)]])
-      }
-      expect(problems(w, trips)).toEqual([])
+  it('по дороге двора', () => {
+    const built = [...YARD, 'board', 'melter']
+    const w = world(5, built)
+    const spot = walk.spotOf('board', w.obstacles)!
+    const board = farm.places.get('board')!.anchor
+    const d = Math.hypot(spot.at.x - board.x, spot.at.y - board.y)
+    const meet = {
+      x: spot.at.x + ((spot.at.x - board.x) / d) * 1.4,
+      y: spot.at.y + ((spot.at.y - board.y) / d) * 1.4,
     }
+    const bridge = manifest.points.bridge_far!.world
+    const tail = manifest.paths!.find(
+      (p) => p.chapter <= 1 && p.world.some(([x, y]) => Math.hypot(x - bridge[0]!, y - bridge[1]!) < 0.05),
+    )!.world
+    const gate = { x: tail.at(-1)![0], y: tail.at(-1)![1] }
+    const trips: [string, Ground[]][] = []
+    for (const [name, a, b] of [
+      ['приходит', gate, meet],
+      ['уходит', meet, gate],
+    ] as const) {
+      const way = detour(a, route(w.graph, a, b), w.obstacles) ?? [b]
+      trips.push([`двор: ${name}`, [a, ...keepRight(a, way, w.obstacles)]])
+    }
+    expect(problems(w, trips)).toEqual([])
   })
 })

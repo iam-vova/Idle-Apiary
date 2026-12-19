@@ -25,8 +25,6 @@ import {
   createBlenderProduction,
   buyLavenderSeeds,
   buyBuckwheatSeeds,
-  openValley,
-  type ValleyGlade,
 } from '../../services/blender-production'
 import { upgradeCards, upgradeRows, type FarmAction, type UpgradeAction } from '../../view-models/upgrade-offers'
 import { CAMPAIGN_RULES, JAR_SCENARIO_RULES, STATUE_SCENARIO_RULES } from '../../services/scenario-rules'
@@ -47,7 +45,7 @@ import JarFinale from '../JarFinale/JarFinale.vue'
 import { farmView, tradeView, coins } from '../../view-models/blender-farm'
 import { BUILD_QUESTS, HINT_TEXT, tutorialHint } from '../../view-models/blender-hint'
 import { ERROR_TEXT } from '../../view-models/errors'
-import { ACT2_ENABLED, FESTIVAL_QUESTS, blenderQuest, chapterStart } from '../../view-models/blender-quests'
+import { FESTIVAL_QUESTS, blenderQuest, chapterStart } from '../../view-models/blender-quests'
 import BoardPanel from '../BoardPanel/BoardPanel.vue'
 import BuildPanel from '../BuildPanel/BuildPanel.vue'
 import FlowerPanel from '../FlowerPanel/FlowerPanel.vue'
@@ -147,10 +145,8 @@ const revision = ref(0)
 /** Вычисление по состоянию игры: пересчитывается при каждом его изменении. */
 /** Вычисление по состоянию игры: пересчитывается, когда игра сообщает об изменении (revision). */
 const computedFromGame = <T,>(read: () => T) => computed(() => (void revision.value, read()))
-/** Долина за рекой на карте: пробная сцена — после семян лаванды, кампания — после фестиваля (акт 2). */
-const valleyOpen = computedFromGame(() =>
-  VALLEY_PLAYTEST ? lavenderOpen(session) : ACT2_ENABLED && !JAR && session.homestead.festival === 'done',
-)
+/** Пробная сцена: долина за рекой появляется после семян лаванды. */
+const valleyOpen = computedFromGame(() => VALLEY_PLAYTEST && lavenderOpen(session))
 const playing = ref(saved?.playing ?? !matchMedia('(prefers-reduced-motion: reduce)').matches)
 
 // --- Сцена ---
@@ -644,13 +640,8 @@ const mapStage = computed(() => {
   return Math.min(5, (current ?? chapters.value.filter((c) => c.done).at(-1))?.index ?? 0) + 1
 })
 watch(mapStage, (n) => scene?.setStage(n))
-// Праздник прошёл — за рекой появляется долина (камера подводится к ней, когда закроется окно праздника).
-watch(valleyOpen, (open) => {
-  if (open && !VALLEY_PLAYTEST) void scene?.openValley(false)
-})
 function closeFinale() {
   finale.value = false
-  if (valleyOpen.value && !VALLEY_PLAYTEST) scene?.focusValley()
 }
 function syncProduction() {
   const fraction = (session.elapsedMs - session.game.lastUpdatedAt) / 1000
@@ -664,7 +655,6 @@ function syncInteraction() {
     siteChosen: siteChosen.value,
     buildKind: buildKind.value,
     buildSite: buildSlot(session.game, buildKind.value, RULES.sites),
-    buildVariety: { lavenderBed: 'lavender', buckwheatBed: 'buckwheat' }[buildKind.value as string] ?? 'clover',
     boardOwned: trade.value.owned,
     boardPending: trade.value.pending,
     festival: session.homestead.festival,
@@ -843,14 +833,14 @@ function dismissBuildMenuOutside(event: PointerEvent) {
   closePanel()
 }
 /** Без `kind` открывает меню стройки, с ним — сразу показывает место на карте. */
-function openBuild(kind?: BuildKind | 'seeds' | 'buckwheatSeeds' | ValleyGlade | 'melter') {
+function openBuild(kind?: BuildKind | 'seeds' | 'buckwheatSeeds' | 'melter') {
   questLog.value = false
   closePanel()
   if (!kind) {
     buildMenu.value = true
     return
   }
-  // Воскоплавка встаёт на своё место в долине сразу: камера к ней, открыта её панель.
+  // Воскоплавка встаёт на своё место во дворе сразу: камера к ней, открыта её панель.
   if (kind === 'melter') {
     const result = upgradeBlenderMelter(session)
     if (!result.ok) {
@@ -861,17 +851,6 @@ function openBuild(kind?: BuildKind | 'seeds' | 'buckwheatSeeds' | ValleyGlade |
       scene?.focusPlace('melter', 1.4)
       select({ kind: 'melter' })
     }
-    return commit()
-  }
-  // Участок долины открывается сразу: он уже нарисован за рекой.
-  if (kind === 'g3' || kind === 'g4') {
-    const result = openValley(session, kind)
-    if (!result.ok) say(ERROR_TEXT[result.error])
-    else {
-      sfx.expand()
-      scene?.focusValley()
-    }
-    buildMenu.value = true
     return commit()
   }
   // Семена покупаются сразу, места на карте у них нет.

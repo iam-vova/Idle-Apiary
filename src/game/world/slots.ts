@@ -49,23 +49,6 @@ const LAYOUTS: Record<string, readonly Local[]> = {
     ['flower', 2, 9.7],
     ['flower', 6.4, 9.6],
   ],
-  // Акт 2, долина за мостом: на каждом участке три улья в верхнем ряду и три клумбы под ними.
-  g3: [
-    ['hive', 0.4, 12.3],
-    ['hive', 3, 12.4],
-    ['hive', 5.6, 12.3],
-    ['flower', 0.4, 14.4],
-    ['flower', 3, 14.5],
-    ['flower', 5.6, 14.4],
-  ],
-  g4: [
-    ['hive', 8.4, 12.3],
-    ['hive', 11, 12.4],
-    ['hive', 13.6, 12.3],
-    ['flower', 8.4, 14.4],
-    ['flower', 11, 14.5],
-    ['flower', 13.6, 14.4],
-  ],
 }
 
 const PREFIX: Record<BuildingType, string> = { hive: 'h', flower: 'f', extractor: 'x', shop: 's' }

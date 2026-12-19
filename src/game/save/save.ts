@@ -8,7 +8,7 @@ import { allSlots } from '../world/slots'
 // Формат сохранения ядра: JSON; запись и резерв — в services/storage (createSnapshotPersistence).
 // Время не трогаем: lastUpdatedAt лежит в сохранении, догоняет обычный catchUp — без двойного учёта.
 
-export const CURRENT_VERSION = 15
+export const CURRENT_VERSION = 16
 
 /** Всё, что сохраняется: игра и прогресс подсказок первого входа. */
 export interface SaveData {
@@ -165,7 +165,7 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
     state.saveVersion = 13
     return raw
   },
-  // v14: акт 2 — за мостом два участка долины, пока закрытые.
+  // v14: акт 2 — за мостом два участка долины, пока закрытые (убраны в v16).
   13: (raw) => {
     if (!isObject(raw.state)) return raw
     const state = raw.state
@@ -183,12 +183,65 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
     raw.state.saveVersion = 15
     return raw
   },
+  // v16: долины больше нет — её участки и постройки возвращаются деньгами.
+  15: (raw) => {
+    if (!isObject(raw.state)) return raw
+    removeValley(raw.state)
+    raw.state.saveVersion = 16
+    return raw
+  },
+}
+
+/** Цены долины (v14–v15): участки, множитель ×5 к постройкам, пчёлам и надставкам. */
+const V15 = { gladePrices: { g3: 1500, g4: 5000 } as Record<string, number>, scale: 5, yardHeight: 12 }
+
+function removeValley(state: Record<string, any>) {
+  const list = (key: string): Record<string, any>[] => (Array.isArray(state[key]) ? state[key].filter(isObject) : [])
+  const inValley = (o: Record<string, any>) => typeof o.y === 'number' && o.y >= V15.yardHeight
+  let refund = 0
+  const plots = list('plots')
+  for (const p of plots) if (p.unlocked === true) refund += V15.gladePrices[p.id] ?? 0
+  state.plots = plots.filter((p) => !(p.id in V15.gladePrices))
+
+  const gone = list('hives').filter(inValley)
+  const flowersGone = list('flowers').filter(inValley)
+  if (!gone.length && !flowersGone.length) {
+    if (typeof state.coins === 'number') state.coins += refund
+    return
+  }
+  for (const h of gone)
+    refund +=
+      V15.scale *
+      (CONFIG.prices.hive + CONFIG.prices.hiveUpgrade.slice(0, (h.level ?? 1) - 1).reduce((a, b) => a + b, 0))
+  for (const f of flowersGone) {
+    const bed = bedPriceOf(CONFIG, (f.variety ?? 'clover') as Variety)
+    refund += V15.scale * bed * (1 + CONFIG.prices.bedUpgrade.slice(0, (f.level ?? 1) - 1).reduce((a, b) => a + b, 0))
+  }
+  const hives = list('hives').filter((h) => !inValley(h))
+  state.hives = hives
+  state.flowers = list('flowers').filter((f) => !inValley(f))
+  // пчёлы ульев долины переселяются во двор, где есть место; остальные — деньгами
+  const bees = list('bees')
+  const crew = (h: Record<string, any>) => bees.filter((b) => b.hiveId === h.id).length
+  const capacity = (h: Record<string, any>) => CONFIG.hiveLevels[(h.level ?? 1) - 1]?.bees ?? CONFIG.hiveLevels[0]!.bees
+  state.bees = bees.filter((b) => {
+    if (hives.some((h) => h.id === b.hiveId)) return true
+    const home = hives.find((h) => crew(h) < capacity(h))
+    if (home) {
+      b.hiveId = home.id
+      return true
+    }
+    refund += V15.scale * CONFIG.prices.beeBase
+    return false
+  })
+  if (typeof state.coins === 'number') state.coins += refund
+  resetFlights(state)
 }
 
 /** Цены построек и полян до компактного двора (v8) — для честного возврата денег. */
 const V8 = { hive: 160, bee: 15, gladePrices: [0, 250, 400, 600, 850], hiveUpgrade: [60, 150] }
-/** Двор до акта 2: три поляны. Старые миграции раскладывают хозяйство по ним, долина добавляется в v14. */
-const YARD: Config = { ...CONFIG, glades: CONFIG.glades.slice(0, 3) }
+/** Двор: три поляны. Старые миграции раскладывают хозяйство по ним. */
+const YARD: Config = CONFIG
 
 function compactYard(state: Record<string, any>) {
   const list = (key: string): Record<string, any>[] => (Array.isArray(state[key]) ? state[key].filter(isObject) : [])

@@ -8,15 +8,7 @@ import { loadWaxMelter, waxMelterPage } from '../spine/wax-melter'
 import { honeyExtractorPage, loadHoneyExtractor } from '../spine/honey-extractor'
 import { beeSpine, beehives, buyerSpines, catSpine, flowerbeds, honeyShop, keeperSpine, well } from '../spine/assets'
 import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './production'
-import {
-  availableFarmPack,
-  farmCamera,
-  farmGeometry,
-  farmStartView,
-  hiveModel,
-  VALLEY_CHAPTER,
-  type LayerKind,
-} from './farm'
+import { availableFarmPack, farmCamera, farmGeometry, farmStartView, hiveModel, type LayerKind } from './farm'
 import { standaloneBoard, boardPlacement } from './board'
 import { FrameInvalidation } from './frame-cache'
 import { createWalkWorld } from './walk'
@@ -86,7 +78,6 @@ export async function createBlenderScene(
     initial.valleyGround ? 'lavender-valley' : initial.jar ? 'jar' : initial.statue ? 'statue' : undefined,
   )
   if (!pack) throw new Error('Комплект первой главы не установлен.')
-  const farmPack = pack
   const frame = farmCamera(pack.manifest)
   /** Где в кадре карты стоит обрезанный слой; без записи картинка — во весь кадр. */
   const placement = new WeakMap<Picture, { x: number; y: number }>()
@@ -395,8 +386,7 @@ export async function createBlenderScene(
   let catPainted = false
   let mapHeight = frame.height
   /**
-   * Долина под кадром: в кампании — полоса из манифеста (грузится, когда долина открывается; её верх
-   * перекрывает низ кадра и плавно в него переходит), в пробной сцене — готовая картинка ровно под кадром.
+   * Пробная сцена лавандовой долины: готовая картинка ровно под кадром.
    */
   let valleyGround: Picture | null = pilotValley,
     valleyTop = frame.height,
@@ -735,7 +725,6 @@ export async function createBlenderScene(
       if (production.extractor || production.statue?.workshop) put('extractor')
       if (production.shop)
         put('shop', undefined, shopKey(production.shop), false, shopKey({ level: production.shop.level + 1 }))
-      // воскоплавка стоит в долине — видна, когда долина показана
       if (production.melter) put('melter')
       if (interaction.festival && interaction.festival !== 'none') put('festival')
       // Банка стоит на точке площадки фестиваля (в планировке сценария — на месте колодца) и сортируется по глубине.
@@ -764,14 +753,12 @@ export async function createBlenderScene(
   // Дорожки по главам: пасечник ходит по тем, что уже видны на карте (глава окружения ≥ главы дорожки).
   const walk = createWalkWorld(pack.manifest, farm.places, lanterns, frame)
   const pathsUpTo = walk.pathsUpTo
-  /** Глава дорожек и оград, по которым ходят: открытая долина добавляет свои. */
-  const walkStage = () => (valleyShown ? VALLEY_CHAPTER : groundStage)
   /** Дорожки открытых глав — по ним ходят покупатели (пасечник получает тот же граф). */
   let walkGraph = pathGraph(pathsUpTo(1))
   const home = walk.home
   let keeperObstacles: Obstacle[] = []
   let obstacleKey = ''
-  let keeperGroundStage = walkStage()
+  let keeperGroundStage = groundStage
   walkGraph = pathGraph(pathsUpTo(keeperGroundStage))
   /** Где стоять у постройки: перед входом, за пределами всех оснований. */
   const spotOf = (id: string) => walk.spotOf(id, keeperObstacles)
@@ -820,8 +807,8 @@ export async function createBlenderScene(
   /** Что изменилось в игре — то пасечник и делает. */
   function syncKeeper(dt: number) {
     if (!keeper) return
-    if (keeperGroundStage !== walkStage()) {
-      keeperGroundStage = walkStage()
+    if (keeperGroundStage !== groundStage) {
+      keeperGroundStage = groundStage
       walkGraph = pathGraph(pathsUpTo(keeperGroundStage))
       keeper.setGraph(walkGraph)
     }
@@ -830,7 +817,7 @@ export async function createBlenderScene(
     const key = keeperGroundStage + ':' + obstacleIds.join(',')
     if (key !== obstacleKey) {
       obstacleKey = key
-      keeperObstacles = walk.obstacles(obstacleIds, groundStage, keeperGroundStage)
+      keeperObstacles = walk.obstacles(obstacleIds, keeperGroundStage)
       keeper.refreshObstacles()
     }
     if (production) {
@@ -892,12 +879,12 @@ export async function createBlenderScene(
    */
   const yardGate = (() => {
     const bridge = pack.manifest.points.bridge_far?.world
-    // дорога через мост; если в долине её хвост отделён (until) — берём хвост: он уходит за край кадра
+    // дорога через мост: уходит за край кадра
     const road =
       bridge &&
-      (pack.manifest.paths ?? [])
-        .filter((p) => p.chapter <= 1 && p.world.some(([x, y]) => Math.hypot(x - bridge[0]!, y - bridge[1]!) < 0.05))
-        .sort((a, b) => Number(b.until !== undefined) - Number(a.until !== undefined))[0]
+      (pack.manifest.paths ?? []).find(
+        (p) => p.chapter <= 1 && p.world.some(([x, y]) => Math.hypot(x - bridge[0]!, y - bridge[1]!) < 0.05),
+      )
     if (!road || road.world.length < 2) return () => farthestEnd(walkGraph, home)
     const [ax, ay] = road.world.at(-2)!,
       [bx, by] = road.world.at(-1)!,
@@ -912,36 +899,6 @@ export async function createBlenderScene(
       gate = { x: gate.x + ((bx - ax) / d) * 0.5, y: gate.y + ((by - ay) / d) * 0.5 }
     return () => gate
   })()
-  /** В открытой долине покупатели приходят по её дороге из-за нижнего края. */
-  const buyerGate = () => (valleyShown && pack.valley ? { x: pack.valley.gate[0], y: pack.valley.gate[1] } : yardGate())
-  /**
-   * Ворота долины далеко от доски: покупатель приходит и уходит по дороге к ним, но появляется и исчезает
-   * сразу за краем экрана — не ближе 6 и не дальше 16 м пути от места встречи.
-   */
-  function nearGate(from: Ground): Ground {
-    const gate = buyerGate()
-    if (!valleyShown || !pack?.valley) return gate
-    const offScreen = (q: Ground) => {
-      const p = projectPoint({ ...q, z: 0 }),
-        x = camera.x + p.x * camera.scale,
-        y = camera.y + p.y * camera.scale,
-        margin = 350 * camera.scale // фигура вдвое крупнее карты: ~3,5 м роста
-      return x < -margin || x > width + margin || y < -margin || y > height + margin
-    }
-    const way = [from, ...route(walkGraph, from, gate)]
-    let walked = 0
-    for (let i = 1; i < way.length; i++) {
-      const a = way[i - 1]!,
-        b = way[i]!,
-        d = Math.hypot(b.x - a.x, b.y - a.y)
-      for (let s = 0; s < d; s += 0.5) {
-        const q = { x: a.x + ((b.x - a.x) * s) / d, y: a.y + ((b.y - a.y) * s) / d }
-        if (walked + s >= 16 || (walked + s >= 6 && offScreen(q))) return q
-      }
-      walked += d
-    }
-    return gate
-  }
   const skinFor = (n: number) => buyerPack!.meta.buyers[n % buyerPack!.meta.buyers.length]!
   /** Где покупатель ждёт посылку и куда её подносит пасечник: у доски заказов (без неё — у лавки или крыльца). */
   function meeting() {
@@ -1016,7 +973,7 @@ export async function createBlenderScene(
           graph: walkGraph,
           skin,
           rows: buyerPack.meta.rows,
-          exit: () => nearGate(m.buyer),
+          exit: () => yardGate(),
           spot: { at: m.buyer, face: m.keeper },
           kind: 'buyer',
           scale: KEEPER_SCALE,
@@ -1074,7 +1031,7 @@ export async function createBlenderScene(
       side = { x: Math.SQRT1_2, y: Math.SQRT1_2 },
       // на телефоне гостей меньше: каждый — ещё несколько атласов в памяти
       n = Math.min(matchMedia('(pointer: coarse)').matches ? 4 : 6, buyerPack.meta.buyers.length),
-      exit = () => nearGate(place.anchor),
+      exit = () => yardGate(),
       shift = Math.floor(Math.random() * buyerPack.meta.buyers.length)
     // свободные места перед площадкой: не в постройках и грядках и не друг в друге; ближние к площадке — первыми
     const spots: Ground[] = []
@@ -1654,7 +1611,7 @@ export async function createBlenderScene(
     if (!kind) return undefined
     if (kind === 'board') return boardLayer
     const slot = interaction.buildSite
-    const id = slot ? slotLayer(slot, interaction.buildVariety) : undefined
+    const id = slot ? slotLayer(slot) : undefined
     return id ? layerById.get(id) : undefined
   }
   const constructionSite = () => {
@@ -1926,7 +1883,7 @@ export async function createBlenderScene(
     )
   }
   /**
-   * Воскоплавка в долине: неподвижный слой — тело постройки, поверх — скелет Spine.
+   * Воскоплавка во дворе: неподвижный слой — тело постройки, поверх — скелет Spine.
    * Отливает — клип изделия по ходу отливки (6 и 10 с, как в игре); плавит соты — плавка; иначе ожидание.
    */
   let meltSeen = -Infinity
@@ -2113,13 +2070,11 @@ export async function createBlenderScene(
   }
   function focusValley() {
     if (!valleyShown) return
-    // кампания: середина Солнечного склона; пробная сцена — её перенесённые постройки
-    const campaign = !!farmPack.valley
-    const [a, b] = campaign ? ['v_g3_h2', 'v_g3_f2_lavender'] : ['hive_3', 'bed_lavender_5']
-    const hive = anchorOf(a),
-      bed = anchorOf(b)
+    // пробная сцена лавандовой долины: её перенесённые постройки
+    const hive = anchorOf('hive_3'),
+      bed = anchorOf('bed_lavender_5')
     const point = projectPoint({ x: (hive.x + bed.x) / 2, y: (hive.y + bed.y) / 2, z: 0.45 })
-    zoom = campaign ? 1.6 : 2.1
+    zoom = 2.1
     target.scale = fit * zoom
     target.x = width / 2 - point.x * target.scale
     target.y = height / 2 - point.y * target.scale
@@ -2647,7 +2602,7 @@ export async function createBlenderScene(
         graph: walkGraph,
         skin,
         rows: buyerPack.meta.rows,
-        exit: () => nearGate(m.buyer),
+        exit: () => yardGate(),
         spot: { at: m.buyer, face: m.keeper },
         kind: 'buyer',
         scale: KEEPER_SCALE,
@@ -2668,13 +2623,9 @@ export async function createBlenderScene(
       keeper?.cheer()
       invalidation.invalidateActors()
     },
-    /** Показать долину; focus — подвести к ней камеру (в момент открытия, не при загрузке сохранения). */
+    /** Пробная сцена: показать долину; focus — подвести к ней камеру. */
     async openValley(focus = true) {
       if (valleyShown) return
-      if (!valleyGround && pack.valley) {
-        valleyGround = await fetchImage(pack.valley.ground, false)
-        valleyTop = pack.valley.top
-      }
       if (!valleyGround || valleyShown || disposed) return
       valleyShown = true
       mapHeight = valleyTop + valleyGround.height

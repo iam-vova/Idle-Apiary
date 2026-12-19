@@ -159,7 +159,7 @@ describe('миграция сохранений', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     const state = result.data.state
-    expect(state.plots.map((p) => p.unlocked)).toEqual([true, true, false, false, false]) // было открыто 2 участка; долина закрыта
+    expect(state.plots.map((p) => p.unlocked)).toEqual([true, true, false]) // было открыто 2 участка
     expect(state.hives.map((h) => slotOf(h)?.id)).toEqual(['g0:h1', 'g0:h2', 'g1:h1'])
     expect(slotOf(state.flowers[0]!)?.id).toBe('g0:f1')
     expect(slotOf(state.extractor!)?.id).toBe('g0:x1')
@@ -176,7 +176,7 @@ describe('миграция сохранений', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     const state = result.data.state
-    expect(state.plots.map((p) => p.unlocked)).toEqual([true, true, true, false, false])
+    expect(state.plots.map((p) => p.unlocked)).toEqual([true, true, true])
     expect(state.hives.map((h) => slotOf(h)?.id)).toEqual(['g0:h1', 'g0:h2', 'g1:h1', 'g2:h1'])
     expect(state.coins).toBe(coins + 160)
     expect(checkInvariants(state)).toEqual([])
@@ -289,7 +289,7 @@ describe('v8 → v9: компактный двор', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     const s = result.data.state
-    expect(s.plots.map((p) => p.unlocked)).toEqual([true, true, true, false, false])
+    expect(s.plots.map((p) => p.unlocked)).toEqual([true, true, true])
     expect(s.flowers).toHaveLength(8)
     expect(s.flowers.some((f) => f.variety === 'lavender')).toBe(true)
     expect(s.flowers.every((f) => f.level === 1 && slotOf(f))).toBe(true)

@@ -51,11 +51,10 @@ export function createWalkWorld(
   }))
   /**
    * Что обходить: стоящие постройки (ids), окружение главы stage (фонари, кусты, камни, мелочи), ограды и лавка.
-   * walkStage — глава дорожек: в открытой долине (6) добавляется её окружение.
    */
-  function obstacles(ids: readonly string[], stage: number, walkStage = stage): Obstacle[] {
+  function obstacles(ids: readonly string[], stage: number): Obstacle[] {
     return [
-      ...solids.filter((s) => s.chapter <= (s.chapter > 5 ? walkStage : stage)),
+      ...solids.filter((s) => s.chapter <= stage),
       ...ids.flatMap((id) => {
         const place = places.get(id)
         if (!place) return []
@@ -63,7 +62,7 @@ export function createWalkWorld(
         return [{ at: place.anchor, half: { x: x + BODY_CLEARANCE, y: y + BODY_CLEARANCE } }]
       }),
       ...lanternFootprints.filter((lamp) => lamp.chapter <= stage),
-      ...fenceFootprints.filter((fence) => fence.chapter <= walkStage),
+      ...fenceFootprints.filter((fence) => fence.chapter <= stage),
       // своя лавка (1,5 × 0,5 м) — её обходят; сидеть на неё пасечник заходит отдельно
       ...(benchAt ? [{ at: benchAt, half: { x: 0.75 + BODY_CLEARANCE, y: 0.25 + BODY_CLEARANCE } }] : []),
     ]

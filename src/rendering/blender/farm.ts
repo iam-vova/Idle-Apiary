@@ -37,26 +37,6 @@ export interface FarmObject {
    */
   spine?: { scale: number; skip: string[] }
 }
-export interface ValleyLayout {
-  ground: string
-  top: number
-  slots: Record<string, { anchor: Landmark; access: Landmark; entrance?: Landmark; landing?: Landmark }>
-  paths: [number, number][][]
-  fences: [[number, number], [number, number]][]
-  gate: [number, number]
-}
-/** В долине сорт выбирает игрок: одна модель на все места — улей hive_1, клумбы по сортам. */
-export const VALLEY_SOURCE = {
-  hive: 'hive_1',
-  clover: 'bed_clover_1',
-  lavender: 'bed_lavender_5',
-  buckwheat: 'bed_buckwheat_7',
-}
-/** Слой постройки на месте долины: v_g3_h1, у клумбы — с сортом (v_g3_f1_lavender). */
-export const valleyLayerId = (slot: string, variety?: string | null) =>
-  `v_${slot.replace(':', '_')}${slot.includes(':f') ? `_${variety ?? 'clover'}` : ''}`
-/** Глава дорожек и оград долины: видны, когда долина открыта (окружение двора — до главы 5). */
-export const VALLEY_CHAPTER = 6
 export interface JarHoney {
   center: Vector
   a: number
@@ -100,7 +80,7 @@ export interface FarmManifest {
   water: { water: string; fall: string; foam: string }
   points: Record<string, Landmark>
   /** Дорожки по главам: ломаные на земле. */
-  /** until — последняя глава, где дорожка ещё видна (хвост дороги за мостом пропадает, когда открыта долина). */
+  /** until — последняя глава, где дорожка ещё видна. */
   paths?: { chapter: number; until?: number; world: [number, number][] }[]
   /** Сегменты оград из плана окружения, в координатах земли. */
   fences?: { chapter: number; world: [[number, number], [number, number]] }[]
@@ -134,17 +114,12 @@ export interface FarmManifest {
     layers: Record<string, { image: string; shadow: string; wet?: string }>
   }
   /**
-   * Акт 2 — долина за рекой: полоса карты под кадром (ground с строки top: верх полосы плавно переходит в кадр),
-   * места участков g3/g4 (точки как у построек), дорожки, ограды и выход покупателей за нижний край.
-   */
-  valley?: ValleyLayout
-  /**
    * Твёрдое окружение со сцены Blender (кусты, стволы, камни, ограды, фонари, мелочи): прямоугольник на земле
-   * [x0, y0, x1, y1] и глава, с которой он нарисован (6 — долина). Пасечник и покупатели обходят.
+   * [x0, y0, x1, y1] и глава, с которой он нарисован. Пасечник и покупатели обходят.
    */
   solids?: [number, number, number, number, number][]
   /**
-   * Воскоплавка (акт 2 «Маленькой пасеки»): слой и тень, место в долине; statue — где те же картинки стоят
+   * Воскоплавка («Маленькая пасека», глава 5): слой и тень, место во дворе; statue — где те же картинки стоят
    * восковой мастерской «Воскового шедевра» (левые верхние углы обрезанных слоёв).
    */
   /** Виды ульев, клумб и лавки по ключу: 'clover-3' (сорт-уровень), у лавки — '7'. */
@@ -380,27 +355,11 @@ export function parseFarmManifest(value: unknown): FarmManifest {
     )
   )
     return fail('неверная планировка большой банки.')
-  const valley = value.valley
-  if (
-    valley !== undefined &&
-    !(
-      record(valley) &&
-      file(valley.ground) &&
-      typeof valley.top === 'number' &&
-      record(valley.slots) &&
-      Object.values(valley.slots).every((s) => record(s) && landmark(s.anchor) && landmark(s.access)) &&
-      Array.isArray(valley.paths) &&
-      Array.isArray(valley.fences) &&
-      vector(valley.gate, 2)
-    )
-  )
-    return fail('неверная долина.')
   const manifest = value as unknown as FarmManifest,
     camera = farmCamera(manifest)
   for (const p of [
     ...Object.values(manifest.points),
     ...(manifest.jar_map?.objects ?? []).flatMap((o) => [o.anchor, o.access]),
-    ...Object.values(manifest.valley?.slots ?? {}).flatMap((o) => [o.anchor, o.access]),
     ...manifest.objects.flatMap((o) => [
       o.anchor,
       o.access,
@@ -571,7 +530,7 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
     if (!value) throw new Error(`Не найден слой хозяйства: ${name}`)
     return value
   }
-  const { manifest, layers: valleyLayers } = scenario ? { manifest: base, layers: [] } : withValley(base, url)
+  const { manifest, layers: melterLayers } = scenario ? { manifest: base, layers: [] } : withMelter(base, url)
   const lookOffsets: Offsets = []
   // виды построек дополняют lookOffsets — до того, как из них соберутся положения картинок
   const objects = manifest.objects
@@ -603,12 +562,9 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
           }
         : {}),
     }))
-    .concat(valleyLayers.map((l) => l.layer))
+    .concat(melterLayers)
   return {
     manifest,
-    valley: manifest.valley
-      ? { ground: url(manifest.valley.ground), top: manifest.valley.top, gate: manifest.valley.gate }
-      : null,
     /** Скелеты Spine поверх неподвижных видов клумб и лавки. */
     lookSpine: {
       hive: manifest.looks?.hive?.spine ?? null,
@@ -617,7 +573,7 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
     },
     /** Скелет медогонки (кроме «Воскового шедевра», где на её месте мастерская). */
     extractorSpine: (scenario !== 'statue' && manifest.objects.find((o) => o.id === 'extractor')?.spine) || null,
-    /** Скелет воскоплавки в долине: где и в каком масштабе рисовать. */
+    /** Скелет воскоплавки во дворе: где и в каком масштабе рисовать. */
     melterSpine: (!scenario && manifest.melter?.spine) || null,
     /** Скелет колодца. */
     wellSpine: manifest.objects.find((o) => o.id === 'well')?.spine ?? null,
@@ -632,7 +588,6 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
     /** Где в кадре карты стоит обрезанный слой, по URL картинки. */
     offsets: new Map([
       ...Object.entries(manifest.offsets ?? {}).map(([name, at]) => [url(name), at] as const),
-      ...valleyLayers.flatMap((l) => l.offsets),
       ...lookOffsets,
       // «Восковой шедевр»: тень воскоплавки — у восковой мастерской на месте медогонки (картинка своя, место — в offsets)
       ...(scenario === 'statue' && manifest.melter
@@ -667,13 +622,6 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
   }
 }
 
-const near = (line: [number, number][], x: number, y: number) =>
-  line.some(([a, b]) => Math.abs(a - x) < 0.05 && Math.abs(b - y) < 0.05)
-/**
- * Постройки долины: те же слои, что во дворе (ортографическая камера — модель одинакова в любом месте),
- * сдвинутые на разницу проекций. У одной картинки в каждом месте своё положение в кадре, поэтому адрес
- * получает метку места (#v_g3_h1): браузер грузит тот же файл, а сцена хранит отдельное положение.
- */
 type Offsets = (readonly [string, [number, number]])[]
 /**
  * Виды постройки на её месте: у одной картинки в каждом месте своё положение, поэтому адрес получает метку
@@ -702,129 +650,32 @@ function lookLayers(
   const first = looks.find((l) => l.key === (o.look === 'shop' ? '1' : 'clover-1')) ?? looks[0]!
   return { looks, image: first.image, shadow: first.shadow, look: o.look! }
 }
-/** Слой-копия на месте долины: адреса с меткой места, положения сдвинуты на (dx, dy). */
-function valleyLayer(
-  manifest: FarmManifest,
-  url: (name: string) => string,
-  src: FarmObject,
-  id: string,
-  [dx, dy]: [number, number],
-  offsets: Offsets,
-) {
-  const at = (name?: string) => {
-    if (!name) return null
-    const tagged = `${url(name)}#${id}`
-    const [x, y] = manifest.offsets?.[name] ?? [0, 0]
-    offsets.push([tagged, [Math.round(x + dx), Math.round(y + dy)]] as const)
-    return tagged
-  }
-  const p: [number, number] = [src.anchor.pixel[0] + dx, src.anchor.pixel[1] + dy]
-  const own = lookLayers(manifest, url, src, id, p, offsets)
-  return {
-    id,
-    kind: src.kind as LayerKind,
-    image: own ? own.image : at(src.image)!,
-    shadow: own ? own.shadow : at(src.shadow)!,
-    wet: at(src.wet),
+/** Воскоплавка — своё место во дворе (глава 5), своя картинка (положение слоя — в manifest.offsets). */
+function withMelter(manifest: FarmManifest, url: (name: string) => string) {
+  const melter = manifest.melter
+  if (!melter) return { manifest, layers: [] }
+  const object = {
+    id: 'melter',
+    kind: 'melter',
+    variety: null,
+    chapter_hint: 5,
+    exported: false,
+    anchor: melter.anchor,
+    access: melter.access,
+    footprint_half_m: melter.footprint_half_m,
+  } as FarmObject
+  const layer = {
+    id: 'melter',
+    kind: 'melter' as LayerKind,
+    image: url(melter.image),
+    shadow: url(melter.shadow),
+    wet: null,
     animation: null,
     offset: { x: 0, y: 0 },
-    look: own?.look ?? null,
-    looks:
-      own?.looks ??
-      Object.entries(src.levels ?? {}).map(([level, v]) => ({
-        key: level,
-        image: at(v.image)!,
-        shadow: at(v.shadow)!,
-      })),
+    looks: [],
+    look: null,
   }
-}
-type ValleyPiece = { layer: ReturnType<typeof valleyLayer>; offsets: Offsets }
-function withValley(
-  manifest: FarmManifest,
-  url: (name: string) => string,
-): { manifest: FarmManifest; layers: ValleyPiece[] } {
-  const valley = manifest.valley
-  if (!valley) return { manifest, layers: [] }
-  const frame = farmCamera(manifest)
-  const source = (id: string) => manifest.objects.find((o) => o.id === id)!
-  const objects: FarmObject[] = [],
-    layers: ValleyPiece[] = []
-  for (const [slot, place] of Object.entries(valley.slots)) {
-    const hive = slot.includes(':h')
-    const kinds = hive
-      ? [['hive', VALLEY_SOURCE.hive]]
-      : (['clover', 'lavender', 'buckwheat'] as const).map((v) => [v, VALLEY_SOURCE[v]])
-    for (const [variety, from] of kinds) {
-      const src = source(from!)
-      const id = valleyLayerId(slot, hive ? null : variety)
-      const p = project(point3(place.anchor.world), frame)
-      // сдвиг — по точке на земле: модель стоит на своём основании, высота земли входит в проекцию
-      const dx = p.x - src.anchor.pixel[0],
-        dy = p.y - src.anchor.pixel[1]
-      objects.push({
-        ...src,
-        id,
-        exported: false,
-        chapter_hint: VALLEY_CHAPTER,
-        anchor: place.anchor,
-        access: place.access,
-        entrance: place.entrance,
-        landing: place.landing,
-      })
-      const offsets: Offsets = []
-      layers.push({ layer: valleyLayer(manifest, url, src, id, [dx, dy], offsets), offsets })
-    }
-  }
-  // воскоплавка — своё место во дворе (глава 5), своя картинка (положение слоя — в manifest.offsets)
-  const melter = manifest.melter
-  if (melter) {
-    objects.push({
-      id: 'melter',
-      kind: 'melter',
-      variety: null,
-      chapter_hint: 5,
-      exported: false,
-      anchor: melter.anchor,
-      access: melter.access,
-      footprint_half_m: melter.footprint_half_m,
-    } as FarmObject)
-    layers.push({
-      layer: {
-        id: 'melter',
-        kind: 'melter',
-        image: url(melter.image),
-        shadow: url(melter.shadow),
-        wet: null,
-        animation: null,
-        offset: { x: 0, y: 0 },
-        looks: [],
-        look: null,
-      },
-      offsets: [],
-    })
-  }
-  return {
-    manifest: {
-      ...manifest,
-      objects: [...manifest.objects, ...objects],
-      paths: [
-        // дорога за мостом во дворе уходит за край кадра; в долине её сменяет своя — обрезаем на первой общей точке
-        ...(manifest.paths ?? []).flatMap((path) => {
-          const cut = path.world.findIndex(([x, y]) => valley.paths.some((line) => near(line, x, y)))
-          const tail = cut >= 0 ? path.world.slice(cut + 1) : []
-          if (cut < 0 || !tail.length || valley.paths.some((line) => tail.every(([x, y]) => near(line, x, y))))
-            return [path]
-          return [
-            { ...path, world: path.world.slice(0, cut + 1) },
-            { ...path, until: VALLEY_CHAPTER - 1, world: path.world.slice(cut) },
-          ]
-        }),
-        ...valley.paths.map((world) => ({ chapter: VALLEY_CHAPTER, world })),
-      ],
-      fences: [...(manifest.fences ?? []), ...valley.fences.map((world) => ({ chapter: VALLEY_CHAPTER, world }))],
-    },
-    layers,
-  }
+  return { manifest: { ...manifest, objects: [...manifest.objects, object] }, layers: [layer] }
 }
 
 /** Модель улья по игровому уровню: своя модель у каждого из пяти уровней. */

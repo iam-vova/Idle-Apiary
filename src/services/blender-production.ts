@@ -1,6 +1,5 @@
 import { advanceHomestead, createHomestead, demoOffers, availableCoins, refreshOffers } from '../game/slice/homestead'
 import { buildSlot } from '../game/world/build-sites'
-import { findSlot, freeSlots } from '../game/world/slots'
 import { melterPrice, upgradeMelter } from '../game/slice/melter'
 import { createBlenderWorld } from './blender-world'
 import { drainEvents, type GameEvent } from '../game/commands/events'
@@ -85,8 +84,7 @@ export function buildBlenderHive(session: BlenderProduction, variety: Variety = 
   const game = session.game
   const slot = buildSlot(game, HIVE_KIND[variety])
   if (!slot) return { ok: false, error: 'slotTaken' }
-  if (availableCoins(session.homestead) < hivePrice(game, CONFIG, findSlot(slot)))
-    return { ok: false, error: 'notEnoughCoins' }
+  if (availableCoins(session.homestead) < hivePrice(game, CONFIG)) return { ok: false, error: 'notEnoughCoins' }
   const result = placeBuilding(game, 'hive', slot)
   if (result.ok) {
     setHiveVariety(game, game.nextId - 1, variety)
@@ -101,7 +99,7 @@ export function buildBlenderBed(session: BlenderProduction, variety: Variety = '
   const game = session.game
   const slot = buildSlot(game, BED_KIND[variety])
   if (!slot) return { ok: false, error: 'slotTaken' }
-  if (availableCoins(session.homestead) < buildingPrice(game, 'flower', CONFIG, variety, findSlot(slot)))
+  if (availableCoins(session.homestead) < buildingPrice(game, 'flower', CONFIG, variety))
     return { ok: false, error: 'notEnoughCoins' }
   const result = placeBuilding(game, 'flower', slot, CONFIG, variety)
   drainEvents(game)
@@ -193,61 +191,6 @@ export function purchaseBlenderUpgrade(
 /** Награда за выполненное задание: монеты сразу на счёт. */
 export function grantQuestReward(session: BlenderProduction, coins: number) {
   session.game.coins += Math.max(0, Math.round(coins))
-}
-
-/**
- * Акт 2 «Лавандовая долина»: за мостом два участка со своей почвой (CONFIG.glades g3, g4).
- * Мост открывается после фестиваля; второй участок — за первым.
- */
-export const VALLEY_GLADES = ['g3', 'g4'] as const
-export type ValleyGlade = (typeof VALLEY_GLADES)[number]
-export const valleyPrice = (glade: ValleyGlade) => gladePrice(CONFIG, glade)
-export const valleyOpen = (session: BlenderProduction, glade: ValleyGlade = 'g3') =>
-  session.game.plots.some((p) => p.id === glade && p.unlocked)
-/** Открыть участок долины: после фестиваля, по порядку. Заказы на доске не сбрасываются. */
-export function openValley(session: BlenderProduction, glade: ValleyGlade): CommandResult {
-  // мост закрыт до фестиваля
-  if (session.homestead.festival !== 'done') return { ok: false, error: 'slotLocked' }
-  if (availableCoins(session.homestead) < valleyPrice(glade)) return { ok: false, error: 'notEnoughCoins' }
-  const offers = structuredClone(session.game.orders.offers)
-  const result = unlockPlot(session.game, glade)
-  if (result.ok) {
-    session.game.orders.offers = offers
-    refreshOffers(session.homestead)
-  }
-  drainEvents(session.game)
-  return result
-}
-/** Свободное место участка долины под улей или клумбу; null — мест нет. */
-export function valleySlot(session: BlenderProduction, glade: ValleyGlade, kind: 'hive' | 'flower') {
-  if (!valleyOpen(session, glade)) return null
-  return freeSlots(session.game, kind).find((slot) => slot.plot === glade)?.id ?? null
-}
-/** Улей в долине: сорт выбирает игрок — пчёлы летают к клумбам своего сорта. */
-export function buildValleyHive(session: BlenderProduction, glade: ValleyGlade, variety: Variety): CommandResult {
-  const game = session.game,
-    slot = valleySlot(session, glade, 'hive')
-  if (!slot) return { ok: false, error: 'slotTaken' }
-  if (availableCoins(session.homestead) < hivePrice(game, CONFIG, findSlot(slot)))
-    return { ok: false, error: 'notEnoughCoins' }
-  const result = placeBuilding(game, 'hive', slot)
-  if (result.ok) {
-    setHiveVariety(game, game.nextId - 1, variety)
-    refreshOffers(session.homestead)
-  }
-  drainEvents(game)
-  return result
-}
-/** Клумба в долине: почва участка умножает её нектар (склон — лаванда, луг — клевер и гречиха). */
-export function buildValleyBed(session: BlenderProduction, glade: ValleyGlade, variety: Variety): CommandResult {
-  const game = session.game,
-    slot = valleySlot(session, glade, 'flower')
-  if (!slot) return { ok: false, error: 'slotTaken' }
-  if (availableCoins(session.homestead) < buildingPrice(game, 'flower', CONFIG, variety, findSlot(slot)))
-    return { ok: false, error: 'notEnoughCoins' }
-  const result = placeBuilding(game, 'flower', slot, CONFIG, variety)
-  drainEvents(game)
-  return result
 }
 
 /** Воскоплавка (глава 5): построить или поднять уровень — с учётом монет, отложенных на работы пасечника. */

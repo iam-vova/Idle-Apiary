@@ -485,9 +485,6 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   },
 ]
 
-/** Акт 2 «Лавандовая долина» выключен: игра идёт на основной локации, долина будет удалена. */
-export const ACT2_ENABLED = false
-
 /** Все задания по порядку глав. */
 export const BLENDER_QUESTS: readonly Quest[] = [...FIRST_QUESTS, ...GARDEN_QUESTS, ...WAX_QUESTS, ...FESTIVAL_QUESTS]
 

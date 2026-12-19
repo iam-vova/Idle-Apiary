@@ -60,7 +60,7 @@ export function addBee(state: GameState, hiveId: Id): Bee {
 
 export function createEmptyState(nowMs: number): GameState {
   return {
-    saveVersion: 15,
+    saveVersion: 16,
     lastUpdatedAt: nowMs,
     time: 0,
     nextId: 1,

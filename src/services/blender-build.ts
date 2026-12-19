@@ -1,14 +1,13 @@
 import * as commands from '../game/commands/commands'
-import { bedPriceOf, CONFIG, hiveBees, waterDurationOf, wellPrice, type Variety } from '../game/model/config'
-import { findSlot } from '../game/world/slots'
+import { bedPriceOf, CONFIG, hiveBees, waterDurationOf, wellPrice } from '../game/model/config'
 import { FESTIVAL, SLICE_RULES, boardPending } from '../game/slice/homestead'
 import { melterPrice } from '../game/slice/melter'
 import { buildSlot, type BuildKind } from '../game/world/build-sites'
-import { BUCKWHEAT_SEEDS, LAVENDER_SEEDS, type BlenderProduction, type ValleyGlade } from './blender-production'
+import { BUCKWHEAT_SEEDS, LAVENDER_SEEDS, type BlenderProduction } from './blender-production'
 
 /** Строка меню стройки. price: null — уже построено, строить нечего; locked — почему пока нельзя. */
 export interface BuildOption {
-  kind: BuildKind | 'seeds' | 'buckwheatSeeds' | ValleyGlade | 'melter'
+  kind: BuildKind | 'seeds' | 'buckwheatSeeds' | 'melter'
   title: string
   text: string
   price: number | null
@@ -173,45 +172,5 @@ export function buildOptions(session: BlenderProduction, chapter: number, festiv
       locked: stage === 'none' && !festivalGoalsDone ? 'Сначала выполните цели главы' : undefined,
     },
   )
-  return options.map((option) => {
-    const sorted = ['hive', 'flower', 'lavenderHive', 'lavenderBed', 'buckwheatHive', 'buckwheatBed'].includes(
-      option.kind,
-    )
-    const slot = sorted && option.price !== null && !option.locked ? buildSlot(game, option.kind as BuildKind) : null
-    const glade = slot && findSlot(slot)?.plot
-    if (glade !== 'g3' && glade !== 'g4') return option
-    const variety = BED_VARIETY[option.kind as BuildKind]
-    const soil = variety ? CONFIG.glades.find((g) => g.id === glade)?.soil?.[variety] : undefined
-    const name = VALLEY_TEXT[glade].title
-    const at = findSlot(slot!)
-    return {
-      ...option,
-      // в долине всё дороже: цена с места постройки
-      price:
-        option.kind.endsWith('Hive') || option.kind === 'hive'
-          ? commands.hivePrice(game, CONFIG, at)
-          : commands.buildingPrice(game, 'flower', CONFIG, variety ?? 'clover', at),
-      title: VALLEY_TITLE[option.kind as keyof typeof VALLEY_TITLE] ?? option.title,
-      text: soil ? `${name}: нектара ×${String(soil).replace('.', ',')}` : name,
-    }
-  })
-}
-
-const VALLEY_TEXT = {
-  g3: { title: 'Солнечный склон', text: 'За рекой: лаванде здесь лучше всего' },
-  g4: { title: 'Заливной луг', text: 'За рекой: раздолье клеверу и гречихе' },
-} as const
-/** В долине «вторых» уже нет: строка называет сорт. */
-const VALLEY_TITLE = {
-  hive: 'Улей для клевера',
-  flower: 'Клумба клевера',
-  lavenderHive: 'Улей для лаванды',
-  lavenderBed: 'Лавандовая грядка',
-  buckwheatHive: 'Улей для гречихи',
-  buckwheatBed: 'Гречишная грядка',
-} as const
-const BED_VARIETY: Partial<Record<BuildKind, Variety>> = {
-  flower: 'clover',
-  lavenderBed: 'lavender',
-  buckwheatBed: 'buckwheat',
+  return options
 }

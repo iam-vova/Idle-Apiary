@@ -127,7 +127,7 @@ export function decodeFarm(raw: string | null): FarmParse {
       if (p.questIndex === 4) p.questIndex = 3
       if (p.rewardsClaimed === 4) p.rewardsClaimed = 3
     }
-    // v5 → v6: между фестивалем и «Мастером-пасечником» встали главы акта 2 — кто уже в «Мастере», начинает долину.
+    // v5 → v6: между фестивалем и «Мастером-пасечником» встали главы акта 2 (позже убраны, см. v7).
     if (v.version < 6 && object(p) && integer(p.questIndex)) {
       const act2 = chapterStart(5)
       if (p.questIndex > act2) p.questIndex = act2
@@ -143,13 +143,10 @@ export function decodeFarm(raw: string | null): FarmParse {
     // v2 → v3: прежний старт открывал все поляны. Семян лаванды тогда не было — закрываем всё, кроме двора.
     if (v.version < 3) for (const plot of game.plots) plot.unlocked = plot.id === 'g0'
     // Только места, которые есть на карте: ульи и клумбы сортов, медогонка и лавка на своих местах.
-    // В долине (акт 2) сорт выбирает игрок: там любой; мест — по три улья и три клумбы на участок.
-    const valley = (x: Parameters<typeof slotOf>[0]) => ['g3', 'g4'].includes(slotOf(x)?.plot ?? '')
-    const placed = (x: Parameters<typeof slotOf>[0] & { variety: string }) =>
-      valley(x) ? !!slotOf(x) : PLACES[slotOf(x)?.id ?? ''] === x.variety
+    const placed = (x: Parameters<typeof slotOf>[0] & { variety: string }) => PLACES[slotOf(x)?.id ?? ''] === x.variety
     if (
-      game.hives.filter((x) => !valley(x)).length > 4 ||
-      game.flowers.filter((x) => !valley(x)).length > 6 ||
+      game.hives.length > 4 ||
+      game.flowers.length > 6 ||
       (game.extractor && slotOf(game.extractor)?.id !== 'g0:x1') ||
       (game.shop && slotOf(game.shop)?.id !== 'g0:s1') ||
       (game.hives.length > 0 && !game.hives.some((x) => slotOf(x)?.id === 'g0:h1')) ||

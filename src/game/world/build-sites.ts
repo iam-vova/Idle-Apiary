@@ -1,5 +1,5 @@
 import type { GameState } from '../model/state'
-import { findSlot, isPlotOpen, occupant } from './slots'
+import { findSlot, occupant } from './slots'
 
 /** Что строится: ульи и клумбы сортов, доска, колодец; в главе 5 — медогонка, лавка и площадка фестиваля. */
 export type BuildKind =
@@ -22,18 +22,14 @@ export const BOARD_SITE = 'board',
 /** Места ядра по виду постройки, в порядке выбора: строится первое свободное. У каждого сценария — свои. */
 export type BuildSites = Readonly<Record<Exclude<BuildKind, 'board' | 'well' | 'festival'>, readonly string[]>>
 
-/** Места долины (акт 2): сорт выбирает игрок, первым идёт участок с лучшей почвой для сорта. */
-const valley = (kind: 'h' | 'f', first: 'g3' | 'g4') =>
-  [first, first === 'g3' ? 'g4' : 'g3'].flatMap((g) => [1, 2, 3].map((n) => `${g}:${kind}${n}`))
-
-/** «Маленькая пасека»: у каждого сорта своя поляна; когда двор занят — места в открытой долине. */
+/** «Маленькая пасека»: у каждого сорта своя поляна во дворе. */
 export const CAMPAIGN_SITES: BuildSites = {
-  hive: ['g0:h1', 'g0:h2', ...valley('h', 'g4')],
-  flower: ['g0:f1', 'g0:f2', ...valley('f', 'g4')],
-  lavenderHive: ['g1:h1', ...valley('h', 'g3')],
-  lavenderBed: ['g1:f1', 'g1:f2', ...valley('f', 'g3')],
-  buckwheatHive: ['g2:h1', ...valley('h', 'g4')],
-  buckwheatBed: ['g2:f1', 'g2:f2', ...valley('f', 'g4')],
+  hive: ['g0:h1', 'g0:h2'],
+  flower: ['g0:f1', 'g0:f2'],
+  lavenderHive: ['g1:h1'],
+  lavenderBed: ['g1:f1', 'g1:f2'],
+  buckwheatHive: ['g2:h1'],
+  buckwheatBed: ['g2:f1', 'g2:f2'],
   extractor: ['g0:x1'],
   shop: ['g0:s1'],
 }
@@ -55,11 +51,5 @@ export function buildSlot(game: GameState | null, kind: BuildKind, sites: BuildS
   if (kind === 'festival') return FESTIVAL_SITE
   if (!game) return null
   if (kind === 'well') return game.wellLevel === 0 ? WELL_SITE : null
-  return (
-    sites[kind].find((id) => {
-      const slot = findSlot(id)!
-      // во дворе поляна сорта открыта всегда, когда до него дошло; закрытые участки долины пропускаем
-      return (!/^g[34]:/.test(id) || isPlotOpen(game, slot.plot)) && !occupant(game, slot)
-    }) ?? null
-  )
+  return sites[kind].find((id) => !occupant(game, findSlot(id)!)) ?? null
 }

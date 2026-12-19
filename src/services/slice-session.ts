@@ -8,8 +8,8 @@ import { allSlots } from '../game/world/slots'
 export function createSliceSession(now: number, developed = false) {
   const state = initializeGame(now)
   state.coins = 140
-  // двор целиком; долина за мостом (акт 2) — закрыта
-  for (const plot of state.plots) plot.unlocked = !['g3', 'g4'].includes(plot.id)
+  // двор целиком
+  for (const plot of state.plots) plot.unlocked = true
   for (const hive of state.hives) hive.variety = 'lavender'
   for (const bed of state.flowers) {
     bed.variety = 'lavender'

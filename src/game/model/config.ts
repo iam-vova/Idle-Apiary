@@ -10,7 +10,6 @@ export interface Glade {
   w: number
   h: number
   /** Почва: во сколько раз клумба этого сорта здесь даёт больше нектара (запас и восстановление). Нет — 1. */
-  soil?: Partial<Record<'clover' | 'lavender' | 'buckwheat', number>>
 }
 
 export const CONFIG = {
@@ -58,7 +57,7 @@ export const CONFIG = {
   ],
   /**
    * Лавка: каждый уровень поднимает цену мёда. 1–5 — до праздника; 6–12 (afterFestival) — после него, когда
-   * доход уже большой: дорогие, каждый +15 % к цене, окупаются за 10–20 минут — долгая цель на весь акт 2.
+   * доход уже большой: дорогие, каждый +15 % к цене, окупаются за 10–20 минут — долгая цель на последние главы.
    */
   shopLevels: [
     { priceMultiplier: 1, upgradePrice: 250 },
@@ -110,13 +109,6 @@ export const CONFIG = {
     shop: 300,
     hiveUpgrade: [60, 150, 350, 700, 1500, 4000, 8000], // надставки: на 2–8-й уровень, 6–8-й — в последней главе
     bedUpgrade: [1.5, 4], // уход за грядкой: цена — во столько раз дороже самой грядки сорта (2-й и 3-й уровень)
-    /**
-     * Долина (акт 2) дороже двора: к ней доход уже в разы больше. Во столько раз дороже ульи, клумбы,
-     * пчёлы, надставки и уход за грядкой на её участках (участки — у кого есть почва).
-     */
-    valley: 5,
-    /** И каждая следующая постройка в долине дороже предыдущей: улей ×1,6, клумба ×1,45. */
-    valleyGrowth: { hive: 1.6, bed: 1.45 },
   },
   /**
    * Пасека — один компактный двор (как на картинке-референсе): всё на одном экране, без листания.
@@ -130,28 +122,6 @@ export const CONFIG = {
     { id: 'g0', name: 'Медовый двор', price: 0, x: 0, y: 0, w: 11, h: 9 },
     { id: 'g1', name: 'Лавандовая опушка', price: 250, x: 11, y: 0, w: 5, h: 9 },
     { id: 'g2', name: 'Гречишное поле', price: 400, x: 0, y: 9, w: 16, h: 3 },
-    // Акт 2 «Лавандовая долина» за мостом: открывается после фестиваля. У участков своя почва —
-    // что где сажать, решает игрок: склон любит лаванду, заливной луг — клевер и гречиху.
-    {
-      id: 'g3',
-      name: 'Солнечный склон',
-      price: 1500,
-      x: 0,
-      y: 12,
-      w: 8,
-      h: 5,
-      soil: { lavender: 1.6, clover: 0.9, buckwheat: 0.8 },
-    },
-    {
-      id: 'g4',
-      name: 'Заливной луг',
-      price: 5000,
-      x: 8,
-      y: 12,
-      w: 8,
-      h: 5,
-      soil: { clover: 1.5, buckwheat: 1.4, lavender: 0.7 },
-    },
   ] as readonly Glade[],
 
   /**
@@ -239,25 +209,19 @@ const bedLevelOf = (cfg: Config, bed: { level: number }) => cfg.bedLevels[bed.le
 /** Поляна, на которой стоит точка (клетки мира). */
 export const gladeAt = (cfg: Config, x: number, y: number) =>
   cfg.glades.find((g) => x >= g.x && x < g.x + g.w && y >= g.y && y < g.y + g.h)
-/** Почва под клумбой: множитель нектара для её сорта (без координат — 1). */
-export const soilOf = (cfg: Config, bed: { variety: Variety; x?: number; y?: number }) =>
-  bed.x === undefined || bed.y === undefined ? 1 : (gladeAt(cfg, bed.x, bed.y)?.soil?.[bed.variety] ?? 1)
 export const maxBedLevel = (cfg: Config) => cfg.bedLevels.length
 /** Запас и восстановление нектара грядки с учётом сорта и ухода. */
 export const bedCapacity = (cfg: Config, bed: { variety: Variety; level: number; x?: number; y?: number }) =>
-  Math.round(flowerCapacityOf(cfg, bed.variety) * bedLevelOf(cfg, bed).capacity * soilOf(cfg, bed))
+  Math.round(flowerCapacityOf(cfg, bed.variety) * bedLevelOf(cfg, bed).capacity)
 export const bedRegen = (cfg: Config, bed: { variety: Variety; level: number; x?: number; y?: number }) =>
-  flowerRegenOf(cfg, bed.variety) * bedLevelOf(cfg, bed).regen * soilOf(cfg, bed)
+  flowerRegenOf(cfg, bed.variety) * bedLevelOf(cfg, bed).regen
 /** Сколько пчёл собирают на грядке одновременно. */
 export const bedSlots = (cfg: Config, bed: { level: number }) => bedLevelOf(cfg, bed).slots
 /** Цена ухода за грядкой до следующего уровня; null — уже максимум. */
 export const bedUpgradePrice = (cfg: Config, bed: { variety: Variety; level: number; x?: number; y?: number }) => {
   const k = cfg.prices.bedUpgrade[bed.level - 1]
-  return k === undefined ? null : Math.round(bedPriceOf(cfg, bed.variety) * k * placeScale(cfg, bed))
+  return k === undefined ? null : Math.round(bedPriceOf(cfg, bed.variety) * k)
 }
-/** Множитель цены на этом месте: в долине (участки с почвой) — prices.valley, во дворе и без координат — 1. */
-export const placeScale = (cfg: Config, at?: { x?: number; y?: number } | null) =>
-  at?.x !== undefined && at.y !== undefined && gladeAt(cfg, at.x, at.y)?.soil ? cfg.prices.valley : 1
 
 /** Длительность переработки 1 мёда: уровень медогонки и уровень улья ускоряют. */
 export const processDuration = (cfg: Config, extractorLevel: number, hive: { level: number }) =>
