@@ -62,6 +62,7 @@ describe('глава 6 «Медовый фестиваль»', () => {
     expect(festival(false).locked).toBeTruthy()
     expect(festival(true)).toMatchObject({ price: FESTIVAL.price, locked: undefined })
     expect(startFestival(s.homestead)).toBe(false)
+    s.game.coins = FESTIVAL.price + 500
     const coins = s.game.coins
     expect(buildFestival(s.homestead)).toBe(true)
     expect(s.game.coins).toBe(coins - FESTIVAL.price)

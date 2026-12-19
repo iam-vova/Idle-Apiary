@@ -20,7 +20,7 @@ export function createLavenderPlaytest() {
   const session = createBlenderProduction()
   const { game, homestead } = session
   homestead.world = createBlenderWorld(true)
-  game.coins = 5000
+  game.coins = 20_000
   buildBlenderHive(session)
   buildBlenderBed(session)
   for (const hive of game.hives) {

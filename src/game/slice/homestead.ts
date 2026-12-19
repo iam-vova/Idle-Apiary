@@ -14,7 +14,7 @@ export const SLICE_RULES = { boardPrice: 15, keeperSpeed: 125, buyerSpeed: 145, 
  * мёд всех трёх сортов идёт в него так же, как в обычный заказ, гости приходят за ним по дороге.
  */
 export const FESTIVAL = {
-  price: 300,
+  price: 15000,
   orderId: 1,
   customer: 'Медовый фестиваль',
   wants: { clover: 40, lavender: 25, buckwheat: 25 } as Partial<Record<Variety, number>>,

@@ -51,8 +51,8 @@ export const CONFIG = {
   processTime: 6, // сек на 1 мёд
   /** Медогонка: скорость партии для каждого уровня. Первый уровень — уже построенная медогонка. */
   extractorLevels: [
-    { speed: 1.5, upgradePrice: 220 },
-    { speed: 2, upgradePrice: 500 },
+    { speed: 1.5, upgradePrice: 600 },
+    { speed: 2, upgradePrice: 1500 },
     { speed: 2.5, upgradePrice: null },
   ],
   /**
@@ -86,9 +86,9 @@ export const CONFIG = {
   wellLevels: [
     { price: 120, duration: 90, all: false, auto: false },
     { price: 250, duration: 120, all: true, auto: false },
-    { price: 350, duration: 240, all: true, auto: false },
-    { price: 500, duration: 360, all: true, auto: false },
-    { price: 800, duration: 360, all: true, auto: true },
+    { price: 700, duration: 240, all: true, auto: false },
+    { price: 1200, duration: 360, all: true, auto: false },
+    { price: 2500, duration: 360, all: true, auto: true },
   ],
   initialBees: 2,
   // Карта — один компактный двор 16×12 клеток (512×384 px): фон нарисован целиком одной картинкой.
@@ -117,7 +117,7 @@ export const CONFIG = {
   glades: [
     { id: 'g0', name: 'Медовый двор', price: 0, x: 0, y: 0, w: 11, h: 9 },
     { id: 'g1', name: 'Лавандовая опушка', price: 250, x: 11, y: 0, w: 5, h: 9 },
-    { id: 'g2', name: 'Гречишное поле', price: 400, x: 0, y: 9, w: 16, h: 3 },
+    { id: 'g2', name: 'Гречишное поле', price: 1500, x: 0, y: 9, w: 16, h: 3 },
   ] as readonly Glade[],
 
   /**
@@ -145,7 +145,7 @@ export const CONFIG = {
       regen: 1.6,
       collect: 1.1,
       price: 1.67,
-      bed: 2.6,
+      bed: 7,
     },
   },
 
