@@ -2117,18 +2117,6 @@
       726,
       923
     ],
-    "wax-melter-base-f5b76b401bed.webp": [
-      706,
-      800
-    ],
-    "wax-melter-050fdb27db42.webp": [
-      1365,
-      771
-    ],
-    "wax-melter-shadow-1b40ae565010.webp": [
-      699,
-      938
-    ],
     "well-6b63599cbe27.webp": [
       1791,
       548
@@ -2136,6 +2124,18 @@
     "well-shadow-c2a389c25c5a.webp": [
       1783,
       636
+    ],
+    "wax-melter-base-f5b76b401bed.webp": [
+      511,
+      856
+    ],
+    "wax-melter-050fdb27db42.webp": [
+      1365,
+      771
+    ],
+    "wax-melter-shadow-1b40ae565010.webp": [
+      504,
+      994
     ]
   },
   "grounds": {
@@ -4694,24 +4694,24 @@
     "shadow": "wax-melter-shadow-1b40ae565010.webp",
     "anchor": {
       "world": [
-        -0.3,
-        -7.6,
+        -0.99,
+        -9.67,
         0.0
       ],
       "pixel": [
-        821.39,
-        1011.97
+        626.23,
+        1067.94
       ]
     },
     "access": {
       "world": [
-        -1.1,
-        -6.4,
+        0.1,
+        -8.6,
         0.0
       ],
       "pixel": [
-        849.68,
-        930.85
+        778.97,
+        1068.75
       ]
     },
     "footprint_half_m": [
@@ -4730,8 +4730,8 @@
     },
     "spine": {
       "origin": [
-        821.39,
-        1011.97
+        626.23,
+        1067.94
       ],
       "scale": 0.25,
       "skip": [
