@@ -13,6 +13,8 @@ const props = defineProps<{
   kind: 'extractor' | 'shop'
   farm: FarmView
   ready: boolean
+  /** Уровень закрыт отметкой цели истории: «Откроется на 25% банки». */
+  locked?: string | null
 }>()
 defineEmits<{ close: []; upgrade: [] }>()
 
@@ -67,9 +69,9 @@ const pips = computed(() => ({
       <RowButton
         v-if="price !== null"
         :title="extractor ? 'Улучшить медогонку' : 'Улучшить лавку'"
-        :text="nextEffect"
+        :text="locked ?? nextEffect"
         :price="price"
-        :disabled="!ready || farm.coins < price"
+        :disabled="!ready || !!locked || farm.coins < price"
         @click="$emit('upgrade')"
       >
         <i class="game-icon" :class="extractor ? 'game-icon--jar' : 'game-icon--box'" aria-hidden="true"></i>

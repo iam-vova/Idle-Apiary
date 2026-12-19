@@ -35,7 +35,14 @@ import { createLavenderPlaytest, isValleyOrder, offerValleyOrders } from '../../
 import { decodeFarm, encodeFarm, savedQuestProgress, type FarmProgress } from '../../services/blender-save'
 import { createSnapshotPersistence } from '../../services/storage'
 import { currentScenario, skipMenuOnce, switchScenario, takeSkipMenu } from '../../services/scenario-choice'
-import { jarCaps, jarUnlockAt, createJarProduction, jarBuildOptions, setJarShare } from '../../services/jar-production'
+import {
+  jarCaps,
+  jarUnlockAt,
+  createJarProduction,
+  goalCaps,
+  jarBuildOptions,
+  setJarShare,
+} from '../../services/jar-production'
 import { decodeJar, encodeJar } from '../../services/jar-save'
 import { JAR_MILESTONES, jarView } from '../../view-models/jar-view'
 import JarCard from '../JarCard/JarCard.vue'
@@ -211,6 +218,24 @@ const farm = computedFromGame(() =>
     canPlantBed,
   ),
 )
+/**
+ * В «Большой банке» и «Восковом шедевре» уровни открываются отметками цели: что закрыто — «Откроется на 25% банки»;
+ * null — улучшение открыто (или история с главами).
+ */
+const goalLocks = computedFromGame(() => {
+  const lock = (kind: 'hive' | 'bed' | 'shop' | 'extractor', level: number) => {
+    if (!JAR || level < goalCaps(session)[kind]) return null
+    const at = jarUnlockAt((c) => c[kind] > level)
+    return at === null ? 'Пока недоступно' : `Откроется на ${Math.round(at * 100)}% ${GOAL_TEXT.of}`
+  }
+  const f = farm.value
+  return {
+    hive: lock('hive', f.level),
+    bed: lock('bed', f.flowerLevel),
+    shop: lock('shop', f.shopLevel),
+    extractor: lock('extractor', f.extractorLevel),
+  }
+})
 const extraHive = computedFromGame(() => secondHive(session.game))
 const hasFreeCloverHiveSlot = computedFromGame(() => buildSlot(session.game, 'hive', RULES.sites) !== null)
 const bedBuilt = computedFromGame(() => session.game.flowers.some((f) => f.variety === farm.value.hiveVariety))
@@ -1725,6 +1750,7 @@ onBeforeUnmount(() => {
           v-else-if="selected?.kind === 'flower'"
           :farm="farm"
           :water-duration="farm.waterDuration"
+          :locked="goalLocks.bed"
           :ready="ready"
           :hint="hint"
           @water="act({ kind: 'water', bedId: farm.flowerId })"
@@ -1756,6 +1782,7 @@ onBeforeUnmount(() => {
           v-else-if="selected?.kind === 'extractor' || selected?.kind === 'shop'"
           :kind="selected.kind"
           :farm="farm"
+          :locked="goalLocks[selected.kind]"
           :ready="ready"
           @upgrade="act({ kind: selected.kind })"
           @close="closePanel"
@@ -1778,6 +1805,7 @@ onBeforeUnmount(() => {
           :farm="farm"
           @spec="(spec) => statueAct(setHiveSpec(session.game, farm.hiveId, spec), sfx.bee)"
           :bed-built="bedBuilt"
+          :locked="goalLocks.hive"
           :ready="ready"
           :hint="hint"
           @harvest="harvest()"

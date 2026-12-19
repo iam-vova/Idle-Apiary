@@ -17,6 +17,8 @@ const props = defineProps<{
   waterDuration: number
   ready: boolean
   hint: TutorialHint
+  /** Уход закрыт отметкой цели истории: «Откроется на 25% банки». */
+  locked?: string | null
 }>()
 defineEmits<{ water: []; upgrade: []; close: [] }>()
 
@@ -92,10 +94,10 @@ const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n'))
         <h3 class="game-panel__label">Улучшения</h3>
         <RowButton
           title="Улучшить цветник"
-          :text="upgradeText"
+          :text="locked ?? upgradeText"
           :price="farm.bedUpgrade"
-          :hint="hint === 'bed-care'"
-          :disabled="!ready || farm.coins < farm.bedUpgrade"
+          :hint="hint === 'bed-care' && !locked"
+          :disabled="!ready || !!locked || farm.coins < farm.bedUpgrade"
           @click="$emit('upgrade')"
         >
           <i class="game-icon game-icon--flower" aria-hidden="true"></i>

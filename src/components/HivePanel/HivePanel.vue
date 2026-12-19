@@ -18,6 +18,8 @@ const props = withDefaults(
     ready: boolean
     hint: TutorialHint
     closable?: boolean
+    /** Уровень улья закрыт отметкой цели истории: «Откроется на 25% банки». */
+    locked?: string | null
   }>(),
   { closable: true },
 )
@@ -178,10 +180,10 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
       <RowButton
         v-if="farm.hiveUpgrade !== null"
         :title="`Уровень ${farm.level + 1}`"
-        :text="upgradeText"
+        :text="locked ?? upgradeText"
         :price="farm.hiveUpgrade"
-        :hint="hint === 'upgrade'"
-        :disabled="!ready || farm.coins < farm.hiveUpgrade"
+        :hint="hint === 'upgrade' && !locked"
+        :disabled="!ready || !!locked || farm.coins < farm.hiveUpgrade"
         @click="$emit('upgrade')"
       >
         <i class="game-icon game-icon--box" aria-hidden="true"></i>
