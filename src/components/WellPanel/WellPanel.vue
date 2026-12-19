@@ -50,18 +50,20 @@ const lockedText = computed(() => `Откроется ${props.unlock}`)
     <PanelHead :help="BUILDING_HELP.well" title="Колодец" sub="Вода для цветников" :pips="pips" @close="$emit('close')">
       <img :src="BUILDING_ICONS.well" alt="" />
     </PanelHead>
-    <p class="game-panel__card game-panel__card--water">{{ effect }}</p>
-    <h3 v-if="!maxed" class="game-panel__label">Улучшения</h3>
-    <RowButton
-      v-if="!maxed"
-      :title="nextTitle"
-      :text="next === null ? lockedText : nextText"
-      :price="next"
-      :disabled="!ready || next === null || coins < next"
-      @click="$emit('upgrade')"
-    >
-      <i class="game-icon game-icon--drop" aria-hidden="true"></i>
-    </RowButton>
+    <div class="game-panel__scroll">
+      <p class="game-panel__card game-panel__card--water">{{ effect }}</p>
+      <h3 v-if="!maxed" class="game-panel__label">Улучшения</h3>
+      <RowButton
+        v-if="!maxed"
+        :title="nextTitle"
+        :text="next === null ? lockedText : nextText"
+        :price="next"
+        :disabled="!ready || next === null || coins < next"
+        @click="$emit('upgrade')"
+      >
+        <i class="game-icon game-icon--drop" aria-hidden="true"></i>
+      </RowButton>
+    </div>
   </div>
 </template>
 

@@ -45,34 +45,36 @@ const pips = computed(() => ({
         alt=""
       />
     </PanelHead>
-    <!-- что делает постройка — в «?»; здесь только цифры -->
-    <div class="workshop-panel__stats">
-      <p class="workshop-panel__stat">
-        <small>{{ extractor ? 'Переработка' : 'Цена мёда' }}</small>
-        <b>×{{ String(extractor ? farm.extractorSpeed : farm.shopPriceMultiplier).replace('.', ',') }}</b>
-      </p>
-      <p class="workshop-panel__stat">
-        <small>{{ extractor ? 'Мёда в минуту' : 'Доход в минуту' }}</small>
-        <b>
-          <template v-if="extractor">≈ {{ perMinute(farm.farmHoneyPerMin) }}</template>
-          <template v-else>
-            ≈ {{ Math.round(farm.incomePerMin) }}
-            <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-          </template>
-        </b>
-      </p>
+    <div class="game-panel__scroll">
+      <!-- что делает постройка — в «?»; здесь только цифры -->
+      <div class="workshop-panel__stats">
+        <p class="workshop-panel__stat">
+          <small>{{ extractor ? 'Переработка' : 'Цена мёда' }}</small>
+          <b>×{{ String(extractor ? farm.extractorSpeed : farm.shopPriceMultiplier).replace('.', ',') }}</b>
+        </p>
+        <p class="workshop-panel__stat">
+          <small>{{ extractor ? 'Мёда в минуту' : 'Доход в минуту' }}</small>
+          <b>
+            <template v-if="extractor">≈ {{ perMinute(farm.farmHoneyPerMin) }}</template>
+            <template v-else>
+              ≈ {{ Math.round(farm.incomePerMin) }}
+              <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+            </template>
+          </b>
+        </p>
+      </div>
+      <h3 v-if="price !== null" class="game-panel__label">Улучшения</h3>
+      <RowButton
+        v-if="price !== null"
+        :title="extractor ? 'Улучшить медогонку' : 'Улучшить лавку'"
+        :text="nextEffect"
+        :price="price"
+        :disabled="!ready || farm.coins < price"
+        @click="$emit('upgrade')"
+      >
+        <i class="game-icon" :class="extractor ? 'game-icon--jar' : 'game-icon--box'" aria-hidden="true"></i>
+      </RowButton>
     </div>
-    <h3 v-if="price !== null" class="game-panel__label">Улучшения</h3>
-    <RowButton
-      v-if="price !== null"
-      :title="extractor ? 'Улучшить медогонку' : 'Улучшить лавку'"
-      :text="nextEffect"
-      :price="price"
-      :disabled="!ready || farm.coins < price"
-      @click="$emit('upgrade')"
-    >
-      <i class="game-icon" :class="extractor ? 'game-icon--jar' : 'game-icon--box'" aria-hidden="true"></i>
-    </RowButton>
   </div>
 </template>
 

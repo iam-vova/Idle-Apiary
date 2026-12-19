@@ -142,9 +142,16 @@
     overflow-y: auto;
     scrollbar-width: thin;
   }
+  // Закрытый магазин — только кнопки: карточка не сжимается под них, когда ниже длинная карточка объекта.
+  &__shop:not(.blender-pilot__shop--open) {
+    flex: none;
+  }
+  // Шапка объекта закреплена; прокручивается только .game-panel__scroll внутри корня панели.
   &__panel {
-    overflow-y: auto;
-    scrollbar-width: thin;
+    > * {
+      flex: 0 1 auto;
+      min-height: 0;
+    }
   }
 
   // Предупреждение о сохранении и сообщения об ошибках.
@@ -366,15 +373,18 @@
         0 -8px 20px rgba(40, 24, 8, 0.4);
     }
     &__panel {
-      padding-bottom: calc(14px + env(safe-area-inset-bottom));
       border-width: 2px 0 0;
       border-color: #ecd9ae;
       border-radius: 0;
       box-shadow: none;
       // системная полоса прокрутки резала бы скруглённую рамку шторки; листается касанием
-      scrollbar-width: none;
-      &::-webkit-scrollbar {
-        display: none;
+      .game-panel__scroll {
+        padding-bottom: calc(14px + env(safe-area-inset-bottom));
+        border-radius: 0;
+        scrollbar-width: none;
+        &::-webkit-scrollbar {
+          display: none;
+        }
       }
     }
     &--panel &__dock {

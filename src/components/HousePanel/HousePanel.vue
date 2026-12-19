@@ -20,12 +20,14 @@ defineEmits<{ close: [] }>()
     >
       <img :src="BUILDING_ICONS.house" alt="" />
     </PanelHead>
-    <dl class="game-panel__card house-panel__stats">
-      <template v-for="row in journal.stats" :key="row.label">
-        <dt>{{ row.label }}</dt>
-        <dd>{{ row.value }}</dd>
-      </template>
-    </dl>
+    <div class="game-panel__scroll">
+      <dl class="game-panel__card house-panel__stats">
+        <template v-for="row in journal.stats" :key="row.label">
+          <dt>{{ row.label }}</dt>
+          <dd>{{ row.value }}</dd>
+        </template>
+      </dl>
+    </div>
   </div>
 </template>
 

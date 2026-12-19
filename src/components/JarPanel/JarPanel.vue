@@ -24,54 +24,55 @@ defineEmits<{ share: [value: number]; finish: []; close: [] }>()
     >
       <img :src="BUILDING_ICONS.jar" alt="" />
     </PanelHead>
+    <div class="game-panel__scroll">
+      <div class="jar-panel__bar" aria-hidden="true">
+        <i :style="{ width: `${jar.fill * 100}%` }"></i>
+        <span v-for="m in JAR_MILESTONES" :key="m.at" :style="{ left: `${m.at * 100}%` }"></span>
+      </div>
 
-    <div class="jar-panel__bar" aria-hidden="true">
-      <i :style="{ width: `${jar.fill * 100}%` }"></i>
-      <span v-for="m in JAR_MILESTONES" :key="m.at" :style="{ left: `${m.at * 100}%` }"></span>
-    </div>
+      <p v-if="jar.next && !jar.done" class="game-panel__advice jar-panel__next">
+        <small>Следующее открытие · {{ jar.next.at * 100 }}%</small>
+        {{ jar.next.text[0]!.toUpperCase() + jar.next.text.slice(1) }}
+      </p>
 
-    <p v-if="jar.next && !jar.done" class="game-panel__advice jar-panel__next">
-      <small>Следующее открытие · {{ jar.next.at * 100 }}%</small>
-      {{ jar.next.text[0]!.toUpperCase() + jar.next.text.slice(1) }}
-    </p>
-
-    <template v-if="jar.done">
-      <p class="game-panel__advice">Банка наполнена!</p>
-      <button class="game-button game-button--build game-button--wide" @click="$emit('finish')">
-        Завершить сценарий
-      </button>
-    </template>
-    <template v-else>
-      <p class="jar-panel__label">Доля мёда в банку</p>
-      <div class="jar-panel__shares" role="radiogroup" aria-label="Доля мёда в банку">
-        <button
-          v-for="value in JAR_RULES.shares"
-          :key="value"
-          class="jar-panel__share"
-          :class="{ 'jar-panel__share--on': jar.share === value }"
-          role="radio"
-          :aria-checked="jar.share === value"
-          @click="$emit('share', value)"
-        >
-          {{ value * 100 }}%
+      <template v-if="jar.done">
+        <p class="game-panel__advice">Банка наполнена!</p>
+        <button class="game-button game-button--build game-button--wide" @click="$emit('finish')">
+          Завершить сценарий
         </button>
-      </div>
+      </template>
+      <template v-else>
+        <p class="jar-panel__label">Доля мёда в банку</p>
+        <div class="jar-panel__shares" role="radiogroup" aria-label="Доля мёда в банку">
+          <button
+            v-for="value in JAR_RULES.shares"
+            :key="value"
+            class="jar-panel__share"
+            :class="{ 'jar-panel__share--on': jar.share === value }"
+            role="radio"
+            :aria-checked="jar.share === value"
+            @click="$emit('share', value)"
+          >
+            {{ value * 100 }}%
+          </button>
+        </div>
 
-      <div class="jar-panel__flows">
-        <div class="jar-panel__flow">
-          <small>На продажу · {{ (1 - jar.share) * 100 }}%</small>
-          <b>
-            +{{ coins(jar.coinsPerMin) }}
-            <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-            /мин
-          </b>
+        <div class="jar-panel__flows">
+          <div class="jar-panel__flow">
+            <small>На продажу · {{ (1 - jar.share) * 100 }}%</small>
+            <b>
+              +{{ coins(jar.coinsPerMin) }}
+              <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+              /мин
+            </b>
+          </div>
+          <div class="jar-panel__flow jar-panel__flow--jar">
+            <small>В банку · {{ jar.share * 100 }}%</small>
+            <b>+{{ perMinute(jar.toJarPerMin) }} мёда/мин</b>
+          </div>
         </div>
-        <div class="jar-panel__flow jar-panel__flow--jar">
-          <small>В банку · {{ jar.share * 100 }}%</small>
-          <b>+{{ perMinute(jar.toJarPerMin) }} мёда/мин</b>
-        </div>
-      </div>
-    </template>
+      </template>
+    </div>
   </div>
 </template>
 

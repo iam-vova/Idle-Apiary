@@ -10,12 +10,13 @@
     flex: 1;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
     height: 50px;
-    padding: 0 14px;
-    font-size: 16px;
+    padding: 0 10px;
+    font-size: 15px;
     font-weight: 900;
+    white-space: nowrap;
     color: #3f2812;
     background: linear-gradient(#ffd25e, #f4a91f);
     border: 3px solid #5a3a1e;
@@ -25,8 +26,8 @@
       0 4px 0 #5a3a1e;
     .game-icon {
       flex: none;
-      width: 28px;
-      height: 28px;
+      width: 26px;
+      height: 26px;
     }
     .game-button__badge {
       right: -8px;
