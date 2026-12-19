@@ -920,6 +920,7 @@ function openBuild(kind?: BuildKind | 'seeds' | 'buckwheatSeeds' | 'melter') {
 function openJar() {
   closePanel()
   jarOpen.value = true
+  selected.value = { kind: 'festival' } // кольцо под банкой; панель — JarPanel (её ветка в шаблоне раньше)
   if (session.game.jar && !session.game.jar.opened) {
     session.game.jar.opened = true
     persist()
