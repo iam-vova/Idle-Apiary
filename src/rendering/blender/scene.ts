@@ -5,12 +5,13 @@ import { MELTER_RULES } from '../../game/slice/melter'
 import { honeyJarMeta, honeyJarPage, honeyPose, loadHoneyJar } from '../spine/honey-jar'
 import { loadWaxStatue, statueSkin, waxStatueMeta, waxStatuePage } from '../spine/wax-statue'
 import type { LookKind } from './farm'
-import { drawSkeleton, type Pose, type SkeletonData } from '../spine/skeleton'
+import { borrowSlot, drawSkeleton, type Pose, type SkeletonData } from '../spine/skeleton'
 import { loadWaxMelter, waxMelterPage } from '../spine/wax-melter'
 import { honeyExtractorPage, loadHoneyExtractor } from '../spine/honey-extractor'
 import { beeSpine, beehives, buyerSpines, catSpine, flowerbeds, honeyShop, keeperSpine, well } from '../spine/assets'
 import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './production'
-import { availableFarmPack, farmCamera, farmGeometry, farmStartView, hiveModel, type LayerKind } from './farm'
+import { availableFarmPack, farmCamera, farmGeometry, farmStartView, type LayerKind } from './farm'
+import { bedKey, extractorKey, hiveKey, hiveModel, shopKey } from '../../game/model/look-keys'
 import { standaloneBoard, boardPlacement } from './board'
 import { FrameInvalidation } from './frame-cache'
 import { createWalkWorld } from './walk'
@@ -23,6 +24,20 @@ import { buyerSkin, createVisitor, farthestEnd, type BuyerSkin, type Visitor } f
 
 /** Пасечник крупнее масштаба домика: рядом с ульями он должен читаться как человек. */
 const KEEPER_SCALE = 2
+/**
+ * Сдвиг посылки покупателя от тела по направлениям (единицы Spine, Y вверх):
+ * своя коробка лежала вплотную к груди и залезала на одежду.
+ */
+const PARCEL_OFFSETS: Record<string, { x: number; y: number }> = {
+  E: { x: 25, y: 0 },
+  SE: { x: 20, y: -8 },
+  S: { x: 0, y: -10 },
+  SW: { x: -20, y: -8 },
+  W: { x: -25, y: 0 },
+  NW: { x: -15, y: 5 },
+  N: { x: 0, y: 8 },
+  NE: { x: 15, y: 5 },
+}
 /** Направления по экрану — скины пчелы и персонажей на Spine; номер — как у направления полёта и шага. */
 const SCREEN_DIRS = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE']
 /** Пчела в экспорте Spine — 0,55 м в размахе; на карте как прежде — около 0,34 м. */
@@ -63,12 +78,6 @@ const load = (url: string) =>
     image.onerror = () => reject(new Error('Не удалось загрузить ассеты карты.'))
     image.src = url
   })
-
-/** Ключи видов из manifest.looks: улей и клумба — «сорт-уровень» (у улья — номер модели), лавка и медогонка — уровень. */
-const hiveKey = (hive: { variety: string; level: number }) => `${hive.variety}-${hiveModel(hive.level)}`
-const bedKey = (bed: { variety: string; level: number }) => `${bed.variety}-${bed.level}`
-const shopKey = (shop: { level: number }) => String(shop.level)
-const extractorKey = (extractor: { level: number }) => String(Math.max(1, Math.min(3, extractor.level)))
 
 export async function createBlenderScene(
   host: HTMLElement,
@@ -143,7 +152,7 @@ export async function createBlenderScene(
     pending.add(url)
     fetchImage(url)
       .then((image) => {
-        art.set(url, image)
+        if (!art.has(url)) art.set(url, image)
         artVersion++
         invalidation.invalidateActors()
       })
@@ -271,18 +280,27 @@ export async function createBlenderScene(
    * пришёл на карту, и выгружаем, когда на карте его больше нет.
    */
   const buyerArt = new Map<string, { data: SkeletonData | null; image: Picture | null }>()
+  /** Страница пасечника — общая с его фигурой: посылку покупатели берут оттуда. */
+  let keeperPage: Promise<Picture> | null = null
+  const keeperSheet = () =>
+    (keeperPage ??= fetchImage(keeperSpine.page).then((image) => {
+      if (!art.has(keeperSpine.page)) art.set(keeperSpine.page, image)
+      return art.get(keeperSpine.page)!
+    }))
   function wantSheets(skin: BuyerSkin) {
     if (buyerArt.has(skin.name)) return
     const spine = buyerSpines.find((b) => b.name === skin.name)
     if (!spine) return
-    const art: { data: SkeletonData | null; image: Picture | null } = { data: null, image: null }
-    buyerArt.set(skin.name, art)
-    void Promise.all([spine.load(), load(spine.page)])
-      .then(([data, image]) => {
+    const sheet: { data: SkeletonData | null; image: Picture | null } = { data: null, image: null }
+    buyerArt.set(skin.name, sheet)
+    void Promise.all([spine.load(), load(spine.page), keeperSpine.load(), keeperSheet()])
+      .then(([data, image, keeperData, keeperImage]) => {
         // пока грузилось, посетитель мог уйти — тогда атлас не нужен
-        if (buyerArt.get(skin.name) !== art || disposed) return
-        art.data = data
-        art.image = gradeImage(image, MAP_GRADE)
+        if (buyerArt.get(skin.name) !== sheet || disposed) return
+        // Посылка у покупателя та же, что в руках пасечника, и чуть дальше от тела.
+        borrowSlot(data, keeperData, 'parcel', keeperImage, PARCEL_OFFSETS)
+        sheet.data = data
+        sheet.image = gradeImage(image, MAP_GRADE)
         invalidation.invalidateActors()
       })
       .catch(() => buyerArt.delete(skin.name))

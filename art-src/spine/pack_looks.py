@@ -161,6 +161,19 @@ for v in ('Clover', 'Lavender', 'Buckwheat'):
 icon(full('HoneyShop', 'Shop-07'), 'shop.webp')
 icon(full('HoneyExtractor', 'Extractor-2', without=('beeBody', 'wingFar', 'wingNear')), 'extractor.webp')
 icon(full('Well'), 'well.webp')
+
+# значки видов по уровню: building-icons/looks/<вид>-<ключ>.webp — как постройка выглядит на карте сейчас
+os.makedirs(os.path.join(ICONS, 'looks'), exist_ok=True)
+for f in sorted(glob.glob(os.path.join(HIVES, '*-[0-9].png'))):
+    icon(Image.open(f).convert('RGBA'), os.path.join('looks', f'hive-{os.path.basename(f)[:-4].lower()}.webp'))
+for v in ('Clover', 'Lavender', 'Buckwheat'):
+    for lv in (1, 2, 3):
+        icon(full('Flowerbeds', f'{v}-{lv}'), os.path.join('looks', f'bed-{v.lower()}-{lv}.webp'))
+for lv in range(1, 13):
+    icon(full('HoneyShop', f'Shop-{lv:02d}'), os.path.join('looks', f'shop-{lv}.webp'))
+for lv in (1, 2, 3):
+    icon(full('HoneyExtractor', f'Extractor-{lv}', without=('beeBody', 'wingFar', 'wingNear')),
+         os.path.join('looks', f'extractor-{lv}.webp'))
 print('looks', {k: len(v['skins']) for k, v in looks.items()},
       'skip', {k: v['spine']['skip'] for k, v in looks.items()},
       {o['id']: o['spine']['skip'] for o in m['objects'] if o.get('spine')})

@@ -639,7 +639,7 @@ function withMelter(manifest: FarmManifest, url: (name: string) => string) {
 }
 
 /** Модель улья по игровому уровню: своя модель у каждого из пяти уровней. */
-export const hiveModel = (level = 1) => Math.max(1, Math.min(5, level))
+export { hiveModel } from '../../game/model/look-keys'
 
 /** Frame the starting area without exposing blank margins on tall viewports. */
 export function farmStartView(

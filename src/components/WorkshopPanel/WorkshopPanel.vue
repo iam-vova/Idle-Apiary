@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { lookIcon } from '../../services/look-icons'
+import { extractorKey, shopKey } from '../../game/model/look-keys'
 import { BUILDING_HELP } from '../../services/building-help'
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
@@ -18,11 +20,6 @@ const extractor = computed(() => props.kind === 'extractor')
 const level = computed(() => (extractor.value ? props.farm.extractorLevel : props.farm.shopLevel))
 const maxLevel = computed(() => (extractor.value ? props.farm.extractorLevelMax : props.farm.shopLevelMax))
 const price = computed(() => (extractor.value ? props.farm.extractorUpgrade : props.farm.shopUpgrade))
-const currentEffect = computed(() =>
-  extractor.value
-    ? `Скорость переработки ×${String(props.farm.extractorSpeed).replace('.', ',')}`
-    : `Цена продажи мёда ×${String(props.farm.shopPriceMultiplier).replace('.', ',')}`,
-)
 const nextEffect = computed(() =>
   price.value === null ? '' : workshopUpgradeStats(props.farm, extractor.value ? 'extractor' : 'shop').join('\n'),
 )
@@ -43,16 +40,28 @@ const pips = computed(() => ({
       :pips="pips"
       @close="$emit('close')"
     >
-      <img :src="BUILDING_ICONS[kind]" alt="" />
+      <img
+        :src="lookIcon(kind, extractor ? extractorKey({ level }) : shopKey({ level })) ?? BUILDING_ICONS[kind]"
+        alt=""
+      />
     </PanelHead>
-    <p v-if="!extractor" class="game-panel__text">
-      Сама продаёт готовый мёд из всех ульев — собирать его вручную не нужно.
-    </p>
-    <p class="game-panel__text">{{ currentEffect }} · работает на всю пасеку</p>
-    <p class="game-panel__text">
-      <template v-if="extractor">Пасека производит ≈ {{ perMinute(farm.farmHoneyPerMin) }} мёда в минуту</template>
-      <template v-else>Доход от продажи ≈ {{ Math.round(farm.incomePerMin) }} монет в минуту</template>
-    </p>
+    <!-- что делает постройка — в «?»; здесь только цифры -->
+    <div class="workshop-panel__stats">
+      <p class="workshop-panel__stat">
+        <small>{{ extractor ? 'Переработка' : 'Цена мёда' }}</small>
+        <b>×{{ String(extractor ? farm.extractorSpeed : farm.shopPriceMultiplier).replace('.', ',') }}</b>
+      </p>
+      <p class="workshop-panel__stat">
+        <small>{{ extractor ? 'Мёда в минуту' : 'Доход в минуту' }}</small>
+        <b>
+          <template v-if="extractor">≈ {{ perMinute(farm.farmHoneyPerMin) }}</template>
+          <template v-else>
+            ≈ {{ Math.round(farm.incomePerMin) }}
+            <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+          </template>
+        </b>
+      </p>
+    </div>
     <RowButton
       v-if="price !== null"
       :title="extractor ? 'Улучшить медогонку' : 'Улучшить лавку'"

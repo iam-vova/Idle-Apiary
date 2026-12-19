@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { lookIcon } from '../../services/look-icons'
+import { hiveKey } from '../../game/model/look-keys'
 import { BUILDING_HELP } from '../../services/building-help'
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
@@ -51,7 +53,10 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n') || 'Ð
       :closable="closable"
       @close="$emit('close')"
     >
-      <img :src="BUILDING_ICONS.hive" alt="" />
+      <img
+        :src="lookIcon('hive', hiveKey({ variety: farm.hiveVariety, level: farm.level })) ?? BUILDING_ICONS.hive"
+        alt=""
+      />
     </PanelHead>
 
     <div class="game-panel__chips">

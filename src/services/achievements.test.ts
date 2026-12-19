@@ -39,3 +39,34 @@ describe('достижения', () => {
     )
   })
 })
+
+describe('«Цветущий рай»', () => {
+  it('нужны все цветники карты на последнем уровне, а не три', async () => {
+    const { createBlenderProduction } = await import('./blender-production')
+    const { allSlots } = await import('../game/world/slots')
+    const { CONFIG, maxBedLevel } = await import('../game/model/config')
+    const game = createBlenderProduction().game
+    const slots = allSlots(CONFIG).filter((s) => s.kind === 'flower')
+    const bed = (i: number) => ({
+      id: 900 + i,
+      x: slots[i]!.x,
+      y: slots[i]!.y,
+      variety: 'clover' as const,
+      nectar: 0,
+      reservedNectar: 0,
+      reservedSlots: 0,
+      water: 0,
+      level: 1,
+    })
+    game.flowers = [0, 1, 2].map(bed)
+    for (const f of game.flowers) f.level = maxBedLevel(CONFIG)
+    const got = (g: typeof game) =>
+      unlockAchievements(loadAchievements(), context({ game: g, config: CONFIG })).some(
+        (x) => x.id === 'flower-paradise',
+      )
+    expect(got(game)).toBe(false)
+    game.flowers = slots.map((_, i) => bed(i))
+    for (const f of game.flowers) f.level = maxBedLevel(CONFIG)
+    expect(got(game)).toBe(true)
+  })
+})

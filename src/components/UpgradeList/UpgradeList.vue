@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { lookIcon } from '../../services/look-icons'
 import { computed } from 'vue'
 import { coins as formatCoins } from '../../view-models/blender-farm'
 import { BUILDING_ICONS as ICONS } from '../../services/building-icons'
@@ -21,7 +22,7 @@ const groups = computed(() =>
       <h3 class="game-panel__label">{{ group.title }}</h3>
       <article v-for="card in group.cards" :key="card.key" class="upgrade-list__card">
         <button class="upgrade-list__head" :aria-label="`Показать: ${card.title}`" @click="$emit('open', card.target)">
-          <img :src="ICONS[card.icon]" alt="" />
+          <img :src="(card.look && lookIcon(card.look.kind, card.look.key)) ?? ICONS[card.icon]" alt="" />
           <span class="upgrade-list__name">
             <b>{{ card.title }}</b>
             <small>Уровень {{ card.level }}</small>

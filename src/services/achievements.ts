@@ -1,4 +1,5 @@
 import { CONFIG, bedUpgradePrice, hiveBees, wellOf, type Config } from '../game/model/config'
+import { allSlots } from '../game/world/slots'
 import type { GameState } from '../game/model/state'
 import type { ScenarioId } from './scenario-records'
 import type { MapEvent } from './map-events'
@@ -28,7 +29,12 @@ export const ACHIEVEMENT_GROUPS: Record<AchievementGroup, string> = {
 export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'first-honey', group: 'farm', title: 'Сладкое начало', text: 'Произвести первый мёд' },
   { id: 'full-hive', group: 'farm', title: 'Дружная семья', text: 'Полностью заселить улей' },
-  { id: 'flower-paradise', group: 'farm', title: 'Цветущий рай', text: 'Улучшить до предела все цветники (от трёх)' },
+  {
+    id: 'flower-paradise',
+    group: 'farm',
+    title: 'Цветущий рай',
+    text: 'Построить и улучшить до предела все цветники на карте',
+  },
   { id: 'honey-tycoon', group: 'farm', title: 'Медовый магнат', text: 'Заработать 100 000 монет за прохождение' },
   { id: 'automation', group: 'farm', title: 'Само работает', text: 'Лавка продаёт, колодец поливает сам' },
   { id: 'apiary-done', group: 'stories', title: 'Праздник всей долины', text: 'Завершить «Маленькую пасеку»' },
@@ -124,8 +130,10 @@ const RULES: Record<string, (c: AchievementContext) => boolean> = {
   'first-honey': ({ game }) => game.stats.honeyProduced > 0,
   'full-hive': ({ game, config = CONFIG }) =>
     game.hives.some((h) => game.bees.filter((b) => b.hiveId === h.id).length >= hiveBees(config, h)),
+  // все места цветников на карте заняты, и каждый цветник — на последнем уровне
   'flower-paradise': ({ game, config = CONFIG }) =>
-    game.flowers.length >= 3 && game.flowers.every((f) => bedUpgradePrice(config, f) === null),
+    game.flowers.length >= allSlots(config).filter((s) => s.kind === 'flower').length &&
+    game.flowers.every((f) => bedUpgradePrice(config, f) === null),
   'honey-tycoon': ({ game }) => game.stats.coinsEarned >= 100_000,
   automation: ({ game, config = CONFIG }) => !!game.shop && !!wellOf(config, game.wellLevel)?.auto,
   'apiary-done': ({ finished }) => finished.includes('apiary'),

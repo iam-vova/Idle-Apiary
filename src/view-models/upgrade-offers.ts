@@ -1,4 +1,5 @@
 import { CONFIG, type Variety } from '../game/model/config'
+import { bedKey, extractorKey, hiveKey, shopKey, type LookKind } from '../game/model/look-keys'
 import type { Homestead } from '../game/slice/homestead'
 import { farmView, type FarmView } from './blender-farm'
 
@@ -74,6 +75,8 @@ export interface UpgradeCard {
   group: 'hives' | 'flowers' | 'automation'
   /** Миниатюра игровой модели постройки. */
   icon: 'hive' | Variety | 'well' | 'extractor' | 'shop'
+  /** Вид постройки сейчас (по сорту и уровню) — для значка; нет — общий значок icon. */
+  look?: { kind: LookKind; key: string }
   title: string
   level: number
   target: UpgradeAction
@@ -120,6 +123,7 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
         key: `hive:${hive.id}`,
         group: 'hives',
         icon: 'hive',
+        look: { kind: 'hive', key: hiveKey(hive) },
         title: `Улей ${i + 1}`,
         level: farm.level,
         target: { kind: 'hive', hiveId: hive.id },
@@ -134,6 +138,7 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
       key: `bed:${bed.id}`,
       group: 'flowers',
       icon: bed.variety,
+      look: { kind: 'bed', key: bedKey(bed) },
       title: `${farm.varietyName} ${number}`,
       level: farm.flowerLevel,
       target: { kind: 'bed', bedId: bed.id },
@@ -175,6 +180,7 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
       key: 'extractor',
       group: 'automation',
       icon: 'extractor',
+      look: { kind: 'extractor', key: extractorKey({ level: farm.extractorLevel }) },
       title: 'Медогонка',
       level: farm.extractorLevel,
       target: { kind: 'extractor' },
@@ -193,6 +199,7 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
       key: 'shop',
       group: 'automation',
       icon: 'shop',
+      look: { kind: 'shop', key: shopKey({ level: farm.shopLevel }) },
       title: 'Лавка',
       level: farm.shopLevel,
       target: { kind: 'shop' },

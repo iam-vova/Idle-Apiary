@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { lookIcon } from '../../services/look-icons'
+import { bedKey } from '../../game/model/look-keys'
 import { BUILDING_HELP } from '../../services/building-help'
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
@@ -37,7 +39,13 @@ const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n') || 'У
       :pips="pips"
       @close="$emit('close')"
     >
-      <img :src="BUILDING_ICONS[farm.flowerVariety]" alt="" />
+      <img
+        :src="
+          lookIcon('bed', bedKey({ variety: farm.flowerVariety, level: farm.flowerLevel })) ??
+          BUILDING_ICONS[farm.flowerVariety]
+        "
+        alt=""
+      />
     </PanelHead>
 
     <div class="game-panel__chips">

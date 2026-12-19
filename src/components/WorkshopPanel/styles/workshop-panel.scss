@@ -1,6 +1,36 @@
-// Панель медогонки и лавки: что делает постройка и что с ней сейчас.
+// Панель медогонки и лавки: цифры постройки в две плашки и улучшение (что она делает — в «?» шапки).
 .workshop-panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  &__stats {
+    display: flex;
+    gap: 8px;
+  }
+  &__stat {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    margin: 0;
+    padding: 6px 12px;
+    line-height: 1.15;
+    background: #f6e6bd;
+    border-radius: 14px;
+    small {
+      font-size: 12px;
+      font-weight: 700;
+      color: #6b4a2b;
+    }
+    b {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .game-icon {
+      width: 18px;
+      height: 18px;
+    }
+  }
 }

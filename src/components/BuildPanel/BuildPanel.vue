@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { lookIcon } from '../../services/look-icons'
 import { computed } from 'vue'
 import { coins as formatCoins } from '../../view-models/blender-farm'
 import type { BuildOption } from '../../services/blender-build'
@@ -64,6 +65,18 @@ const MODELS: Partial<Record<BuildOption['icon'], BuildingIcon>> = {
   workshop: 'workshop',
   melter: 'melter',
 }
+/** Новая постройка — её вид первого уровня, как она встанет на карту. */
+const FIRST_LOOK: Partial<Record<BuildOption['kind'], string | undefined>> = {
+  hive: lookIcon('hive', 'clover-1'),
+  lavenderHive: lookIcon('hive', 'lavender-1'),
+  buckwheatHive: lookIcon('hive', 'buckwheat-1'),
+  flower: lookIcon('bed', 'clover-1'),
+  lavenderBed: lookIcon('bed', 'lavender-1'),
+  buckwheatBed: lookIcon('bed', 'buckwheat-1'),
+  extractor: lookIcon('extractor', '1'),
+  shop: lookIcon('shop', '1'),
+}
+const modelIcon = (o: BuildOption) => FIRST_LOOK[o.kind] ?? (MODELS[o.icon] && BUILDING_ICONS[MODELS[o.icon]!])
 /** Семена — не постройка: плоский цветок в тонах сорта. */
 const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
   seeds: 'build-panel__lavender',
@@ -96,7 +109,7 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
           :disabled="option.price === null || !!option.locked || short(option) > 0"
           @click="$emit('pick', option.kind)"
         >
-          <img v-if="MODELS[option.icon]" :src="BUILDING_ICONS[MODELS[option.icon]!]" alt="" />
+          <img v-if="modelIcon(option)" :src="modelIcon(option)" alt="" />
           <i v-else class="game-icon game-icon--flower" :class="SEEDS[option.icon]" aria-hidden="true"></i>
         </RowButton>
 
@@ -111,7 +124,7 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
             :price="option.price"
             disabled
           >
-            <img v-if="MODELS[option.icon]" :src="BUILDING_ICONS[MODELS[option.icon]!]" alt="" />
+            <img v-if="modelIcon(option)" :src="modelIcon(option)" alt="" />
           </RowButton>
         </template>
 

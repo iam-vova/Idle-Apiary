@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import atlasText from '../../assets/spine/wax-melter/wax-melter.atlas?raw'
 import json from '../../assets/spine/wax-melter/wax-melter.json'
-import { drawSkeleton, parseAtlas, parseSkeleton } from './skeleton'
+import grandmaAtlas from '../../assets/spine/buyer-grandma/buyer-grandma.atlas?raw'
+import grandmaJson from '../../assets/spine/buyer-grandma/buyer-grandma.json'
+import keeperAtlas from '../../assets/spine/keeper/keeper.atlas?raw'
+import keeperJson from '../../assets/spine/keeper/keeper.json'
+import { borrowSlot, drawSkeleton, parseAtlas, parseSkeleton } from './skeleton'
 
 const atlas = parseAtlas(atlasText)
 const data = parseSkeleton(json, atlas)
@@ -51,5 +55,32 @@ describe('Spine-скелет воскоплавки', () => {
     drawSkeleton(all.ctx, data, {} as CanvasImageSource, 'CastCandle', 5, { x: 0, y: 0, scale: 0.25 })
     expect(draws.length).toBe(all.draws.length - 2)
     expect(draws.every((a) => a > 0 && a <= 1)).toBe(true)
+  })
+})
+
+describe('borrowSlot: посылка покупателя из атласа пасечника', () => {
+  const keeper = parseSkeleton(keeperJson, parseAtlas(keeperAtlas))
+  const page = {} as CanvasImageSource
+  const slotOf = (d: typeof keeper) => d.slots.findIndex((s) => s.name === 'parcel')
+  const parcels = (d: typeof keeper) =>
+    [...d.skins].flatMap(([skin, bySlot]) =>
+      [...(bySlot.get(slotOf(d))?.entries() ?? [])].map(([name, att]) => ({ skin, name, att })),
+    )
+
+  it('берёт картинку пасечника того же направления, место — своё со сдвигом', () => {
+    const buyer = parseSkeleton(grandmaJson, parseAtlas(grandmaAtlas))
+    const before = parcels(buyer)
+    expect(before.length).toBeGreaterThan(0)
+    const offsets = { E: { x: 25, y: 0 }, S: { x: 0, y: -10 } }
+    borrowSlot(buyer, keeper, 'parcel', page, offsets)
+    borrowSlot(buyer, keeper, 'parcel', page, offsets)
+    for (const { skin, name, att } of parcels(buyer)) {
+      const own = before.find((p) => p.skin === skin && p.name === name)!.att
+      const art = [...keeper.skins.get(skin)!.get(slotOf(keeper))!.values()][0]!
+      const shift = offsets[skin as keyof typeof offsets] ?? { x: 0, y: 0 }
+      expect(att.image).toBe(page)
+      expect([att.width, att.height]).toEqual([art.width, art.height])
+      expect([att.x, att.y]).toEqual([own.x + shift.x, own.y + shift.y])
+    }
   })
 })
