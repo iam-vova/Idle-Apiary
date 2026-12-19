@@ -8,7 +8,7 @@ import { isWaxGood } from './melter'
 import { DEFAULT_HOMESTEAD_MAP, route, sitePoint, type HomesteadMap } from './map'
 
 // доска 30: раньше игрок 2+ минуты копил на неё, не имея других решений
-export const SLICE_RULES = { boardPrice: 30, keeperSpeed: 125, buyerSpeed: 145, workTime: 1.4, packingTime: 2.5 }
+export const SLICE_RULES = { boardPrice: 15, keeperSpeed: 125, buyerSpeed: 145, workTime: 1.4, packingTime: 2.5 }
 /**
  * Медовый фестиваль — финал. Площадка строится, затем праздничный набор собирается как особый заказ:
  * мёд всех трёх сортов идёт в него так же, как в обычный заказ, гости приходят за ним по дороге.

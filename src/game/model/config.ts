@@ -68,9 +68,9 @@ export const CONFIG = {
     { priceMultiplier: 3.2, upgradePrice: 4500, afterFestival: true },
     { priceMultiplier: 3.7, upgradePrice: 6500, afterFestival: true },
     { priceMultiplier: 4.3, upgradePrice: 9500, afterFestival: true },
-    { priceMultiplier: 5, upgradePrice: 14000, afterFestival: true },
-    { priceMultiplier: 5.8, upgradePrice: 20000, afterFestival: true },
-    { priceMultiplier: 6.7, upgradePrice: 29000, afterFestival: true },
+    { priceMultiplier: 5, upgradePrice: 13000, afterFestival: true },
+    { priceMultiplier: 5.8, upgradePrice: 18000, afterFestival: true },
+    { priceMultiplier: 6.7, upgradePrice: 24000, afterFestival: true },
     { priceMultiplier: 7.7, upgradePrice: null, afterFestival: true },
   ] as readonly { priceMultiplier: number; upgradePrice: number | null; afterFestival?: true }[],
 
@@ -103,11 +103,11 @@ export const CONFIG = {
     beeGrowth: 1.4, // вторая пчела в улье стоит 42: стартовых денег хватает на клевер, но не на неё
     hive: 160,
     firstHive: 30, // самый первый улей: игра начинается с пустой поляны
-    firstExtraHive: 60, // второй улей: пчёлы в каждом улье дорожают отдельно, поэтому сам улей дешевле
+    firstExtraHive: 50, // второй улей: пчёлы в каждом улье дорожают отдельно, поэтому сам улей дешевле
     flower: 35,
     extractor: 100,
     shop: 300,
-    hiveUpgrade: [60, 150, 350, 700, 1500, 4000, 8000], // надставки: на 2–8-й уровень, 6–8-й — в последней главе
+    hiveUpgrade: [50, 150, 350, 700, 1500, 4000, 8000], // надставки: на 2–8-й уровень, 6–8-й — в последней главе
     bedUpgrade: [1.5, 4], // уход за грядкой: цена — во столько раз дороже самой грядки сорта (2-й и 3-й уровень)
   },
   /**

@@ -334,6 +334,11 @@ export function gardenRun(cadence: number, onTick?: Tick) {
         })
       if (!has('second-bed')) options.push({ price: bedPriceOf(CONFIG, 'clover'), act: () => buildBlenderBed(s) })
       if (!has('deep-well')) options.push({ price: wellPrice(CONFIG, g.wellLevel), act: () => upgradeBlenderWell(s) })
+      if (s.game.shop && s.game.shop.level < 5)
+        options.push({
+          price: workshopUpgradePrice(CONFIG, 'shop', s.game.shop.level),
+          act: () => upgradeBlenderWorkshop(s, 'shop'),
+        })
       const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
       if (pick && availableCoins(s.homestead) >= pick.price!) pick.act()
     }
@@ -344,15 +349,15 @@ export function gardenRun(cadence: number, onTick?: Tick) {
 }
 
 describe('темп главы 4 «Цветущий сад»', () => {
-  it('после трёх глав сад проходится за 5–14 минут, лавандовый заказ выполним', () => {
+  it('после трёх глав сад проходится за 10–18 минут, лавандовый заказ выполним', () => {
     const run = gardenRun(5)
     console.info(
       `Сад: ${clock(run.seconds)}, доход ${JSON.stringify(run.income)}, монет ${run.coins}\n` +
         run.done.map((d) => `${clock(d.at).padStart(6)} ${d.id}`).join('\n'),
     )
     expect(run.done).toHaveLength(GARDEN_QUESTS.length)
-    expect(run.seconds).toBeGreaterThan(5 * 60)
-    expect(run.seconds).toBeLessThan(14 * 60)
+    expect(run.seconds).toBeGreaterThan(10 * 60)
+    expect(run.seconds).toBeLessThan(18 * 60)
     // Хозяйство с лавандой, третьим ульем и колодцем сохраняется и читается обратно.
     const progress = { questIndex: THREE_CHAPTERS, largestOrder: 0, guideHidden: false, playing: true }
     const restored = decodeFarm(encodeFarm(run.session, progress))
@@ -436,15 +441,15 @@ export function waxRun(cadence: number, onTick?: Tick) {
 }
 
 describe('темп главы 5 «Восковая мастерская»', () => {
-  it('после сада мастерская проходится за 15–35 минут', () => {
+  it('после сада мастерская проходится за 12–25 минут', () => {
     const run = waxRun(5)
     console.info(
       `Мастерская: ${clock(run.seconds)}, монет ${run.coins}, ульи ${run.session.game.hives.map((h) => h.level)}\n` +
         run.done.map((d) => `${clock(d.at).padStart(6)} ${d.id}`).join('\n'),
     )
     expect(run.done).toHaveLength(WAX_QUESTS.length)
-    expect(run.seconds).toBeGreaterThan(15 * 60)
-    expect(run.seconds).toBeLessThan(35 * 60)
+    expect(run.seconds).toBeGreaterThan(12 * 60)
+    expect(run.seconds).toBeLessThan(25 * 60)
   })
 })
 

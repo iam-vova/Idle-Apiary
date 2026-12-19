@@ -106,7 +106,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'order',
-    reward: 20,
+    reward: 15,
     title: 'Доброе имя',
     text: 'Выполните заказ',
     target: 1,
@@ -124,7 +124,7 @@ const FIRST_QUESTS: readonly Quest[] = [
   },
   {
     id: 'second-home',
-    reward: 20,
+    reward: 15,
     title: 'Второй домик',
     text: 'Постройте улей',
     target: 1,
@@ -303,6 +303,15 @@ export const GARDEN_QUESTS: readonly Quest[] = [
     action: 'journey',
     progress: (s) => s.wellLevel,
   },
+  {
+    id: 'shop-five',
+    reward: 35,
+    title: 'Бойкая лавка',
+    text: 'Лавка пятого уровня',
+    target: 5,
+    action: 'journey',
+    progress: (s) => s.shop?.level ?? 0,
+  },
 ]
 
 /**
@@ -345,15 +354,6 @@ export const WAX_QUESTS: readonly Quest[] = [
     target: maxWorkshopLevel(CONFIG, 'extractor'),
     action: 'journey',
     progress: (s) => s.extractor?.level ?? 0,
-  },
-  {
-    id: 'shop-five',
-    reward: 60,
-    title: 'Бойкая лавка',
-    text: 'Лавка пятого уровня',
-    target: 5,
-    action: 'journey',
-    progress: (s) => s.shop?.level ?? 0,
   },
   {
     id: 'max-hive',
