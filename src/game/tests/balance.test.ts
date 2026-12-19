@@ -64,9 +64,10 @@ function buyOne(state: GameState, cfg: Config, strategy: Strategy): string | nul
   }
   if (beeRoom <= 0 && noRoom('flower')) {
     const bed = state.flowers
-      .filter((f) => bedUpgradePrice(cfg, f) !== null)
-      .sort((a, b) => bedUpgradePrice(cfg, a)! - bedUpgradePrice(cfg, b)!)[0]
-    if (bed && state.coins >= bedUpgradePrice(cfg, bed)!) return upgradeBed(state, bed.id, cfg).ok ? 'bed' : null
+      .filter((f) => bedUpgradePrice(cfg, f, state.flowers) !== null)
+      .sort((a, b) => bedUpgradePrice(cfg, a, state.flowers)! - bedUpgradePrice(cfg, b, state.flowers)!)[0]
+    if (bed && state.coins >= bedUpgradePrice(cfg, bed, state.flowers)!)
+      return upgradeBed(state, bed.id, cfg).ok ? 'bed' : null
   }
   const plot = nextPlot(state)
   if (plot && state.coins >= gladePrice(cfg, plot.id) && (noRoom('hive') || noRoom('flower'))) {

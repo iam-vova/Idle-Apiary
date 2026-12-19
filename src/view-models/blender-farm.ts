@@ -241,7 +241,7 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     hivePrice: commands.hivePrice(game, cfg),
     bedPrice: commands.buildingPrice(game, 'flower', cfg, 'clover'),
     hiveUpgrade: upgrade,
-    bedUpgrade: bedUpgradePrice(cfg, flower),
+    bedUpgrade: bedUpgradePrice(cfg, flower, game.flowers),
   }
 }
 export type FarmView = ReturnType<typeof farmView>

@@ -214,10 +214,19 @@ export const bedRegen = (cfg: Config, bed: { variety: Variety; level: number; x?
   flowerRegenOf(cfg, bed.variety) * bedLevelOf(cfg, bed).regen
 /** Сколько пчёл собирают на грядке одновременно. */
 export const bedSlots = (cfg: Config, bed: { level: number }) => bedLevelOf(cfg, bed).slots
-/** Цена ухода за грядкой до следующего уровня; null — уже максимум. */
-export const bedUpgradePrice = (cfg: Config, bed: { variety: Variety; level: number; x?: number; y?: number }) => {
+/**
+ * Цена ухода за грядкой до следующего уровня; null — уже максимум. Считается от цены самой грядки: 3-я и 4-я клумбы
+ * сорта дороже первых (prices.extraBed) — дороже и уход за ними. flowers — все грядки хозяйства (порядок посадки по id).
+ */
+export const bedUpgradePrice = (
+  cfg: Config,
+  bed: { id?: number; variety: Variety; level: number },
+  flowers: readonly { id: number; variety: Variety }[] = [],
+) => {
   const k = cfg.prices.bedUpgrade[bed.level - 1]
-  return k === undefined ? null : Math.round(bedPriceOf(cfg, bed.variety) * k)
+  if (k === undefined) return null
+  const before = flowers.filter((f) => f.variety === bed.variety && bed.id !== undefined && f.id < bed.id).length
+  return Math.round(newBedPrice(cfg, bed.variety, before) * k)
 }
 
 /** Длительность переработки 1 мёда: уровень медогонки и уровень улья ускоряют. */

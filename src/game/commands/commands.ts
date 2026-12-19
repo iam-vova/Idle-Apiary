@@ -171,7 +171,7 @@ export function upgradeHive(state: GameState, hiveId: Id, cfg: Config = CONFIG):
 export function upgradeBed(state: GameState, flowerId: Id, cfg: Config = CONFIG): CommandResult {
   const flower = state.flowers.find((f) => f.id === flowerId)
   if (!flower) return fail('notFound')
-  const price = bedUpgradePrice(cfg, flower)
+  const price = bedUpgradePrice(cfg, flower, state.flowers)
   if (price === null) return fail('maxLevel')
   if (state.coins < price) return fail('notEnoughCoins')
   state.coins -= price

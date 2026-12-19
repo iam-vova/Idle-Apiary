@@ -51,7 +51,7 @@ export type BedFix = 'plant' | 'care' | null
 export function bedFix(state: GameState, variety: Variety, canPlant?: CanPlant): BedFix {
   const plantable = canPlant ? canPlant(variety) : buildSlot(state, bedKindOf(variety)) !== null
   if (plantable) return 'plant'
-  const upgradable = state.flowers.some((f) => f.variety === variety && bedUpgradePrice(CONFIG, f) !== null)
+  const upgradable = state.flowers.some((f) => f.variety === variety && bedUpgradePrice(CONFIG, f, state.flowers) !== null)
   return upgradable ? 'care' : null
 }
 

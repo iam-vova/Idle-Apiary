@@ -175,7 +175,7 @@ export function purchaseBlenderUpgrade(
     const bed = game.flowers.find((f) => f.id === action.bedId)
     if (!bed) return { ok: false, error: 'notFound' }
     if (action.kind === 'water') return waterFlower(game, bed.id, cfg)
-    if (coins < (bedUpgradePrice(cfg, bed) ?? 0)) return { ok: false, error: 'notEnoughCoins' }
+    if (coins < (bedUpgradePrice(cfg, bed, game.flowers) ?? 0)) return { ok: false, error: 'notEnoughCoins' }
     return upgradeBed(game, bed.id, cfg)
   }
   const hive = game.hives.find((h) => h.id === action.hiveId)

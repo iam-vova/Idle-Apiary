@@ -185,7 +185,7 @@ export function playthrough(rewards: boolean, cadence: number, onTick?: Tick, in
         else if (id === 'water') purchaseBlenderUpgrade(s, { kind: 'water', bedId: s.game.flowers[0]!.id })
         else if (id === 'bed-care')
           afford(
-            bedUpgradePrice(CONFIG, bed!),
+            bedUpgradePrice(CONFIG, bed!, g.flowers),
             () => purchaseBlenderUpgrade(s, { kind: 'bed', bedId: s.game.flowers[0]!.id }),
             'монеты на уход за цветником',
           )
@@ -217,7 +217,7 @@ export function playthrough(rewards: boolean, cadence: number, onTick?: Tick, in
           })
         if (!claimedFree.has('garden-three'))
           options.push({
-            price: bedUpgradePrice(CONFIG, bed!),
+            price: bedUpgradePrice(CONFIG, bed!, g.flowers),
             act: () => purchaseBlenderUpgrade(s, { kind: 'bed', bedId: s.game.flowers[0]!.id }),
             why: 'монеты на уход за цветником',
           })
@@ -528,7 +528,7 @@ export function festivalRun(cadence: number, onTick?: Tick) {
       for (const bed of g.flowers)
         if (bed.level < 3)
           options.push({
-            price: bedUpgradePrice(CONFIG, bed),
+            price: bedUpgradePrice(CONFIG, bed, g.flowers),
             act: () => purchaseBlenderUpgrade(s, { kind: 'bed', bedId: bed.id }),
           })
       if (all && s.homestead.festival === 'none')
