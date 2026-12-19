@@ -180,8 +180,10 @@ export async function createBlenderScene(
    * Заслон постройки в этой главе: ограда, куст или столб, что стоят перед ней, — кусок земли главы поверх
    * постройки и её скелета (постройки на Spine нарисованы не в сцене Blender, окружение их само не закрывает).
    */
+  // в историях окружение одно — как у главы 4 (ограды и фонари до неё): заслоны берутся от неё
+  const coverStage = () => (initial.jar || initial.statue ? 4 : groundStage)
   const coverOf = (id: string) => {
-    const url = pack?.covers.get(id)?.get(groundStage)
+    const url = pack?.covers.get(id)?.get(coverStage())
     return url ? pic(url) : undefined
   }
   const ready = (src: Src): Skin | undefined => {
