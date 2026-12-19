@@ -5,6 +5,7 @@ import { coins, perMinute } from '../../view-models/blender-farm'
 import { computed } from 'vue'
 import { JAR_MILESTONES, jarUnlockItems, type JarView } from '../../view-models/jar-view'
 import { BUILDING_ICONS } from '../../services/building-icons'
+import { lookIcon } from '../../services/look-icons'
 import PanelHead from '../PanelHead/PanelHead.vue'
 
 /**
@@ -14,35 +15,27 @@ import PanelHead from '../PanelHead/PanelHead.vue'
 const props = defineProps<{ jar: JarView }>()
 defineEmits<{ share: [value: number]; finish: []; close: [] }>()
 const nextItems = computed(() => (props.jar.next ? jarUnlockItems(props.jar.next.at) : []))
-/** «3 мин 29 с», «1 ч 5 мин»: сколько копить до следующей отметки при текущей доле. */
+/** «~2 мин», «~1 ч 5 мин»: сколько копить до следующей отметки при текущей доле. */
 const nextIn = computed(() => {
   const min = props.jar.nextInMin
   if (min === null) return ''
-  const sec = Math.ceil(min * 60)
-  if (sec < 60) return `${sec} с`
-  if (sec < 3600) return `${Math.floor(sec / 60)} мин ${sec % 60} с`
-  return `${Math.floor(sec / 3600)} ч ${Math.floor((sec % 3600) / 60)} мин`
+  // темп меняется — точнее минут не обещаем
+  const m = Math.round(min)
+  if (m < 1) return 'меньше минуты'
+  if (m < 60) return `~${m} мин`
+  return `~${Math.floor(m / 60)} ч ${m % 60} мин`
 })
 </script>
 
 <template>
   <div class="jar-panel">
-    <PanelHead
-      :help="BUILDING_HELP.jar"
-      title="Большая банка"
-      :sub="`Наполнено ${Math.floor(jar.fill * 100)}%`"
-      @close="$emit('close')"
-    >
+    <PanelHead :help="BUILDING_HELP.jar" title="Большая банка" @close="$emit('close')">
       <img :src="BUILDING_ICONS.jar" alt="" />
     </PanelHead>
     <div class="game-panel__scroll">
       <div class="jar-panel__progress">
         <b>{{ jar.filled }} / {{ jar.target }}</b>
-        <span v-if="jar.toJarPerMin > 0 && !jar.done">
-          +{{ perMinute(jar.toJarPerMin) }}
-          <i class="game-icon game-icon--jar" aria-hidden="true"></i>
-          /мин
-        </span>
+        <span>· {{ Math.floor(jar.fill * 100) }}%</span>
       </div>
       <div
         class="game-bar jar-panel__bar"
@@ -53,7 +46,12 @@ const nextIn = computed(() => {
         :aria-valuemax="jar.target"
       >
         <span class="game-bar__fill" :style="{ width: `${jar.fill * 100}%` }"></span>
-        <i v-for="m in JAR_MILESTONES" :key="m.at" :style="{ left: `${m.at * 100}%` }"></i>
+        <i
+          v-for="m in JAR_MILESTONES"
+          :key="m.at"
+          :class="{ 'is-next': m === jar.next }"
+          :style="{ left: `${m.at * 100}%` }"
+        ></i>
       </div>
       <!-- подписи отметок под полосой; ближайшая — жирная -->
       <div class="jar-panel__marks" aria-hidden="true">
@@ -63,7 +61,7 @@ const nextIn = computed(() => {
           :class="{ 'is-next': m === jar.next, 'is-done': jar.fill >= m.at }"
           :style="{ left: `${m.at * 100}%` }"
         >
-          {{ Math.round(m.at * 100) }}%
+          {{ jar.fill >= m.at ? '✓' : `${Math.round(m.at * 100)}%` }}
         </span>
       </div>
 
@@ -74,7 +72,10 @@ const nextIn = computed(() => {
         </header>
         <ul>
           <li v-for="item in nextItems" :key="item.text">
-            <img :src="BUILDING_ICONS[item.icon]" alt="" />
+            <span class="jar-panel__unlock-icon">
+              <img :src="(item.look && lookIcon(item.look.kind, item.look.key)) ?? BUILDING_ICONS[item.icon]" alt="" />
+              <i v-if="item.upgrade" class="game-icon game-icon--arrow" aria-label="улучшение"></i>
+            </span>
             <span>{{ item.text }}</span>
           </li>
         </ul>
