@@ -21,8 +21,8 @@ const props = defineProps<{
   upgrades: UpgradeCard[] | null
   /** Новых построек больше не будет: история без глав или все главы пройдены. */
   noChapters?: boolean
-  /** Подпись групп закрытых построек: чем они открываются («Наполнение банки», «Готовность статуи»). */
-  lockedLabel?: string
+  /** Насколько готова цель истории (0…1): прогресс до ближайшей группы закрытых построек. */
+  goalFill?: number
 }>()
 defineEmits<{
   pick: [kind: BuildOption['kind']]
@@ -42,13 +42,18 @@ const price = computed(() => choice.value?.price ?? 0)
 /** Уже построенное в списке не показываем: остаётся то, что можно или скоро можно будет построить. */
 const visible = computed(() => props.options.filter((o) => o.price !== null))
 const allBuilt = computed(() => visible.value.length === 0)
-/** Доступные сейчас — сверху; закрытые до отметки банки — ниже, группами по отметкам: карта прогрессии. */
+/**
+ * Доступные сейчас — сверху; закрытые до отметки банки — ниже, группами по отметкам: карта прогрессии.
+ * Только две ближайшие отметки — магазин не вываливает всё содержимое истории заранее.
+ */
 const open = computed(() => visible.value.filter((o) => o.lockedAt === undefined))
 const later = computed(() =>
   [...new Set(visible.value.flatMap((o) => (o.lockedAt === undefined ? [] : [o.lockedAt])))]
     .sort((a, b) => a - b)
+    .slice(0, 2)
     .map((at) => ({ at, options: visible.value.filter((o) => o.lockedAt === at) })),
 )
+const percent = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 })
 /** Сколько монет не хватает; 0 — хватает. Пока не хватает, постройку не выбрать. */
 const short = (o: BuildOption) => Math.max(0, (o.price ?? 0) - props.coins)
 /** Постройки — миниатюрами своих моделей, как в шапках панелей. */
@@ -107,14 +112,27 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
           :hint="hint === `row-${option.kind}`"
           :aria-pressed="picked === option.kind"
           :disabled="option.price === null || !!option.locked || short(option) > 0"
+          :warning="!option.locked && short(option) > 0 ? `Не хватает ${formatCoins(short(option))}` : undefined"
           @click="$emit('pick', option.kind)"
         >
           <img v-if="modelIcon(option)" :src="modelIcon(option)" alt="" />
           <i v-else class="game-icon game-icon--flower" :class="SEEDS[option.icon]" aria-hidden="true"></i>
         </RowButton>
 
-        <template v-for="group in choice ? [] : later" :key="group.at">
-          <p class="build-panel__group">{{ lockedLabel ?? 'Наполнение банки' }} · {{ Math.round(group.at * 100) }}%</p>
+        <!-- три состояния: доступно; не хватает монет — подпись «Не хватает»; не открыто — замок и отметка -->
+        <template v-for="(group, i) in choice ? [] : later" :key="group.at">
+          <div class="build-panel__group">
+            <p>
+              <i class="game-icon game-icon--lock" aria-hidden="true"></i>
+              Откроется на {{ Math.round(group.at * 100) }}%
+              <span v-if="i === 0 && goalFill !== undefined">
+                {{ percent.format(Math.floor(goalFill * 1000) / 10) }} / {{ Math.round(group.at * 100) }}%
+              </span>
+            </p>
+            <span v-if="i === 0 && goalFill !== undefined" class="build-panel__group-bar">
+              <span :style="{ width: `${Math.min(1, goalFill / group.at) * 100}%` }"></span>
+            </span>
+          </div>
           <RowButton
             v-for="option in group.options"
             :key="option.kind"
