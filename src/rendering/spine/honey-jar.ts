@@ -25,6 +25,16 @@ export function honeyPose(fill: number): Pose {
   const lo = meta.levels[i]!,
     hi = meta.levels[i + 1]!,
     mix = (a: number, b: number) => a + (b - a) * t
+  // первый кадр — пустая банка: проявлять 5 % из пустоты — мёд выглядит прозрачным. Первая капля — сразу 5 %.
+  if (i === 0 && fill > 0)
+    return {
+      slots: { honey: hi.attachment },
+      bones: {
+        surface: { y: hi.honeyTop },
+        impact: { x: hi.impactX, y: hi.impactY - hi.honeyTop },
+        feed: { scaleY: hi.feedScaleY },
+      },
+    }
   return {
     slots: { honey: lo.attachment },
     blend: { honey: { attachment: hi.attachment, alpha: t } },
