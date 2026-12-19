@@ -14,15 +14,24 @@ export function loadHoneyJar() {
     .then((json) => parseSkeleton(json, parseAtlas(atlasText)))
   return loading
 }
-/** Мёд до доли fill (0…1): вложение уровня, поверхность, место падения струи и её длина. */
+/**
+ * Мёд до доли fill (0…1). Кадры мёда — через 5 %: между соседними нижний рисуется целиком, верхний — поверх
+ * с прозрачностью по доле пути, поэтому уровень растёт плавно, без скачков.
+ */
 export function honeyPose(fill: number): Pose {
-  const row = meta.levels[Math.round(Math.min(1, Math.max(0, fill)) * 20)]!
+  const pos = Math.min(1, Math.max(0, fill)) * (meta.levels.length - 1),
+    i = Math.min(meta.levels.length - 2, Math.floor(pos)),
+    t = pos - i
+  const lo = meta.levels[i]!,
+    hi = meta.levels[i + 1]!,
+    mix = (a: number, b: number) => a + (b - a) * t
   return {
-    slots: { honey: row.attachment },
+    slots: { honey: lo.attachment },
+    blend: { honey: { attachment: hi.attachment, alpha: t } },
     bones: {
-      surface: { y: row.honeyTop },
-      impact: { x: row.impactX, y: row.impactY - row.honeyTop },
-      feed: { scaleY: row.feedScaleY },
+      surface: { y: mix(lo.honeyTop, hi.honeyTop) },
+      impact: { x: mix(lo.impactX, hi.impactX), y: mix(lo.impactY - lo.honeyTop, hi.impactY - hi.honeyTop) },
+      feed: { scaleY: mix(lo.feedScaleY, hi.feedScaleY) },
     },
   }
 }

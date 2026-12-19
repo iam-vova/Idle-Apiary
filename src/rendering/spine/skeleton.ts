@@ -53,6 +53,8 @@ interface Animation {
 /** Поправки игры поверх клипа: вложения слотов по имени и значения костей (как setAttachment и bone.y в Spine). */
 export interface Pose {
   slots?: Record<string, string | null>
+  /** Второе вложение слота поверх первого с прозрачностью alpha — плавный переход между кадрами (уровень мёда). */
+  blend?: Record<string, { attachment: string; alpha: number }>
   bones?: Record<string, Partial<Record<'x' | 'y' | 'rotation' | 'scaleX' | 'scaleY', number>>>
 }
 export interface SkeletonData {
@@ -337,11 +339,9 @@ export function drawSkeleton(
   ctx.save()
   ctx.translate(at.x, at.y)
   ctx.scale(at.scale, -at.scale)
-  data.slots.forEach((slot, i) => {
-    const name = shown[i],
-      att = name ? (own?.get(i)?.get(name) ?? slot.attachments.get(name)) : undefined,
-      a = alpha[i]!
-    if (!att || a <= 0.003 || skip.has(slot.name)) return
+  const attachmentOf = (i: number, name: string | null | undefined) =>
+    name ? (own?.get(i)?.get(name) ?? data.slots[i]!.attachments.get(name)) : undefined
+  const drawAttachment = (slot: SlotData, att: Attachment, a: number) => {
     const o = slot.bone * 6
     ctx.save()
     ctx.transform(world[o]!, world[o + 2]!, world[o + 1]!, world[o + 3]!, world[o + 4]!, world[o + 5]!)
@@ -363,6 +363,15 @@ export function drawSkeleton(
       att.height,
     )
     ctx.restore()
+  }
+  data.slots.forEach((slot, i) => {
+    const att = attachmentOf(i, shown[i]),
+      a = alpha[i]!
+    if (!att || a <= 0.003 || skip.has(slot.name)) return
+    drawAttachment(slot, att, a)
+    const extra = pose?.blend?.[slot.name],
+      over = extra && attachmentOf(i, extra.attachment)
+    if (over && extra.alpha > 0.003) drawAttachment(slot, over, a * extra.alpha)
   })
   ctx.restore()
 }

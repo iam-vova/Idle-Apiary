@@ -1687,6 +1687,8 @@ export async function createBlenderScene(
    * Полная при загрузке — сразу FullIdle.
    */
   let jarSeen: number | null = null,
+    jarShown: number | null = null,
+    jarShownAt: number | null = null,
     milestoneAt = -Infinity,
     fullAt = -Infinity
   function jarClip(fill: number): [string, number] {
@@ -1740,7 +1742,11 @@ export async function createBlenderScene(
     if (initial.jar) {
       const fill = Math.max(0, Math.min(1, jarFill))
       const [name, time] = jarClip(fill)
-      drawSpine('festival', goalSpine.data, goalSpine.page, name, time, at, jarSkip, undefined, honeyPose(fill))
+      // мёд приходит порциями — уровень догоняет их плавно, за секунду-две
+      const dt = jarShownAt === null ? 0 : Math.max(0, seconds - jarShownAt)
+      jarShown = jarShown === null || fill < jarShown ? fill : jarShown + (fill - jarShown) * Math.min(1, dt * 1.5)
+      jarShownAt = seconds
+      drawSpine('festival', goalSpine.data, goalSpine.page, name, time, at, jarSkip, undefined, honeyPose(jarShown))
       return
     }
     const s = production.statue
