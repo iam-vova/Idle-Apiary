@@ -1,4 +1,4 @@
-"""Двор воскоплавки в фоне главы 5: каменная площадка у входа, земляная тропинка к тропе (как остальные), без кустов под постройкой.
+"""Двор воскоплавки в фоне главы 5: земляная тропинка от основания к тропе (как остальные), без кустов под постройкой.
 python melter_yard.py <папка farm-stages-v3> <папка вывода> [--plain] [--samples N]
 Рендерит только прямоугольник вокруг воскоплавки (весь кадр 2560×1440 с border). --plain — та же область без правок.
 """
@@ -6,7 +6,7 @@ import bpy, sys, os, json, math, random, bmesh
 import numpy as np
 from mathutils import Vector
 # тропинка от площадки к тропе главы 3 (y = −6.3): рисуется в текстуре земли тем же способом, что в farm_stages_v3.py
-PATH = [(0.1, -8.3), (-0.2, -7.3), (-0.55, -6.3)]
+PATH = [(-0.2, -8.85), (-0.2, -7.3), (-0.55, -6.3)]  # от края основания воскоплавки
 
 
 def seg_dist(x, y):
@@ -130,11 +130,6 @@ if not PLAIN:
         me.materials.append(stone)
         scene.collection.objects.link(ob)
         new.append(ob)
-    # площадка 2×3 у входа (где стоит пасечник)
-    for i in range(2):
-        for j in range(3):
-            slab(-0.2 + i * 0.44 + random.uniform(-0.02, 0.02), -8.95 + j * 0.37 + random.uniform(-0.02, 0.02), 0.4, 0.33,
-                 random.uniform(-0.04, 0.04))
 
 vis = set(STATIC + new)
 for o in scene.objects:
