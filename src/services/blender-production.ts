@@ -149,7 +149,7 @@ export function buildBlenderWorkshop(session: BlenderProduction, kind: 'extracto
 export function upgradeBlenderWorkshop(session: BlenderProduction, kind: WorkshopKind): CommandResult {
   const workshop = session.game[kind]
   if (!workshop) return { ok: false, error: 'notFound' }
-  const price = workshopUpgradePrice(CONFIG, kind, workshop.level, session.homestead.festival === 'done')
+  const price = workshopUpgradePrice(CONFIG, kind, workshop.level)
   if (price === null) return { ok: false, error: 'maxLevel' }
   if (availableCoins(session.homestead) < price) return { ok: false, error: 'notEnoughCoins' }
   const result = upgradeWorkshop(session.game, kind)
@@ -250,9 +250,8 @@ export function buildValleyBed(session: BlenderProduction, glade: ValleyGlade, v
   return result
 }
 
-/** Воскоплавка (акт 2): построить или поднять уровень — с учётом монет, отложенных на работы пасечника. */
+/** Воскоплавка (глава 5): построить или поднять уровень — с учётом монет, отложенных на работы пасечника. */
 export function upgradeBlenderMelter(session: BlenderProduction): CommandResult {
-  if (!valleyOpen(session, 'g3')) return { ok: false, error: 'slotLocked' }
   const price = melterPrice(session.game.melter)
   if (price === null) return { ok: false, error: 'maxLevel' }
   if (availableCoins(session.homestead) < price) return { ok: false, error: 'notEnoughCoins' }

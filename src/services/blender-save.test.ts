@@ -303,21 +303,21 @@ describe('пустая поляна и старые сохранения', () =>
     const loaded = decodeFarm(JSON.stringify(old))
     expect(loaded.ok && loaded.data.progress).toMatchObject({ questIndex: 6, rewardsClaimed: 5 })
   })
-  it('v5 → v6: игрок из «Мастера-пасечника» начинает акт 2 с первой главы долины', () => {
+  it('v6 → v7: игрок из фестиваля или долины начинает новую главу «Восковая мастерская»', () => {
     const old = JSON.parse(
       encodeFarm(createBlenderProduction(), {
-        questIndex: chapterStart(5) + 3,
+        questIndex: chapterStart(4) + 3,
         largestOrder: 0,
         guideHidden: false,
         playing: true,
-        rewardsClaimed: chapterStart(5) + 2,
+        rewardsClaimed: chapterStart(4) + 2,
       }),
     )
-    old.version = 5
+    old.version = 6
     const loaded = decodeFarm(JSON.stringify(old))
     expect(loaded.ok && loaded.data.progress).toMatchObject({
-      questIndex: chapterStart(5),
-      rewardsClaimed: chapterStart(5),
+      questIndex: chapterStart(4),
+      rewardsClaimed: chapterStart(4),
     })
   })
 })

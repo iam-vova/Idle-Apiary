@@ -704,7 +704,7 @@ export async function createBlenderScene(
   const placedSignature = () => {
     if (!production) return `-:${artVersion}`
     const p = production
-    let sig = `${artVersion}|${p.wellLevel}|${!!p.extractor || !!p.statue?.workshop}|${!!p.shop}|${!!p.melter && valleyShown}|${interaction.festival ?? ''}|${jarFill !== null}|`
+    let sig = `${artVersion}|${p.wellLevel}|${!!p.extractor || !!p.statue?.workshop}|${!!p.shop}|${!!p.melter}|${interaction.festival ?? ''}|${jarFill !== null}|`
     for (const h of p.hives) sig += `h${h.id}:${h.x},${h.y}:${hiveKey(h)};`
     for (const b of p.flowers) sig += `f${b.id}:${b.x},${b.y}:${bedKey(b)}:${b.water > 0};`
     if (p.shop) sig += `s${shopKey(p.shop)}`
@@ -736,7 +736,7 @@ export async function createBlenderScene(
       if (production.shop)
         put('shop', undefined, shopKey(production.shop), false, shopKey({ level: production.shop.level + 1 }))
       // воскоплавка стоит в долине — видна, когда долина показана
-      if (production.melter && valleyShown) put('melter')
+      if (production.melter) put('melter')
       if (interaction.festival && interaction.festival !== 'none') put('festival')
       // Банка стоит на точке площадки фестиваля (в планировке сценария — на месте колодца) и сортируется по глубине.
       const place = layerById.get('festival')
@@ -1934,7 +1934,7 @@ export async function createBlenderScene(
   function drawMelter() {
     const spine = pack?.melterSpine,
       m = production?.melter
-    if (!spine || !m || !valleyShown) return
+    if (!spine || !m) return
     const waxMelter = skeleton('melter', loadWaxMelter),
       image = pic(waxMelterPage)
     if (!waxMelter || !image) return

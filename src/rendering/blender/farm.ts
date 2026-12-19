@@ -157,7 +157,7 @@ export interface FarmManifest {
     footprint_half_m: [number, number]
     statue: { image: [number, number]; shadow: [number, number] }
     /**
-     * Анимация в долине — скелет Spine (src/assets/spine/wax-melter): слой image — тело постройки из того же атласа,
+     * Анимация — скелет Spine (src/assets/spine/wax-melter): слой image — тело постройки из того же атласа,
      * поверх игра рисует скелет. origin — начало скелета в кадре карты, scale — пикселей карты на единицу Spine,
      * skip — слоты, которые уже есть в неподвижном слое.
      */
@@ -775,14 +775,14 @@ function withValley(
       layers.push({ layer: valleyLayer(manifest, url, src, id, [dx, dy], offsets), offsets })
     }
   }
-  // воскоплавка — своё место в долине, своя картинка (положение слоя — в manifest.offsets)
+  // воскоплавка — своё место во дворе (глава 5), своя картинка (положение слоя — в manifest.offsets)
   const melter = manifest.melter
   if (melter) {
     objects.push({
       id: 'melter',
       kind: 'melter',
       variety: null,
-      chapter_hint: VALLEY_CHAPTER,
+      chapter_hint: 5,
       exported: false,
       anchor: melter.anchor,
       access: melter.access,

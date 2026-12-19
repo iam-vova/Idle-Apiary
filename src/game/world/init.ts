@@ -60,7 +60,7 @@ export function addBee(state: GameState, hiveId: Id): Bee {
 
 export function createEmptyState(nowMs: number): GameState {
   return {
-    saveVersion: 14,
+    saveVersion: 15,
     lastUpdatedAt: nowMs,
     time: 0,
     nextId: 1,
@@ -85,6 +85,7 @@ export function createEmptyState(nowMs: number): GameState {
       honeyByVariety: { clover: 0, lavender: 0, buckwheat: 0 },
       ordersByVariety: { clover: 0, lavender: 0, buckwheat: 0 },
       largestMono: 0,
+      waxShipped: 0,
     },
   }
 }

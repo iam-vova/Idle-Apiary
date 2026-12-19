@@ -8,7 +8,7 @@ import { allSlots } from '../world/slots'
 // Формат сохранения ядра: JSON; запись и резерв — в services/storage (createSnapshotPersistence).
 // Время не трогаем: lastUpdatedAt лежит в сохранении, догоняет обычный catchUp — без двойного учёта.
 
-export const CURRENT_VERSION = 14
+export const CURRENT_VERSION = 15
 
 /** Всё, что сохраняется: игра и прогресс подсказок первого входа. */
 export interface SaveData {
@@ -174,6 +174,13 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
     state.plots = plots
     if (isObject(state.stats)) state.stats.largestMono ??= 0
     state.saveVersion = 14
+    return raw
+  },
+  // v15: воскоплавка во дворе — цели считают изделия из воска в отправленных заказах.
+  14: (raw) => {
+    if (!isObject(raw.state)) return raw
+    if (isObject(raw.state.stats)) raw.state.stats.waxShipped ??= 0
+    raw.state.saveVersion = 15
     return raw
   },
 }
@@ -367,6 +374,7 @@ export function validateState(s: unknown): string | null {
       'hivesHarvested',
       'ordersShipped',
       'largestMono',
+      'waxShipped',
     ])
   )
     return 'bad stats'

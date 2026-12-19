@@ -25,20 +25,12 @@ import {
   buildBlenderWorkshop,
   upgradeBlenderWorkshop,
   upgradeBlenderMelter,
-  openValley,
-  valleyPrice,
-  valleySlot,
-  buildValleyBed,
-  buildValleyHive,
-  type ValleyGlade,
 } from './blender-production'
 import {
   BLENDER_QUESTS,
   FESTIVAL_QUESTS,
   GARDEN_QUESTS,
-  MASTER_QUESTS,
-  RIVER_QUESTS,
-  FAIR_QUESTS,
+  WAX_QUESTS,
   FAIR_AMOUNT,
   blenderQuest,
   chapterStart,
@@ -54,7 +46,6 @@ import {
   startFestival,
   FAIR_ORDER,
 } from '../game/slice/homestead'
-import { findSlot } from '../game/world/slots'
 import * as commands from '../game/commands/commands'
 import { melterPrice, setMelterMode } from '../game/slice/melter'
 import { decodeFarm, encodeFarm } from './blender-save'
@@ -294,7 +285,7 @@ describe('темп прохождения трёх глав с пустой по
  * Глава 4 тем же ботом: продолжает хозяйство после трёх глав и идёт по свободным целям сада.
  * Из нужных покупок берёт самую дешёвую, мёд собирает, заказы берёт подряд, цветники поливает.
  */
-function gardenRun(cadence: number, onTick?: Tick) {
+export function gardenRun(cadence: number, onTick?: Tick) {
   const s = playthrough(true, cadence, onTick).session,
     g = s.game
   const done: { id: string; at: number }[] = []
@@ -370,19 +361,107 @@ describe('темп главы 4 «Цветущий сад»', () => {
   })
 })
 
+/** Взять заказ подороже; воскоплавка отливает то, чего принятому заказу не хватает больше (по умолчанию свечи). */
+function tendOrders(
+  s: ReturnType<typeof createBlenderProduction>,
+  prefer?: (o: { wants: Record<string, number | undefined>; reward: number }) => number,
+) {
+  const g = s.game
+  if (s.homestead.board && !g.orders.active && s.homestead.phase === 'idle' && g.orders.offers.length) {
+    const best = [...g.orders.offers].sort((a, b) => (prefer ? prefer(b) - prefer(a) : 0) || b.reward - a.reward)[0]!
+    takeOrder(s.homestead, best.id)
+  }
+  if (g.melter) {
+    const order = g.orders.active
+    const need = (k: 'bar' | 'candle') =>
+      order ? Math.max(0, (order.wants[k] ?? 0) - (order.got[k] ?? 0) - g.melter!.stock[k]) : 0
+    setMelterMode(g, need('bar') > need('candle') ? 'bar' : 'candle')
+  }
+}
+
+/** Кто из ульев не набрал пчёл по уровню — ему пчела. */
+const roomFor = (g: ReturnType<typeof createBlenderProduction>['game'], hive: { id: number; level: number }) =>
+  g.bees.filter((b) => b.hiveId === hive.id).length < CONFIG.hiveLevels[hive.level - 1]!.bees
+
 /**
- * Глава 5 тем же ботом: гречиха, медогонка, лавка, автополив, затем площадка и праздничный набор.
+ * Глава 5 «Восковая мастерская» тем же ботом: воскоплавка и её первое улучшение, медогонка до максимума, лавка
+ * 5-го уровня, улей 5-го уровня, изделия из воска в заказах. Покупает самое дешёвое из того, что двигает цели.
+ */
+export function waxRun(cadence: number, onTick?: Tick) {
+  const s = gardenRun(cadence, onTick).session,
+    g = s.game
+  const done: { id: string; at: number }[] = []
+  const has = (id: string) => done.some((d) => d.id === id)
+  for (let t = 0; t <= 3 * 3600 && done.length < WAX_QUESTS.length; t++) {
+    for (const quest of WAX_QUESTS)
+      if (!has(quest.id) && quest.progress(g, true, 0) >= quest.target) {
+        done.push({ id: quest.id, at: t })
+        grantQuestReward(s, quest.reward)
+      }
+    if (t % cadence === 0) {
+      for (const bed of g.flowers) if (bed.water <= 0) commands.waterFlower(g, bed.id)
+      tendOrders(s)
+      const options: { price: number | null; act: () => unknown }[] = []
+      if (!g.melter || (g.melter.level < 2 && !has('melter-press')))
+        options.push({ price: melterPrice(g.melter), act: () => upgradeBlenderMelter(s) })
+      if (g.extractor && !has('max-extractor'))
+        options.push({
+          price: workshopUpgradePrice(CONFIG, 'extractor', g.extractor.level),
+          act: () => upgradeBlenderWorkshop(s, 'extractor'),
+        })
+      if (g.shop && g.shop.level < 5)
+        options.push({
+          price: workshopUpgradePrice(CONFIG, 'shop', g.shop.level),
+          act: () => upgradeBlenderWorkshop(s, 'shop'),
+        })
+      const top = g.hives.reduce((a, b) => (b.level > a.level ? b : a))
+      if (top.level < 5)
+        options.push({
+          price: commands.upgradePrice(top),
+          act: () => purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: top.id }),
+        })
+      for (const hive of g.hives)
+        if (roomFor(g, hive))
+          options.push({
+            price: commands.beePrice(g, CONFIG, hive.id),
+            act: () => purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: hive.id }),
+          })
+      const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
+      if (pick && availableCoins(s.homestead) >= pick.price!) pick.act()
+    }
+    onTick?.(s, 'Глава 5')
+    advanceBlenderProduction(s, 1000)
+  }
+  return { done, seconds: done.at(-1)?.at ?? 0, coins: g.coins, session: s }
+}
+
+describe('темп главы 5 «Восковая мастерская»', () => {
+  it('после сада мастерская проходится за 15–35 минут', () => {
+    const run = waxRun(5)
+    console.info(
+      `Мастерская: ${clock(run.seconds)}, монет ${run.coins}, ульи ${run.session.game.hives.map((h) => h.level)}\n` +
+        run.done.map((d) => `${clock(d.at).padStart(6)} ${d.id}`).join('\n'),
+    )
+    expect(run.done).toHaveLength(WAX_QUESTS.length)
+    expect(run.seconds).toBeGreaterThan(15 * 60)
+    expect(run.seconds).toBeLessThan(35 * 60)
+  })
+})
+
+/**
+ * Глава 6 «Медовый фестиваль» — финал: гречиха, автополив, ярмарочный заказ, воскоплавка 3-го уровня, все ульи
+ * 3-го уровня и один 6-го, лучший уход за шестью клумбами, затем площадка и праздничный набор.
  * Отдельно меряем, сколько идёт сам набор: финал не должен превращаться в долгое ожидание.
  */
-function festivalRun(cadence: number, onTick?: Tick) {
-  const s = gardenRun(cadence, onTick).session,
+export function festivalRun(cadence: number, onTick?: Tick) {
+  const s = waxRun(cadence, onTick).session,
     g = s.game
   const done: { id: string; at: number }[] = []
   const has = (id: string) => done.some((d) => d.id === id)
   let builtAt = 0,
     startedAt = 0,
     finishedAt = 0
-  for (let t = 0; t <= 3600 && !finishedAt; t++) {
+  for (let t = 0; t <= 4 * 3600 && !finishedAt; t++) {
     for (const quest of FESTIVAL_QUESTS)
       if (!has(quest.id) && quest.progress(g, s.homestead.board, 0) >= quest.target) {
         done.push({ id: quest.id, at: t })
@@ -390,7 +469,6 @@ function festivalRun(cadence: number, onTick?: Tick) {
       }
     if (s.homestead.festival === 'done') finishedAt = t
     if (t % cadence === 0) {
-      if (!g.shop) for (const hive of g.hives) if (hive.honey > 0) commands.harvestHive(g, hive.id)
       for (const bed of g.flowers) if (bed.water <= 0) commands.waterFlower(g, bed.id)
       const all = done.length === FESTIVAL_QUESTS.length
       if (
@@ -400,10 +478,11 @@ function festivalRun(cadence: number, onTick?: Tick) {
         startFestival(s.homestead)
       )
         startedAt = t
-      if (!all && s.homestead.board && !g.orders.active && s.homestead.phase === 'idle' && g.orders.offers[0])
-        takeOrder(s.homestead, g.orders.offers[0].id)
+      // ярмарочный заказ — пока цель не выполнена, он первый
+      if (!all)
+        tendOrders(s, (o) => (!has('fair-order') && Object.values(o.wants).some((n) => n === FAIR_AMOUNT) ? 1 : 0))
+      else if (g.melter) tendOrders(s)
       const buckwheatHive = g.hives.find((h) => h.variety === 'buckwheat')
-      const crew = buckwheatHive ? g.bees.filter((b) => b.hiveId === buckwheatHive.id).length : 0
       const options: { price: number | null; act: () => unknown }[] = []
       if (!has('buckwheat-seeds')) options.push({ price: BUCKWHEAT_SEEDS, act: () => buyBuckwheatSeeds(s) })
       else {
@@ -411,16 +490,36 @@ function festivalRun(cadence: number, onTick?: Tick) {
           options.push({ price: bedPriceOf(CONFIG, 'buckwheat'), act: () => buildBlenderBed(s, 'buckwheat') })
         if (!buckwheatHive) options.push({ price: commands.hivePrice(g), act: () => buildBlenderHive(s, 'buckwheat') })
       }
-      if (buckwheatHive && crew < 6)
-        options.push({
-          price: commands.beePrice(g, CONFIG, buckwheatHive.id),
-          act: () => purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: buckwheatHive.id }),
-        })
-      if (!g.extractor)
-        options.push({ price: CONFIG.prices.extractor, act: () => buildBlenderWorkshop(s, 'extractor') })
-      if (!g.shop) options.push({ price: CONFIG.prices.shop, act: () => buildBlenderWorkshop(s, 'shop') })
+      if (g.flowers.filter((f) => f.variety === 'lavender').length < 2)
+        options.push({ price: bedPriceOf(CONFIG, 'lavender'), act: () => buildBlenderBed(s, 'lavender') })
       if (g.wellLevel < CONFIG.wellLevels.length)
         options.push({ price: wellPrice(CONFIG, g.wellLevel), act: () => upgradeBlenderWell(s) })
+      if (g.melter && g.melter.level < 4)
+        options.push({ price: melterPrice(g.melter), act: () => upgradeBlenderMelter(s) })
+      if (g.shop && g.shop.level < 12)
+        options.push({
+          price: workshopUpgradePrice(CONFIG, 'shop', g.shop.level),
+          act: () => upgradeBlenderWorkshop(s, 'shop'),
+        })
+      const top = g.hives.reduce((a, b) => (b.level > a.level ? b : a))
+      for (const hive of g.hives) {
+        if (hive.level < 3 || (hive === top && hive.level < 8))
+          options.push({
+            price: commands.upgradePrice(hive),
+            act: () => purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: hive.id }),
+          })
+        if (roomFor(g, hive))
+          options.push({
+            price: commands.beePrice(g, CONFIG, hive.id),
+            act: () => purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: hive.id }),
+          })
+      }
+      for (const bed of g.flowers)
+        if (bed.level < 3)
+          options.push({
+            price: bedUpgradePrice(CONFIG, bed),
+            act: () => purchaseBlenderUpgrade(s, { kind: 'bed', bedId: bed.id }),
+          })
       if (all && s.homestead.festival === 'none')
         options.push({
           price: FESTIVAL.price,
@@ -431,94 +530,30 @@ function festivalRun(cadence: number, onTick?: Tick) {
       const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
       if (pick && availableCoins(s.homestead) >= pick.price!) pick.act()
     }
-    onTick?.(s, 'Глава 5')
+    onTick?.(s, 'Глава 6')
     advanceBlenderProduction(s, 1000)
   }
   return { done, builtAt, startedAt, finishedAt, coins: g.coins, session: s }
 }
 
-describe('темп главы 5 «Медовый фестиваль»', () => {
-  it('после сада цели фестиваля и праздничный набор проходятся за 8–18 минут, набор собирается не дольше 6 минут', () => {
+describe('темп главы 6 «Медовый фестиваль»', () => {
+  it('ярмарочный заказ в целях совпадает с заказом на доске', () => expect(FAIR_AMOUNT).toBe(FAIR_ORDER.amount))
+  it('после мастерской цели финала и праздничный набор проходятся за 30–70 минут, набор — не дольше 6 минут', () => {
     const run = festivalRun(5)
     console.info(
-      `Фестиваль: площадка ${clock(run.builtAt)}, набор ${clock(run.startedAt)} → ${clock(run.finishedAt)}, монет ${run.coins}\n` +
+      `Фестиваль: площадка ${clock(run.builtAt)}, набор ${clock(run.startedAt)} → ${clock(run.finishedAt)}, монет ${run.coins}, ` +
+        `ульи ${run.session.game.hives.map((h) => h.level)}, пчёл ${run.session.game.bees.length}\n` +
         run.done.map((d) => `${clock(d.at).padStart(6)} ${d.id}`).join('\n'),
     )
     expect(run.done).toHaveLength(FESTIVAL_QUESTS.length)
-    expect(run.finishedAt).toBeGreaterThan(8 * 60)
-    expect(run.finishedAt).toBeLessThan(18 * 60)
+    expect(run.finishedAt).toBeGreaterThan(30 * 60)
+    expect(run.finishedAt).toBeLessThan(70 * 60)
     expect(run.finishedAt - run.startedAt).toBeLessThan(6 * 60)
-    // Финальное хозяйство (четыре улья, пять клумб, медогонка, лавка) сохраняется и читается обратно.
-    const progress = { questIndex: chapterStart(4), largestOrder: 9, guideHidden: false, playing: true }
+    // Финальное хозяйство сохраняется и читается обратно.
+    const progress = { questIndex: chapterStart(5), largestOrder: 9, guideHidden: false, playing: true }
     const restored = decodeFarm(encodeFarm(run.session, progress))
     expect(restored).toMatchObject({ ok: true })
     if (restored.ok) expect(restored.data.session.homestead.festival).toBe('done')
-  })
-})
-
-/** После акта 2 (как в игре): бот гонится за целями «Мастер-пасечника», всегда покупая самое дешёвое из нужного. */
-function masterRun(cadence: number, onTick?: Tick) {
-  const s = act2Run(cadence, onTick).session,
-    g = s.game
-  const done: { id: string; at: number }[] = []
-  for (let t = 0; t <= 4 * 3600 && done.length < MASTER_QUESTS.length; t++) {
-    for (const quest of MASTER_QUESTS)
-      if (!done.some((d) => d.id === quest.id) && quest.progress(g, true, 0) >= quest.target) {
-        done.push({ id: quest.id, at: t })
-        grantQuestReward(s, quest.reward)
-      }
-    if (t % cadence === 0) {
-      if (s.homestead.board && !g.orders.active && s.homestead.phase === 'idle' && g.orders.offers[2])
-        takeOrder(s.homestead, g.orders.offers[2].id)
-      const options: { price: number | null; act: () => unknown }[] = []
-      // только то, что двигает невыполненные цели: после акта 2 прочего на пасеке и так много
-      const open = (id: string) => !done.some((d) => d.id === id)
-      const hivesOpen = open('max-hive') || open('all-hives'),
-        beesOpen = open('max-family') || open('bees-26')
-      for (const hive of g.hives) {
-        if (hivesOpen)
-          options.push({
-            price: commands.upgradePrice(hive),
-            act: () => purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: hive.id }),
-          })
-        if (beesOpen && g.bees.filter((b) => b.hiveId === hive.id).length < CONFIG.hiveLevels[hive.level - 1]!.bees)
-          options.push({
-            price: commands.beePrice(g, CONFIG, hive.id),
-            act: () => purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: hive.id }),
-          })
-      }
-      for (const bed of open('max-beds') ? g.flowers : [])
-        options.push({
-          price: bedUpgradePrice(CONFIG, bed),
-          act: () => purchaseBlenderUpgrade(s, { kind: 'bed', bedId: bed.id }),
-        })
-      if (g.flowers.filter((f) => f.variety === 'lavender').length < 2)
-        options.push({ price: bedPriceOf(CONFIG, 'lavender'), act: () => buildBlenderBed(s, 'lavender') })
-      for (const kind of ['shop', 'extractor'] as const)
-        if (g[kind])
-          options.push({
-            price: workshopUpgradePrice(CONFIG, kind, g[kind]!.level),
-            act: () => upgradeBlenderWorkshop(s, kind),
-          })
-      const pick = options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
-      if (pick && availableCoins(s.homestead) >= pick.price!) pick.act()
-    }
-    onTick?.(s, 'Мастер')
-    advanceBlenderProduction(s, 1000)
-  }
-  return { done, bees: g.bees.length, levels: g.hives.map((h) => h.level), coins: g.coins }
-}
-
-describe('после акта 2: «Мастер-пасечник»', () => {
-  it('все цели полной прокачки (лавка до 12-го уровня) достижимы за 8–60 минут', () => {
-    const run = masterRun(5)
-    console.info(
-      `Мастер: пчёл ${run.bees}, ульи ${run.levels}, монет ${run.coins}\n` +
-        run.done.map((d) => `${clock(d.at).padStart(7)} ${d.id}`).join('\n'),
-    )
-    expect(run.done).toHaveLength(MASTER_QUESTS.length)
-    expect(run.done.at(-1)!.at).toBeGreaterThan(8 * 60)
-    expect(run.done.at(-1)!.at).toBeLessThan(60 * 60)
   })
 })
 
@@ -527,7 +562,7 @@ describe('после акта 2: «Мастер-пасечник»', () => {
  * сбор мёда не считается (это рутина раз в несколько секунд, а не выбор). Наблюдатель смотрит только на состояние,
  * поэтому подходит к любому боту.
  */
-function idleProbe() {
+export function idleProbe() {
   let clock = 0,
     lastAct = 0,
     lastSig = '',
@@ -614,7 +649,7 @@ function guests(probe: ReturnType<typeof idleProbe>) {
   return { tick, counts }
 }
 
-function idleReport(probe: ReturnType<typeof idleProbe>) {
+export function idleReport(probe: ReturnType<typeof idleProbe>) {
   const lines = Object.entries(probe.byPhase).map(([phase, p]) => {
     const gaps = probe.gaps.filter((g) => g.phase === phase).map((g) => g.took)
     const sorted = [...gaps].sort((a, b) => a - b)
@@ -636,16 +671,16 @@ function idleReport(probe: ReturnType<typeof idleProbe>) {
 describe('простои: как долго игроку нечего решать', () => {
   it('замер по главам (внимательный игрок, действие раз в 5 с)', () => {
     const probe = idleProbe()
-    masterRun(5, probe.tick)
+    festivalRun(5, probe.tick)
     console.info(`Простои по главам:\n${idleReport(probe)}`)
     expect(probe.gaps.length).toBeGreaterThan(0)
   })
   it('с гостями: котик, рой и сота сокращают паузы, а прохождение — не больше чем на пятую часть', () => {
     const plain = idleProbe()
-    const base = masterRun(5, plain.tick)
+    const base = festivalRun(5, plain.tick)
     const probe = idleProbe(),
       visitors = guests(probe)
-    const run = masterRun(5, visitors.tick)
+    const run = festivalRun(5, visitors.tick)
     const total = (p: ReturnType<typeof idleProbe>) => Object.values(p.byPhase).reduce((n, x) => n + x.seconds, 0)
     console.info(
       `С гостями (${JSON.stringify(visitors.counts)}): ${clock(total(probe))} против ${clock(total(plain))}\n` +
@@ -654,156 +689,5 @@ describe('простои: как долго игроку нечего решат
     expect(run.done.length).toBe(base.done.length)
     expect(total(probe)).toBeGreaterThan(total(plain) * 0.8)
     expect(visitors.counts.swarm).toBeGreaterThan(0)
-  })
-})
-
-/**
- * Акт 2 «Лавандовая долина» тем же ботом после праздника: мост, склон, луг, ульи до 8-го уровня, ярмарочные заказы.
- * Главы по очереди, как в игре: луг открывается после целей «За рекой». Всегда покупает самое дешёвое из нужного.
- */
-function act2Run(cadence: number, onTick?: Tick) {
-  const s = festivalRun(cadence, onTick).session,
-    g = s.game
-  const chapters = [RIVER_QUESTS, FAIR_QUESTS]
-  const done: { id: string; at: number }[] = []
-  const has = (id: string) => done.some((d) => d.id === id)
-  let chapter = 0
-  const ends: number[] = []
-  const valleyBeds = (glade: ValleyGlade) => g.flowers.filter((f) => valleySlotOf(f) === glade).length
-  const valleySlotOf = (o: { x: number; y: number }) => (o.y >= 12 ? (o.x < 8 ? 'g3' : 'g4') : null) // поляны долины: y 12…17, склон слева, луг справа
-  const valleyHivesOf = (glade: ValleyGlade) => g.hives.filter((h) => valleySlotOf(h) === glade)
-  for (let t = 0; t <= 4 * 3600 && chapter < chapters.length; t++) {
-    for (const quest of chapters[chapter]!)
-      if (!has(quest.id) && quest.progress(g, true, 0) >= quest.target) {
-        done.push({ id: quest.id, at: t })
-        grantQuestReward(s, quest.reward)
-      }
-    if (chapters[chapter]!.every((q) => has(q.id))) {
-      ends.push(t)
-      chapter++
-    }
-    if (t % cadence === 0) {
-      if (s.homestead.board && !g.orders.active && s.homestead.phase === 'idle' && g.orders.offers.length) {
-        const best = [...g.orders.offers].sort((a, b) => b.reward - a.reward)[0]!
-        takeOrder(s.homestead, best.id)
-      }
-      const options: { price: number | null; act: () => unknown }[] = []
-      const slope = s.game.plots.some((p) => p.id === 'g3' && p.unlocked),
-        meadow = s.game.plots.some((p) => p.id === 'g4' && p.unlocked)
-      if (!slope) options.push({ price: valleyPrice('g3'), act: () => openValley(s, 'g3') })
-      else {
-        const bed = valleySlot(s, 'g3', 'flower'),
-          hive = valleySlot(s, 'g3', 'hive')
-        if (bed)
-          options.push({
-            price: commands.buildingPrice(g, 'flower', CONFIG, 'lavender', findSlot(bed)),
-            act: () => buildValleyBed(s, 'g3', 'lavender'),
-          })
-        if (hive && valleyBeds('g3') > valleyHivesOf('g3').length)
-          options.push({
-            price: commands.hivePrice(g, CONFIG, findSlot(hive)),
-            act: () => buildValleyHive(s, 'g3', 'lavender'),
-          })
-      }
-      if (chapter >= 1) {
-        if (!meadow) options.push({ price: valleyPrice('g4'), act: () => openValley(s, 'g4') })
-        else {
-          const kind = (valleyBeds('g4') % 2 ? 'buckwheat' : 'clover') as 'clover' | 'buckwheat'
-          const bed = valleySlot(s, 'g4', 'flower'),
-            hive = valleySlot(s, 'g4', 'hive')
-          if (bed)
-            options.push({
-              price: commands.buildingPrice(g, 'flower', CONFIG, kind, findSlot(bed)),
-              act: () => buildValleyBed(s, 'g4', kind),
-            })
-          const hives = valleyHivesOf('g4')
-          if (hive && valleyBeds('g4') > hives.length)
-            options.push({
-              price: commands.hivePrice(g, CONFIG, findSlot(hive)),
-              act: () => buildValleyHive(s, 'g4', hives.some((h) => h.variety === 'clover') ? 'buckwheat' : 'clover'),
-            })
-        }
-      }
-      // Бот идёт к целям: самый высокий улей растёт к 6-му (8-му во второй главе) уровню, ульи долины —
-      // настолько, чтобы вместить нужных пчёл; пчёл покупает, пока в долине их меньше цели главы.
-      const top = g.hives.reduce((a, b) => (b.level > a.level ? b : a))
-      const valleyCrew = g.bees.filter((b) => g.hives.some((h) => h.id === b.hiveId && valleySlotOf(h))).length
-      const crewGoal = chapter === 0 ? 10 : 40
-      if (top.level < (chapter === 0 ? 6 : 8))
-        options.push({
-          price: commands.upgradePrice(top),
-          act: () => purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: top.id }),
-        })
-      for (const hive of g.hives) {
-        const valley = valleySlotOf(hive) !== null
-        const full = g.bees.filter((b) => b.hiveId === hive.id).length >= CONFIG.hiveLevels[hive.level - 1]!.bees
-        if (valley && full && valleyCrew < crewGoal && hive !== top)
-          options.push({
-            price: commands.upgradePrice(hive),
-            act: () => purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: hive.id }),
-          })
-        if (valley && !full && valleyCrew < crewGoal)
-          options.push({
-            price: commands.beePrice(g, CONFIG, hive.id),
-            act: () => purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: hive.id }),
-          })
-      }
-      // воскоплавка: построить, улучшать; отливать то, чего больше не хватает принятому заказу (по умолчанию свечи)
-      if (slope) options.push({ price: melterPrice(g.melter), act: () => upgradeBlenderMelter(s) })
-      if (g.melter) {
-        const order = g.orders.active
-        const need = (k: 'bar' | 'candle') =>
-          order ? Math.max(0, (order.wants[k] ?? 0) - (order.got[k] ?? 0) - g.melter!.stock[k]) : 0
-        setMelterMode(g, need('bar') > need('candle') ? 'bar' : 'candle')
-      }
-      // лавка после праздника: каждый уровень поднимает цену мёда
-      if (g.shop)
-        options.push({
-          price: workshopUpgradePrice(CONFIG, 'shop', g.shop.level),
-          act: () => upgradeBlenderWorkshop(s, 'shop'),
-        })
-      // уход за клумбами долины: нектар — вот что кормит новых пчёл
-      for (const bed of g.flowers)
-        if (valleySlotOf(bed))
-          options.push({
-            price: bedUpgradePrice(CONFIG, bed),
-            act: () => purchaseBlenderUpgrade(s, { kind: 'bed', bedId: bed.id }),
-          })
-      // во второй главе цели ждут луг: копит на него, мелочь не покупает
-      const meadowFirst = chapter >= 1 && !meadow
-      const pick = meadowFirst
-        ? { price: valleyPrice('g4'), act: () => openValley(s, 'g4') }
-        : options.filter((o) => o.price !== null).sort((a, b) => a.price! - b.price!)[0]
-      if (pick && availableCoins(s.homestead) >= pick.price!) pick.act()
-    }
-    onTick?.(s, 'Акт 2')
-    advanceBlenderProduction(s, 1000)
-  }
-  return { done, ends, coins: g.coins, levels: g.hives.map((h) => h.level), bees: g.bees.length, session: s }
-}
-
-describe('акт 2 «Лавандовая долина»', () => {
-  it('ярмарочный заказ в целях совпадает с заказом на доске', () => expect(FAIR_AMOUNT).toBe(FAIR_ORDER.amount))
-  it('обе главы проходятся примерно за час (40–80 минут)', () => {
-    const run = act2Run(5)
-    console.info(
-      `Акт 2: «За рекой» ${clock(run.ends[0] ?? 0)}, «Ярмарка» ${clock(run.ends[1] ?? 0)}, ` +
-        `ульи ${run.levels}, пчёл ${run.bees}, монет ${run.coins}\n` +
-        run.done.map((d) => `${clock(d.at).padStart(7)} ${d.id}`).join('\n'),
-    )
-    expect(run.done).toHaveLength(RIVER_QUESTS.length + FAIR_QUESTS.length)
-    expect(run.ends[1]!).toBeGreaterThan(40 * 60)
-    expect(run.ends[1]!).toBeLessThan(80 * 60)
-    const restored = decodeFarm(
-      encodeFarm(run.session, { questIndex: chapterStart(5), largestOrder: 9, guideHidden: false, playing: true }),
-    )
-    expect(restored).toMatchObject({ ok: true })
-  })
-  it('простои акта 2: пауза между решениями — не больше 3 минут', () => {
-    const probe = idleProbe()
-    act2Run(5, probe.tick)
-    console.info(`Простои:\n${idleReport(probe)}`)
-    const act2 = probe.gaps.filter((g) => g.phase === 'Акт 2').map((g) => g.took)
-    expect(Math.max(...act2)).toBeLessThanOrEqual(180)
   })
 })

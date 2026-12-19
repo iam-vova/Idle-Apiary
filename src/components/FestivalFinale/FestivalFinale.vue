@@ -75,9 +75,8 @@ onMounted(() => dialog.value?.focus())
       </template>
       <template v-else>
         <div class="festival-finale__credits">
-          <p>Конец первого акта</p>
-          <p>За рекой лежит Лавандовая долина</p>
-          <p>История пасеки продолжается</p>
+          <p>«Маленькая пасека» пройдена</p>
+          <p>Спасибо, что играли!</p>
         </div>
         <button class="game-button game-button--build game-button--wide" @click="$emit('close')">
           Вернуться на пасеку

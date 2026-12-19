@@ -17,7 +17,7 @@ export const FESTIVAL = {
   price: 300,
   orderId: 1,
   customer: 'Медовый фестиваль',
-  wants: { clover: 20, lavender: 10, buckwheat: 10 } as Partial<Record<Variety, number>>,
+  wants: { clover: 40, lavender: 25, buckwheat: 25 } as Partial<Record<Variety, number>>,
 }
 export type FestivalStage = 'none' | 'built' | 'done'
 export type TaskKind = 'visit' | 'harvest' | 'water' | 'build' | 'board' | 'pack' | 'handover' | 'rest'
@@ -282,7 +282,8 @@ export const WAX_IN_ORDER: Record<string, Partial<Record<WaxGood, number>>> = {
   Крупный: { candle: 2, bar: 2 },
   fair: { candle: 4, bar: 2 },
 }
-export const isFairSeason = (s: Homestead) => s.game.plots.some((p) => p.id === 'g3' && p.unlocked)
+/** Ярмарочные заказы — с последней главы: открыты семена гречихи. */
+export const isFairSeason = (s: Homestead) => s.game.plots.some((p) => p.id === 'g2' && p.unlocked)
 export function takeOrder(s: Homestead, id: number) {
   if (!s.board || s.phase !== 'idle') return false
   const before = new Set(s.game.orders.offers.map((o) => o.id))

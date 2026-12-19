@@ -306,13 +306,87 @@ export const GARDEN_QUESTS: readonly Quest[] = [
 ]
 
 /**
- * Глава 5 «Медовый фестиваль»: гречиха и автополив. Цели свободные. Когда все выполнены,
- * открывается площадка фестиваля, а с ней — праздничный набор, конец первого акта (см. FESTIVAL в slice/homestead).
+ * Глава 5 «Восковая мастерская»: воскоплавка во дворе, первые изделия из воска в заказах, прокачка медогонки,
+ * лавки и улья. Цели свободные.
+ */
+export const WAX_QUESTS: readonly Quest[] = [
+  {
+    id: 'melter',
+    reward: 60,
+    title: 'Восковая мастерская',
+    text: 'Постройте воскоплавку',
+    target: 1,
+    action: 'journey',
+    progress: (s) => Number(!!s.melter),
+  },
+  {
+    id: 'wax-order',
+    reward: 60,
+    title: 'Свечи на заказ',
+    text: 'Отправьте в заказах 6 изделий из воска',
+    target: 6,
+    action: 'journey',
+    progress: (s) => s.stats.waxShipped,
+  },
+  {
+    id: 'melter-press',
+    reward: 60,
+    title: 'Пресс для рамок',
+    text: 'Улучшите воскоплавку',
+    target: 2,
+    action: 'journey',
+    progress: (s) => s.melter?.level ?? 0,
+  },
+  {
+    id: 'max-extractor',
+    reward: 60,
+    title: 'Быстрая медогонка',
+    text: 'Прокачайте медогонку до максимума',
+    target: maxWorkshopLevel(CONFIG, 'extractor'),
+    action: 'journey',
+    progress: (s) => s.extractor?.level ?? 0,
+  },
+  {
+    id: 'shop-five',
+    reward: 60,
+    title: 'Бойкая лавка',
+    text: 'Лавка пятого уровня',
+    target: 5,
+    action: 'journey',
+    progress: (s) => s.shop?.level ?? 0,
+  },
+  {
+    id: 'max-hive',
+    reward: 60,
+    title: 'Медовая башня',
+    text: 'Улей пятого уровня',
+    target: 5,
+    action: 'journey',
+    progress: (s) => level(s),
+  },
+  {
+    id: 'wax-20',
+    reward: 60,
+    title: 'Восковых дел мастер',
+    text: 'Отправьте в заказах 20 изделий из воска',
+    target: 20,
+    action: 'journey',
+    progress: (s) => s.stats.waxShipped,
+  },
+]
+
+/** Размер ярмарочного заказа — как FAIR_ORDER.amount в slice/homestead (view-model не тянет слой заказов). */
+export const FAIR_AMOUNT = 16
+
+/**
+ * Глава 6 «Медовый фестиваль» — финал: гречиха, автополив, ярмарочные заказы, полная мастерская и ульи 6-го уровня.
+ * Цели свободные. Когда все выполнены, открывается площадка фестиваля, а с ней — праздничный набор
+ * (см. FESTIVAL в slice/homestead). Праздник — конец игры.
  */
 export const FESTIVAL_QUESTS: readonly Quest[] = [
   {
     id: 'buckwheat-seeds',
-    reward: 50,
+    reward: 80,
     title: 'Третий сорт',
     text: 'Купите семена гречихи',
     target: 1,
@@ -321,7 +395,7 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   },
   {
     id: 'buckwheat-bed',
-    reward: 50,
+    reward: 80,
     title: 'Гречишное поле',
     text: 'Посадите гречиху',
     target: 1,
@@ -330,7 +404,7 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   },
   {
     id: 'buckwheat-hive',
-    reward: 50,
+    reward: 80,
     title: 'Четвёртый дом',
     text: 'Постройте улей для гречихи',
     target: 1,
@@ -339,7 +413,7 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   },
   {
     id: 'buckwheat-honey',
-    reward: 50,
+    reward: 80,
     title: 'Тёмный мёд',
     text: 'Произведите 6 гречишного мёда',
     target: 6,
@@ -348,69 +422,16 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   },
   {
     id: 'auto-water',
-    reward: 50,
+    reward: 80,
     title: 'Сад сам себя польёт',
     text: 'Улучшите колодец до 5-го уровня — автополив',
     target: CONFIG.wellLevels.length,
     action: 'journey',
     progress: (s) => s.wellLevel,
   },
-]
-
-const VALLEY = ['g3', 'g4']
-const onPlot = (o: Parameters<typeof slotOf>[0], plots: readonly string[]) => plots.includes(slotOf(o)?.plot ?? '')
-const valleyHives = (s: GameState, plots = VALLEY) => s.hives.filter((h) => onPlot(h, plots))
-const valleyBees = (s: GameState) => {
-  const ids = new Set(valleyHives(s).map((h) => h.id))
-  return s.bees.filter((b) => ids.has(b.hiveId)).length
-}
-/** Размер ярмарочного заказа — как FAIR_ORDER.amount в slice/homestead (view-model не тянет слой заказов). */
-export const FAIR_AMOUNT = 16
-
-/**
- * Акт 2, глава «За рекой»: мост через реку, Солнечный склон с лавандовой почвой, ульи 6-го уровня
- * и первые ярмарочные заказы. Откроется после праздника (мост — после фестиваля).
- */
-export const RIVER_QUESTS: readonly Quest[] = [
-  {
-    id: 'open-slope',
-    reward: 200,
-    title: 'За рекой',
-    text: 'Откройте Солнечный склон',
-    target: 1,
-    action: 'journey',
-    progress: (s) => Number(s.plots.some((p) => p.id === 'g3' && p.unlocked)),
-  },
-  {
-    id: 'slope-bed',
-    reward: 200,
-    title: 'Лавандовый склон',
-    text: 'Посадите лаванду на склоне',
-    target: 1,
-    action: 'journey',
-    progress: (s) => s.flowers.filter((f) => f.variety === 'lavender' && onPlot(f, ['g3'])).length,
-  },
-  {
-    id: 'slope-hive',
-    reward: 200,
-    title: 'Дом за мостом',
-    text: 'Постройте улей на склоне',
-    target: 1,
-    action: 'journey',
-    progress: (s) => valleyHives(s, ['g3']).length,
-  },
-  {
-    id: 'hive-six',
-    reward: 200,
-    title: 'Шестой этаж',
-    text: 'Улей шестого уровня',
-    target: 6,
-    action: 'journey',
-    progress: (s) => level(s),
-  },
   {
     id: 'fair-order',
-    reward: 200,
+    reward: 80,
     title: 'Ярмарочный заказ',
     text: `Отправьте ярмарочный заказ: ${FAIR_AMOUNT} банок одного сорта`,
     target: FAIR_AMOUNT,
@@ -418,103 +439,26 @@ export const RIVER_QUESTS: readonly Quest[] = [
     progress: (s) => s.stats.largestMono,
   },
   {
-    id: 'valley-bees',
-    reward: 200,
-    title: 'Пчёлы за рекой',
-    text: '10 пчёл в ульях долины',
-    target: 10,
+    id: 'melter-medals',
+    reward: 80,
+    title: 'Литьё медалей',
+    text: 'Воскоплавка четвёртого уровня',
+    target: 4,
     action: 'journey',
-    progress: valleyBees,
-  },
-]
-
-/** Акт 2, глава «Лавандовая ярмарка»: Заливной луг, полная долина, улей 8-го уровня. */
-export const FAIR_QUESTS: readonly Quest[] = [
-  {
-    id: 'open-meadow',
-    reward: 250,
-    title: 'Заливной луг',
-    text: 'Откройте Заливной луг',
-    target: 1,
-    action: 'journey',
-    progress: (s) => Number(s.plots.some((p) => p.id === 'g4' && p.unlocked)),
+    progress: (s) => s.melter?.level ?? 0,
   },
   {
-    id: 'meadow-beds',
-    reward: 250,
-    title: 'Луг в цвету',
-    text: 'Засадите все три клумбы луга',
-    target: 3,
+    id: 'max-shop',
+    reward: 80,
+    title: 'Медовый рынок',
+    text: 'Прокачайте лавку до максимума',
+    target: maxWorkshopLevel(CONFIG, 'shop'),
     action: 'journey',
-    progress: (s) => s.flowers.filter((f) => onPlot(f, ['g4'])).length,
-  },
-  {
-    id: 'valley-hives',
-    reward: 250,
-    title: 'Пасека долины',
-    text: 'Шесть ульев в долине',
-    target: 6,
-    action: 'journey',
-    progress: (s) => valleyHives(s).length,
-  },
-  {
-    id: 'valley-family',
-    reward: 250,
-    title: 'Пчелиная долина',
-    text: '40 пчёл в ульях долины',
-    target: 40,
-    action: 'journey',
-    progress: valleyBees,
-  },
-  {
-    id: 'lavender-1500',
-    reward: 250,
-    title: 'Лавандовое море',
-    text: 'Произведите 1500 лавандового мёда',
-    target: 1500,
-    action: 'journey',
-    progress: (s) => s.stats.honeyByVariety.lavender,
-  },
-  {
-    id: 'hive-eight',
-    reward: 250,
-    title: 'Медовый терем',
-    text: 'Улей восьмого уровня',
-    target: 8,
-    action: 'journey',
-    progress: (s) => level(s),
-  },
-]
-
-/** Главы акта 2: выключить — и после фестиваля сразу «Мастер-пасечник», долина не открывается. */
-export const ACT2_ENABLED = true
-
-/**
- * После праздника — «Мастер-пасечник»: долгие цели на полную прокачку хозяйства. Финал не ждёт их,
- * они для тех, кто играет дальше.
- */
-export const MASTER_QUESTS: readonly Quest[] = [
-  {
-    id: 'max-hive',
-    reward: 150,
-    title: 'Медовая башня',
-    text: 'Улей пятого уровня',
-    target: 5,
-    action: 'journey',
-    progress: (s) => Math.max(0, ...s.hives.map((h) => h.level)),
-  },
-  {
-    id: 'max-family',
-    reward: 150,
-    title: 'Большая семья',
-    text: '14 пчёл в одном улье',
-    target: 14,
-    action: 'journey',
-    progress: (s) => Math.max(0, ...s.hives.map((h) => s.bees.filter((b) => b.hiveId === h.id).length)),
+    progress: (s) => s.shop?.level ?? 0,
   },
   {
     id: 'all-hives',
-    reward: 150,
+    reward: 80,
     title: 'Крепкая пасека',
     text: 'Все четыре улья третьего уровня',
     target: 4,
@@ -523,7 +467,7 @@ export const MASTER_QUESTS: readonly Quest[] = [
   },
   {
     id: 'max-beds',
-    reward: 150,
+    reward: 80,
     title: 'Цветущее хозяйство',
     text: 'Лучший уход за всеми шестью клумбами',
     target: 6,
@@ -531,65 +475,29 @@ export const MASTER_QUESTS: readonly Quest[] = [
     progress: (s) => s.flowers.filter((f) => f.level >= 3).length,
   },
   {
-    id: 'bees-26',
-    reward: 150,
-    title: 'Пчелиный город',
-    text: '26 пчёл на пасеке',
-    target: 26,
+    id: 'hive-eight',
+    reward: 80,
+    title: 'Медовый терем',
+    text: 'Улей восьмого уровня',
+    target: 8,
     action: 'journey',
-    progress: (s) => s.bees.length,
-  },
-  {
-    id: 'honey-3000',
-    reward: 150,
-    title: 'Три тысячи банок',
-    text: 'Произведите 3000 мёда',
-    target: 3000,
-    action: 'journey',
-    progress: (s) => s.stats.honeyProduced,
-  },
-  {
-    id: 'max-shop',
-    reward: 150,
-    title: 'Медовый рынок',
-    text: 'Прокачайте лавку до максимума',
-    target: maxWorkshopLevel(CONFIG, 'shop'),
-    action: 'journey',
-    progress: (s) => s.shop?.level ?? 0,
-  },
-  {
-    id: 'max-extractor',
-    reward: 150,
-    title: 'Мастер переработки',
-    text: 'Прокачайте медогонку до максимума',
-    target: maxWorkshopLevel(CONFIG, 'extractor'),
-    action: 'journey',
-    progress: (s) => s.extractor?.level ?? 0,
+    progress: (s) => level(s),
   },
 ]
 
+/** Акт 2 «Лавандовая долина» выключен: игра идёт на основной локации, долина будет удалена. */
+export const ACT2_ENABLED = false
+
 /** Все задания по порядку глав. */
-export const BLENDER_QUESTS: readonly Quest[] = [
-  ...FIRST_QUESTS,
-  ...GARDEN_QUESTS,
-  ...FESTIVAL_QUESTS,
-  ...(ACT2_ENABLED ? [...RIVER_QUESTS, ...FAIR_QUESTS] : []),
-  ...MASTER_QUESTS,
-]
+export const BLENDER_QUESTS: readonly Quest[] = [...FIRST_QUESTS, ...GARDEN_QUESTS, ...WAX_QUESTS, ...FESTIVAL_QUESTS]
 
 export const QUEST_CHAPTERS: readonly { name: string; count: number; free?: boolean }[] = [
   { name: 'Первые пчёлы', count: 7 },
   { name: 'Первые покупатели', count: 5 },
   { name: 'Развитое хозяйство', count: 9, free: true },
   { name: 'Цветущий сад', count: GARDEN_QUESTS.length, free: true },
+  { name: 'Восковая мастерская', count: WAX_QUESTS.length, free: true },
   { name: 'Медовый фестиваль', count: FESTIVAL_QUESTS.length, free: true },
-  ...(ACT2_ENABLED
-    ? [
-        { name: 'За рекой', count: RIVER_QUESTS.length, free: true },
-        { name: 'Лавандовая ярмарка', count: FAIR_QUESTS.length, free: true },
-      ]
-    : []),
-  { name: 'Мастер-пасечник', count: MASTER_QUESTS.length, free: true },
 ]
 /** Где глава начинается в общем списке заданий. */
 export const chapterStart = (chapter: number) => QUEST_CHAPTERS.slice(0, chapter).reduce((n, c) => n + c.count, 0)

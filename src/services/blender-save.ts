@@ -83,7 +83,7 @@ function moveChapterProgress(index: number) {
   }
   return to
 }
-export const FARM_SAVE_VERSION = 6
+export const FARM_SAVE_VERSION = 7
 export function encodeFarm(session: BlenderProduction, progress: FarmProgress): string {
   return JSON.stringify({
     version: FARM_SAVE_VERSION,
@@ -104,7 +104,7 @@ export function decodeFarm(raw: string | null): FarmParse {
       (object(v.core) && number(v.core.version) && v.core.version > CURRENT_VERSION)
     )
       return { ok: false, reason: 'newer version', future: true }
-    if (![1, 2, 3, 4, 5, FARM_SAVE_VERSION].includes(v.version) || !object(v.core) || !number(v.elapsedMs))
+    if (![1, 2, 3, 4, 5, 6, FARM_SAVE_VERSION].includes(v.version) || !object(v.core) || !number(v.elapsedMs))
       return { ok: false, reason: 'bad envelope' }
     const core = parse(JSON.stringify(v.core))
     if (!core.ok) return { ok: false, reason: core.reason }
@@ -132,6 +132,13 @@ export function decodeFarm(raw: string | null): FarmParse {
       const act2 = chapterStart(5)
       if (p.questIndex > act2) p.questIndex = act2
       if (integer(p.rewardsClaimed) && p.rewardsClaimed > act2) p.rewardsClaimed = act2
+    }
+    // v6 → v7: после «Цветущего сада» встала глава «Восковая мастерская», фестиваль стал последней главой,
+    // долины больше нет. Кто дальше сада, начинает мастерскую: цели свободные и засчитаются по состоянию хозяйства.
+    if (v.version < 7 && object(p) && integer(p.questIndex)) {
+      const wax = chapterStart(4)
+      if (p.questIndex > wax) p.questIndex = wax
+      if (integer(p.rewardsClaimed) && p.rewardsClaimed > wax) p.rewardsClaimed = wax
     }
     // v2 → v3: прежний старт открывал все поляны. Семян лаванды тогда не было — закрываем всё, кроме двора.
     if (v.version < 3) for (const plot of game.plots) plot.unlocked = plot.id === 'g0'
@@ -193,9 +200,9 @@ export function decodeFarm(raw: string | null): FarmParse {
       Object.entries(FESTIVAL.wants).every(([k, n]) => o.wants[k as Variety] === n) &&
       Object.entries(o.got).every(([k, n]) => integer(n) && n <= (o.wants[k as Variety] ?? 0))
     const festivalActive = festivalOrder(active) && h.festival === 'built'
-    // Заказ доски — 3, 6 или 9 мёда одного сорта или крупный на два сорта (5 + 4). В сезон ярмарок (открыт склон)
+    // Заказ доски — 3, 6 или 9 мёда одного сорта или крупный на два сорта (5 + 4). В сезон ярмарок (открыта гречиха)
     // ещё вдвое больше (12) и ярмарочный — FAIR_ORDER.amount одного сорта.
-    const fair = game.plots.some((x) => x.id === 'g3' && x.unlocked)
+    const fair = game.plots.some((x) => x.id === 'g2' && x.unlocked)
     const mono = fair ? [3, 6, 9, 12, FAIR_ORDER.amount] : [3, 6, 9]
     // Изделия воскоплавки — только с ней и только наборами WAX_IN_ORDER.
     const waxKey = (w: Partial<Record<string, number>>) => `${w.candle ?? 0}:${w.bar ?? 0}`

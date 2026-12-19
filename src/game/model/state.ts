@@ -123,10 +123,12 @@ export interface Stats {
   ordersByVariety: Record<Variety, number>
   /** Самый большой отправленный заказ одного сорта, банок (ярмарочные заказы акта 2). */
   largestMono: number
+  /** Изделий из воска (свечей и брусков), отправленных в заказах. */
+  waxShipped: number
 }
 
 export interface GameState {
-  saveVersion: 14
+  saveVersion: 15
   /** Wall-clock момент (мс), до которого симуляция уже досчитана. */
   lastUpdatedAt: number
   /** Сколько секунд игрового времени просчитано. */

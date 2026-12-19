@@ -187,14 +187,14 @@ describe('надставки улья', () => {
   it('цены по уровням, деньги списываются, максимум — 8-й уровень; надставка даёт места пчёлам', () => {
     const state = initializeGame(0)
     const hive = state.hives[0]!
-    state.coins = 10_000
+    state.coins = 20_000
     expect(upgradePrice(hive)).toBe(CONFIG.prices.hiveUpgrade[0])
     expect(upgradeHive(state, hive.id)).toEqual({ ok: true })
     expect(hive.level).toBe(2)
     expect(hiveBees(CONFIG, hive)).toBe(8)
     for (let i = 0; i < 6; i++) expect(upgradeHive(state, hive.id)).toEqual({ ok: true })
     expect(hive.level).toBe(8)
-    expect(state.coins).toBe(10_000 - CONFIG.prices.hiveUpgrade.reduce((a, b) => a + b, 0))
+    expect(state.coins).toBe(20_000 - CONFIG.prices.hiveUpgrade.reduce((a, b) => a + b, 0))
     expect(upgradePrice(hive)).toBeNull()
     const before = structuredClone(state)
     expect(upgradeHive(state, hive.id)).toEqual({ ok: false, error: 'maxLevel' })

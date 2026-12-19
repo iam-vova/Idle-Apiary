@@ -30,7 +30,7 @@ function chapterFive() {
   return s
 }
 
-describe('глава 5 «Медовый фестиваль»', () => {
+describe('глава 6 «Медовый фестиваль»', () => {
   it('гречиха открывается семенами и стоит на своих местах, медогонка и лавка — на своих', () => {
     const s = chapterFive()
     expect(buildBlenderBed(s, 'buckwheat').ok).toBe(false)
@@ -58,7 +58,7 @@ describe('глава 5 «Медовый фестиваль»', () => {
     buildBlenderHive(s, 'buckwheat')
     buildBlenderWorkshop(s, 'shop')
     for (const hive of s.game.hives) for (let i = 0; i < 4; i++) purchaseBee(s.game, hive.id)
-    const festival = (goalsDone: boolean) => buildOptions(s, 4, goalsDone).find((o) => o.kind === 'festival')!
+    const festival = (goalsDone: boolean) => buildOptions(s, 5, goalsDone).find((o) => o.kind === 'festival')!
     expect(festival(false).locked).toBeTruthy()
     expect(festival(true)).toMatchObject({ price: FESTIVAL.price, locked: undefined })
     expect(startFestival(s.homestead)).toBe(false)

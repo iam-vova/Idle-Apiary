@@ -2,17 +2,9 @@ import * as commands from '../game/commands/commands'
 import { bedPriceOf, CONFIG, hiveBees, waterDurationOf, wellPrice, type Variety } from '../game/model/config'
 import { findSlot } from '../game/world/slots'
 import { FESTIVAL, SLICE_RULES, boardPending } from '../game/slice/homestead'
-import { ACT2_ENABLED } from '../view-models/blender-quests'
 import { melterPrice } from '../game/slice/melter'
 import { buildSlot, type BuildKind } from '../game/world/build-sites'
-import {
-  BUCKWHEAT_SEEDS,
-  LAVENDER_SEEDS,
-  valleyOpen,
-  valleyPrice,
-  type BlenderProduction,
-  type ValleyGlade,
-} from './blender-production'
+import { BUCKWHEAT_SEEDS, LAVENDER_SEEDS, type BlenderProduction, type ValleyGlade } from './blender-production'
 
 /** Строка меню стройки. price: null — уже построено, строить нечего; locked — почему пока нельзя. */
 export interface BuildOption {
@@ -46,8 +38,8 @@ export const buckwheatOpen = (session: BlenderProduction) => session.game.plots.
 
 /**
  * Меню стройки по главе (индекс с нуля). Главы 1–2 — улей, цветник и доска; с главы 3 — медогонка;
- * с главы 4 (сад) — лавка, вторая клумба клевера, лаванда и колодец; с главы 5 — гречиха и площадка фестиваля.
- * festivalGoalsDone — все цели главы 5 выполнены (тогда открывается площадка).
+ * с главы 4 (сад) — лавка, вторая клумба клевера, лаванда и колодец; с главы 5 — воскоплавка; с главы 6 — гречиха
+ * и площадка фестиваля. festivalGoalsDone — все цели главы 6 выполнены (тогда открывается площадка).
  */
 export function buildOptions(session: BlenderProduction, chapter: number, festivalGoalsDone = false): BuildOption[] {
   const game = session.game
@@ -133,6 +125,15 @@ export function buildOptions(session: BlenderProduction, chapter: number, festiv
     },
   )
   if (chapter < 4) return options
+  // Глава 5 «Восковая мастерская»: соты с мёда → бруски и свечи, которые просят заказы
+  options.push({
+    kind: 'melter',
+    icon: 'melter',
+    title: 'Воскоплавка',
+    text: game.melter ? 'Уже построена — улучшается в её панели' : 'Соты с мёда — в бруски и свечи для заказов',
+    price: game.melter ? null : melterPrice(null),
+  })
+  if (chapter < 5) return options
   const buckwheat = buckwheatOpen(session),
     beds = game.flowers.filter((f) => f.variety === 'buckwheat').length,
     stage = session.homestead.festival
@@ -172,27 +173,6 @@ export function buildOptions(session: BlenderProduction, chapter: number, festiv
       locked: stage === 'none' && !festivalGoalsDone ? 'Сначала выполните цели главы' : undefined,
     },
   )
-  if (stage !== 'done' || !ACT2_ENABLED) return options
-  // Акт 2: участки за рекой. Постройки сортов после двора встают в долину — на участок с лучшей почвой.
-  for (const glade of ['g3', 'g4'] as const)
-    if (!valleyOpen(session, glade))
-      options.push({
-        kind: glade,
-        icon: glade === 'g3' ? 'lavender' : 'flower',
-        title: VALLEY_TEXT[glade].title,
-        text: VALLEY_TEXT[glade].text,
-        price: valleyPrice(glade),
-        locked: glade === 'g4' && !valleyOpen(session, 'g3') ? 'Сначала Солнечный склон' : undefined,
-      })
-  // Воскоплавка: соты с мёда → бруски и свечи, которые просят заказы
-  options.push({
-    kind: 'melter',
-    icon: 'melter',
-    title: 'Воскоплавка',
-    text: game.melter ? 'Уже построена — улучшается в её панели' : 'Соты с мёда — в бруски и свечи для заказов',
-    price: game.melter ? null : melterPrice(null),
-    locked: valleyOpen(session, 'g3') ? undefined : 'Сначала Солнечный склон',
-  })
   return options.map((option) => {
     const sorted = ['hive', 'flower', 'lavenderHive', 'lavenderBed', 'buckwheatHive', 'buckwheatBed'].includes(
       option.kind,

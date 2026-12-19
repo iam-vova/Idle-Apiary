@@ -323,13 +323,7 @@ const speed = ref(1)
 /** Окошко читов (только при разработке): кнопка с жуком рядом с настройками. */
 const CheatPanel = import.meta.env.DEV ? defineAsyncComponent(() => import('../CheatPanel/CheatPanel.vue')) : null
 const cheatsOpen = ref(false)
-const quests = useQuestJourney(
-  session,
-  saved,
-  revision,
-  () => trade.value.owned,
-  () => session.homestead.festival === 'done',
-)
+const quests = useQuestJourney(session, saved, revision, () => trade.value.owned)
 const { card: questCard, hidden: guideHidden, guide, cardGuide, claimable, claimTotal, chapters, journey } = quests
 /** Текущая глава (с нуля); после последней — последняя пройденная. От неё зависит меню стройки. */
 const chapterIndex = computed(() =>
@@ -337,11 +331,11 @@ const chapterIndex = computed(() =>
     ? 3
     : ((chapters.value.find((c) => c.current) ?? chapters.value.filter((c) => c.done).at(-1))?.index ?? 0),
 )
-/** Глава 5 «Медовый фестиваль»: гречиха, автополив и площадка праздника. */
-const festivalChapter = computed(() => chapters.value.some((c) => c.index >= 4 && (c.current || c.done)))
-/** Все цели главы 5 выполнены — открывается площадка фестиваля. */
+/** Глава 6 «Медовый фестиваль»: гречиха, автополив и площадка праздника. */
+const festivalChapter = computed(() => chapters.value.some((c) => c.index >= 5 && (c.current || c.done)))
+/** Все цели главы 6 выполнены — открывается площадка фестиваля. */
 const festivalGoalsDone = computedFromGame(() =>
-  FESTIVAL_QUESTS.every((_, i) => blenderQuest(session.game, trade.value.owned, chapterStart(4) + i)?.complete),
+  FESTIVAL_QUESTS.every((_, i) => blenderQuest(session.game, trade.value.owned, chapterStart(5) + i)?.complete),
 )
 
 // --- Фестиваль ---
@@ -375,7 +369,7 @@ const finaleStats = computedFromGame((): FinaleStats => {
     beds: g.flowers.length,
   }
 })
-/** Карточка праздника (конец акта 1): после целей главы 5 ведёт к площадке и праздничному набору. */
+/** Карточка праздника (финал игры): после целей главы 6 ведёт к площадке и праздничному набору. */
 const festivalCard = computed(() => {
   if (!festivalGoalsDone.value || festivalStage.value === 'done') return null
   if (festivalStage.value === 'none')
@@ -929,9 +923,9 @@ function noteJarUnlock() {
   clearTimeout(jarUnlockTimer)
   jarUnlockTimer = setTimeout(() => (jarUnlocked.value = ''), 6000)
 }
-/** Сколько ступеней колодца открыто и когда следующая: в кампании — автополив с главы 5, в банке — по отметкам. */
+/** Сколько ступеней колодца открыто и когда следующая: в кампании — автополив с главы 6, в банке — по отметкам. */
 const wellCap = computed(() => {
-  if (!JAR) return { cap: CONFIG.wellLevels.length - Number(!festivalChapter.value), unlock: 'в главе 5' }
+  if (!JAR) return { cap: CONFIG.wellLevels.length - Number(!festivalChapter.value), unlock: 'в главе 6' }
   const cap = jarCaps(jar.value.fill).well
   const at = jarUnlockAt((c) => c.well > Math.max(cap, farm.value.wellLevel))
   return { cap, unlock: at === null ? '' : `на ${Math.round(at * 100)}% ${GOAL_TEXT.of}` }
