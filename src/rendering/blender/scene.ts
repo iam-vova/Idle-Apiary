@@ -35,6 +35,11 @@ const SCREEN_DIRS = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE']
 const BEE_SCALE = 0.62
 /** Скелету нечего пропускать. */
 const noSlots: ReadonlySet<string> = new Set()
+/** Время повторяющегося клипа по кругу: проигрыватель за концом клипа держит последний кадр. */
+const looped = (data: SkeletonData, name: string, time: number) => {
+  const d = data.animations[name]?.duration
+  return d ? ((time % d) + d) % d : time
+}
 /** Потолок плотности пикселей: на ретине 1,5 почти не отличим от 2, а рисовать вдвое меньше. */
 const MAX_DPR = 1.5
 /** Сколько мёда лавка должна собрать, чтобы пасечник отнёс к ней ящик. */
@@ -1524,7 +1529,7 @@ export async function createBlenderScene(
         catData,
         catPage,
         hop ? `caught-${side}` : `fly-${side}`,
-        hop ? cat.caught! : cat.t + (cat.caught ?? 0) * 0.6,
+        hop ? cat.caught! : looped(catData, `fly-${side}`, cat.t + (cat.caught ?? 0) * 0.6),
         { x: 0, y: 0, scale: m / 400 },
         noSlots,
         side,
@@ -1592,7 +1597,7 @@ export async function createBlenderScene(
         bee,
         beeImage,
         `fly-${dir}`,
-        sw.t + i * 0.07,
+        looped(bee, `fly-${dir}`, sw.t + i * 0.07),
         { x, y, scale: (m / 400) * BEE_SCALE * 1.15 },
         noSlots,
         dir,
@@ -2457,12 +2462,13 @@ export async function createBlenderScene(
       coverActor(p.x - 0.25 * m, p.y - 0.25 * m, 0.5 * m, 0.5 * m)
       ctx!.save()
       ctx!.globalAlpha = pose.opacity
+      const clip = `${pose.phase === 'collecting' ? 'hover' : 'fly'}-${dir}`
       drawSkeleton(
         ctx!,
         bee,
         beeImage,
-        `${pose.phase === 'collecting' ? 'hover' : 'fly'}-${dir}`,
-        seconds + i * 0.137,
+        clip,
+        looped(bee, clip, seconds + i * 0.137),
         { x: p.x, y: p.y, scale: (m / 400) * BEE_SCALE },
         noSlots,
         dir,
