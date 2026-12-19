@@ -28,9 +28,18 @@
   &__body {
     flex: 1;
     min-width: 0;
-    // длинные названия («Воскоплавка») помещаются рядом с двумя кнопками
+    // название и подпись — в одну строку: длинные названия («Большая банка») мельче, что не влезло — многоточие
     .game-panel__title {
+      overflow: hidden;
       font-size: 24px;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .panel-head__title--long {
+      font-size: 20px;
+    }
+    .panel-head__title--longer {
+      font-size: 17px;
     }
   }
   // «?» и крестик — одинаковые круглые кнопки
@@ -39,6 +48,9 @@
     height: 40px;
   }
   &__sub {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font-size: 13px;
     font-weight: 700;
     color: #6b4a2b;
@@ -127,6 +139,12 @@
     }
     &__body .game-panel__title {
       font-size: 19px;
+    }
+    &__body .panel-head__title--long {
+      font-size: 17px;
+    }
+    &__body .panel-head__title--longer {
+      font-size: 15px;
     }
     .game-button--close,
     &__help {

@@ -20,7 +20,8 @@ export function jarView(game: GameState, cfg: Config = CONFIG) {
   return {
     /** Восковая статуя вместо банки: прогресс — воск, весь мёд продаётся. */
     statue: !!jar.wax,
-    filled: Math.min(target, jar.filled),
+    // целые банки: в подписи «237 / 1000», без дробей
+    filled: Math.floor(Math.min(target, jar.filled)),
     target,
     fill,
     share: jar.share,

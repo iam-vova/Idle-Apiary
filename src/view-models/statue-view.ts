@@ -64,13 +64,7 @@ export function statueView(game: GameState) {
     total: STATUE_PARTS.length,
     craft: craft && { title: craft.title, progress: Math.min(1, s.craft!.progress / craft.time) },
     /** Этап для подписи: постамент → заготовки → скульптура → открытие. */
-    stage: !s.pedestal
-      ? 'Постамент'
-      : !done
-        ? s.parts.length
-          ? 'Скульптура под покрывалом'
-          : 'Заготовки'
-        : 'Открытие',
+    stage: !s.pedestal ? 'Постамент' : !done ? (s.parts.length ? 'Под покрывалом' : 'Заготовки') : 'Открытие',
     ready: done && !s.revealed,
     revealed: s.revealed,
   }

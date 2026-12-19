@@ -30,8 +30,14 @@ onBeforeUnmount(() => removeEventListener('pointerdown', closeHelp))
   <header class="panel-head">
     <span class="panel-head__avatar"><slot /></span>
     <div class="panel-head__body">
-      <h2 class="game-panel__title">{{ title }}</h2>
-      <p v-if="sub" class="panel-head__sub">{{ sub }}</p>
+      <h2
+        class="game-panel__title"
+        :class="{ 'panel-head__title--long': title.length > 12, 'panel-head__title--longer': title.length > 14 }"
+        :title="title"
+      >
+        {{ title }}
+      </h2>
+      <p v-if="sub" class="panel-head__sub" :title="sub">{{ sub }}</p>
       <div
         v-if="pips"
         class="panel-head__pips"

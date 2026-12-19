@@ -67,7 +67,11 @@ defineEmits<{ share: [value: number]; finish: []; close: [] }>()
           </div>
           <div class="is-accent">
             <small>В банку · {{ jar.share * 100 }}%</small>
-            <b>+{{ perMinute(jar.toJarPerMin) }} мёда/мин</b>
+            <b>
+              +{{ perMinute(jar.toJarPerMin) }}
+              <i class="game-icon game-icon--jar" aria-hidden="true"></i>
+              /мин
+            </b>
           </div>
         </div>
       </template>
