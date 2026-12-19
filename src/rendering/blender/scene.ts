@@ -1,3 +1,4 @@
+import cottageUrl from '../../assets/blender/cottage/cottage.webp'
 import { project, type Point3 } from './flight'
 import type { GameState } from '../../game/model/state'
 import { centerOf } from '../../game/world/grid'
@@ -83,6 +84,9 @@ const load = (url: string) =>
     image.src = url
   })
 
+/** Слой дома (art-src/blender/farm-layers/render_cottage.py): левый верхний угол относительно точки дома на карте. */
+const COTTAGE_LAYER = { x: 1142 - 1365.9, y: 103 - 383.3 }
+
 export async function createBlenderScene(
   host: HTMLElement,
   initial: SceneOptions,
@@ -97,10 +101,11 @@ export async function createBlenderScene(
   const frame = farmCamera(pack.manifest)
   /** Где в кадре карты стоит обрезанный слой; без записи картинка — во весь кадр. */
   const placement = new WeakMap<Picture, { x: number; y: number }>()
-  /** Спрайты со своим местом и размером (доска, анимация медогонки, атлас Spine воскоплавки): не слои во весь кадр. */
+  /** Спрайты со своим местом и размером (доска, слой дома, анимация медогонки, атлас Spine воскоплавки): не слои во весь кадр. */
   const sprites = new Set([
     standaloneBoard.image,
     standaloneBoard.shadow,
+    cottageUrl,
     ...pack.objects.flatMap((o) => (o.animation ? [o.animation.image] : [])),
     waxMelterPage,
     honeyExtractorPage,
@@ -163,6 +168,9 @@ export async function createBlenderScene(
       .catch(() => undefined)
       .finally(() => pending.delete(url))
   }
+  // слой дома нужен сразу при выборе дома — грузится заранее
+  request(cottageUrl)
+
   const pic = (url: string) => {
     const image = art.get(url)
     if (!image) request(url)
@@ -1559,33 +1567,6 @@ export async function createBlenderScene(
     const id = obj && layerOf(obj)
     return id ? { point: anchorOf(id), radius: s.kind === 'flower' ? 1.2 : 1.05 } : null
   }
-  /** Вырезает из области рисования дом: выпуклую оболочку его основания (половины из манифеста) до конька. */
-  function clipOutCottage(context: CanvasRenderingContext2D) {
-    const place = farm.places.get('cottage')
-    if (!place) return
-    const { anchor } = place,
-      points: { x: number; y: number }[] = []
-    for (const dx of [-1.45, 1.45])
-      for (const dy of [-1.8, 1.8])
-        for (const z of [0, 4]) points.push(projectPoint({ x: anchor.x + dx, y: anchor.y + dy, z }))
-    points.sort((a, b) => a.x - b.x || a.y - b.y)
-    const cross = (o: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) =>
-      (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
-    const half = (list: typeof points) => {
-      const out: typeof points = []
-      for (const q of list) {
-        while (out.length >= 2 && cross(out[out.length - 2]!, out[out.length - 1]!, q) <= 0) out.pop()
-        out.push(q)
-      }
-      return out.slice(0, -1)
-    }
-    const hull = [...half(points), ...half([...points].reverse())]
-    context.beginPath()
-    context.rect(-1e5, -1e5, 2e5, 2e5)
-    hull.forEach((q, i) => (i ? context.lineTo(q.x, q.y) : context.moveTo(q.x, q.y)))
-    context.closePath()
-    context.clip('evenodd')
-  }
   /** Светящийся эллипс под выбранной постройкой: лежит на земле, сама постройка рисуется поверх. */
   function drawSelection(context: CanvasRenderingContext2D) {
     const selected = selectedPoint()
@@ -1594,14 +1575,10 @@ export async function createBlenderScene(
       rx = (frame.width / frame.ortho) * selected.radius,
       ry = rx * Math.sin(frame.elevation)
     context.save()
-    // Дом нарисован в фоне: кольцо вокруг него видно только там, где его не закрывают стены и крыша (без заливки —
-    // у вырезанной области были бы прямые края).
-    const house = interaction.selection?.kind === 'house'
-    if (house) clipOutCottage(context)
     context.beginPath()
     context.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2)
     context.fillStyle = 'rgba(255,224,138,.24)'
-    if (!house) context.fill()
+    context.fill()
     context.shadowColor = 'rgba(255,224,138,.9)'
     context.shadowBlur = 16
     context.strokeStyle = '#ffe08a'
@@ -2302,6 +2279,13 @@ export async function createBlenderScene(
     for (const image of water) put(image)
     if (valleyGround && valleyShown) g.drawImage(valleyGround, 0, valleyTop)
     drawSelection(g)
+    // Дом запечён в землю: у выбранного кольцо легло бы поверх стен — сверху кладётся отдельный слой дома.
+    const cottage = interaction.selection?.kind === 'house' && farm.places.get('cottage'),
+      cottageArt = cottage && pic(cottageUrl)
+    if (cottage && cottageArt) {
+      const at = projectPoint({ ...cottage.anchor, z: 0 })
+      g.drawImage(cottageArt, Math.round(at.x + COTTAGE_LAYER.x), Math.round(at.y + COTTAGE_LAYER.y))
+    }
     for (const item of scene) put(item.skin.shadow)
     if (boardVisible())
       g.drawImage(
@@ -2340,7 +2324,14 @@ export async function createBlenderScene(
       }
     }
     const scene = placed()
-    const staticKey = [placedMemo!.key, boardVisible(), selectionKey(), groundStage, mapHeight].join(',')
+    const staticKey = [
+      placedMemo!.key,
+      boardVisible(),
+      selectionKey(),
+      art.has(cottageUrl),
+      groundStage,
+      mapHeight,
+    ].join(',')
     // Мёд в банке меняется без смены построек: перерисовывается только место банки в статичном слое.
     const jarKey = goalArt ? goalArt.paint() : ''
     const jarChanged = jarKey !== jarComposed

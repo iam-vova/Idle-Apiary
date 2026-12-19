@@ -10,5 +10,5 @@
   (там же карточки стартового меню `src/assets/scenarios/*.webp`).
 - `board`, `festival` — вырезаны по альфе из спрайта доски `src/assets/blender/buildings/board-pilot.png` и слоя
   `festival`: обрезать по непрозрачной области, вписать в 128×128 по центру.
-- `house` — вырезан из фонового слоя `src/assets/blender/farm-layers/environment-s1-*.webp` (дом запечён в фон):
-  квадрат 520×520 со смещением x=1090, y=50, уменьшен до 128×128.
+- `house` — дом отдельно, без окружения, на прозрачном фоне: `art-src/blender/farm-layers/render_cottage.py --solo`,
+  обрезка по альфе, квадрат с полями 4 %, уменьшен до 128×128.
