@@ -55,7 +55,8 @@ export interface Pose {
   slots?: Record<string, string | null>
   /**
    * Второе вложение слота поверх первого: с прозрачностью alpha или, если задан clipY, непрозрачно, но только ниже
-   * clipY (координаты кости слота, ось вверх) — плавный подъём уровня между кадрами (мёд в банке).
+   * clipY (координаты кости слота, ось вверх) — плавный подъём уровня между кадрами (мёд в банке) или непрозрачный
+   * низ полупрозрачного слота (стекло банки над подставкой).
    */
   blend?: Record<string, { attachment: string; alpha: number; clipY?: number }>
   /** Множитель прозрачности слота поверх клипа (стекло банки — сквозь него видно, что за ним). */
@@ -315,6 +316,7 @@ export function drawSkeleton(
     const i = data.slots.findIndex((s) => s.name === name)
     if (i >= 0) shown[i] = value
   }
+  const clipAlpha = alpha.slice() // обрезанная копия blend — без множителя pose.alpha
   for (const [name, value] of Object.entries(pose?.alpha ?? {})) {
     const i = data.slots.findIndex((s) => s.name === name)
     if (i >= 0) alpha[i] = alpha[i]! * value
@@ -385,7 +387,7 @@ export function drawSkeleton(
     const extra = pose?.blend?.[slot.name],
       over = extra && attachmentOf(i, extra.attachment)
     // обрезанный по уровню кадр — под основным: поверхность нижнего кадра остаётся видна
-    if (over && extra.clipY !== undefined) drawAttachment(slot, over, a, extra.clipY)
+    if (over && extra.clipY !== undefined) drawAttachment(slot, over, clipAlpha[i]! * extra.alpha, extra.clipY)
     drawAttachment(slot, att, a)
     if (over && extra.clipY === undefined && extra.alpha > 0.003) drawAttachment(slot, over, a * extra.alpha)
   })
