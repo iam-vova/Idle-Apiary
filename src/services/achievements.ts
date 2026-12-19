@@ -70,11 +70,7 @@ const icon = (name: string) => ICONS[`../assets/achievements/${name}.webp`]
  * (статуя под покрывалом), а у секретных — общий знак вопроса.
  */
 export const achievementIcon = (a: Achievement, open = true) =>
-  (open
-    ? icon(a.id === 'swarm-ten' ? 'swarm-first' : a.id)
-    : a.group === 'secret'
-      ? icon('secret')
-      : (icon(`${a.id}-locked`) ?? icon(a.id))) ?? trophy
+  (open ? icon(a.id) : a.group === 'secret' ? icon('secret') : (icon(`${a.id}-locked`) ?? icon(a.id))) ?? trophy
 
 export interface AchievementStore {
   /** Открытые достижения и когда (мс). */
@@ -99,6 +95,23 @@ export function loadAchievements(): AchievementStore {
     }
   } catch {
     return { unlocked: {}, cats: 0, swarms: 0, combs: 0, run: {} }
+  }
+}
+
+const SEEN_KEY = 'idle-apiary.achievements.seen'
+/** Когда коллекцию открывали в последний раз (мс): значки, открытые позже, светятся как новые. */
+export function loadAchievementsSeen(): number {
+  try {
+    return Number(localStorage.getItem(SEEN_KEY)) || 0
+  } catch {
+    return 0
+  }
+}
+export function saveAchievementsSeen(at = Date.now()) {
+  try {
+    localStorage.setItem(SEEN_KEY, String(at))
+  } catch {
+    // приватный режим — подсветка новых просто не запомнится
   }
 }
 

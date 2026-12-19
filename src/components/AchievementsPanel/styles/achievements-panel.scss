@@ -1,5 +1,5 @@
-// Коллекция трофеев: сетка значков по разделам (котик и секретные делят ряд), условие — в строке внизу.
-// Шапка и строка условия закреплены; если окно ниже содержимого, прокручиваются только значки.
+// Коллекция трофеев: общий прогресс под заголовком, сетка значков по разделам (гости и секретные делят ряд),
+// условие — карточкой рядом со значком. Шапка закреплена; если окно ниже содержимого, прокручиваются только значки.
 .achievements-panel {
   --cell: 92px;
 
@@ -12,6 +12,7 @@
   padding: 12px;
   background: rgba(40, 24, 8, 0.55);
   &__window {
+    position: relative;
     display: flex;
     flex-direction: column;
     width: min(calc(var(--cell) * 5 + 72px), 100%);
@@ -39,18 +40,34 @@
       color: #3f2812;
     }
   }
-  &__count {
-    display: inline-flex;
+  // общий прогресс коллекции: «Открыто N из M», полоса и процент
+  &__total {
+    display: flex;
     flex: none;
+    gap: 10px;
     align-items: center;
-    padding: 2px 10px;
-    font-weight: 900;
-    line-height: 1.15;
+    padding: 0 6px 6px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #6b4a2b;
     white-space: nowrap;
-    color: #5a3a1e;
-    background: #ffe38a;
-    border: 3px solid #7a4a1a;
-    border-radius: 12px;
+    b {
+      font-weight: 900;
+      color: #8a5a2b;
+    }
+  }
+  &__total-bar {
+    flex: 1;
+    height: 10px;
+    overflow: hidden;
+    background: #e6cf9c;
+    border: 2px solid #8a6238;
+    border-radius: 7px;
+    span {
+      display: block;
+      height: 100%;
+      background: #f6b93b;
+    }
   }
   &__close {
     display: grid;
@@ -92,6 +109,12 @@
       letter-spacing: 0.05em;
       text-transform: uppercase;
       color: #8a5a2b;
+      small {
+        margin-left: 4px;
+        font-size: 11px;
+        letter-spacing: 0;
+        opacity: 0.7;
+      }
     }
     ul {
       list-style: none;
@@ -113,25 +136,34 @@
       outline: none;
     }
   }
+  // рамка и фон — общие для всех значков; сами картинки без рамок
   &__icon {
     position: relative;
     width: 64px;
     height: 64px;
-    border-radius: 14px;
+    border-radius: 16px; // по ней — обводка выбранного значка
+    img,
     &--secret {
-      display: grid;
-      place-items: center;
+      box-sizing: border-box;
       background: #fff8e6;
-      border: 2px solid #c0a780;
-      border-radius: 14px;
-      .game-icon {
-        width: 38px;
-        height: 38px;
-      }
+      border: 3px solid #8a5a2b;
+      border-radius: 16px;
     }
     img {
       width: 100%;
       height: 100%;
+    }
+    &--secret {
+      display: grid;
+      place-items: center;
+      border-color: #c0a780;
+      .game-icon {
+        width: 34px;
+        height: 34px;
+      }
+    }
+    img {
+      object-fit: contain;
     }
     i {
       position: absolute;
@@ -150,11 +182,16 @@
   }
   &__badge:not(&__badge--open) &__icon img {
     filter: grayscale(1) brightness(1.05);
-    opacity: 0.55;
+    opacity: 0.6;
+    border-color: #c0a780;
   }
   // открытый значок — с тёплым свечением, как трофей на полке
   &__badge--open &__icon {
     filter: drop-shadow(0 0 3px rgba(255, 196, 60, 0.35));
+  }
+  // открыто после прошлого просмотра коллекции — мягко пульсирует
+  &__badge--fresh &__icon {
+    animation: achievements-fresh 1.6s ease-in-out infinite;
   }
   &__title {
     font-size: 11px;
@@ -181,40 +218,53 @@
       visibility: hidden;
     }
   }
-  // условие выбранного значка; высота постоянная, чтобы окно не прыгало
-  &__info {
+  // карточка значка: рядом с ним, под ним или над ним (--above)
+  &__card {
+    position: absolute;
+    z-index: 1;
     display: flex;
-    flex: none;
     flex-direction: column;
-    gap: 1px;
-    justify-content: center;
-    height: 74px;
-    overflow: hidden;
-    margin-top: 8px;
-    padding: 6px 12px;
+    gap: 2px;
+    padding: 8px 12px 9px;
     text-align: center;
+    pointer-events: none;
     background: #fffaf0;
-    border: 2px solid #e2cf9f;
+    border: 3px solid #8a5a2b;
     border-radius: 14px;
+    box-shadow: 0 6px 16px rgba(40, 24, 8, 0.25);
+    transform: translateX(-50%);
     b {
-      font-size: 14px;
+      font-size: 15px;
       color: #3f2812;
     }
-    span,
-    small {
+    span {
       font-size: 12px;
       font-weight: 700;
+      line-height: 1.25;
       color: #6b4a2b;
     }
     small {
+      margin-top: 2px;
+      font-size: 12px;
       font-weight: 900;
       color: #b07818;
     }
+    &--above {
+      transform: translate(-50%, -100%);
+    }
   }
-  &__info &__status--open {
+  &__card &__status--open {
     color: #4f8a2b;
   }
-  &__hint {
-    opacity: 0.8;
+  @media (prefers-reduced-motion: reduce) {
+    &__badge--fresh &__icon {
+      animation: none;
+    }
+  }
+}
+
+@keyframes achievements-fresh {
+  50% {
+    filter: drop-shadow(0 0 9px rgba(255, 196, 60, 0.95));
   }
 }

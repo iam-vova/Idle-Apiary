@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import {
   ACHIEVEMENTS,
   ACHIEVEMENT_GROUPS,
   achievementIcon,
+  loadAchievementsSeen,
+  saveAchievementsSeen,
   type AchievementGroup,
   type AchievementStore,
 } from '../../services/achievements'
 
 /**
- * Коллекция значков: открытые — цветные, закрытые — приглушены с замком, секретные — со знаком вопроса.
- * Условие и прогресс — в строке внизу при наведении или нажатии на значок.
+ * Коллекция значков: открытые — цветные, закрытые — серые с замком, секретные — со знаком вопроса.
+ * Наведение или нажатие на значок показывает карточку рядом с ним: условие, прогресс или «Получено».
  */
 const props = defineProps<{
   store: AchievementStore
@@ -18,9 +20,13 @@ const props = defineProps<{
 }>()
 defineEmits<{ close: [] }>()
 const number = new Intl.NumberFormat('ru-RU')
+// открытые после прошлого просмотра коллекции светятся, пока окно открыто
+const seenAt = loadAchievementsSeen()
+onMounted(() => saveAchievementsSeen())
 const badges = computed(() =>
   ACHIEVEMENTS.map((a) => {
-    const open = !!props.store.unlocked[a.id]
+    const at = props.store.unlocked[a.id],
+      open = !!at
     const hidden = a.group === 'secret' && !open
     const p = open || hidden ? undefined : props.progress?.[a.id]
     return {
@@ -28,24 +34,18 @@ const badges = computed(() =>
       group: a.group,
       open,
       hidden,
+      fresh: open && at > seenAt,
       icon: achievementIcon(a, open),
-      /** Для строки внизу: название, состояние и условие. */
       name: hidden ? 'Секретное достижение' : a.title,
-      status: open
-        ? 'Получено'
-        : p
-          ? `${number.format(p.now)} / ${number.format(p.goal)}`
-          : hidden
-            ? ''
-            : 'Не получено',
-      text: hidden ? 'Условия пока неизвестны.' : `${a.text}.`,
+      text: hidden ? 'Условия откроются вместе с достижением.' : `${a.text}.`,
+      status: open ? 'Достижение получено' : p ? `${number.format(p.now)} / ${number.format(p.goal)}` : '',
       share: p && `${(p.now / p.goal) * 100}%`,
     }
   }),
 )
 /**
- * Раздел на сетке в пять колонок: разделы идут подряд и делят ряд, если влезают
- * («Котик» и «Секретные»); у каждого ряда разделов — строка заголовков и строка значков.
+ * Раздел на сетке в пять колонок: разделы идут подряд и делят ряд, если влезают; у каждого ряда разделов —
+ * строка заголовков и строка значков.
  */
 const COLUMNS = 5
 let column = 1,
@@ -58,27 +58,80 @@ const groups = (Object.keys(ACHIEVEMENT_GROUPS) as AchievementGroup[]).map((grou
   return at
 })
 const inGroup = (group: AchievementGroup) => badges.value.filter((b) => b.group === group)
+const openedIn = (group: AchievementGroup) => inGroup(group).filter((b) => b.open).length
 const opened = computed(() => badges.value.filter((b) => b.open).length)
-/** Значок под курсором или последний нажатый — его условие в строке внизу. */
+const share = computed(() => Math.round((opened.value / badges.value.length) * 100))
+
+/** Карточка значка под курсором или последнего нажатого — рядом с ним, в пределах окна. */
+const windowEl = ref<HTMLElement>()
 const hovered = ref<string | null>(null)
 const pinned = ref<string | null>(null)
+const anchors = ref<Record<string, { x: number; y: number; below: boolean }>>({})
 const shown = computed(() => badges.value.find((b) => b.id === (hovered.value ?? pinned.value)))
+const CARD_WIDTH = 240
+function point(id: string, event: Event) {
+  const box = windowEl.value?.getBoundingClientRect(),
+    icon = (event.currentTarget as HTMLElement).querySelector('.achievements-panel__icon')?.getBoundingClientRect()
+  if (!box || !icon) return
+  // по умолчанию — под значком; у нижних рядов — над ним
+  const below = icon.bottom + 120 < box.bottom
+  anchors.value[id] = {
+    x: Math.min(Math.max(icon.left + icon.width / 2 - box.left, CARD_WIDTH / 2 + 8), box.width - CARD_WIDTH / 2 - 8),
+    y: below ? icon.bottom - box.top + 8 : icon.top - box.top - 8,
+    below,
+  }
+}
+const anchor = computed(() => shown.value && anchors.value[shown.value.id])
+function enter(id: string, event: Event) {
+  hovered.value = id
+  point(id, event)
+}
+function leave() {
+  hovered.value = null
+}
+function pin(id: string, event: Event) {
+  pinned.value = id
+  point(id, event)
+}
+function unpin() {
+  pinned.value = null
+}
 </script>
 
 <template>
   <div class="achievements-panel" @click.self="$emit('close')">
-    <section class="achievements-panel__window" role="dialog" aria-modal="true" aria-label="Достижения">
+    <section
+      ref="windowEl"
+      class="achievements-panel__window"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Достижения"
+      @click.self="unpin"
+    >
       <header class="achievements-panel__head">
         <h2>Достижения</h2>
-        <span class="achievements-panel__count">{{ opened }} / {{ badges.length }}</span>
         <button class="achievements-panel__close" aria-label="Закрыть" @click="$emit('close')">
           <i class="game-icon game-icon--close" aria-hidden="true"></i>
         </button>
       </header>
-      <div class="achievements-panel__body">
+      <div class="achievements-panel__total">
+        <span>Открыто {{ opened }} из {{ badges.length }}</span>
+        <span
+          class="achievements-panel__total-bar"
+          role="progressbar"
+          :aria-valuenow="opened"
+          aria-valuemin="0"
+          :aria-valuemax="badges.length"
+        >
+          <span :style="{ width: `${share}%` }"></span>
+        </span>
+        <b>{{ share }}%</b>
+      </div>
+      <div class="achievements-panel__body" @click.self="unpin">
         <section v-for="g in groups" :key="g.group" class="achievements-panel__group">
           <h3 :style="{ gridArea: `${g.row} / ${g.column} / auto / span ${inGroup(g.group).length}` }">
             {{ g.title }}
+            <small>{{ openedIn(g.group) }} / {{ inGroup(g.group).length }}</small>
           </h3>
           <ul>
             <li v-for="(b, i) in inGroup(g.group)" :key="b.id" :style="{ gridArea: `${g.row + 1} / ${g.column + i}` }">
@@ -86,13 +139,14 @@ const shown = computed(() => badges.value.find((b) => b.id === (hovered.value ??
                 class="achievements-panel__badge"
                 :class="{
                   'achievements-panel__badge--open': b.open,
+                  'achievements-panel__badge--fresh': b.fresh,
                   'achievements-panel__badge--active': shown?.id === b.id,
                 }"
                 :aria-label="`${b.name}. ${b.text}`"
-                @mouseenter="hovered = b.id"
-                @mouseleave="hovered = null"
-                @focus="pinned = b.id"
-                @click="pinned = b.id"
+                @mouseenter="enter(b.id, $event)"
+                @mouseleave="leave"
+                @focus="pin(b.id, $event)"
+                @click="pin(b.id, $event)"
               >
                 <span class="achievements-panel__icon" :class="{ 'achievements-panel__icon--secret': b.hidden }">
                   <span v-if="b.hidden" class="game-icon game-icon--question" aria-hidden="true"></span>
@@ -109,16 +163,19 @@ const shown = computed(() => badges.value.find((b) => b.id === (hovered.value ??
           </ul>
         </section>
       </div>
-      <footer class="achievements-panel__info" aria-live="polite">
-        <template v-if="shown">
-          <b>{{ shown.name }}</b>
-          <small v-if="shown.status" :class="{ 'achievements-panel__status--open': shown.open }">
-            {{ shown.status }}
-          </small>
-          <span>{{ shown.text }}</span>
-        </template>
-        <span v-else class="achievements-panel__hint">Выберите достижение</span>
-      </footer>
+      <div
+        v-if="shown && anchor"
+        class="achievements-panel__card"
+        :class="{ 'achievements-panel__card--above': !anchor.below }"
+        :style="{ left: `${anchor.x}px`, top: `${anchor.y}px`, width: `${CARD_WIDTH}px` }"
+        aria-live="polite"
+      >
+        <b>{{ shown.name }}</b>
+        <span>{{ shown.text }}</span>
+        <small v-if="shown.status" :class="{ 'achievements-panel__status--open': shown.open }">
+          {{ shown.status }}
+        </small>
+      </div>
     </section>
   </div>
 </template>
