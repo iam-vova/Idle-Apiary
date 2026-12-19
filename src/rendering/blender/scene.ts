@@ -29,15 +29,17 @@ const KEEPER_SCALE = 2
  * своя коробка лежала вплотную к груди и залезала на одежду.
  */
 const PARCEL_OFFSETS: Record<string, { x: number; y: number }> = {
-  E: { x: 25, y: 0 },
-  SE: { x: 20, y: -8 },
-  S: { x: 0, y: -10 },
-  SW: { x: -20, y: -8 },
-  W: { x: -25, y: 0 },
+  E: { x: 30, y: -4 },
+  SE: { x: 24, y: -16 },
+  S: { x: 0, y: -20 },
+  SW: { x: -24, y: -16 },
+  W: { x: -30, y: -4 },
   NW: { x: -15, y: 5 },
   N: { x: 0, y: 8 },
   NE: { x: 15, y: 5 },
 }
+/** Посылка из атласа пасечника чуть меньше у покупателей: они ниже ростом. */
+const PARCEL_SCALE = 0.85
 /** Направления по экрану — скины пчелы и персонажей на Spine; номер — как у направления полёта и шага. */
 const SCREEN_DIRS = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE']
 /** Пчела в экспорте Spine — 0,55 м в размахе; на карте как прежде — около 0,34 м. */
@@ -298,7 +300,7 @@ export async function createBlenderScene(
         // пока грузилось, посетитель мог уйти — тогда атлас не нужен
         if (buyerArt.get(skin.name) !== sheet || disposed) return
         // Посылка у покупателя та же, что в руках пасечника, и чуть дальше от тела.
-        borrowSlot(data, keeperData, 'parcel', keeperImage, PARCEL_OFFSETS)
+        borrowSlot(data, keeperData, 'parcel', keeperImage, PARCEL_OFFSETS, PARCEL_SCALE)
         sheet.data = data
         sheet.image = gradeImage(image, MAP_GRADE)
         invalidation.invalidateActors()

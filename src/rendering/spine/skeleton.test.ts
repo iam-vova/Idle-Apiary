@@ -72,14 +72,14 @@ describe('borrowSlot: посылка покупателя из атласа па
     const before = parcels(buyer)
     expect(before.length).toBeGreaterThan(0)
     const offsets = { E: { x: 25, y: 0 }, S: { x: 0, y: -10 } }
-    borrowSlot(buyer, keeper, 'parcel', page, offsets)
-    borrowSlot(buyer, keeper, 'parcel', page, offsets)
+    borrowSlot(buyer, keeper, 'parcel', page, offsets, 0.5)
+    borrowSlot(buyer, keeper, 'parcel', page, offsets, 0.5)
     for (const { skin, name, att } of parcels(buyer)) {
       const own = before.find((p) => p.skin === skin && p.name === name)!.att
       const art = [...keeper.skins.get(skin)!.get(slotOf(keeper))!.values()][0]!
       const shift = offsets[skin as keyof typeof offsets] ?? { x: 0, y: 0 }
       expect(att.image).toBe(page)
-      expect([att.width, att.height]).toEqual([art.width, art.height])
+      expect([att.width, att.height]).toEqual([art.width * 0.5, art.height * 0.5])
       expect([att.x, att.y]).toEqual([own.x + shift.x, own.y + shift.y])
     }
   })

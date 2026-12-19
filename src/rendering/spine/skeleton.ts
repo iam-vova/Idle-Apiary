@@ -351,7 +351,17 @@ export function drawSkeleton(
     ctx.globalAlpha = Math.min(1, a)
     ctx.globalCompositeOperation = slot.additive ? 'lighter' : 'source-over'
     const r = att.region
-    ctx.drawImage(att.image ?? image, r.x, r.y, r.width, r.height, -att.width / 2, -att.height / 2, att.width, att.height)
+    ctx.drawImage(
+      att.image ?? image,
+      r.x,
+      r.y,
+      r.width,
+      r.height,
+      -att.width / 2,
+      -att.height / 2,
+      att.width,
+      att.height,
+    )
     ctx.restore()
   })
   ctx.restore()
