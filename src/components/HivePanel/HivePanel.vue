@@ -79,7 +79,7 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
       </div>
     </div>
     <template v-if="farm.combMax">
-      <p class="hive-panel__label">Направление улья</p>
+      <h3 class="game-panel__label">Направление улья</h3>
       <div class="hive-panel__specs" role="radiogroup" aria-label="Направление улья">
         <button
           v-for="s in SPECS"

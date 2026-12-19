@@ -62,6 +62,7 @@ const pips = computed(() => ({
         </b>
       </p>
     </div>
+    <h3 v-if="price !== null" class="game-panel__label">Улучшения</h3>
     <RowButton
       v-if="price !== null"
       :title="extractor ? 'Улучшить медогонку' : 'Улучшить лавку'"

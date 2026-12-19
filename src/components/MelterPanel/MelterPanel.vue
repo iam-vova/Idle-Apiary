@@ -66,6 +66,7 @@ defineEmits<{ close: []; upgrade: [] }>()
     </div>
     <p class="melter-panel__status">{{ melter.status }}</p>
 
+    <h3 v-if="melter.upgrade" class="game-panel__label">Улучшения</h3>
     <RowButton
       v-if="melter.upgrade"
       :title="melter.upgrade.title"

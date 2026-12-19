@@ -5,6 +5,7 @@ import { BUILDING_ICONS } from '../../services/building-icons'
 import { GOODS_ICONS } from '../../services/goods-icons'
 import { coins, type TradeView } from '../../view-models/blender-farm'
 import PanelHead from '../PanelHead/PanelHead.vue'
+import RowButton from '../RowButton/RowButton.vue'
 
 const props = defineProps<{
   trade: TradeView
@@ -21,6 +22,17 @@ const sub = computed(() =>
       ? 'Заказ выполняется'
       : `Доступно заказов: ${props.trade.offers.length}`,
 )
+/** Уровень доски точками в шапке, как у ульев и цехов. */
+const pips = computed(() =>
+  props.trade.owned && !props.trade.pending
+    ? {
+        level: props.trade.level,
+        max: props.trade.maxLevel,
+        label: 'Уровень',
+        hint: 'Новый уровень открывает другие сорта, воск и очередь заказов',
+      }
+    : undefined,
+)
 /** Предложения видны, когда доска свободна или можно взять заказ в очередь. */
 const showOffers = computed(
   () => props.trade.owned && !props.trade.pending && (!props.trade.active || props.trade.canQueue),
@@ -29,7 +41,7 @@ const showOffers = computed(
 
 <template>
   <div class="board-panel">
-    <PanelHead :help="BUILDING_HELP.board" title="Доска" :sub="sub" @close="$emit('close')">
+    <PanelHead :help="BUILDING_HELP.board" title="Доска" :sub="sub" :pips="pips" @close="$emit('close')">
       <img :src="BUILDING_ICONS.board" alt="" />
     </PanelHead>
 
@@ -91,7 +103,7 @@ const showOffers = computed(
     </template>
 
     <section v-if="trade.queued.length" class="board-panel__queue" aria-label="Очередь заказов">
-      <h3 class="board-panel__title">Очередь</h3>
+      <h3 class="game-panel__label">Очередь</h3>
       <article v-for="order in trade.queued" :key="order.id" class="board-panel__offer">
         <div class="board-panel__offer-body">
           <h3>{{ order.customer }}</h3>
@@ -121,7 +133,7 @@ const showOffers = computed(
     </section>
 
     <template v-if="showOffers">
-      <h3 v-if="trade.active" class="board-panel__title">Можно взять в очередь</h3>
+      <h3 v-if="trade.active" class="game-panel__label">Можно взять в очередь</h3>
       <article v-for="(offer, i) in trade.offers" :key="offer.id" class="board-panel__offer">
         <div class="board-panel__offer-body">
           <h3>{{ offer.customer }}</h3>
@@ -151,18 +163,18 @@ const showOffers = computed(
       </article>
     </template>
 
-    <section v-if="trade.owned && !trade.pending" class="board-panel__level">
-      <p class="board-panel__level-now">
-        <b>Уровень {{ trade.level }} из {{ trade.maxLevel }}</b>
-      </p>
-      <template v-if="trade.nextText && trade.upgradePrice !== null">
-        <p class="board-panel__level-next">Дальше: {{ trade.nextText.toLowerCase() }}</p>
-        <button class="game-button game-button--small" :disabled="!trade.canUpgrade" @click="$emit('upgrade')">
-          Улучшить · {{ coins(trade.upgradePrice) }}
-          <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-        </button>
-      </template>
-    </section>
+    <template v-if="trade.owned && !trade.pending && trade.nextText && trade.upgradePrice !== null">
+      <h3 class="game-panel__label">Улучшения</h3>
+      <RowButton
+        :title="`Уровень ${trade.level + 1}`"
+        :text="trade.nextText"
+        :price="trade.upgradePrice"
+        :disabled="!trade.canUpgrade"
+        @click="$emit('upgrade')"
+      >
+        <i class="game-icon game-icon--box" aria-hidden="true"></i>
+      </RowButton>
+    </template>
   </div>
 </template>
 

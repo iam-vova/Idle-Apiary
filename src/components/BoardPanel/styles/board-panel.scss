@@ -128,34 +128,4 @@
     display: grid;
     gap: 8px;
   }
-  &__title {
-    font-size: 14px;
-    font-weight: 800;
-    color: #6b5a44;
-  }
-  // Уровень доски: что открыто сейчас и что даст улучшение.
-  &__level {
-    display: grid;
-    gap: 6px;
-    padding: 8px 10px;
-    background: #f6e2b3;
-    border: 2px solid #d3b27c;
-    border-radius: 16px;
-    font-size: 13px;
-    .game-button {
-      justify-self: start;
-      gap: 5px;
-    }
-    .game-icon {
-      width: 16px;
-      height: 16px;
-    }
-  }
-  &__level-now b {
-    font-weight: 800;
-  }
-  &__level-next {
-    font-weight: 600;
-    color: #6b5a44;
-  }
 }
