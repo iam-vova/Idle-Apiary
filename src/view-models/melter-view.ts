@@ -1,6 +1,5 @@
 import {
   combYield,
-  goodValue,
   MELTER_RULES,
   MELTER_TITLES,
   melterPrice,
@@ -14,8 +13,8 @@ import type { GameState, WaxGood } from '../game/model/state'
 
 const fixed = (n: number) => String(n).replace('.', ',')
 
-/** Воскоплавка для панели: сырьё, изделия (с ходом отливки и ценой) и улучшение; null — не построена. */
-export function melterView(game: GameState, cfg: Config = CONFIG) {
+/** Воскоплавка для панели: сырьё, изделия (с ходом отливки) и улучшение; null — не построена. */
+export function melterView(game: GameState, _cfg: Config = CONFIG) {
   const m = game.melter
   if (!m) return null
   const next = m.progress !== null ? m.mode : nextWaxGood(game)
@@ -50,7 +49,6 @@ export function melterView(game: GameState, cfg: Config = CONFIG) {
       name: MELTER_RULES.goods[g].name,
       wax: MELTER_RULES.goods[g].wax,
       time: MELTER_RULES.goods[g].time,
-      price: Math.round(goodValue(g, cfg, game.shop?.level ?? 0)),
       stock: m.stock[g],
       cap: MELTER_RULES.stockCap,
       /** Полоска на карточке следующего изделия: отливка (cast) или сколько воска набрано на него (wax). */

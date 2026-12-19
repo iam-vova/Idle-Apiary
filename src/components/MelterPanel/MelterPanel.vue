@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { GOODS_ICONS, MELTER_UPGRADE_ICONS, RAW_ICONS } from '../../services/goods-icons'
-import { coins as coinText } from '../../view-models/blender-farm'
 import type { MelterView } from '../../view-models/melter-view'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
@@ -56,8 +55,6 @@ defineEmits<{ close: []; upgrade: [] }>()
           <span class="melter-panel__recipe">
             <img :src="RAW_ICONS.wax" alt="воск" />
             {{ g.wax }} · {{ g.time }} сек
-            <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-            {{ coinText(g.price) }}
           </span>
           <span class="game-bar melter-panel__cast" :class="{ 'melter-panel__cast--wax': g.bar?.kind === 'wax' }">
             <span class="game-bar__fill" :style="{ width: `${(g.bar?.value ?? 0) * 100}%` }"></span>
