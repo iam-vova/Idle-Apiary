@@ -1559,7 +1559,8 @@ export async function createBlenderScene(
     // Чуть назад и уже: впереди слева от доски на земле нарисована тележка, круг не должен на неё заходить.
     if (s.kind === 'board') return { point: { ...farm.board, y: farm.board.y + 0.25 }, radius: 0.8 }
     if (s.kind === 'well') return { point: anchorOf('well'), radius: 0.75 }
-    if (s.kind === 'festival') return { point: anchorOf('festival'), radius: 2.2 }
+    // большая банка шире площадки фестиваля: кольцо меньше подставки пряталось под ней целиком
+    if (s.kind === 'festival') return { point: anchorOf('festival'), radius: initial.jar ? 2.35 : 2.2 }
     if (s.kind === 'extractor' || s.kind === 'shop') return { point: anchorOf(s.kind), radius: 1.5 }
     if (s.kind === 'melter') return { point: anchorOf('melter'), radius: 1.3 }
     // пасечник ходит: его кольцо рисуется в слое актёров (drawKeeperSelection), а не в статичном
