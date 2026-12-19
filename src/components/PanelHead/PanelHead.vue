@@ -44,7 +44,7 @@ onBeforeUnmount(() => removeEventListener('pointerdown', closeHelp))
     </div>
     <button
       v-if="help"
-      class="game-button game-button--close panel-head__help"
+      class="panel-head__help"
       :class="{ 'panel-head__help--on': helpOpen }"
       type="button"
       aria-label="Что это за постройка"

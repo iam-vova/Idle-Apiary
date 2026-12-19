@@ -60,12 +60,32 @@
       }
     }
   }
-  // «?» — описание постройки: круглая кнопка того же вида, что и крестик, рядом с ним
+  // «?» — описание постройки: круглая кнопка того же вида, что и крестик, рядом с ним.
+  // Стили целиком свои — не зависят от общих кнопок.
   &__help {
-    margin-right: -4px;
+    appearance: none;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: 0 -4px 0 0;
+    padding: 0;
+    cursor: pointer;
+    background: #fff8e6;
+    border: 2px solid #8a6238;
+    border-radius: 50%;
+    transition: transform 0.08s ease;
     .game-icon {
       width: 24px;
       height: 24px;
+    }
+    &:active {
+      transform: translateY(3px);
+    }
+    &:focus-visible {
+      outline: 3px solid #fff3d6;
+      outline-offset: 2px;
     }
     &--on {
       background: #f6e6bd;
