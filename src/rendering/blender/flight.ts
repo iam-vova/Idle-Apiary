@@ -137,7 +137,3 @@ export function flightPose(seconds: number, entrance = ENTRANCE, target = FLOWER
   }
   return { position, heading, direction: directionRow(heading), opacity, phase, time }
 }
-
-export function wingFrame(seconds: number, fps: number, offset = 0) {
-  return modulo(Math.floor(seconds * fps + offset), 8)
-}

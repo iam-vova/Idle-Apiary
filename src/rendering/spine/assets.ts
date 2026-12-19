@@ -1,34 +1,34 @@
-import hives from '../../assets/spine/beehives/beehives.atlas?raw'
+import hives from '../../assets/spine/beehives/beehives.atlas?url'
 import hivesJson from '../../assets/spine/beehives/beehives.json?url'
 import hivesPage from '../../assets/spine/beehives/beehives.png'
-import beds from '../../assets/spine/flowerbeds/flowerbeds.atlas?raw'
+import beds from '../../assets/spine/flowerbeds/flowerbeds.atlas?url'
 import bedsJson from '../../assets/spine/flowerbeds/flowerbeds.json?url'
 import bedsPage from '../../assets/spine/flowerbeds/flowerbeds.png'
-import shop from '../../assets/spine/honey-shop/honey-shop.atlas?raw'
+import shop from '../../assets/spine/honey-shop/honey-shop.atlas?url'
 import shopJson from '../../assets/spine/honey-shop/honey-shop.json?url'
 import shopPage from '../../assets/spine/honey-shop/honey-shop.png'
-import wellAtlas from '../../assets/spine/well/well.atlas?raw'
+import wellAtlas from '../../assets/spine/well/well.atlas?url'
 import wellJson from '../../assets/spine/well/well.json?url'
 import wellPage from '../../assets/spine/well/well.png'
-import keeperAtlas from '../../assets/spine/keeper/keeper.atlas?raw'
+import keeperAtlas from '../../assets/spine/keeper/keeper.atlas?url'
 import keeperJson from '../../assets/spine/keeper/keeper.json?url'
 import keeperManifest from '../../assets/spine/keeper/manifest.json'
 import keeperPage from '../../assets/spine/keeper/keeper.png'
-import beeAtlas from '../../assets/spine/bee/bee.atlas?raw'
+import beeAtlas from '../../assets/spine/bee/bee.atlas?url'
 import beeJson from '../../assets/spine/bee/bee.json?url'
 import beePage from '../../assets/spine/bee/bee.png'
-import catAtlas from '../../assets/spine/cat/cat.atlas?raw'
+import catAtlas from '../../assets/spine/cat/cat.atlas?url'
 import catJson from '../../assets/spine/cat/cat.json?url'
 import catPage from '../../assets/spine/cat/cat.png'
 import { parseAtlas, parseSkeleton, type SkeletonData } from './skeleton'
 
-/** Скелет грузится, когда впервые нужен: JSON по сети, атлас-текст уже в сборке. */
+/** Скелет грузится, когда впервые нужен: JSON и атлас по сети параллельно (атласы не раздувают основной чанк). */
 function loader(atlas: string, json: string) {
   let loading: Promise<SkeletonData> | null = null
   return () =>
-    (loading ??= fetch(json)
-      .then((r) => r.json())
-      .then((data) => parseSkeleton(data, parseAtlas(atlas))))
+    (loading ??= Promise.all([fetch(json).then((r) => r.json()), fetch(atlas).then((r) => r.text())]).then(
+      ([data, text]) => parseSkeleton(data, parseAtlas(text)),
+    ))
 }
 /** Ульи: скины L1…L5 (уровень улья), клип Idle — пчела у летка, у 4–5 уровней качается фонарь. */
 export const beehives = { page: hivesPage, load: loader(hives, hivesJson) }
@@ -61,10 +61,10 @@ const buyerManifests = import.meta.glob<CharacterManifest>('../../assets/spine/b
 })
 const buyerAtlases = import.meta.glob<string>('../../assets/spine/buyer-*/*.atlas', {
   eager: true,
-  query: '?raw',
+  query: '?url',
   import: 'default',
 })
-const buyerJsons = import.meta.glob<string>('../../assets/spine/buyer-*/*.json', {
+const buyerJsons = import.meta.glob<string>(['../../assets/spine/buyer-*/*.json', '!**/manifest.json'], {
   eager: true,
   query: '?url',
   import: 'default',

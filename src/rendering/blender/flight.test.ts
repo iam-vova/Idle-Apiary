@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CAMERA, ENTRANCE, FLOWER, directionRow, flightPose, project, wingFrame } from './flight'
+import { CAMERA, ENTRANCE, FLOWER, directionRow, flightPose, project } from './flight'
 
 describe('Blender flight projection and continuity', () => {
   it('matches the source camera and preserves physical scale', () => {
@@ -27,11 +27,7 @@ describe('Blender flight projection and continuity', () => {
     for (let t = 0.8; t < 4.3; t += 0.01) expect(flightPose(t).position.y).toBeLessThanOrEqual(-0.47)
     expect(flightPose(11).opacity).toBe(0)
   })
-  it('samples a loop and wingbeats by elapsed time independently of rendering frequency', () => {
+  it('samples a loop by elapsed time independently of rendering frequency', () => {
     expect(flightPose(3.25)).toEqual(flightPose(15.25))
-    expect(wingFrame(0.125, 24)).toBe(3)
-    expect(wingFrame(0.125, 48)).toBe(6)
-    expect(wingFrame(1, 48)).toBe(0)
-    expect(wingFrame(1 / 48, 48)).toBe(1)
   })
 })

@@ -206,9 +206,6 @@ export const maxHiveLevel = (cfg: Config) => cfg.hiveLevels.length
 export const hiveBees = (cfg: Config, hive: { level: number }) => levelOf(cfg, hive).bees
 
 const bedLevelOf = (cfg: Config, bed: { level: number }) => cfg.bedLevels[bed.level - 1]!
-/** Поляна, на которой стоит точка (клетки мира). */
-export const gladeAt = (cfg: Config, x: number, y: number) =>
-  cfg.glades.find((g) => x >= g.x && x < g.x + g.w && y >= g.y && y < g.y + g.h)
 export const maxBedLevel = (cfg: Config) => cfg.bedLevels.length
 /** Запас и восстановление нектара грядки с учётом сорта и ухода. */
 export const bedCapacity = (cfg: Config, bed: { variety: Variety; level: number; x?: number; y?: number }) =>
