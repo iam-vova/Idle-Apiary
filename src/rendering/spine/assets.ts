@@ -14,6 +14,12 @@ import keeperAtlas from '../../assets/spine/keeper/keeper.atlas?raw'
 import keeperJson from '../../assets/spine/keeper/keeper.json?url'
 import keeperManifest from '../../assets/spine/keeper/manifest.json'
 import keeperPage from '../../assets/spine/keeper/keeper.png'
+import beeAtlas from '../../assets/spine/bee/bee.atlas?raw'
+import beeJson from '../../assets/spine/bee/bee.json?url'
+import beePage from '../../assets/spine/bee/bee.png'
+import catAtlas from '../../assets/spine/cat/cat.atlas?raw'
+import catJson from '../../assets/spine/cat/cat.json?url'
+import catPage from '../../assets/spine/cat/cat.png'
 import { parseAtlas, parseSkeleton, type SkeletonData } from './skeleton'
 
 /** Скелет грузится, когда впервые нужен: JSON по сети, атлас-текст уже в сборке. */
@@ -37,3 +43,49 @@ export const well = { page: wellPage, load: loader(wellAtlas, wellJson) }
  * manifest — длины клипов и шаг за цикл (strideMeters).
  */
 export const keeperSpine = { page: keeperPage, load: loader(keeperAtlas, keeperJson), manifest: keeperManifest }
+/** Пчела: скины — направления головы на экране (E…NE), клипы «fly-SE» (взмахи, 1/3 с) и «hover-SE» (у цветка). */
+export const beeSpine = { page: beePage, load: loader(beeAtlas, beeJson) }
+/** Котик-пчёлка: скины E (летит вправо) и W, клипы «fly-E» и «caught-E» (поймали — подскок, 0,7 с). */
+export const catSpine = { page: catPage, load: loader(catAtlas, catJson) }
+
+export interface CharacterManifest {
+  skins: string[]
+  fps: number
+  strideMeters?: number
+  heightMeters?: number
+  animations: Record<string, { duration: number; loop: boolean; events?: { name: string; time: number }[] }>
+}
+const buyerManifests = import.meta.glob<CharacterManifest>('../../assets/spine/buyer-*/manifest.json', {
+  eager: true,
+  import: 'default',
+})
+const buyerAtlases = import.meta.glob<string>('../../assets/spine/buyer-*/*.atlas', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+})
+const buyerJsons = import.meta.glob<string>('../../assets/spine/buyer-*/*.json', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+})
+const buyerPages = import.meta.glob<string>('../../assets/spine/buyer-*/*.png', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+})
+/**
+ * Покупатели: по скелету на персонажа (grandma, rain, chef, cheerful, garden, meadow), скины — направления,
+ * клипы «walk-SE», «carry-…», «idle-…», «greet-…», «take-…» (событие handOff), «cheer-…», «dance-…» (только SE, S, SW).
+ */
+export const buyerSpines = Object.entries(buyerManifests).map(([path, manifest]) => {
+  const dir = path.slice(0, path.lastIndexOf('/')),
+    kind = dir.slice(dir.lastIndexOf('/') + 1)
+  const file = (ext: string) => `${dir}/${kind}.${ext}`
+  return {
+    name: kind.slice('buyer-'.length),
+    manifest,
+    page: buyerPages[file('png')]!,
+    load: loader(buyerAtlases[file('atlas')]!, buyerJsons[file('json')]!),
+  }
+})

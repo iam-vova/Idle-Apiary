@@ -106,14 +106,6 @@ export interface FarmManifest {
   fences?: { chapter: number; world: [[number, number], [number, number]] }[]
   /** Мелочи окружения (лавка, инструменты…): точка на земле. */
   decor?: { id: string; chapter: number; world: [number, number] }[]
-  bee: {
-    image: string
-    frame: [number, number]
-    pivot: [number, number]
-    pixels_per_meter: number
-    scale_to_scene: number
-    rows: string[]
-  }
   views: { start: { rect_px: [number, number, number, number] }; full: { rect_px: [number, number, number, number] } }
   /**
    * Фонари окружения отдельными слоями (место в кадре — в offsets): дорисовываются поверх пасечника,
@@ -403,21 +395,6 @@ export function parseFarmManifest(value: unknown): FarmManifest {
     )
   )
     return fail('неверная долина.')
-  const bee = value.bee
-  if (
-    !record(bee) ||
-    !file(bee.image) ||
-    !vector(bee.frame, 2) ||
-    bee.frame.some((n) => n !== 96) ||
-    !vector(bee.pivot, 2) ||
-    bee.pivot.some((n) => n !== 48) ||
-    !positive(bee.pixels_per_meter) ||
-    !positive(bee.scale_to_scene) ||
-    Math.abs(bee.scale_to_scene - c.pixels_per_meter / bee.pixels_per_meter) > 1e-4 ||
-    !Array.isArray(bee.rows) ||
-    bee.rows.join(',') !== 'E,SE,S,SW,W,NW,N,NE'
-  )
-    return fail('несовместимый атлас пчелы.')
   const manifest = value as unknown as FarmManifest,
     camera = farmCamera(manifest)
   for (const p of [
@@ -686,7 +663,6 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
           props: manifest.statue.props.map((p) => ({ image: url(p.image), shadow: url(p.shadow) })),
         } satisfies StatueLayers)
       : null,
-    atlas: url(manifest.bee.image),
     objects,
   }
 }

@@ -1,0 +1,89 @@
+{
+  "Cat": {
+    "skins": [
+      "E",
+      "W"
+    ],
+    "pixelsPerMeter": 400,
+    "gameScale": 0.25,
+    "root": [
+      0,
+      0
+    ],
+    "rootPixel": [
+      800,
+      1200
+    ],
+    "sprite": {
+      "size": [
+        1600,
+        1600
+      ],
+      "anchor": [
+        800,
+        1200
+      ]
+    },
+    "atlas": [
+      1312,
+      960
+    ],
+    "animations": {
+      "fly-E": {
+        "duration": 1,
+        "loop": true,
+        "events": []
+      },
+      "caught-E": {
+        "duration": 0.7,
+        "loop": false,
+        "events": []
+      },
+      "fly-W": {
+        "duration": 1,
+        "loop": true,
+        "events": []
+      },
+      "caught-W": {
+        "duration": 0.7,
+        "loop": false,
+        "events": []
+      }
+    },
+    "shadows": [],
+    "shadowSlots": [],
+    "groundShadows": [],
+    "localShadows": [],
+    "staticSlots": [],
+    "alphaMode": "straight",
+    "pma": false,
+    "fps": 30,
+    "spine": "4.2",
+    "directions": {
+      "E": [
+        0.707,
+        0.707
+      ],
+      "W": [
+        -0.707,
+        -0.707
+      ]
+    },
+    "path": "Spine-4.2/Cat/Cat",
+    "skeleton": "Cat",
+    "dynamicSlots": [
+      "wingFar",
+      "pawFar",
+      "hindFar",
+      "tail",
+      "hind",
+      "paw",
+      "body",
+      "wing",
+      "tailFront"
+    ],
+    "lengthMeters": 1.7,
+    "lengthPixels": 680,
+    "rootType": "bodyCenter"
+  }
+}

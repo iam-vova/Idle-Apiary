@@ -3,11 +3,9 @@ import { clipRow, createVisitor, farthestEnd, type BuyerClip, type BuyerSkin } f
 import { pathGraph } from './keeper'
 
 const ROWS = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE']
-const clip = (frames: number, loop: boolean, dirs = ROWS): BuyerClip => ({ image: '', frames, fps: 4, loop, dirs })
+const clip = (frames: number, loop: boolean, dirs = ROWS): BuyerClip => ({ frames, fps: 4, loop, dirs })
 const skin: BuyerSkin = {
   name: 'test',
-  frame: [10, 10],
-  pivot: [5, 9],
   walk_speed: 1,
   animations: {
     walk: clip(8, true),

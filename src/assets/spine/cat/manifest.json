@@ -1,0 +1,25 @@
+{
+ "skins": [
+  "E",
+  "W"
+ ],
+ "fps": 30,
+ "animations": {
+  "fly-E": {
+   "duration": 1,
+   "loop": true
+  },
+  "caught-E": {
+   "duration": 0.7,
+   "loop": false
+  },
+  "fly-W": {
+   "duration": 1,
+   "loop": true
+  },
+  "caught-W": {
+   "duration": 0.7,
+   "loop": false
+  }
+ }
+}

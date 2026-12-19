@@ -1,6 +1,6 @@
 /**
  * Покупатели и гости праздника на карте: приходят по дорожкам, ждут заказ, уносят посылку, танцуют на фестивале.
- * Только картинка — на игру не влияют. Атласы — как у пасечника: ряд на экранное направление.
+ * Только картинка — на игру не влияют. Нарисованы на Spine, как пасечник: скин — экранное направление.
  */
 import {
   blocked,
@@ -17,31 +17,45 @@ import {
 
 export type BuyerAnim = 'walk' | 'carry' | 'idle' | 'greet' | 'take' | 'cheer' | 'dance'
 export interface BuyerClip extends KeeperClip {
-  /** Атлас клипа. */
-  image: string
-  /** Экранные направления в рядах атласа: у танцев и приветствия — только лицом к камере. */
+  /** Экранные направления, в которые снят клип: у радости и танца — только лицом к камере. */
   dirs: string[]
 }
 export interface BuyerSkin {
   name: string
-  frame: [number, number]
-  pivot: [number, number]
-  /** Естественная скорость шага клипа walk, м/с. */
+  /** Естественная скорость шага клипа walk, м/с, до умножения на масштаб фигуры. */
   walk_speed: number
   animations: Record<BuyerAnim, BuyerClip>
-}
-export interface BuyerManifest {
-  pixels_per_meter: number
-  /** Все восемь направлений по порядку: 0 — вправо (E), 2 — к камере (S)… */
-  rows: string[]
-  buyers: BuyerSkin[]
 }
 export interface BuyerPose {
   point: Ground
   anim: BuyerAnim
   frame: number
-  /** Ряд в атласе этой анимации. */
+  /** Номер направления среди снятых у клипа (clip.dirs). */
   row: number
+  /** Секунды от начала клипа. */
+  time: number
+}
+/** Описание персонажа на Spine (manifest.json экспорта): скины-направления, шаг за цикл, клипы «<клип>-<направление>». */
+export interface BuyerSpine {
+  skins: string[]
+  fps: number
+  strideMeters?: number
+  animations: Record<string, { duration: number; loop: boolean }>
+}
+const BUYER_ANIMS: BuyerAnim[] = ['walk', 'carry', 'idle', 'greet', 'take', 'cheer', 'dance']
+/** Покупатель из Spine-манифеста; scale — во сколько раз фигура крупнее (шаг в манифесте уже на карте). */
+export function buyerSkin(name: string, spine: BuyerSpine, scale: number): BuyerSkin {
+  const clip = (anim: BuyerAnim): BuyerClip => {
+    const dirs = spine.skins.filter((d) => spine.animations[`${anim}-${d}`])
+    const first = spine.animations[`${anim}-${dirs[0]}`]
+    if (!first) throw new Error(`У покупателя ${name} нет клипа ${anim}`)
+    return { frames: Math.round(first.duration * spine.fps), fps: spine.fps, loop: first.loop, dirs }
+  }
+  return {
+    name,
+    walk_speed: (spine.strideMeters ?? 0.7) / scale,
+    animations: Object.fromEntries(BUYER_ANIMS.map((a) => [a, clip(a)])) as Record<BuyerAnim, BuyerClip>,
+  }
 }
 
 export const BUYER_RULES = {
@@ -50,9 +64,9 @@ export const BUYER_RULES = {
   /** Сколько постоять у лавки, прежде чем взять посылку, и сколько ждать пасечника, если он задержался, с. */
   settle: 1,
   handTimeout: 25,
-  /** Во сколько раз быстрее исходника играет «взять посылку» и на какой доле клипа посылка уже в руках. */
+  /** Во сколько раз быстрее исходника играет «взять посылку» и на какой доле клипа посылка уже в руках (событие handOff — 1 с из 3). */
   takeSpeed: 2,
-  handOff: 0.55,
+  handOff: 0.34,
   /** Сдвиг вправо по ходу, м: встречные идут по разным сторонам дорожки и не проходят друг сквозь друга. */
   lane: 0.3,
   /** Пределы скорости, когда покупатель подстраивается под время прихода из игры, м/с. */
@@ -115,7 +129,7 @@ export interface VisitorOptions {
   /** Покупатель ждёт посылку; гость — танцует. */
   /** Гость появляется сразу на месте (праздник начался), покупатель приходит с края карты. */
   kind: 'buyer' | 'guest'
-  /** Во сколько раз фигура крупнее атласа — от этого зависит естественная скорость шага. */
+  /** Во сколько раз фигура крупнее — от этого зависит естественная скорость шага. */
   scale?: number
   obstacles?: () => Obstacle[]
   random?: () => number
@@ -256,6 +270,7 @@ export function createVisitor(o: VisitorOptions) {
         anim,
         row: clipRow(o.rows, c, direction),
         frame: c.loop ? f % c.frames : Math.min(f, c.frames - 1),
+        time: c.loop ? Math.max(0, animTime) % (c.frames / c.fps) : Math.min(Math.max(0, animTime), c.frames / c.fps),
       }
     },
     /** Через сколько секунд покупатель приходит по часам игры. */
@@ -307,24 +322,4 @@ export function farthestEnd(graph: PathGraph, from: Ground): Ground {
   }
   const ends = graph.nodes.filter((_, i) => degree[i] === 1)
   return (ends.length ? ends : graph.nodes).reduce((best, n) => (dist(n, from) > dist(best, from) ? n : best), from)
-}
-
-const manifests = import.meta.glob<unknown>('../../assets/blender/buyers/manifest.json', {
-  eager: true,
-  import: 'default',
-})
-const images = import.meta.glob<string>('../../assets/blender/buyers/*.webp', {
-  query: '?url',
-  import: 'default',
-})
-/** Атласы покупателей; null — комплект не установлен, пасека обходится без них. Картинки грузятся по требованию. */
-export function availableBuyerPack() {
-  const meta = Object.values(manifests)[0] as BuyerManifest | undefined
-  if (!meta?.buyers.length) return null
-  const url = (name: string) => {
-    const load = images[`../../assets/blender/buyers/${name}`]
-    if (!load) throw new Error(`Не найден атлас покупателя: ${name}`)
-    return load()
-  }
-  return { meta, url }
 }

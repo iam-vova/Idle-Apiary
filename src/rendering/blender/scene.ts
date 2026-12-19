@@ -1,4 +1,4 @@
-import { project, wingFrame, type Point3 } from './flight'
+import { project, type Point3 } from './flight'
 import type { GameState } from '../../game/model/state'
 import { centerOf } from '../../game/world/grid'
 import { MELTER_RULES } from '../../game/slice/melter'
@@ -6,7 +6,7 @@ import type { LookKind } from './farm'
 import { drawSkeleton, type SkeletonData } from '../spine/skeleton'
 import { loadWaxMelter, waxMelterPage } from '../spine/wax-melter'
 import { honeyExtractorPage, loadHoneyExtractor } from '../spine/honey-extractor'
-import { beehives, flowerbeds, honeyShop, keeperSpine, well } from '../spine/assets'
+import { beeSpine, beehives, buyerSpines, catSpine, flowerbeds, honeyShop, keeperSpine, well } from '../spine/assets'
 import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './production'
 import {
   availableFarmPack,
@@ -20,21 +20,21 @@ import {
 import { standaloneBoard, boardPlacement } from './board'
 import { FrameInvalidation } from './frame-cache'
 import { createWalkWorld } from './walk'
-import catBodyUrl from '../../assets/blender/cat/cat-body.webp'
 import benchUrl from '../../assets/blender/bench/bench.webp'
 import benchRig from '../../assets/blender/bench/bench.json'
-import catWingFarUrl from '../../assets/blender/cat/cat-wing-far.webp'
-import catWingNearUrl from '../../assets/blender/cat/cat-wing-near.webp'
-import catRig from '../../assets/blender/cat/cat.json'
 import { MAP_GRADE, gradeImage } from './color-grade'
 import { layerOf, slotLayer, type FarmInteraction, type SceneSelection } from './farm-layout'
 import { blocked, clearPoint, createKeeper, keeperMeta, pathGraph, route, type Ground, type Obstacle } from './keeper'
-import { availableBuyerPack, createVisitor, farthestEnd, type BuyerAnim, type BuyerSkin, type Visitor } from './buyers'
+import { buyerSkin, createVisitor, farthestEnd, type BuyerSkin, type Visitor } from './buyers'
 
-/** Пчёлы крупнее настоящего масштаба: в кадре всего хозяйства иначе теряются. */
-const BEE_SCALE = 1.5
 /** Пасечник крупнее масштаба домика: рядом с ульями он должен читаться как человек. */
 const KEEPER_SCALE = 2
+/** Направления по экрану — скины пчелы и персонажей на Spine; номер — как у направления полёта и шага. */
+const SCREEN_DIRS = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE']
+/** Пчела в экспорте Spine — 0,55 м в размахе; на карте как прежде — около 0,34 м. */
+const BEE_SCALE = 0.62
+/** Скелету нечего пропускать. */
+const noSlots: ReadonlySet<string> = new Set()
 /** Потолок плотности пикселей: на ретине 1,5 почти не отличим от 2, а рисовать вдвое меньше. */
 const MAX_DPR = 1.5
 /** Сколько мёда лавка должна собрать, чтобы пасечник отнёс к ней ящик. */
@@ -82,8 +82,7 @@ export async function createBlenderScene(
   )
   if (!pack) throw new Error('Комплект первой главы не установлен.')
   const farmPack = pack
-  const frame = farmCamera(pack.manifest),
-    atlasInfo = pack.manifest.bee
+  const frame = farmCamera(pack.manifest)
   /** Где в кадре карты стоит обрезанный слой; без записи картинка — во весь кадр. */
   const placement = new WeakMap<Picture, { x: number; y: number }>()
   /** Спрайты со своим местом и размером (доска, анимация медогонки, атлас Spine воскоплавки): не слои во весь кадр. */
@@ -98,6 +97,8 @@ export async function createBlenderScene(
     honeyShop.page,
     well.page,
     keeperSpine.page,
+    beeSpine.page,
+    catSpine.page,
   ])
   /** layer — слой карты: без записи о месте он должен быть во весь кадр. */
   // Цветокоррекция карты: все слои проходят её при загрузке. Фон «Большой банки» уже скорректирован вручную —
@@ -237,12 +238,11 @@ export async function createBlenderScene(
       onProgress?.(Math.min(1, loaded / expected))
       return image
     })
-  const [ground, water, lanterns, , atlas, pilotValley] = await Promise.all([
+  const [ground, water, lanterns, , pilotValley] = await Promise.all([
     counted(firstGround),
     Promise.all(pack.water.map((url) => counted(url))),
     Promise.all(pack.lanterns.map(async (l) => ({ ...l, image: await counted(l.image, false) }))),
     Promise.all(first.map(async (url) => art.set(url, await counted(url)))),
-    counted(pack.atlas, false),
     initial.valleyGround ? counted(initial.valleyGround, false) : null,
   ])
   const jarPack =
@@ -269,43 +269,43 @@ export async function createBlenderScene(
     : null
   // Пасечник на Spine: сцена не ждёт скелет, пасечник появится, когда загрузится.
   const keeperPack = { meta: keeperMeta(keeperSpine.manifest, KEEPER_SCALE) }
-  const buyerPack = availableBuyerPack()
+  /** Покупатели на Spine: по скелету на персонажа; масштаб — как у пасечника (рост в экспорте уже на карте). */
+  const buyerPack = buyerSpines.length
+    ? {
+        meta: {
+          rows: keeperPack.meta.rows,
+          buyers: buyerSpines.map((b) => buyerSkin(b.name, b.manifest, KEEPER_SCALE)),
+        },
+      }
+    : null
   /**
-   * Атласы покупателей тяжёлые в памяти (распакованная ходьба — десяток мегабайт): грузим только анимации,
-   * нужные пришедшему на карту, и выгружаем, когда их больше никто не играет.
+   * Атласы покупателей тяжёлые в памяти (около 10 МБ распакованными): грузим скелет и атлас персонажа, когда он
+   * пришёл на карту, и выгружаем, когда на карте его больше нет.
    */
-  const buyerSheets = new Map<string, Picture | null>()
-  const sheetKey = (skin: BuyerSkin, anim: BuyerAnim) => `${skin.name}:${anim}`
-  /** Что играет покупатель за посылкой и гость праздника. */
-  const ROLE_ANIMS: Record<'buyer' | 'guest', BuyerAnim[]> = {
-    buyer: ['walk', 'greet', 'idle', 'take', 'carry'],
-    guest: ['cheer', 'dance', 'walk'],
+  const buyerArt = new Map<string, { data: SkeletonData | null; image: Picture | null }>()
+  function wantSheets(skin: BuyerSkin) {
+    if (buyerArt.has(skin.name)) return
+    const spine = buyerSpines.find((b) => b.name === skin.name)
+    if (!spine) return
+    const art: { data: SkeletonData | null; image: Picture | null } = { data: null, image: null }
+    buyerArt.set(skin.name, art)
+    void Promise.all([spine.load(), load(spine.page)])
+      .then(([data, image]) => {
+        // пока грузилось, посетитель мог уйти — тогда атлас не нужен
+        if (buyerArt.get(skin.name) !== art || disposed) return
+        art.data = data
+        art.image = gradeImage(image, MAP_GRADE)
+        invalidation.invalidateActors()
+      })
+      .catch(() => buyerArt.delete(skin.name))
   }
-  function wantSheets(skin: BuyerSkin, role: 'buyer' | 'guest') {
-    for (const anim of ROLE_ANIMS[role]) {
-      const key = sheetKey(skin, anim)
-      if (buyerSheets.has(key)) continue
-      buyerSheets.set(key, null)
-      void buyerPack!
-        .url(skin.animations[anim].image)
-        .then(load)
-        .then((image) => {
-          // пока грузилось, посетитель мог уйти — тогда атлас не нужен
-          if (buyerSheets.has(key) && !disposed) buyerSheets.set(key, gradeImage(image, MAP_GRADE))
-        })
-        .catch(() => buyerSheets.delete(key))
-    }
-  }
-  /** Все анимации роли загружены: до этого посетитель не рисуется, чтобы не мигать между клипами. */
-  const sheetsReady = (skin: BuyerSkin, role: 'buyer' | 'guest') =>
-    ROLE_ANIMS[role].every((anim) => buyerSheets.get(sheetKey(skin, anim)))
-  /** Выгрузить атласы, которые не играет ни один посетитель на карте. */
+  /** Выгрузить атласы персонажей, которых нет на карте. */
   function dropSheets() {
-    const used = new Set(visitors.flatMap((x) => ROLE_ANIMS[x.role].map((anim) => sheetKey(x.skin, anim))))
-    for (const [key, sheet] of buyerSheets)
-      if (!used.has(key)) {
-        if (sheet instanceof HTMLCanvasElement) sheet.width = sheet.height = 0
-        buyerSheets.delete(key)
+    const used = new Set(visitors.map((x) => x.skin.name))
+    for (const [name, art] of buyerArt)
+      if (!used.has(name)) {
+        if (art.image instanceof HTMLCanvasElement) art.image.width = art.image.height = 0
+        buyerArt.delete(name)
       }
   }
   const farm = farmGeometry(pack.manifest)
@@ -369,9 +369,6 @@ export async function createBlenderScene(
     })
   }
   const projectPoint = (p: Point3) => project(p, frame)
-  const [fw, fh] = atlasInfo.frame as [number, number]
-  if (atlas.width !== fw * 8 || atlas.height !== fh * 8)
-    throw new Error('Размер атласа пчелы не совпадает с описанием.')
   const canvas = document.createElement('canvas')
   canvas.setAttribute(
     'aria-label',
@@ -1024,7 +1021,7 @@ export async function createBlenderScene(
         // без пасечника на карте посылку некому поднести — покупатель возьмёт сам
         if (handoff.handless) v.hand()
         visitors.push(handoff.visit)
-        wantSheets(skin, 'buyer')
+        wantSheets(skin)
       }
       // в игре покупатель вышел с моста — на карте он подгоняет шаг, чтобы прийти тогда же
       if (order.phase !== 'packing' && !handoff.paced) {
@@ -1109,7 +1106,7 @@ export async function createBlenderScene(
         skin,
         role: 'guest',
       })
-      wantSheets(skin, 'guest')
+      wantSheets(skin)
     })
   }
   /** Фигура на карте: кадр атласа и точка стоп на земле. */
@@ -1164,25 +1161,28 @@ export async function createBlenderScene(
       })
     }
     for (const x of visitors) {
-      if (!sheetsReady(x.skin, x.role)) continue
+      const art = buyerArt.get(x.skin.name)
+      if (!art?.data || !art.image) continue
       const pose = x.v.pose(),
-        [fw, fh] = x.skin.frame
+        dir = x.skin.animations[pose.anim].dirs[pose.row] ?? 'S'
       out.push({
         point: pose.point,
-        sheet: buyerSheets.get(sheetKey(x.skin, pose.anim))!,
-        sx: pose.frame * fw,
-        sy: pose.row * fh,
-        frame: x.skin.frame,
-        pivot: x.skin.pivot,
-        ppm: buyerPack!.meta.pixels_per_meter,
+        sheet: art.image,
+        sx: 0,
+        sy: 0,
+        frame: [1, 1],
+        pivot: [0, 0],
+        ppm: 1,
+        spine: { data: art.data, animation: `${pose.anim}-${dir}`, time: pose.time, skin: dir },
       })
     }
     return out
   }
   /** Рамка фигуры в кадре хозяйства; ближние постройки дорисовываются поверх неё. */
-  const keeperShadow = new Set(['shadow'])
+  const shadowSlot = new Set(['shadow'])
   const shadowCanvas = document.createElement('canvas')
-  let keeperBody: Set<string> | null = null
+  /** Слоты фигуры без тени: тень рисуется отдельно. */
+  const bodySlots = new WeakMap<SkeletonData, Set<string>>()
   /** Фигура на Spine: тень (слот shadow) — там, где её не закрывают постройки, затем фигура, затем ближние постройки. */
   function drawSpineFigure(f: Figure, spine: NonNullable<Figure['spine']>, withShadow: boolean) {
     const p = projectPoint({ ...f.point, z: 0 }),
@@ -1190,7 +1190,9 @@ export async function createBlenderScene(
       scale = m / 400 // экспорт — 400 px на метр карты, рост в нём уже на карте (1,8 м)
     const box = { x: p.x - 0.7 * m, y: p.y - 2.1 * m, width: 1.4 * m, height: 2.4 * m }
     coverActor(box.x, box.y, box.width, box.height)
-    keeperBody ??= new Set(spine.data.slots.map((s) => s.name).filter((n) => n !== 'shadow'))
+    let body = bodySlots.get(spine.data)
+    if (!body)
+      bodySlots.set(spine.data, (body = new Set(spine.data.slots.map((s) => s.name).filter((n) => n !== 'shadow'))))
     const at = { x: p.x, y: p.y, scale },
       x = Math.max(0, box.x),
       y = Math.max(0, box.y),
@@ -1207,12 +1209,12 @@ export async function createBlenderScene(
       shadowCanvas.height = rh
       const g = shadowCanvas.getContext('2d')!
       g.translate(-rx, -ry)
-      drawSkeleton(g, spine.data, f.sheet, spine.animation, spine.time, at, keeperBody, spine.skin)
+      drawSkeleton(g, spine.data, f.sheet, spine.animation, spine.time, at, body, spine.skin)
       g.globalCompositeOperation = 'destination-out'
       for (const item of placed()) if (touches(item, rx, ry, rw, rh)) blitPart(g, item.skin.image, rx, ry, rw, rh)
       ctx!.drawImage(shadowCanvas, rx, ry)
     }
-    drawSkeleton(ctx!, spine.data, f.sheet, spine.animation, spine.time, at, keeperShadow, spine.skin)
+    drawSkeleton(ctx!, spine.data, f.sheet, spine.animation, spine.time, at, shadowSlot, spine.skin)
     if (w > 0 && h > 0) {
       for (const item of placed())
         if (projectPoint(anchorOf(item.layer.id!)).y > p.y && touches(item, x, y, w, h))
@@ -1329,11 +1331,7 @@ export async function createBlenderScene(
   // Котик-пчёлка: изредка пролетает через видимую часть карты, покачиваясь; поймали — радостно подпрыгивает,
   // над ним всплывают сердечки, и он, ускорив крылья, улетает вверх.
   // Когда запускать и что дать за поимку — решает игра (launchCat).
-  const sprite = (url: string) => Object.assign(new Image(), { src: url })
-  // тело и два крыла в общей рамке; крылья машут вокруг основания (точки из cat.json)
-  const catImage = sprite(catBodyUrl),
-    wingFar = sprite(catWingFarUrl),
-    wingNear = sprite(catWingNearUrl)
+  // котик на Spine: крылья, лапы и хвост двигает скелет (клипы fly и caught), полёт по дуге — код
   type CatFlight = {
     t: number
     duration: number
@@ -1367,9 +1365,9 @@ export async function createBlenderScene(
   const CAUGHT_SEC = 2.2,
     /** Радостный подскок после поимки, дальше — отлёт. */
     HOP_SEC = 0.7,
-    CAT_SIZE = 0.7,
-    /** Взмахов крыльев в секунду. */
-    WING_BEAT = 6
+    /** Длина котика от носа до хвоста и высота, м. */
+    CAT_LENGTH = 1.7,
+    CAT_HEIGHT = 1.15
   // шлейф: золотая волна по пройденному пути и искры-цветочки, которые гаснут за спиной
   let trail: { x: number; y: number }[] = []
   type Spark = {
@@ -1382,7 +1380,10 @@ export async function createBlenderScene(
     size: number
   }
   let sparks: Spark[] = []
-  const catSize = () => ({ w: catImage.width * CAT_SIZE, h: catImage.height * CAT_SIZE })
+  const catSize = () => {
+    const m = frame.width / frame.ortho
+    return { w: CAT_LENGTH * m, h: CAT_HEIGHT * m }
+  }
   function drawSpark(x: number, y: number, r: number, kind: Spark['kind']) {
     const g = catCtx // на холсте котика: он очищается целиком каждый кадр
     if (kind === 'heart') {
@@ -1419,7 +1420,9 @@ export async function createBlenderScene(
     }
   }
   function drawCat(dt: number) {
-    if (!catImage.complete || !catImage.width) return
+    const catData = skeleton('cat', catSpine.load),
+      catPage = pic(catSpine.page)
+    if (!catData || !catPage) return
     const m = frame.width / frame.ortho
     // искры доживают и после пролёта
     for (const p of sparks) {
@@ -1510,36 +1513,22 @@ export async function createBlenderScene(
       g.save()
       g.globalAlpha = 1 - fade
       g.translate(cat.x, cat.y)
-      if (dir > 0) g.scale(-1, 1) // спрайт смотрит влево
-      if (cat.caught !== null && cat.caught < HOP_SEC) {
-        // подскок с мягким сжатием-растяжением, нос чуть вверх — радуется
-        const k = cat.caught / HOP_SEC,
-          squash = Math.sin(k * Math.PI * 4) * 0.08 * (1 - k)
-        g.rotate(0.12 * Math.sin(k * Math.PI))
-        g.scale(1 + squash, 1 - squash)
-      } else g.rotate(cat.caught !== null ? 0.18 : Math.sin(cat.t * 2) * 0.05)
-      g.translate(-w / 2, -h / 2)
-      // взмах: крыло поворачивается у места крепления; после поимки машет чаще — улетает
-      const rate = cat.caught === null ? WING_BEAT : WING_BEAT * 1.6
-      const phase = (cat.t * rate) % 1
-      // быстрый взмах вниз и медленный подъём, а не равномерное покачивание
-      const stroke = (p: number) => (p < 0.4 ? 1 - 2 * (p / 0.4) : -1 + 2 * ((p - 0.4) / 0.6))
-      const wing = (image: HTMLImageElement, [rx, ry]: number[], swing: number, lag: number, alpha: number) => {
-        if (!image.complete || !image.width) return
-        const a = stroke((phase - lag + 1) % 1)
-        g.save()
-        g.globalAlpha *= alpha
-        g.translate(rx! * CAT_SIZE, ry! * CAT_SIZE)
-        g.rotate(a * swing)
-        g.drawImage(image, -rx! * CAT_SIZE, -ry! * CAT_SIZE, w, h)
-        g.restore()
-      }
-      // полупрозрачный «след» крыла на прошлой фазе — как размытие быстрого взмаха
-      wing(wingFar, catRig.far, 0.5, 0.08, 0.35)
-      wing(wingFar, catRig.far, 0.5, 0, 0.95)
-      g.drawImage(catImage, 0, 0, w, h)
-      wing(wingNear, catRig.near, -0.55, 0.08, 0.35)
-      wing(wingNear, catRig.near, -0.55, 0, 0.95)
+      // лёгкий наклон по ходу полёта; после поимки — нос вверх, улетает
+      const tilt = cat.caught === null ? Math.sin(cat.t * 2) * 0.05 : cat.caught < HOP_SEC ? 0 : 0.18
+      g.rotate(dir > 0 ? -tilt : tilt)
+      const side = dir > 0 ? 'E' : 'W',
+        hop = cat.caught !== null && cat.caught < HOP_SEC
+      // поймали: подскок (caught), дальше крылья машут чаще — улетает
+      drawSkeleton(
+        g,
+        catData,
+        catPage,
+        hop ? `caught-${side}` : `fly-${side}`,
+        hop ? cat.caught! : cat.t + (cat.caught ?? 0) * 0.6,
+        { x: 0, y: 0, scale: m / 400 },
+        noSlots,
+        side,
+      )
       g.restore()
     }
     if (swarm) drawSwarm(g, dt, m)
@@ -1586,11 +1575,11 @@ export async function createBlenderScene(
         kind: 'star',
         size: (0.07 + Math.random() * 0.05) * m,
       })
-    if (!atlas.width) return
-    const [fw, fh] = atlasInfo.frame as [number, number]
-    const size = ((fw * m) / atlasInfo.pixels_per_meter) * BEE_SCALE * 1.15
-    // ряд атласа — направление головы на экране: 0 — вправо, 4 — влево; летят боком по ходу роя
-    const row = sw.to.x > sw.from.x ? 0 : 4
+    const bee = skeleton('bee', beeSpine.load),
+      beeImage = pic(beeSpine.page)
+    if (!bee || !beeImage) return
+    // пчёлы роя чуть крупнее рабочих; летят боком по ходу роя: голова вправо (E) или влево (W)
+    const dir = sw.to.x > sw.from.x ? 'E' : 'W'
     g.globalAlpha = 1 - scatter
     for (let i = 0; i < SWARM_BEES; i++) {
       const a = (i / SWARM_BEES) * Math.PI * 2 + sw.t * (1.4 + (i % 3) * 0.35) * (i % 2 ? 1 : -1),
@@ -1598,7 +1587,16 @@ export async function createBlenderScene(
         spread = r * k * (1 + scatter * 3)
       const x = sw.x + Math.cos(a) * spread,
         y = sw.y + Math.sin(a) * spread * 0.6 - scatter * 0.6 * m
-      g.drawImage(atlas, wingFrame(sw.t, 48, i * 3) * fw, row * fh, fw, fh, x - size / 2, y - size / 2, size, size)
+      drawSkeleton(
+        g,
+        bee,
+        beeImage,
+        `fly-${dir}`,
+        sw.t + i * 0.07,
+        { x, y, scale: (m / 400) * BEE_SCALE * 1.15 },
+        noSlots,
+        dir,
+      )
     }
     g.globalAlpha = 1
   }
@@ -2446,26 +2444,28 @@ export async function createBlenderScene(
         })
       : []
     // All airborne actors remain in front of the hive and above the lavender's tips.
+    const bee = skeleton('bee', beeSpine.load),
+      beeImage = pic(beeSpine.page)
     for (const { pose, i } of poses.sort(
       (a, b) => a.pose.position.x - a.pose.position.y - (b.pose.position.x - b.pose.position.y),
     )) {
-      if (pose.opacity === 0) continue
+      if (pose.opacity === 0 || !bee || !beeImage) continue
       const p = projectPoint(pose.position)
-      const size = ((fw * (frame.width / frame.ortho)) / atlasInfo.pixels_per_meter) * BEE_SCALE
-      const wing = wingFrame(seconds, 48, i * 2)
-      coverActor(p.x - (size * atlasInfo.pivot[0]!) / fw, p.y - (size * atlasInfo.pivot[1]!) / fh, size, size)
+      // пчела на Spine: скин — направление головы на экране, у цветка — hover, в полёте — fly
+      const m = frame.width / frame.ortho,
+        dir = SCREEN_DIRS[pose.direction] ?? 'S'
+      coverActor(p.x - 0.25 * m, p.y - 0.25 * m, 0.5 * m, 0.5 * m)
       ctx!.save()
       ctx!.globalAlpha = pose.opacity
-      ctx!.drawImage(
-        atlas,
-        wing * fw,
-        pose.direction * fh,
-        fw,
-        fh,
-        p.x - (size * atlasInfo.pivot[0]!) / fw,
-        p.y - (size * atlasInfo.pivot[1]!) / fh,
-        size,
-        size,
+      drawSkeleton(
+        ctx!,
+        bee,
+        beeImage,
+        `${pose.phase === 'collecting' ? 'hover' : 'fly'}-${dir}`,
+        seconds + i * 0.137,
+        { x: p.x, y: p.y, scale: (m / 400) * BEE_SCALE },
+        noSlots,
+        dir,
       )
       ctx!.restore()
     }
@@ -2583,7 +2583,10 @@ export async function createBlenderScene(
      * onCatch — щелчок по нему, с точкой на экране. false — котик уже в полёте или сцена не видна.
      */
     launchCat(onCatch: (screen: { x: number; y: number }) => void) {
-      if (cat || !catImage.width || !width) return false
+      if (cat || !width) return false
+      // скелет грузится заранее: котик должен быть виден с первого кадра полёта
+      skeleton('cat', catSpine.load)
+      pic(catSpine.page)
       const left = -camera.x / camera.scale,
         right = (width - camera.x) / camera.scale,
         top = -camera.y / camera.scale,
@@ -2646,7 +2649,7 @@ export async function createBlenderScene(
       })
       v.pay()
       visitors.push({ v, skin, role: 'buyer', keeperTo: m.keeper })
-      wantSheets(skin, 'buyer')
+      wantSheets(skin)
       return true
     },
     /** crowd — финал истории: у площадки собираются и танцуют гости. */

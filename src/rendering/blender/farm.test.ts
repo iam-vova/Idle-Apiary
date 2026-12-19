@@ -70,9 +70,7 @@ describe('farm chapter one', () => {
         'melter',
       ].sort(),
     )
-    expect(
-      [pack.ground, ...pack.water, pack.atlas, ...pack.objects.flatMap((o) => [o.image, o.shadow])].every(Boolean),
-    ).toBe(true)
+    expect([pack.ground, ...pack.water, ...pack.objects.flatMap((o) => [o.image, o.shadow])].every(Boolean)).toBe(true)
     expect(pack.objects.every((o) => o.offset.x === 0 && o.offset.y === 0)).toBe(true)
   })
   it('uses actual anchors, two entrances, a clover bed and the start camera rectangle', () => {
@@ -85,7 +83,6 @@ describe('farm chapter one', () => {
       expect(Math.hypot(p.x - object.anchor.pixel[0], p.y - object.anchor.pixel[1])).toBeLessThan(0.2)
     }
     expect(g.entrances[0]).not.toEqual(g.entrances[1])
-    expect((96 * m.camera.pixels_per_meter) / m.bee.pixels_per_meter).toBeCloseTo(35.955, 3)
     for (const p of g.pickingPoints) {
       expect(Math.abs(p.x - g.flower.x)).toBeLessThan(0.7)
       expect(Math.abs(p.y - g.flower.y)).toBeLessThan(0.5)
@@ -157,7 +154,7 @@ describe('farm chapter one', () => {
     expect(buildBlenderHive(session).ok).toBe(true)
     expect(session.game.hives[1]!.variety).toBe('clover')
   })
-  it('rejects invalid camera, bad views, missing layers, duplicate ids and incompatible atlas', () => {
+  it('rejects invalid camera, bad views, missing layers, duplicate ids', () => {
     const mutations: ((m: typeof raw) => void)[] = [
       (m) => {
         m.camera.right[0] = -1
@@ -185,12 +182,6 @@ describe('farm chapter one', () => {
       },
       (m) => {
         m.water.foam = ''
-      },
-      (m) => {
-        m.bee.scale_to_scene = 1
-      },
-      (m) => {
-        m.bee.rows.reverse()
       },
     ]
     for (const mutate of mutations) {

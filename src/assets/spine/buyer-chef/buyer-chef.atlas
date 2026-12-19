@@ -1,0 +1,1766 @@
+buyer-chef.png
+size: 1680,1856
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+W_idle0_head
+  bounds: 2,2,102,167
+E_idle0_head
+  bounds: 108,2,102,162
+NW_idle0_head
+  bounds: 215,2,98,159
+SE_idle0_head
+  bounds: 317,2,98,157
+NE_idle0_head
+  bounds: 420,2,104,154
+SW_idle0_head
+  bounds: 528,2,103,154
+N_idle0_head
+  bounds: 635,2,114,136
+S_idle0_head
+  bounds: 753,2,114,134
+E_idle0_hem
+  bounds: 871,2,87,115
+W_idle0_hem
+  bounds: 962,2,87,112
+NW_idle0_hem
+  bounds: 1054,2,106,110
+SE_idle0_hem
+  bounds: 1164,2,106,109
+NE_idle0_hem
+  bounds: 1275,2,110,104
+E_idle0_chest
+  bounds: 1389,2,86,102
+SE_idle0_chest
+  bounds: 1479,2,103,101
+SW_idle0_hem
+  bounds: 2,173,111,99
+NE_idle0_chest
+  bounds: 117,173,108,96
+SW_idle0_chest
+  bounds: 229,173,104,95
+NW_idle0_chest
+  bounds: 338,173,106,91
+SW_parcel
+  bounds: 448,173,96,90
+W_idle0_chest
+  bounds: 1587,2,84,90
+SE_parcel
+  bounds: 548,173,89,89
+S_idle0_chest
+  bounds: 641,173,111,88
+S_idle0_hem
+  bounds: 757,173,119,86
+E_parcel
+  bounds: 880,173,73,86
+NE_parcel
+  bounds: 957,173,95,86
+NW_parcel
+  bounds: 1056,173,89,84
+W_parcel
+  bounds: 1150,173,73,84
+NE_idle0_thighR
+  bounds: 1227,173,55,84
+NE_walk0_thighR
+  bounds: 1286,173,53,83
+N_idle0_chest
+  bounds: 1343,173,114,83
+NW_walk15_thighL
+  bounds: 1462,173,53,83
+shadow
+  bounds: 1519,173,141,81
+N_idle0_hem
+  bounds: 2,276,118,81
+NW_idle0_thighL
+  bounds: 124,276,54,81
+NE_walk0_shinR
+  bounds: 182,276,46,80
+NW_walk15_shinL
+  bounds: 232,276,49,79
+NE_idle0_shinR
+  bounds: 285,276,47,79
+N_walk15_shinL
+  bounds: 336,276,43,79
+W_idle0_shinL
+  bounds: 383,276,45,79
+S_parcel
+  bounds: 432,276,80,78
+SW_idle0_shinL
+  bounds: 517,276,46,78
+NW_idle0_shinL
+  bounds: 567,276,47,77
+N_idle0_thighR
+  bounds: 619,276,57,77
+N_walk0_thighR
+  bounds: 680,276,57,77
+N_parcel
+  bounds: 741,276,80,76
+N_walk15_thighL
+  bounds: 826,276,56,76
+E_walk0_shinR
+  bounds: 886,276,50,76
+N_idle0_shinR
+  bounds: 940,276,47,76
+N_walk0_shinR
+  bounds: 991,276,42,76
+E_idle0_shinR
+  bounds: 1037,276,54,76
+W_walk15_shinL
+  bounds: 1095,276,52,76
+NE_greet11_upperR
+  bounds: 1151,276,48,76
+SE_walk0_shinR
+  bounds: 1204,276,45,76
+E_walk0_thighR
+  bounds: 1253,276,61,75
+NE_walk15_shinL
+  bounds: 1318,276,45,75
+SW_cheer19_upperR
+  bounds: 1367,276,66,74
+N_idle0_thighL
+  bounds: 1437,276,61,74
+NW_idle0_shinR
+  bounds: 1502,276,51,74
+N_idle0_shinL
+  bounds: 1557,276,47,74
+W_walk15_thighL
+  bounds: 1608,276,62,74
+NE_walk0_upperR
+  bounds: 2,361,50,74
+NE_greet7_upperR
+  bounds: 56,361,49,74
+NW_walk0_shinR
+  bounds: 110,361,45,73
+SE_take70_upperR
+  bounds: 159,361,39,73
+NE_greet70_upperR
+  bounds: 202,361,58,73
+E_greet65_upperR
+  bounds: 265,361,46,73
+S_idle0_shinL
+  bounds: 315,361,46,73
+E_greet11_upperR
+  bounds: 365,361,47,72
+E_greet15_upperR
+  bounds: 416,361,47,72
+E_greet70_upperR
+  bounds: 467,361,45,72
+N_idle0_upperR
+  bounds: 516,361,45,72
+N_idle0_upperL
+  bounds: 566,361,44,72
+NW_greet60_foreR
+  bounds: 614,361,43,72
+NE_idle0_thighL
+  bounds: 662,361,73,72
+S_greet7_foreR
+  bounds: 739,361,47,72
+W_take70_upperL
+  bounds: 790,361,46,72
+E_idle0_thighR
+  bounds: 841,361,73,71
+NW_walk0_thighR
+  bounds: 918,361,66,71
+SE_idle0_shinR
+  bounds: 988,361,51,71
+N_greet7_upperR
+  bounds: 1043,361,49,71
+S_idle0_foreR
+  bounds: 1096,361,46,71
+E_walk0_upperR
+  bounds: 1147,361,46,71
+SW_walk15_shinL
+  bounds: 1197,361,45,71
+SW_take39_upperL
+  bounds: 1246,361,40,71
+SE_take39_upperR
+  bounds: 1290,361,36,71
+W_idle0_thighL
+  bounds: 1330,361,61,71
+S_cheer43_foreR
+  bounds: 1395,361,51,71
+NE_idle0_shinL
+  bounds: 1451,361,47,71
+E_idle0_shinL
+  bounds: 1502,361,45,71
+SW_take70_upperL
+  bounds: 1551,361,44,71
+NE_walk15_thighL
+  bounds: 1599,361,65,70
+S_greet70_foreR
+  bounds: 2,439,56,70
+S_cheer19_foreL
+  bounds: 62,439,46,70
+NE_idle0_upperR
+  bounds: 113,439,45,70
+E_greet60_upperR
+  bounds: 162,439,45,70
+SE_cheer43_foreR
+  bounds: 211,439,43,70
+W_idle0_shinR
+  bounds: 259,439,54,70
+SW_walk0_upperL
+  bounds: 317,439,53,70
+E_take70_upperR
+  bounds: 374,439,51,70
+S_cheer43_foreL
+  bounds: 429,439,51,70
+SW_walk0_foreR
+  bounds: 484,439,50,70
+N_walk0_upperR
+  bounds: 538,439,45,70
+S_walk0_foreR
+  bounds: 587,439,44,70
+NW_idle0_thighR
+  bounds: 635,439,80,69
+SW_greet7_foreR
+  bounds: 720,439,56,69
+E_walk15_shinL
+  bounds: 780,439,51,69
+W_walk0_shinR
+  bounds: 835,439,50,69
+E_greet7_upperR
+  bounds: 889,439,47,69
+NW_walk0_upperL
+  bounds: 941,439,46,69
+S_cheer9_foreR
+  bounds: 991,439,45,69
+SW_idle0_foreL
+  bounds: 1040,439,44,69
+SE_idle0_foreR
+  bounds: 1088,439,43,69
+S_walk0_shinR
+  bounds: 1135,439,42,69
+NE_idle0_upperL
+  bounds: 1182,439,57,69
+S_idle0_foreL
+  bounds: 1243,439,46,69
+SE_idle0_bootR
+  bounds: 1294,439,44,69
+S_walk0_bootR
+  bounds: 1342,439,44,69
+N_walk0_upperL
+  bounds: 1391,439,44,69
+SW_idle0_bootL
+  bounds: 1439,439,41,69
+N_greet11_upperR
+  bounds: 1484,439,51,68
+SE_idle0_shinL
+  bounds: 1539,439,48,68
+SW_idle0_shinR
+  bounds: 1591,439,47,68
+SE_walk0_foreL
+  bounds: 2,514,45,68
+S_walk0_upperL
+  bounds: 51,514,44,68
+S_walk15_bootL
+  bounds: 99,514,44,68
+NW_idle0_upperL
+  bounds: 148,514,44,68
+NE_greet65_upperR
+  bounds: 196,514,53,68
+SW_dance26_upperL
+  bounds: 253,514,49,68
+SW_cheer19_foreL
+  bounds: 306,514,48,68
+N_greet60_foreR
+  bounds: 358,514,44,68
+N_carry0_upperL
+  bounds: 406,514,43,68
+S_cheer30_foreL
+  bounds: 454,514,43,68
+SE_cheer19_foreL
+  bounds: 501,514,42,68
+E_walk15_thighL
+  bounds: 547,514,62,67
+NW_idle0_upperR
+  bounds: 613,514,53,67
+S_idle0_bootR
+  bounds: 670,514,52,67
+E_greet19_upperR
+  bounds: 726,514,49,67
+SE_walk0_upperR
+  bounds: 779,514,49,67
+SE_walk15_shinL
+  bounds: 832,514,49,67
+NE_greet15_upperR
+  bounds: 885,514,48,67
+N_carry0_upperR
+  bounds: 938,514,44,67
+E_idle0_thighL
+  bounds: 986,514,61,67
+S_walk0_thighR
+  bounds: 1051,514,57,67
+SE_walk0_bootR
+  bounds: 1112,514,51,67
+SW_idle0_foreR
+  bounds: 1168,514,50,67
+NW_greet19_foreR
+  bounds: 1222,514,49,67
+SE_dance147_upperR
+  bounds: 1275,514,48,67
+SW_walk0_shinR
+  bounds: 1328,514,46,67
+SW_walk0_foreL
+  bounds: 1378,514,44,67
+SW_cheer43_foreL
+  bounds: 1426,514,42,67
+W_idle0_thighR
+  bounds: 1473,514,73,66
+SW_walk15_thighL
+  bounds: 1550,514,65,66
+W_greet60_foreR
+  bounds: 1619,514,56,66
+S_walk15_thighL
+  bounds: 2,586,55,66
+SW_walk15_bootL
+  bounds: 61,586,51,66
+S_walk0_foreL
+  bounds: 117,586,45,66
+SW_dance126_upperL
+  bounds: 166,586,44,66
+W_walk0_upperL
+  bounds: 214,586,44,66
+S_greet11_foreR
+  bounds: 262,586,43,66
+SE_greet7_foreR
+  bounds: 309,586,42,66
+SE_walk0_thighR
+  bounds: 356,586,66,66
+W_walk0_thighR
+  bounds: 426,586,60,66
+W_take39_upperL
+  bounds: 490,586,52,66
+E_greet51_upperR
+  bounds: 546,586,48,66
+SE_idle0_foreL
+  bounds: 598,586,46,66
+S_idle0_upperR
+  bounds: 648,586,45,66
+W_idle0_foreL
+  bounds: 697,586,43,66
+S_take70_upperR
+  bounds: 744,586,36,66
+NE_greet39_foreR
+  bounds: 785,586,36,66
+SE_idle0_thighR
+  bounds: 825,586,80,65
+SW_idle0_thighL
+  bounds: 909,586,73,65
+SE_cheer30_upperL
+  bounds: 987,586,68,65
+NW_take70_upperL
+  bounds: 1059,586,64,65
+SW_cheer9_foreR
+  bounds: 1127,586,63,65
+SE_cheer19_upperL
+  bounds: 1195,586,61,65
+SW_idle0_upperL
+  bounds: 1260,586,56,65
+S_idle0_bootL
+  bounds: 1321,586,55,65
+E_idle0_upperR
+  bounds: 1380,586,48,65
+S_idle0_shinR
+  bounds: 1432,586,47,65
+E_walk0_foreL
+  bounds: 1483,586,44,65
+N_greet19_foreR
+  bounds: 1531,586,39,65
+N_greet51_foreR
+  bounds: 1575,586,39,65
+SW_cheer30_upperR
+  bounds: 2,657,71,65
+SW_greet11_foreR
+  bounds: 77,657,64,65
+SE_cheer43_foreL
+  bounds: 1618,586,59,65
+N_greet70_upperR
+  bounds: 145,657,55,65
+SE_idle0_upperR
+  bounds: 204,657,52,65
+NW_walk0_upperR
+  bounds: 260,657,49,65
+NW_greet51_foreR
+  bounds: 313,657,49,65
+SW_cheer30_foreL
+  bounds: 366,657,46,65
+NW_walk0_foreL
+  bounds: 416,657,45,65
+W_walk0_foreL
+  bounds: 465,657,43,65
+SE_greet70_foreR
+  bounds: 513,657,43,65
+NW_carry0_upperR
+  bounds: 560,657,41,65
+N_greet30_foreR
+  bounds: 605,657,40,65
+NE_greet51_foreR
+  bounds: 649,657,38,65
+S_cheer19_upperR
+  bounds: 691,657,59,64
+SE_greet70_upperR
+  bounds: 754,657,58,64
+SE_greet30_upperR
+  bounds: 816,657,57,64
+SE_greet7_upperR
+  bounds: 877,657,56,64
+NW_greet7_upperR
+  bounds: 937,657,56,64
+SW_cheer43_foreR
+  bounds: 998,657,56,64
+S_greet70_upperR
+  bounds: 1058,657,53,64
+W_carry0_upperR
+  bounds: 1115,657,48,64
+SE_take16_upperR
+  bounds: 1167,657,47,64
+SW_cheer19_foreR
+  bounds: 1219,657,45,64
+NW_idle0_foreL
+  bounds: 1268,657,45,64
+SE_cheer9_foreR
+  bounds: 1318,657,43,64
+S_walk0_upperR
+  bounds: 1365,657,43,64
+S_walk15_shinL
+  bounds: 1413,657,42,64
+NE_carry0_upperL
+  bounds: 1459,657,41,64
+N_greet39_foreR
+  bounds: 1505,657,40,64
+S_take39_upperR
+  bounds: 1549,657,37,64
+S_cheer19_upperL
+  bounds: 1591,657,62,64
+S_idle0_thighL
+  bounds: 2,726,60,64
+E_walk0_foreR
+  bounds: 66,726,54,64
+SE_dance12_upperR
+  bounds: 125,726,52,64
+SE_walk0_foreR
+  bounds: 181,726,47,64
+SW_dance74_upperL
+  bounds: 233,726,47,64
+SW_take16_upperL
+  bounds: 284,726,47,64
+SE_walk0_upperL
+  bounds: 335,726,46,64
+E_greet30_upperR
+  bounds: 386,726,46,64
+E_greet24_upperR
+  bounds: 436,726,45,64
+E_greet39_upperR
+  bounds: 485,726,45,64
+E_idle0_foreR
+  bounds: 534,726,43,64
+NE_take39_foreR
+  bounds: 581,726,42,64
+SW_carry0_upperL
+  bounds: 627,726,41,64
+NE_carry0_upperR
+  bounds: 673,726,41,64
+NE_greet30_foreR
+  bounds: 718,726,36,64
+S_idle0_thighR
+  bounds: 758,726,58,63
+W_walk0_foreR
+  bounds: 820,726,55,63
+E_greet7_foreR
+  bounds: 879,726,53,63
+NE_walk0_upperL
+  bounds: 937,726,53,63
+NE_idle0_foreR
+  bounds: 994,726,50,63
+SE_cheer30_foreR
+  bounds: 1048,726,47,63
+S_greet7_upperR
+  bounds: 1100,726,47,63
+S_idle0_upperL
+  bounds: 1151,726,45,63
+E_carry0_upperL
+  bounds: 1201,726,45,63
+N_walk0_foreL
+  bounds: 1250,726,44,63
+NE_walk0_foreL
+  bounds: 1298,726,44,63
+NW_greet65_foreR
+  bounds: 1347,726,41,63
+SE_cheer30_foreL
+  bounds: 1392,726,41,63
+E_take39_upperR
+  bounds: 1437,726,59,63
+SE_cheer43_upperR
+  bounds: 1500,726,57,63
+E_idle0_upperL
+  bounds: 1562,726,56,63
+N_take39_foreR
+  bounds: 2,794,56,63
+NE_take70_upperR
+  bounds: 1622,726,54,63
+SE_cheer9_foreL
+  bounds: 62,794,51,63
+W_idle0_upperR
+  bounds: 118,794,48,63
+NW_carry0_upperL
+  bounds: 170,794,43,63
+N_take16_upperL
+  bounds: 217,794,42,63
+N_greet24_foreR
+  bounds: 263,794,41,63
+NE_greet24_foreR
+  bounds: 308,794,36,63
+W_idle0_upperL
+  bounds: 349,794,56,62
+SW_walk0_thighR
+  bounds: 409,794,53,62
+S_dance126_upperL
+  bounds: 467,794,52,62
+S_cheer19_foreR
+  bounds: 523,794,47,62
+N_take39_foreL
+  bounds: 575,794,47,62
+SW_idle0_upperR
+  bounds: 626,794,46,62
+N_greet15_foreR
+  bounds: 676,794,38,62
+SE_greet19_handR
+  bounds: 718,794,35,62
+SE_walk15_bootL
+  bounds: 758,794,65,62
+SW_walk0_bootR
+  bounds: 827,794,65,62
+E_greet70_foreR
+  bounds: 896,794,60,62
+SE_greet24_upperR
+  bounds: 960,794,55,62
+S_greet65_upperR
+  bounds: 1019,794,54,62
+SE_dance26_upperR
+  bounds: 1078,794,52,62
+N_idle0_foreL
+  bounds: 1134,794,46,62
+NW_greet24_foreR
+  bounds: 1185,794,46,62
+E_carry0_upperR
+  bounds: 1235,794,45,62
+S_dance12_foreL
+  bounds: 1284,794,44,62
+NW_greet15_foreR
+  bounds: 1333,794,57,61
+SW_dance42_upperL
+  bounds: 1394,794,52,61
+NE_take16_upperL
+  bounds: 1450,794,50,61
+SW_walk0_upperR
+  bounds: 1505,794,50,61
+NW_greet30_foreR
+  bounds: 1559,794,49,61
+NW_greet39_foreR
+  bounds: 1612,794,46,61
+S_cheer9_foreL
+  bounds: 2,861,41,61
+SE_greet39_handR
+  bounds: 1643,439,31,61
+W_idle0_bootL
+  bounds: 47,861,63,61
+SE_greet65_upperR
+  bounds: 114,861,59,61
+S_greet15_upperR
+  bounds: 178,861,55,61
+SE_greet11_foreR
+  bounds: 237,861,54,61
+N_take70_upperL
+  bounds: 295,861,53,61
+S_cheer43_upperR
+  bounds: 352,861,47,61
+W_walk0_upperR
+  bounds: 404,861,46,61
+SE_idle0_upperL
+  bounds: 454,861,45,61
+W_carry0_upperL
+  bounds: 503,861,45,61
+E_walk0_upperL
+  bounds: 552,861,44,61
+W_greet24_foreR
+  bounds: 601,861,44,61
+SW_carry0_upperR
+  bounds: 649,861,39,61
+SE_greet51_handR
+  bounds: 692,861,37,61
+E_greet19_handR
+  bounds: 734,861,33,61
+SE_greet24_handR
+  bounds: 771,861,33,61
+SW_greet70_foreR
+  bounds: 809,861,68,60
+E_idle0_bootR
+  bounds: 881,861,66,60
+NE_greet60_upperR
+  bounds: 952,861,57,60
+N_greet65_foreR
+  bounds: 1013,861,55,60
+SW_dance12_upperL
+  bounds: 1072,861,53,60
+N_idle0_foreR
+  bounds: 1130,861,46,60
+E_idle0_foreL
+  bounds: 1180,861,44,60
+E_greet24_foreR
+  bounds: 1229,861,44,60
+SE_carry0_upperR
+  bounds: 1277,861,39,60
+SE_greet30_handR
+  bounds: 1321,861,37,60
+E_greet51_handR
+  bounds: 1362,861,35,60
+SE_greet39_upperR
+  bounds: 1401,861,56,60
+W_greet19_foreR
+  bounds: 1461,861,56,60
+NE_greet7_foreR
+  bounds: 1521,861,56,60
+W_greet7_foreR
+  bounds: 1581,861,55,60
+SE_idle0_thighL
+  bounds: 2,926,54,60
+SE_walk15_thighL
+  bounds: 60,926,53,60
+E_greet30_foreR
+  bounds: 118,926,50,60
+SW_greet7_upperR
+  bounds: 172,926,50,60
+W_idle0_foreR
+  bounds: 226,926,44,60
+SE_carry0_upperL
+  bounds: 274,926,39,60
+SW_greet24_foreR
+  bounds: 1640,861,37,60
+NE_greet15_handR
+  bounds: 317,926,34,60
+S_greet60_handR
+  bounds: 355,926,25,60
+NE_greet19_foreR
+  bounds: 384,926,41,59
+SW_cheer19_handR
+  bounds: 429,926,35,59
+SW_cheer43_upperL
+  bounds: 468,926,62,59
+NW_greet11_upperR
+  bounds: 534,926,61,59
+SE_greet11_upperR
+  bounds: 600,926,58,59
+SW_idle0_thighR
+  bounds: 662,926,55,59
+NE_walk0_foreR
+  bounds: 721,926,51,59
+E_greet39_foreR
+  bounds: 776,926,47,59
+W_greet39_foreR
+  bounds: 827,926,46,59
+NE_idle0_foreL
+  bounds: 877,926,44,59
+SE_cheer19_foreR
+  bounds: 926,926,43,59
+N_take70_upperR
+  bounds: 973,926,40,59
+S_greet24_handR
+  bounds: 1017,926,35,59
+W_greet65_foreR
+  bounds: 1056,926,69,58
+W_walk15_bootL
+  bounds: 1129,926,68,58
+E_walk0_bootR
+  bounds: 1202,926,67,58
+S_cheer30_upperR
+  bounds: 1273,926,66,58
+S_dance12_upperR
+  bounds: 1344,926,56,58
+NW_take39_foreL
+  bounds: 1404,926,52,58
+S_take70_upperL
+  bounds: 1460,926,49,58
+W_greet7_upperR
+  bounds: 1514,926,47,58
+S_cheer43_upperL
+  bounds: 1565,926,47,58
+S_greet60_upperR
+  bounds: 1616,926,44,58
+SE_cheer43_handR
+  bounds: 2,990,39,58
+E_greet39_handR
+  bounds: 45,990,39,58
+E_greet30_handR
+  bounds: 88,990,36,58
+S_greet7_handR
+  bounds: 129,990,36,58
+SW_cheer43_handL
+  bounds: 169,990,33,58
+SW_cheer9_foreL
+  bounds: 206,990,59,58
+SW_dance58_upperL
+  bounds: 269,990,54,58
+SW_cheer43_upperR
+  bounds: 327,990,49,58
+N_take16_foreL
+  bounds: 380,990,41,58
+S_greet19_upperR
+  bounds: 426,990,39,58
+S_greet19_handR
+  bounds: 469,990,38,58
+SE_cheer9_handR
+  bounds: 511,990,35,58
+SE_greet60_handR
+  bounds: 551,990,32,58
+SE_greet15_upperR
+  bounds: 587,990,60,57
+SW_take16_foreR
+  bounds: 652,990,52,57
+SW_cheer19_upperL
+  bounds: 708,990,49,57
+S_greet11_upperR
+  bounds: 761,990,48,57
+NW_walk0_foreR
+  bounds: 813,990,47,57
+W_greet65_handR
+  bounds: 864,990,45,57
+SW_greet39_foreR
+  bounds: 913,990,36,57
+SW_dance12_handL
+  bounds: 954,990,33,57
+SE_greet7_handR
+  bounds: 991,990,32,57
+SW_greet60_handR
+  bounds: 1027,990,26,57
+N_greet15_handR
+  bounds: 1058,990,26,57
+S_cheer30_upperL
+  bounds: 1088,990,68,57
+SE_cheer43_upperL
+  bounds: 1160,990,47,57
+SE_dance26_foreL
+  bounds: 1212,990,44,57
+NW_idle0_foreR
+  bounds: 1260,990,43,57
+SE_dance12_handR
+  bounds: 1307,990,41,57
+S_greet51_upperR
+  bounds: 1352,990,41,57
+S_take16_upperR
+  bounds: 1398,990,38,57
+NW_take39_upperL
+  bounds: 1440,990,71,56
+SE_dance12_foreL
+  bounds: 1515,990,66,56
+SW_dance12_foreR
+  bounds: 1585,990,65,56
+SW_greet70_upperR
+  bounds: 2,1053,58,56
+E_greet51_foreR
+  bounds: 64,1053,53,56
+W_greet51_foreR
+  bounds: 122,1053,53,56
+SE_take70_foreL
+  bounds: 179,1053,52,56
+S_take39_upperL
+  bounds: 235,1053,50,56
+S_greet30_upperR
+  bounds: 289,1053,44,56
+S_dance12_foreR
+  bounds: 337,1053,42,56
+NW_take70_upperR
+  bounds: 383,1053,40,56
+SW_walk0_handR
+  bounds: 427,1053,25,56
+SW_idle0_bootR
+  bounds: 457,1053,69,56
+N_greet15_upperR
+  bounds: 530,1053,57,56
+SE_greet24_foreR
+  bounds: 591,1053,47,56
+NW_greet15_handR
+  bounds: 642,1053,44,56
+N_greet65_handR
+  bounds: 691,1053,44,56
+S_carry0_upperL
+  bounds: 739,1053,43,56
+S_greet39_upperR
+  bounds: 786,1053,43,56
+S_greet24_foreR
+  bounds: 833,1053,41,56
+S_greet39_handR
+  bounds: 878,1053,41,56
+N_take16_upperR
+  bounds: 923,1053,41,56
+E_greet60_handR
+  bounds: 968,1053,34,56
+SE_cheer19_handL
+  bounds: 1006,1053,33,56
+S_walk0_handR
+  bounds: 1044,1053,31,56
+SW_take70_handR
+  bounds: 1079,1053,30,56
+NW_greet65_handR
+  bounds: 1113,1053,30,56
+SW_take39_upperR
+  bounds: 1147,1053,62,55
+NE_greet19_upperR
+  bounds: 1213,1053,61,55
+SW_dance12_upperR
+  bounds: 1278,1053,49,55
+N_walk0_foreR
+  bounds: 1331,1053,44,55
+E_greet24_handR
+  bounds: 1379,1053,44,55
+S_cheer30_foreR
+  bounds: 1427,1053,42,55
+E_greet7_handR
+  bounds: 1474,1053,37,55
+S_cheer43_handL
+  bounds: 1515,1053,36,55
+SE_greet60_upperR
+  bounds: 1556,1053,59,55
+S_dance74_upperL
+  bounds: 1619,1053,57,55
+SE_dance74_upperR
+  bounds: 2,1113,56,55
+SE_dance12_upperL
+  bounds: 62,1113,49,55
+SW_greet11_upperR
+  bounds: 115,1113,48,55
+N_greet7_foreR
+  bounds: 167,1113,48,55
+SW_cheer30_handR
+  bounds: 219,1113,33,55
+SW_dance147_upperL
+  bounds: 257,1113,59,54
+N_greet65_upperR
+  bounds: 320,1113,57,54
+NE_greet60_foreR
+  bounds: 381,1113,51,54
+W_greet11_upperR
+  bounds: 437,1113,50,54
+S_dance12_upperL
+  bounds: 491,1113,47,54
+S_take16_foreR
+  bounds: 542,1113,44,54
+SW_cheer30_foreR
+  bounds: 590,1113,42,54
+S_cheer19_handR
+  bounds: 636,1113,38,54
+S_cheer19_handL
+  bounds: 679,1113,35,54
+S_dance12_handR
+  bounds: 718,1113,35,54
+SW_cheer30_handL
+  bounds: 757,1113,32,54
+S_cheer30_handL
+  bounds: 794,1113,30,54
+SE_cheer30_handL
+  bounds: 828,1113,29,54
+S_idle0_handR
+  bounds: 861,1113,27,54
+W_take16_upperL
+  bounds: 892,1113,69,54
+SE_take39_upperL
+  bounds: 966,1113,68,54
+NE_greet15_foreR
+  bounds: 1038,1113,60,54
+SW_cheer30_upperL
+  bounds: 1103,1113,58,54
+SW_greet60_foreR
+  bounds: 1165,1113,51,54
+S_dance26_upperL
+  bounds: 1220,1113,51,54
+S_dance147_upperR
+  bounds: 1275,1113,50,54
+W_greet30_upperR
+  bounds: 1330,1113,50,54
+S_greet24_upperR
+  bounds: 1384,1113,47,54
+SW_dance26_upperR
+  bounds: 1436,1113,47,54
+S_greet51_handR
+  bounds: 1487,1113,46,54
+N_take16_foreR
+  bounds: 1537,1113,44,54
+S_dance12_handL
+  bounds: 1585,1113,43,54
+SW_greet51_foreR
+  bounds: 1632,1113,38,54
+SE_walk0_handR
+  bounds: 2,1172,36,54
+SW_greet30_foreR
+  bounds: 42,1172,36,54
+SE_greet70_handR
+  bounds: 82,1172,29,54
+NE_greet60_handR
+  bounds: 115,1172,26,54
+NE_greet51_upperR
+  bounds: 146,1172,62,53
+SE_take16_foreL
+  bounds: 212,1172,57,53
+S_dance26_upperR
+  bounds: 273,1172,50,53
+W_greet30_foreR
+  bounds: 327,1172,49,53
+SE_cheer30_upperR
+  bounds: 381,1172,48,53
+N_carry0_foreL
+  bounds: 433,1172,43,53
+S_greet39_foreR
+  bounds: 481,1172,40,53
+E_idle0_handR
+  bounds: 525,1172,28,53
+SE_take16_upperL
+  bounds: 558,1172,74,53
+E_take39_foreR
+  bounds: 636,1172,64,53
+SE_greet19_upperR
+  bounds: 704,1172,57,53
+NW_take16_foreL
+  bounds: 765,1172,56,53
+N_idle0_bootL
+  bounds: 825,1172,55,53
+W_greet24_upperR
+  bounds: 884,1172,54,53
+S_greet30_handR
+  bounds: 943,1172,47,53
+NE_idle0_bootL
+  bounds: 994,1172,41,53
+S_take70_handR
+  bounds: 1040,1172,40,53
+S_cheer43_handR
+  bounds: 1084,1172,36,53
+NE_greet19_handR
+  bounds: 1124,1172,35,53
+S_cheer30_handR
+  bounds: 1164,1172,34,53
+SE_idle0_handR
+  bounds: 1202,1172,31,53
+N_walk0_handL
+  bounds: 1238,1172,31,53
+NE_idle0_handR
+  bounds: 1273,1172,26,53
+SE_idle0_bootL
+  bounds: 1303,1172,69,52
+E_take16_upperR
+  bounds: 1377,1172,67,52
+W_take70_foreR
+  bounds: 1448,1172,67,52
+NE_take16_foreL
+  bounds: 1519,1172,66,52
+NE_take39_upperR
+  bounds: 1589,1172,64,52
+NW_greet70_upperR
+  bounds: 2,1230,58,52
+W_take39_upperR
+  bounds: 64,1230,57,52
+NW_carry0_foreR
+  bounds: 125,1230,57,52
+S_greet70_handR
+  bounds: 186,1230,51,52
+NE_take16_foreR
+  bounds: 241,1230,49,52
+SE_greet39_foreR
+  bounds: 294,1230,48,52
+S_take70_foreL
+  bounds: 346,1230,48,52
+NE_take70_upperL
+  bounds: 398,1230,45,52
+SW_greet19_foreR
+  bounds: 448,1230,41,52
+E_walk0_handR
+  bounds: 493,1230,31,52
+SW_idle0_handL
+  bounds: 528,1230,27,52
+NE_greet70_foreR
+  bounds: 560,1230,66,52
+SW_take16_upperR
+  bounds: 630,1230,65,52
+SE_dance42_upperR
+  bounds: 700,1230,59,52
+E_greet19_foreR
+  bounds: 763,1230,56,52
+SE_dance147_foreL
+  bounds: 823,1230,54,52
+SW_dance12_foreL
+  bounds: 881,1230,53,52
+W_take70_upperR
+  bounds: 938,1230,50,52
+N_take39_upperL
+  bounds: 992,1230,50,52
+S_dance42_upperR
+  bounds: 1046,1230,47,52
+NW_greet7_foreR
+  bounds: 1098,1230,44,52
+SE_dance74_foreL
+  bounds: 1146,1230,44,52
+S_carry0_upperR
+  bounds: 1194,1230,43,52
+SW_take70_foreR
+  bounds: 1242,1230,42,52
+S_greet30_foreR
+  bounds: 1288,1230,40,52
+SW_greet7_handR
+  bounds: 1332,1230,39,52
+W_walk0_handR
+  bounds: 1376,1230,31,52
+S_idle0_handL
+  bounds: 1411,1230,25,52
+SW_dance26_foreR
+  bounds: 1440,1230,61,51
+SE_greet51_upperR
+  bounds: 1505,1230,58,51
+S_dance26_foreL
+  bounds: 1567,1230,56,51
+SE_greet30_foreR
+  bounds: 2,1287,52,51
+W_greet39_upperR
+  bounds: 58,1287,52,51
+NW_take16_upperR
+  bounds: 1627,1230,50,51
+W_greet51_upperR
+  bounds: 115,1287,49,51
+S_dance58_upperR
+  bounds: 168,1287,48,51
+SW_dance147_foreR
+  bounds: 220,1287,44,51
+E_greet15_handR
+  bounds: 269,1287,43,51
+W_greet15_handR
+  bounds: 316,1287,43,51
+NE_greet51_handR
+  bounds: 363,1287,43,51
+S_take16_upperL
+  bounds: 410,1287,42,51
+N_take39_upperR
+  bounds: 456,1287,41,51
+S_dance147_handR
+  bounds: 501,1287,33,51
+SE_cheer30_handR
+  bounds: 538,1287,31,51
+NW_walk0_handL
+  bounds: 573,1287,25,51
+NE_take39_foreL
+  bounds: 602,1287,67,51
+NE_greet39_upperR
+  bounds: 673,1287,65,51
+E_idle0_bootL
+  bounds: 742,1287,64,51
+SE_dance58_upperR
+  bounds: 810,1287,60,51
+SE_cheer9_upperL
+  bounds: 874,1287,59,51
+W_greet70_upperR
+  bounds: 937,1287,48,51
+NW_idle0_bootR
+  bounds: 989,1287,44,51
+NE_take70_foreR
+  bounds: 1038,1287,44,51
+S_take16_foreL
+  bounds: 1086,1287,41,51
+N_take39_handL
+  bounds: 1132,1287,41,51
+NE_walk0_handL
+  bounds: 1177,1287,33,51
+W_greet60_handR
+  bounds: 1215,1287,31,51
+N_greet60_handR
+  bounds: 1250,1287,24,51
+W_greet15_foreR
+  bounds: 1279,1287,73,50
+NE_greet30_upperR
+  bounds: 1356,1287,64,50
+SW_take16_foreL
+  bounds: 1424,1287,63,50
+N_idle0_bootR
+  bounds: 1491,1287,52,50
+W_greet19_upperR
+  bounds: 1547,1287,49,50
+S_dance126_upperR
+  bounds: 1601,1287,47,50
+S_dance26_foreR
+  bounds: 2,1342,42,50
+E_take70_foreL
+  bounds: 48,1342,72,50
+SW_cheer9_upperL
+  bounds: 124,1342,65,50
+SE_dance12_foreR
+  bounds: 193,1342,60,50
+S_take70_foreR
+  bounds: 257,1342,58,50
+SW_greet15_upperR
+  bounds: 319,1342,47,50
+N_walk0_bootR
+  bounds: 370,1342,45,50
+SW_greet19_handR
+  bounds: 419,1342,35,50
+SW_cheer19_handL
+  bounds: 459,1342,35,50
+S_dance74_foreL
+  bounds: 498,1342,59,49
+NW_greet15_upperR
+  bounds: 561,1342,57,49
+W_take70_handR
+  bounds: 622,1342,56,49
+SE_take39_foreL
+  bounds: 682,1342,51,49
+SW_dance147_upperR
+  bounds: 738,1342,51,49
+NE_greet30_handR
+  bounds: 793,1342,46,49
+S_cheer9_handR
+  bounds: 843,1342,45,49
+S_dance147_foreL
+  bounds: 892,1342,44,49
+SW_dance42_upperR
+  bounds: 940,1342,40,49
+S_greet51_foreR
+  bounds: 984,1342,39,49
+SW_dance147_handR
+  bounds: 1028,1342,38,49
+S_dance26_handR
+  bounds: 1070,1342,28,49
+NE_greet24_upperR
+  bounds: 1102,1342,66,49
+NE_walk0_bootR
+  bounds: 1173,1342,65,49
+NW_carry0_foreL
+  bounds: 1242,1342,61,49
+SE_dance126_upperR
+  bounds: 1307,1342,57,49
+SW_take70_upperR
+  bounds: 1368,1342,54,49
+S_dance58_upperL
+  bounds: 1426,1342,50,49
+NE_greet39_handR
+  bounds: 1480,1342,45,49
+S_cheer9_handL
+  bounds: 1529,1342,35,49
+W_idle0_handL
+  bounds: 1568,1342,29,49
+N_idle0_handR
+  bounds: 1601,1342,27,49
+E_walk15_bootL
+  bounds: 2,1397,68,48
+W_idle0_bootR
+  bounds: 74,1397,66,48
+SE_take70_upperL
+  bounds: 144,1397,61,48
+SW_greet51_upperR
+  bounds: 210,1397,61,48
+SW_greet65_upperR
+  bounds: 275,1397,53,48
+S_dance147_upperL
+  bounds: 332,1397,52,48
+NW_walk0_bootR
+  bounds: 388,1397,51,48
+E_greet70_handR
+  bounds: 444,1397,50,48
+SE_dance126_upperL
+  bounds: 498,1397,50,48
+E_take70_upperL
+  bounds: 552,1397,49,48
+SE_dance58_upperL
+  bounds: 605,1397,49,48
+SW_cheer9_upperR
+  bounds: 1632,1342,44,48
+N_walk15_bootL
+  bounds: 658,1397,44,48
+S_dance74_upperR
+  bounds: 706,1397,41,48
+NW_take39_handL
+  bounds: 751,1397,34,48
+SE_idle0_handL
+  bounds: 789,1397,26,48
+N_idle0_handL
+  bounds: 1652,1287,25,48
+SW_idle0_handR
+  bounds: 820,1397,24,48
+NW_take16_upperL
+  bounds: 848,1397,76,48
+NW_idle0_bootL
+  bounds: 928,1397,69,48
+NE_idle0_bootR
+  bounds: 1002,1397,69,48
+W_walk0_bootR
+  bounds: 1075,1397,67,48
+S_cheer9_upperL
+  bounds: 1147,1397,62,48
+NE_walk15_bootL
+  bounds: 1213,1397,51,48
+SE_greet51_foreR
+  bounds: 1268,1397,51,48
+SE_dance147_upperL
+  bounds: 1323,1397,49,48
+W_greet60_upperR
+  bounds: 1377,1397,49,48
+SW_greet65_handR
+  bounds: 1430,1397,46,48
+SW_greet24_handR
+  bounds: 1481,1397,45,48
+SW_dance126_upperR
+  bounds: 1530,1397,45,48
+SE_cheer19_upperR
+  bounds: 1579,1397,43,48
+N_take39_handR
+  bounds: 1626,1397,40,48
+W_walk0_handL
+  bounds: 2,1449,32,48
+NW_idle0_handL
+  bounds: 38,1449,26,48
+NE_walk0_handR
+  bounds: 69,1449,25,48
+SE_cheer9_upperR
+  bounds: 98,1449,67,47
+E_greet11_foreR
+  bounds: 170,1449,66,47
+NW_walk15_bootL
+  bounds: 240,1449,65,47
+E_take39_upperL
+  bounds: 309,1449,52,47
+SE_dance126_handL
+  bounds: 366,1449,36,47
+E_walk0_handL
+  bounds: 406,1449,32,47
+SE_cheer19_handR
+  bounds: 443,1449,32,47
+S_walk0_handL
+  bounds: 479,1449,31,47
+NW_greet60_handR
+  bounds: 515,1449,30,47
+SW_greet30_upperR
+  bounds: 549,1449,63,47
+NW_greet19_upperR
+  bounds: 616,1449,57,47
+NW_greet30_upperR
+  bounds: 677,1449,57,47
+S_dance126_foreR
+  bounds: 738,1449,55,47
+NW_greet24_upperR
+  bounds: 797,1449,55,47
+S_take39_foreL
+  bounds: 856,1449,45,47
+SE_greet65_foreR
+  bounds: 905,1449,42,47
+NW_take39_upperR
+  bounds: 951,1449,39,47
+NE_greet7_handR
+  bounds: 995,1449,39,47
+SW_walk0_handL
+  bounds: 1038,1449,33,47
+NW_take39_foreR
+  bounds: 1076,1449,70,46
+NE_carry0_foreR
+  bounds: 1150,1449,66,46
+SE_take16_foreR
+  bounds: 1221,1449,66,46
+SW_greet24_upperR
+  bounds: 1291,1449,65,46
+NE_carry0_foreL
+  bounds: 1360,1449,62,46
+N_take70_foreR
+  bounds: 1427,1449,59,46
+NW_greet51_upperR
+  bounds: 1490,1449,58,46
+NW_greet39_upperR
+  bounds: 1552,1449,55,46
+NE_take16_handL
+  bounds: 1612,1449,49,46
+SW_dance74_upperR
+  bounds: 2,1501,46,46
+NE_greet24_handR
+  bounds: 52,1501,45,46
+SE_dance74_foreR
+  bounds: 101,1501,45,46
+SW_dance58_upperR
+  bounds: 150,1501,42,46
+SE_dance74_handL
+  bounds: 196,1501,26,46
+S_dance74_foreR
+  bounds: 227,1501,68,46
+W_greet11_foreR
+  bounds: 299,1501,68,46
+SW_greet39_upperR
+  bounds: 371,1501,63,46
+SW_greet19_upperR
+  bounds: 438,1501,59,46
+NW_greet65_upperR
+  bounds: 502,1501,59,46
+SW_greet60_upperR
+  bounds: 565,1501,58,46
+N_greet70_foreR
+  bounds: 628,1501,58,46
+S_cheer9_upperR
+  bounds: 690,1501,52,46
+NE_take39_handL
+  bounds: 746,1501,52,46
+SE_dance42_upperL
+  bounds: 803,1501,52,46
+S_dance42_upperL
+  bounds: 859,1501,49,46
+W_greet65_upperR
+  bounds: 912,1501,49,46
+SE_dance74_upperL
+  bounds: 966,1501,47,46
+SE_dance126_foreL
+  bounds: 1017,1501,43,46
+SW_take39_foreR
+  bounds: 1064,1501,43,46
+SE_cheer43_handL
+  bounds: 1112,1501,43,46
+SE_dance58_handL
+  bounds: 1159,1501,31,46
+SE_walk0_handL
+  bounds: 1194,1501,25,46
+SW_take70_foreL
+  bounds: 1223,1501,63,45
+NW_greet60_upperR
+  bounds: 1291,1501,58,45
+W_greet15_upperR
+  bounds: 1353,1501,49,45
+S_greet60_foreR
+  bounds: 1407,1501,47,45
+SW_cheer9_handL
+  bounds: 1458,1501,47,45
+SE_dance42_foreL
+  bounds: 1510,1501,47,45
+S_greet19_foreR
+  bounds: 1561,1501,40,45
+NE_take16_handR
+  bounds: 1605,1501,39,45
+SE_dance26_handR
+  bounds: 2,1552,38,45
+SE_dance147_handL
+  bounds: 44,1552,33,45
+NE_take16_upperR
+  bounds: 81,1552,68,45
+W_greet70_foreR
+  bounds: 154,1552,64,45
+N_greet60_upperR
+  bounds: 222,1552,60,45
+SE_dance58_foreL
+  bounds: 286,1552,48,45
+S_dance42_foreL
+  bounds: 338,1552,48,45
+NW_greet70_foreR
+  bounds: 391,1552,44,45
+SE_dance74_handR
+  bounds: 439,1552,37,45
+NW_carry0_handL
+  bounds: 481,1552,37,45
+S_take16_handR
+  bounds: 522,1552,32,45
+E_idle0_handL
+  bounds: 558,1552,29,45
+W_take16_upperR
+  bounds: 592,1552,67,44
+SW_dance42_foreR
+  bounds: 663,1552,62,44
+SE_dance26_upperL
+  bounds: 729,1552,60,44
+NW_take70_foreL
+  bounds: 793,1552,54,44
+E_take39_handR
+  bounds: 851,1552,53,44
+S_take70_handL
+  bounds: 908,1552,43,44
+NE_take39_upperL
+  bounds: 956,1552,43,44
+S_dance42_foreR
+  bounds: 1003,1552,43,44
+S_dance58_handL
+  bounds: 1050,1552,41,44
+NW_walk0_handR
+  bounds: 1095,1552,36,44
+S_greet11_handR
+  bounds: 1135,1552,34,44
+NE_idle0_handL
+  bounds: 1649,1501,27,44
+NE_take39_handR
+  bounds: 1173,1552,26,44
+E_take16_upperL
+  bounds: 1203,1552,69,44
+SW_dance58_foreR
+  bounds: 1277,1552,62,44
+SE_greet19_foreR
+  bounds: 1343,1552,51,44
+SE_cheer9_handL
+  bounds: 1398,1552,48,44
+SE_dance58_handR
+  bounds: 1450,1552,47,44
+SW_greet39_handR
+  bounds: 1501,1552,46,44
+S_dance58_foreR
+  bounds: 1551,1552,45,44
+SE_dance126_foreR
+  bounds: 1600,1552,42,44
+S_dance147_handL
+  bounds: 2,1601,36,44
+SW_greet15_handR
+  bounds: 42,1601,34,44
+N_take16_handR
+  bounds: 1646,1552,31,44
+W_idle0_handR
+  bounds: 80,1601,28,44
+SW_greet65_foreR
+  bounds: 113,1601,70,43
+SW_dance126_foreR
+  bounds: 187,1601,68,43
+W_take39_foreL
+  bounds: 260,1601,68,43
+SW_carry0_foreL
+  bounds: 332,1601,59,43
+NW_greet11_foreR
+  bounds: 395,1601,56,43
+SE_carry0_foreR
+  bounds: 455,1601,55,43
+N_greet11_foreR
+  bounds: 514,1601,46,43
+S_greet15_foreR
+  bounds: 564,1601,41,43
+SW_take39_handR
+  bounds: 610,1601,29,43
+NW_take16_foreR
+  bounds: 643,1601,69,43
+NE_greet65_foreR
+  bounds: 716,1601,68,43
+N_greet30_upperR
+  bounds: 788,1601,61,43
+N_greet19_upperR
+  bounds: 854,1601,61,43
+SE_carry0_foreL
+  bounds: 919,1601,59,43
+SW_greet15_foreR
+  bounds: 982,1601,57,43
+SE_dance26_foreR
+  bounds: 1043,1601,56,43
+SE_dance147_handR
+  bounds: 1103,1601,53,43
+S_greet65_foreR
+  bounds: 1161,1601,51,43
+NE_greet65_handR
+  bounds: 1216,1601,46,43
+SE_greet15_handR
+  bounds: 1266,1601,45,43
+S_carry0_foreL
+  bounds: 1316,1601,43,43
+E_take16_foreL
+  bounds: 1363,1601,65,42
+N_greet24_upperR
+  bounds: 1433,1601,61,42
+N_greet39_upperR
+  bounds: 1498,1601,60,42
+N_greet51_upperR
+  bounds: 1562,1601,60,42
+SW_greet70_handR
+  bounds: 2,1649,56,42
+S_dance147_foreR
+  bounds: 62,1649,53,42
+NW_take16_handR
+  bounds: 1627,1601,50,42
+S_dance74_handL
+  bounds: 120,1649,46,42
+SW_take16_handR
+  bounds: 170,1649,44,42
+SW_cheer43_handR
+  bounds: 218,1649,39,42
+SW_dance74_foreR
+  bounds: 262,1649,67,42
+SE_dance12_handL
+  bounds: 333,1649,57,42
+S_dance58_foreL
+  bounds: 395,1649,50,42
+S_dance58_handR
+  bounds: 449,1649,45,42
+NW_take16_handL
+  bounds: 498,1649,45,42
+SE_take70_handL
+  bounds: 548,1649,44,42
+N_greet19_handR
+  bounds: 596,1649,36,42
+W_greet7_handR
+  bounds: 636,1649,34,42
+NW_take70_foreR
+  bounds: 674,1649,71,41
+W_take16_foreR
+  bounds: 750,1649,66,41
+NE_greet11_foreR
+  bounds: 820,1649,64,41
+E_greet65_foreR
+  bounds: 888,1649,59,41
+E_greet60_foreR
+  bounds: 952,1649,56,41
+SW_greet11_handR
+  bounds: 1012,1649,56,41
+SW_dance12_handR
+  bounds: 1072,1649,55,41
+SE_dance42_foreR
+  bounds: 1131,1649,49,41
+SW_greet51_handR
+  bounds: 1184,1649,43,41
+NW_idle0_handR
+  bounds: 1231,1649,32,41
+N_walk0_handR
+  bounds: 1267,1649,31,41
+E_take70_foreR
+  bounds: 1302,1649,69,41
+W_carry0_foreL
+  bounds: 1375,1649,69,41
+W_take16_foreL
+  bounds: 1448,1649,67,41
+E_take39_foreL
+  bounds: 1519,1649,66,41
+W_take39_handL
+  bounds: 1590,1649,54,41
+S_take39_foreR
+  bounds: 2,1696,51,41
+N_take70_foreL
+  bounds: 57,1696,50,41
+S_carry0_handR
+  bounds: 111,1696,33,41
+W_take70_foreL
+  bounds: 148,1696,70,40
+E_carry0_foreR
+  bounds: 223,1696,67,40
+SE_take70_foreR
+  bounds: 294,1696,70,40
+E_greet15_foreR
+  bounds: 368,1696,68,40
+E_carry0_foreL
+  bounds: 440,1696,68,40
+W_take39_foreR
+  bounds: 512,1696,63,40
+S_dance126_foreL
+  bounds: 580,1696,62,40
+SW_dance26_handR
+  bounds: 646,1696,55,40
+SE_greet15_foreR
+  bounds: 706,1696,53,40
+SW_greet30_handR
+  bounds: 763,1696,46,40
+SE_dance58_foreR
+  bounds: 813,1696,45,40
+SE_greet60_foreR
+  bounds: 862,1696,44,40
+N_carry0_handL
+  bounds: 911,1696,38,40
+S_take16_handL
+  bounds: 1648,1649,29,40
+N_take16_handL
+  bounds: 953,1696,28,40
+SW_dance74_foreL
+  bounds: 985,1696,66,39
+E_take16_foreR
+  bounds: 1056,1696,66,39
+SW_dance26_foreL
+  bounds: 1126,1696,66,39
+SW_dance147_foreL
+  bounds: 1196,1696,63,39
+SW_take39_foreL
+  bounds: 1263,1696,62,39
+NW_carry0_handR
+  bounds: 1329,1696,52,39
+SE_greet11_handR
+  bounds: 1385,1696,48,39
+SE_dance42_handL
+  bounds: 1438,1696,32,39
+S_greet15_handR
+  bounds: 1474,1696,28,39
+W_carry0_foreR
+  bounds: 1507,1696,66,39
+NE_take70_foreL
+  bounds: 1577,1696,66,39
+N_greet51_handR
+  bounds: 2,1741,44,39
+S_take39_handR
+  bounds: 50,1741,42,39
+W_greet19_handR
+  bounds: 97,1741,33,39
+SE_take16_handL
+  bounds: 134,1741,51,38
+NW_greet11_handR
+  bounds: 189,1741,47,38
+S_dance42_handL
+  bounds: 241,1741,41,38
+SW_dance126_foreL
+  bounds: 286,1741,67,38
+NW_take39_handR
+  bounds: 358,1741,58,38
+S_dance126_handL
+  bounds: 420,1741,53,38
+S_carry0_foreR
+  bounds: 477,1741,44,38
+S_carry0_handL
+  bounds: 525,1741,39,38
+NW_take70_handL
+  bounds: 569,1741,34,38
+SE_take39_foreR
+  bounds: 607,1741,66,37
+SW_carry0_foreR
+  bounds: 678,1741,64,37
+N_greet30_handR
+  bounds: 746,1741,46,37
+N_greet39_handR
+  bounds: 796,1741,40,37
+N_take70_handL
+  bounds: 1648,1696,29,37
+SE_dance147_foreR
+  bounds: 841,1741,66,37
+N_carry0_foreR
+  bounds: 911,1741,44,37
+SE_carry0_handL
+  bounds: 960,1741,40,37
+S_dance26_handL
+  bounds: 1004,1741,38,37
+SW_cheer9_handR
+  bounds: 1046,1741,50,36
+SW_carry0_handR
+  bounds: 1100,1741,49,36
+NE_carry0_handR
+  bounds: 1153,1741,45,36
+SE_dance126_handR
+  bounds: 1203,1741,37,36
+N_take70_handR
+  bounds: 1244,1741,36,36
+SE_take70_handR
+  bounds: 1284,1741,56,36
+N_carry0_handR
+  bounds: 1344,1741,33,36
+SE_take39_handL
+  bounds: 1381,1741,37,35
+N_greet24_handR
+  bounds: 1423,1741,35,35
+NW_greet19_handR
+  bounds: 1462,1741,34,35
+SW_dance42_foreL
+  bounds: 1500,1741,61,34
+E_take16_handR
+  bounds: 1565,1741,56,34
+NE_greet70_handR
+  bounds: 2,1784,56,34
+W_carry0_handL
+  bounds: 62,1784,54,34
+W_greet24_handR
+  bounds: 1626,1741,44,34
+E_take70_handL
+  bounds: 121,1784,60,34
+SW_dance147_handL
+  bounds: 185,1784,54,34
+SE_dance42_handR
+  bounds: 243,1784,42,34
+SW_dance58_handL
+  bounds: 289,1784,55,33
+SE_take16_handR
+  bounds: 348,1784,53,33
+NE_carry0_handL
+  bounds: 406,1784,53,33
+SW_take16_handL
+  bounds: 463,1784,52,33
+SW_dance126_handL
+  bounds: 519,1784,50,33
+SW_dance74_handL
+  bounds: 574,1784,56,33
+S_take39_handL
+  bounds: 634,1784,44,33
+W_greet39_handR
+  bounds: 682,1784,39,33
+NW_greet24_handR
+  bounds: 725,1784,31,33
+SW_take70_handL
+  bounds: 761,1784,55,32
+SW_dance58_foreL
+  bounds: 820,1784,63,32
+W_take39_handR
+  bounds: 888,1784,55,32
+NW_take70_handR
+  bounds: 947,1784,54,32
+NE_take70_handL
+  bounds: 1006,1784,50,32
+S_greet65_handR
+  bounds: 1060,1784,45,32
+SE_dance26_handL
+  bounds: 1110,1784,37,32
+NW_greet51_handR
+  bounds: 1151,1784,37,32
+N_greet7_handR
+  bounds: 1192,1784,37,32
+NW_greet39_handR
+  bounds: 1233,1784,30,32
+S_dance74_handR
+  bounds: 1267,1784,55,31
+SE_carry0_handR
+  bounds: 1327,1784,55,31
+SW_dance26_handL
+  bounds: 1386,1784,49,31
+NW_greet30_handR
+  bounds: 1439,1784,37,31
+W_greet51_handR
+  bounds: 1481,1784,35,31
+NW_greet7_handR
+  bounds: 1520,1784,33,31
+E_take16_handL
+  bounds: 1557,1784,57,31
+SW_dance42_handL
+  bounds: 1619,1784,52,31
+N_greet11_handR
+  bounds: 2,1822,29,31
+NE_take70_handR
+  bounds: 1654,990,23,31
+W_greet30_handR
+  bounds: 35,1822,36,30
+W_carry0_handR
+  bounds: 75,1822,58,30
+E_take39_handL
+  bounds: 137,1822,55,30
+E_greet11_handR
+  bounds: 196,1822,60,29
+W_take16_handR
+  bounds: 261,1822,59,29
+SE_take39_handR
+  bounds: 324,1822,58,29
+SW_dance58_handR
+  bounds: 386,1822,57,29
+W_take70_handL
+  bounds: 447,1822,53,29
+S_dance42_handR
+  bounds: 504,1822,46,29
+E_take70_handR
+  bounds: 555,1822,46,29
+E_carry0_handL
+  bounds: 605,1822,57,28
+W_take16_handL
+  bounds: 666,1822,56,28
+W_greet11_handR
+  bounds: 726,1822,55,28
+NE_greet11_handR
+  bounds: 785,1822,49,28
+W_greet70_handR
+  bounds: 839,1822,38,28
+E_greet65_handR
+  bounds: 881,1822,46,27
+SE_greet65_handR
+  bounds: 932,1822,35,27
+SW_take39_handL
+  bounds: 971,1822,54,27
+N_greet70_handR
+  bounds: 1029,1822,40,27
+SW_carry0_handL
+  bounds: 1073,1822,57,26
+SW_dance126_handR
+  bounds: 1135,1822,57,26
+S_dance126_handR
+  bounds: 1196,1822,52,26
+SW_dance74_handR
+  bounds: 1252,1822,55,25
+E_carry0_handR
+  bounds: 1312,1822,58,23
+SW_dance42_handR
+  bounds: 1374,1822,57,23
+NW_greet70_handR
+  bounds: 1657,657,14,18
+blank
+  bounds: 1675,2,1,1

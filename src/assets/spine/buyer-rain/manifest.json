@@ -1,0 +1,409 @@
+{
+ "skins": [
+  "E",
+  "SE",
+  "S",
+  "SW",
+  "W",
+  "NW",
+  "N",
+  "NE"
+ ],
+ "fps": 30,
+ "strideMeters": 0.55,
+ "heightMeters": 1.28,
+ "animations": {
+  "walk-E": {
+   "duration": 1,
+   "loop": true,
+   "events": [
+    {
+     "time": 0.2,
+     "name": "step"
+    },
+    {
+     "time": 0.7,
+     "name": "step"
+    }
+   ]
+  },
+  "carry-E": {
+   "duration": 1,
+   "loop": true,
+   "events": [
+    {
+     "time": 0.2,
+     "name": "step"
+    },
+    {
+     "time": 0.7,
+     "name": "step"
+    }
+   ]
+  },
+  "idle-E": {
+   "duration": 3,
+   "loop": true
+  },
+  "greet-E": {
+   "duration": 3,
+   "loop": false
+  },
+  "take-E": {
+   "duration": 3,
+   "loop": false,
+   "events": [
+    {
+     "time": 1,
+     "name": "handOff"
+    }
+   ]
+  },
+  "walk-SE": {
+   "duration": 1,
+   "loop": true,
+   "events": [
+    {
+     "time": 0.2,
+     "name": "step"
+    },
+    {
+     "time": 0.7,
+     "name": "step"
+    }
+   ]
+  },
+  "carry-SE": {
+   "duration": 1,
+   "loop": true,
+   "events": [
+    {
+     "time": 0.2,
+     "name": "step"
+    },
+    {
+     "time": 0.7,
+     "name": "step"
+    }
+   ]
+  },
+  "idle-SE": {
+   "duration": 3,
+   "loop": true
+  },
+  "greet-SE": {
+   "duration": 3,
+   "loop": false
+  },
+  "take-SE": {
+   "duration": 3,
+   "loop": false,
+   "events": [
+    {
+     "time": 1,
+     "name": "handOff"
+    }
+   ]
+  },
+  "cheer-SE": {
+   "duration": 1.9,
+   "loop": false
+  },
+  "dance-SE": {
+   "duration": 6.5,
+   "loop": true
+  },
+  "walk-S": {
+   "duration": 1,
+   "loop": true,
+   "events": [
+    {
+     "time": 0.2,
+     "name": "step"
+    },
+    {
+     "time": 0.7,
+     "name": "step"
+    }
+   ]
+  },
+  "carry-S": {
+   "duration": 1,
+   "loop": true,
+   "events": [
+    {
+     "time": 0.2,
+     "name": "step"
+    },
+    {
+     "time": 0.7,
+     "name": "step"
+    }
+   ]
+  },
+  "idle-S": {
+   "duration": 3,
+   "loop": true
+  },
+  "greet-S": {
+   "duration": 3,
+   "loop": false
+  },
+  "take-S": {
+   "duration": 3,
+   "loop": false,
+   "events": [
+    {
+     "time": 1,
+     "name": "handOff"
+    }
+   ]
+  },
+  "cheer-S": {
+   "duration": 1.9,
+   "loop": false
+  },
+  "dance-S": {
+   "duration": 6.5,
+   "loop": true
+  },
+  "walk-SW": {
+   "duration": 1,
+   "loop": true,
+   "events": [
+    {
+     "time": 0.2,
+     "name": "step"
+    },
+    {
+     "time": 0.7,
+     "name": "step"
+    }
+   ]
+  },
+  "carry-SW": {
+   "duration": 1,
+   "loop": true,
+   "events": [
+    {
+     "time": 0.2,
+     "name": "step"
+    },
+    {
+     "time": 0.7,
+     "name": "step"
+    }
+   ]
+  },
+  "idle-SW": {
+   "duration": 3,
+   "loop": true
+  },
+  "greet-SW": {
+   "duration": 3,
+   "loop": false
+  },
+  "take-SW": {
+   "duration": 3,
+   "loop": false,
+   "events": [
+    {
+     "time": 1,
+     "name": "handOff"
+    }
+   ]
+  },
+  "cheer-SW": {
+   "duration": 1.9,
+   "loop": false
+  },
+  "dance-SW": {
+   "duration": 6.5,
+   "loop": true
+  },
+  "walk-W": {
+   "duration": 1,
+   "loop": true,
+   "events": [
+    {
+     "time": 0.2,
+     "name": "step"
+    },
+    {
+     "time": 0.7,
+     "name": "step"
+    }
+   ]
+  },
+  "carry-W": {
+   "duration": 1,
+   "loop": true,
+   "events": [
+    {
+     "time": 0.2,
+     "name": "step"
+    },
+    {
+     "time": 0.7,
+     "name": "step"
+    }
+   ]
+  },
+  "idle-W": {
+   "duration": 3,
+   "loop": true
+  },
+  "greet-W": {
+   "duration": 3,
+   "loop": false
+  },
+  "take-W": {
+   "duration": 3,
+   "loop": false,
+   "events": [
+    {
+     "time": 1,
+     "name": "handOff"
+    }
+   ]
+  },
+  "walk-NW": {
+   "duration": 1,
+   "loop": true,
+   "events": [
+    {
+     "time": 0.2,
+     "name": "step"
+    },
+    {
+     "time": 0.7,
+     "name": "step"
+    }
+   ]
+  },
+  "carry-NW": {
+   "duration": 1,
+   "loop": true,
+   "events": [
+    {
+     "time": 0.2,
+     "name": "step"
+    },
+    {
+     "time": 0.7,
+     "name": "step"
+    }
+   ]
+  },
+  "idle-NW": {
+   "duration": 3,
+   "loop": true
+  },
+  "greet-NW": {
+   "duration": 3,
+   "loop": false
+  },
+  "take-NW": {
+   "duration": 3,
+   "loop": false,
+   "events": [
+    {
+     "time": 1,
+     "name": "handOff"
+    }
+   ]
+  },
+  "walk-N": {
+   "duration": 1,
+   "loop": true,
+   "events": [
+    {
+     "time": 0.2,
+     "name": "step"
+    },
+    {
+     "time": 0.7,
+     "name": "step"
+    }
+   ]
+  },
+  "carry-N": {
+   "duration": 1,
+   "loop": true,
+   "events": [
+    {
+     "time": 0.2,
+     "name": "step"
+    },
+    {
+     "time": 0.7,
+     "name": "step"
+    }
+   ]
+  },
+  "idle-N": {
+   "duration": 3,
+   "loop": true
+  },
+  "greet-N": {
+   "duration": 3,
+   "loop": false
+  },
+  "take-N": {
+   "duration": 3,
+   "loop": false,
+   "events": [
+    {
+     "time": 1,
+     "name": "handOff"
+    }
+   ]
+  },
+  "walk-NE": {
+   "duration": 1,
+   "loop": true,
+   "events": [
+    {
+     "time": 0.2,
+     "name": "step"
+    },
+    {
+     "time": 0.7,
+     "name": "step"
+    }
+   ]
+  },
+  "carry-NE": {
+   "duration": 1,
+   "loop": true,
+   "events": [
+    {
+     "time": 0.2,
+     "name": "step"
+    },
+    {
+     "time": 0.7,
+     "name": "step"
+    }
+   ]
+  },
+  "idle-NE": {
+   "duration": 3,
+   "loop": true
+  },
+  "greet-NE": {
+   "duration": 3,
+   "loop": false
+  },
+  "take-NE": {
+   "duration": 3,
+   "loop": false,
+   "events": [
+    {
+     "time": 1,
+     "name": "handOff"
+    }
+   ]
+  }
+ }
+}

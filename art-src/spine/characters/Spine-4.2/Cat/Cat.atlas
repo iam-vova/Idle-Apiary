@@ -1,0 +1,40 @@
+Cat.png
+size: 1312,960
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+E_body
+  bounds: 4,4,642,510
+W_body
+  bounds: 654,4,649,497
+E_tail
+  bounds: 4,522,157,252
+W_pawA
+  bounds: 169,522,211,188
+E_hindB
+  bounds: 388,522,182,179
+W_hindB
+  bounds: 578,522,182,169
+W_wingB
+  bounds: 768,522,125,164
+W_pawB
+  bounds: 901,522,246,163
+E_wingA
+  bounds: 1155,522,127,163
+W_hindA
+  bounds: 4,782,181,149
+W_tail
+  bounds: 193,782,157,149
+E_wingB
+  bounds: 358,782,126,143
+E_pawA
+  bounds: 492,782,211,141
+W_wingA
+  bounds: 711,782,128,138
+E_pawB
+  bounds: 847,782,246,134
+E_hindA
+  bounds: 1101,782,180,114
+blank
+  bounds: 1290,522,2,2

@@ -1,0 +1,173 @@
+{
+  "Bee": {
+    "skins": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+    ],
+    "pixelsPerMeter": 400,
+    "gameScale": 0.25,
+    "root": [
+      0,
+      0
+    ],
+    "rootPixel": [
+      800,
+      1200
+    ],
+    "sprite": {
+      "size": [
+        1600,
+        1600
+      ],
+      "anchor": [
+        800,
+        1200
+      ]
+    },
+    "atlas": [
+      768,
+      1120
+    ],
+    "animations": {
+      "fly-E": {
+        "duration": 0.3333333333333333,
+        "loop": true,
+        "events": []
+      },
+      "hover-E": {
+        "duration": 1,
+        "loop": true,
+        "events": []
+      },
+      "fly-SE": {
+        "duration": 0.3333333333333333,
+        "loop": true,
+        "events": []
+      },
+      "hover-SE": {
+        "duration": 1,
+        "loop": true,
+        "events": []
+      },
+      "fly-S": {
+        "duration": 0.3333333333333333,
+        "loop": true,
+        "events": []
+      },
+      "hover-S": {
+        "duration": 1,
+        "loop": true,
+        "events": []
+      },
+      "fly-SW": {
+        "duration": 0.3333333333333333,
+        "loop": true,
+        "events": []
+      },
+      "hover-SW": {
+        "duration": 1,
+        "loop": true,
+        "events": []
+      },
+      "fly-W": {
+        "duration": 0.3333333333333333,
+        "loop": true,
+        "events": []
+      },
+      "hover-W": {
+        "duration": 1,
+        "loop": true,
+        "events": []
+      },
+      "fly-NW": {
+        "duration": 0.3333333333333333,
+        "loop": true,
+        "events": []
+      },
+      "hover-NW": {
+        "duration": 1,
+        "loop": true,
+        "events": []
+      },
+      "fly-N": {
+        "duration": 0.3333333333333333,
+        "loop": true,
+        "events": []
+      },
+      "hover-N": {
+        "duration": 1,
+        "loop": true,
+        "events": []
+      },
+      "fly-NE": {
+        "duration": 0.3333333333333333,
+        "loop": true,
+        "events": []
+      },
+      "hover-NE": {
+        "duration": 1,
+        "loop": true,
+        "events": []
+      }
+    },
+    "shadows": [],
+    "shadowSlots": [],
+    "groundShadows": [],
+    "localShadows": [],
+    "staticSlots": [],
+    "alphaMode": "straight",
+    "pma": false,
+    "fps": 30,
+    "spine": "4.2",
+    "directions": {
+      "E": [
+        0.707,
+        0.707
+      ],
+      "SE": [
+        1,
+        0
+      ],
+      "S": [
+        0.707,
+        -0.707
+      ],
+      "SW": [
+        0,
+        -1
+      ],
+      "W": [
+        -0.707,
+        -0.707
+      ],
+      "NW": [
+        -1,
+        0
+      ],
+      "N": [
+        -0.707,
+        0.707
+      ],
+      "NE": [
+        0,
+        1
+      ]
+    },
+    "path": "Spine-4.2/Bee/Bee",
+    "skeleton": "Bee",
+    "dynamicSlots": [
+      "body",
+      "wingA",
+      "wingB"
+    ],
+    "wingSpanMeters": 0.55,
+    "wingSpanPixels": 220,
+    "rootType": "bodyCenter"
+  }
+}
