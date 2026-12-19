@@ -6,3 +6,6 @@ dist/
 
 # локальные секреты (ключи API)
 *.local
+
+# worktree сессий Claude
+.claude/worktrees/
