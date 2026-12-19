@@ -1560,7 +1560,8 @@ export async function createBlenderScene(
     if (s.kind === 'festival') return { point: anchorOf('festival'), radius: 2.2 }
     if (s.kind === 'extractor' || s.kind === 'shop') return { point: anchorOf(s.kind), radius: 1.5 }
     if (s.kind === 'melter') return { point: anchorOf('melter'), radius: 1.3 }
-    if (s.kind === 'keeper') return keeper ? { point: { ...keeper.pose().point, z: 0 }, radius: 0.55 } : null
+    // пасечник ходит: его кольцо рисуется в слое актёров (drawKeeperSelection), а не в статичном
+    if (s.kind === 'keeper') return null
     if (s.kind === 'house') return farm.places.has('cottage') ? { point: anchorOf('cottage'), radius: 2.6 } : null
     const obj =
       s.kind === 'hive' ? production.hives.find((h) => h.id === s.id) : production.flowers.find((f) => f.id === s.id)
@@ -1570,9 +1571,22 @@ export async function createBlenderScene(
   /** Светящийся эллипс под выбранной постройкой: лежит на земле, сама постройка рисуется поверх. */
   function drawSelection(context: CanvasRenderingContext2D) {
     const selected = selectedPoint()
-    if (!selected) return
-    const p = projectPoint(selected.point),
-      rx = (frame.width / frame.ortho) * selected.radius,
+    if (selected) drawRing(context, selected.point, selected.radius)
+  }
+  /** Кольцо под пасечником: каждый кадр по его текущей позиции, под фигурами актёров. */
+  function drawKeeperSelection() {
+    if (interaction.selection?.kind !== 'keeper' || !keeper) return
+    const point = { ...keeper.pose().point, z: 0 },
+      radius = 0.55,
+      p = projectPoint(point),
+      rx = (frame.width / frame.ortho) * radius + 24,
+      ry = rx * Math.sin(frame.elevation) + 24
+    coverActor(p.x - rx, p.y - ry, rx * 2, ry * 2)
+    drawRing(ctx!, point, radius)
+  }
+  function drawRing(context: CanvasRenderingContext2D, point: Point3, radius: number) {
+    const p = projectPoint(point),
+      rx = (frame.width / frame.ortho) * radius,
       ry = rx * Math.sin(frame.elevation)
     context.save()
     context.beginPath()
@@ -2407,6 +2421,7 @@ export async function createBlenderScene(
     syncKeeper(options.playing && !document.hidden ? dt : 0)
     if (keeper && keeperAnim !== 'sit' && keeper.pose().anim === 'sit') initial.onSound?.('bench')
     syncVisitors(options.playing && !document.hidden ? dt : 0)
+    drawKeeperSelection()
     // дальние фигуры первыми: ближняя закрывает дальнюю
     const actors = [
       ...figures().map((f) => ({
@@ -2558,12 +2573,6 @@ export async function createBlenderScene(
     /** «Сначала это»: поднять задачу из очереди наверх. */
     keeperPrioritize(index: number) {
       return keeper ? keeper.prioritize(index) : false
-    },
-    /** Точка над головой пасечника на экране — сюда крепится пузырь с текущим делом. */
-    keeperScreenPoint() {
-      if (!keeper) return null
-      const p = projectPoint({ ...keeper.pose().point, z: 2.05 })
-      return { x: camera.x + p.x * camera.scale, y: camera.y + p.y * camera.scale }
     },
     boardScreenPoint() {
       const p = projectPoint({ ...farm.board, z: 1.75 })

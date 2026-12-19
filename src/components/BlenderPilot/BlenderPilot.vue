@@ -65,7 +65,6 @@ import FestivalShow from '../FestivalShow/FestivalShow.vue'
 import LoadingScreen from '../LoadingScreen/LoadingScreen.vue'
 import KeeperDialog from '../KeeperDialog/KeeperDialog.vue'
 import KeeperLine from '../KeeperLine/KeeperLine.vue'
-import KeeperBubble from '../KeeperBubble/KeeperBubble.vue'
 import KeeperPanel from '../KeeperPanel/KeeperPanel.vue'
 import HousePanel from '../HousePanel/HousePanel.vue'
 import { bottleneckHint } from '../../view-models/blender-bottleneck'
@@ -519,16 +518,9 @@ function focusHint() {
 }
 /** Реплика пасечника: новая глава. Сама исчезает через несколько секунд. */
 const keeperLine = ref('')
-/** Экранная точка над пасечником для пузыря с текущим делом. */
-const keeperPoint = ref<{ x: number; y: number } | null>(null)
-/** Текущее дело и очередь пасечника из сцены. */
+/** Текущее дело и очередь пасечника из сцены — показываются только в его панели. */
 const keeperPlan = ref<{ current: string | null; queued: string[] }>({ current: null, queued: [] })
 let keeperPlanKey = ''
-/** Пузырь не нужен, пока пасечник отдыхает или гуляет. */
-const keeperBusy = computed(() => {
-  const now = keeperPlan.value.current
-  return !!now && now !== 'Гуляет' && now !== 'Отдыхает на лавке'
-})
 let keeperLineTimer: ReturnType<typeof setTimeout> | undefined
 function sayKeeper(id: string, text: string) {
   if (wasSeen(id)) return
@@ -1235,12 +1227,8 @@ const moved = (a: Point, b: Point) => Math.abs(a.x - b.x) > 0.1 || Math.abs(a.y 
 /** Значки следуют за постройками, когда камера двигается. */
 /** Камера, состояние игры и стройка одной строкой: если не изменились, экранные точки значков прежние. */
 let markersKey = ''
-/** Пузырь следует за пасечником; план обновляется, только когда меняется. */
+/** План пасечника для его панели; реактивное значение обновляется, только когда меняется. */
 function trackKeeper() {
-  const point = scene?.keeperScreenPoint() ?? null
-  const prev = keeperPoint.value
-  if (!point) keeperPoint.value = null
-  else if (!prev || Math.abs(prev.x - point.x) > 0.5 || Math.abs(prev.y - point.y) > 0.5) keeperPoint.value = point
   const plan = scene?.keeperPlan() ?? { current: null, queued: [] }
   const key = JSON.stringify(plan)
   if (key !== keeperPlanKey) {
@@ -1838,13 +1826,6 @@ onBeforeUnmount(() => {
       @achievements="achievementsOpen = true"
     />
     <TutorialCoach v-if="coach && root" :root="root" :text="coach.text" :dim="coach.dim" @away="focusHint" />
-    <KeeperBubble
-      v-if="!intro && keeperBusy && keeperPoint && selected?.kind !== 'keeper'"
-      :style="{ left: `${keeperPoint.x}px`, top: `${keeperPoint.y}px` }"
-      :text="keeperPlan.current!"
-      :queued="keeperPlan.queued.length"
-      @open="select({ kind: 'keeper' })"
-    />
     <KeeperLine v-if="keeperLine && !intro" :text="keeperLine" @close="keeperLine = ''" />
     <KeeperDialog
       v-if="intro && ready && !scenarioMenu"
