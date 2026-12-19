@@ -139,8 +139,8 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
             <i class="game-icon game-icon--coin" aria-hidden="true"></i>
           </button>
         </template>
-        <div v-else-if="allBuilt" class="build-panel__done">
-          <span class="build-panel__done-badge"><i class="game-icon game-icon--star" aria-hidden="true"></i></span>
+        <div v-else-if="allBuilt" class="game-panel__empty">
+          <span class="game-panel__empty-badge"><i class="game-icon game-icon--star" aria-hidden="true"></i></span>
           <b v-if="noChapters">Всё построено!</b>
           <template v-else>
             <b>Все постройки главы готовы!</b>

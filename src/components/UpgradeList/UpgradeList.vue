@@ -17,7 +17,10 @@ const groups = computed(() =>
 
 <template>
   <div class="upgrade-list">
-    <p v-if="!groups.length" class="game-panel__text">Всё построенное улучшено до конца.</p>
+    <div v-if="!groups.length" class="game-panel__empty">
+      <span class="game-panel__empty-badge"><i class="game-icon game-icon--star" aria-hidden="true"></i></span>
+      <b>Всё улучшено!</b>
+    </div>
     <section v-for="group in groups" :key="group.id" class="upgrade-list__group">
       <h3 class="game-panel__label">{{ group.title }}</h3>
       <article v-for="card in group.cards" :key="card.key" class="upgrade-list__card">
