@@ -15,11 +15,8 @@ import {
   declineOrder,
   inspectBoard,
   orderTask,
-  offerKind,
   requestBuild,
   reservedInHive,
-  rushLeft,
-  rushReward,
   takeOrder,
 } from './homestead'
 
@@ -33,44 +30,6 @@ const advance = (s: ReturnType<typeof setup>, seconds: number) => advanceHomeste
 const collect = (s: ReturnType<typeof setup>) => {
   if (!s.game.shop) for (const h of s.game.hives) if (h.honey > 0) harvestHive(s.game, h.id, s.config)
 }
-/** Идёт время, игрок раз в секунду собирает готовый мёд. */
-const play = (s: ReturnType<typeof setup>, seconds: number) => {
-  for (let t = 0; t < seconds; t++) {
-    collect(s)
-    advance(s, 1)
-  }
-}
-
-describe('срочный заказ', () => {
-  it('успел за отведённое время — платят больше; опоздал — обычная оплата, без штрафа', () => {
-    const s = setup()
-    const offer = s.game.orders.offers.find((o) => offerKind(o.id).name === 'Срочный')!
-    const plain = offer.reward
-    expect(rushReward(s, offer)).toBeGreaterThan(plain)
-    expect(takeOrder(s, offer.id)).toBe(true)
-    expect(rushLeft(s)).toBe(offerKind(offer.id).rushSeconds)
-    advance(s, 60)
-    expect(rushLeft(s)).toBeCloseTo(offerKind(offer.id).rushSeconds! - 60, 0)
-    const rush = rushReward(s, offer)!
-    play(s, 600)
-    expect(rushLeft(s) ?? 0).toBe(0)
-    // заказ передан: в срок — по срочной цене, позже — по обычной
-    const receipt = s.receipts[0]!
-    expect(receipt.reward).toBe(receipt.seconds <= offerKind(offer.id).rushSeconds! ? rush : plain)
-  })
-})
-
-describe('срочный заказ: опоздание', () => {
-  it('не успели — заказ всё равно оплачивается по обычной цене', () => {
-    const s = setup()
-    const offer = s.game.orders.offers.find((o) => offerKind(o.id).name === 'Срочный')!
-    const plain = offer.reward
-    takeOrder(s, offer.id)
-    s.run!.acceptedAt -= 1_000_000 // будто взяли давно
-    play(s, 600)
-    expect(s.receipts[0]?.reward).toBe(plain)
-  })
-})
 
 describe('живая долина: поручения и выдача', () => {
   it('доска покупается один раз и встаёт сразу', () => {

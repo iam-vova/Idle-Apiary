@@ -4,7 +4,6 @@ import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { GOODS_ICONS } from '../../services/goods-icons'
 import { coins, type TradeView } from '../../view-models/blender-farm'
-import { formatDuration } from '../../view-models/slice-orders'
 import PanelHead from '../PanelHead/PanelHead.vue'
 
 const props = defineProps<{
@@ -15,13 +14,6 @@ const props = defineProps<{
 defineEmits<{ accept: [orderId: number]; cancel: []; close: [] }>()
 
 const STEPS = ['Сбор мёда', 'Упаковка', 'Передача']
-/** Сколько мёда для заказа уже есть в ульях и сколько примерно ждать остальное (по темпу ульев нужных сортов). */
-function stockText(offer: TradeView['offers'][number]) {
-  if (!offer.missing) return 'Всё уже есть — можно отдать сразу'
-  const wait =
-    offer.minutes === null ? 'нужный сорт пока не производится' : `ещё ≈ ${Math.max(1, Math.ceil(offer.minutes))} мин`
-  return offer.stock ? `Есть ${offer.stock} из ${offer.amount} · ${wait}` : `Пока ничего нет · ${wait}`
-}
 const sub = computed(() =>
   props.trade.pending
     ? 'Устанавливается'
@@ -77,12 +69,6 @@ const sub = computed(() =>
           ></span>
           <span class="game-bar__text">Собрано {{ trade.active.collected }} из {{ trade.active.amount }}</span>
         </div>
-        <p v-if="trade.active.rush !== null && trade.active.rushLeft !== null" class="board-panel__rush">
-          <template v-if="trade.active.rushLeft > 0">
-            Успеть за {{ formatDuration(trade.active.rushLeft) }} — оплата {{ coins(trade.active.rush) }}
-          </template>
-          <template v-else>Не успели — оплата обычная, без штрафа</template>
-        </p>
         <p v-if="!trade.active.festival" class="board-panel__pay">
           Оплата после передачи
           <b>
@@ -103,10 +89,7 @@ const sub = computed(() =>
     <template v-else-if="trade.owned">
       <article v-for="(offer, i) in trade.offers" :key="offer.id" class="board-panel__offer">
         <div class="board-panel__offer-body">
-          <div class="board-panel__title">
-            <h3>{{ offer.customer }}</h3>
-            <span class="board-panel__kind">{{ offer.kind }}</span>
-          </div>
+          <h3>{{ offer.customer }}</h3>
           <p v-for="row in offer.rows" :key="row.variety" class="board-panel__want">
             <img v-if="row.wax" class="board-panel__good" :src="GOODS_ICONS[row.wax]" alt="" />
             <i
@@ -117,16 +100,8 @@ const sub = computed(() =>
             ></i>
             {{ row.honey }} × {{ row.want }}
           </p>
-          <p class="board-panel__stock" :class="{ 'board-panel__stock--ready': !offer.missing }">
-            {{ stockText(offer) }}
-          </p>
           <p class="board-panel__pay">
             Оплата {{ coins(offer.reward) }}
-            <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-            <span class="board-panel__bonus">+{{ offer.premium }} к продаже</span>
-          </p>
-          <p v-if="offer.rush !== null" class="board-panel__rush">
-            Успеете за {{ formatDuration(offer.rushSeconds) }} — {{ coins(offer.rush) }}
             <i class="game-icon game-icon--coin" aria-hidden="true"></i>
           </p>
         </div>

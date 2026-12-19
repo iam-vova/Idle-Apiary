@@ -1,4 +1,4 @@
-import type { BuildingType, GameState, Order, Point, WaxGood } from '../model/state'
+import type { BuildingType, GameState, Point, WaxGood } from '../model/state'
 import { CONFIG, VARIETIES, type Config, type Variety } from '../model/config'
 import * as commands from '../commands/commands'
 import { freeSlots, slotOf } from '../world/slots'
@@ -210,37 +210,21 @@ export function reservedInHive(s: Homestead, id: number) {
 /**
  * Три вида заказов, на доске всегда по одному, и ни один не выгоднее всегда:
  * малый — быстрые деньги (мало мёда, скоро оплата); крупный — выше цена за банку, но копить долго,
- * а когда сортов больше одного, он просит два сорта сразу; срочный — успел за rushSeconds с момента,
- * как взял, — платят по rush, не успел — по обычной цене, без штрафа.
+ * а когда сортов больше одного, он просит два сорта сразу; средний — между ними.
  */
 export interface OfferKind {
   name: string
   amount: number
   premium: number
-  rush?: number
-  rushSeconds?: number
 }
 export const OFFER_KINDS: readonly OfferKind[] = [
   // подобрано ботом: за 10 минут одними заказами одного вида доход отличается не больше чем на 10–12 %
   { name: 'Малый', amount: 3, premium: 1.7 },
-  { name: 'Срочный', amount: 6, premium: 1.3, rush: 1.8, rushSeconds: 150 },
+  { name: 'Средний', amount: 6, premium: 1.7 },
   { name: 'Крупный', amount: 9, premium: 1.7 },
 ]
 /** Вид заказа по номеру: номера на доске идут так, что все три вида всегда разные. */
 export const offerKind = (id: number) => OFFER_KINDS[(((id - 101) % 3) + 3) % 3]!
-/** Оплата срочного заказа, если успеть (null — заказ не срочный). */
-export const rushReward = (s: Homestead, order: Order) => {
-  const kind = offerKind(order.id)
-  if (!kind.rush || isFestivalOrder(order)) return null
-  return Math.round(orderBaseValue(order.wants, s.config, s.game.shop?.level ?? 0) * kind.rush)
-}
-/** Сколько секунд осталось успеть со срочным заказом; null — не срочный, 0 — время вышло. */
-export const rushLeft = (s: Homestead) => {
-  const order = s.game.orders.active,
-    seconds = order && offerKind(order.id).rushSeconds
-  if (!order || !seconds || !s.run || isFestivalOrder(order)) return null
-  return Math.max(0, seconds - (s.clockMs - s.run.acceptedAt) / 1000)
-}
 /**
  * Предложения доски. Сорт — из тех, что делают ульи: пока все ульи одного сорта, заказы только на него;
  * появился второй — сорта чередуются, крупный заказ берёт два сорта.
@@ -275,10 +259,10 @@ export function refreshOffers(s: Homestead) {
  * дороже обычного. Смешанных больших заказов больше нет: выбор — какой сорт растить под ярмарку.
  */
 export const FAIR_ORDER = { scale: 2, amount: 16, premium: 2.1 }
-/** Изделия воскоплавки в заказах по виду: малый — свечи, срочный — бруски, крупный и ярмарочный — и то и другое. */
+/** Изделия воскоплавки в заказах по виду: малый — свечи, средний — бруски, крупный и ярмарочный — и то и другое. */
 export const WAX_IN_ORDER: Record<string, Partial<Record<WaxGood, number>>> = {
   Малый: { candle: 2 },
-  Срочный: { bar: 3 },
+  Средний: { bar: 3 },
   Крупный: { candle: 2, bar: 2 },
   fair: { candle: 4, bar: 2 },
 }
@@ -404,10 +388,6 @@ function finish(s: Homestead, t: Task) {
   }
   if (t.kind === 'handover' && g.orders.active && s.buyer) {
     const order = g.orders.active
-    // срочный заказ успели — платят больше; не успели — обычная оплата
-    const rush = rushReward(s, order),
-      inTime = rush !== null && (rushLeft(s) ?? 0) > 0
-    if (inTime) order.reward = rush
     if (commands.shipOrder(g).ok) {
       phaseTo(s, 'idle')
       if (s.run) {
@@ -433,7 +413,7 @@ function finish(s: Homestead, t: Task) {
       if (isFestivalOrder(order)) {
         s.festival = 'done'
         log(s, 'Праздничный набор передан. Фестиваль начинается!')
-      } else log(s, `${order.customer}: заказ передан${inTime ? ' вовремя' : ''}, +${order.reward} монет.`)
+      } else log(s, `${order.customer}: заказ передан, +${order.reward} монет.`)
     }
   }
 }

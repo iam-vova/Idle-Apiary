@@ -28,11 +28,8 @@ import {
   availableCoins,
   boardPending,
   isFestivalOrder,
-  offerKind,
   phaseText,
   reservedInHive,
-  rushLeft,
-  rushReward,
   type Homestead,
 } from '../game/slice/homestead'
 import { hiveProblem, hiveStatus, hiveThroughput } from './hive-status'
@@ -246,9 +243,6 @@ export function tradeView(trade: Homestead) {
       ...sliceOrderInfo(game, game.orders.active!),
       /** Праздничный набор: без оплаты, упаковки и передачи. */
       festival: isFestivalOrder(orders.active),
-      /** Срочный заказ: оплата, если успеть, и сколько секунд осталось (0 — не успели, платят обычно). */
-      rush: rushReward(trade, game.orders.active!),
-      rushLeft: rushLeft(trade),
       /** Мёд собран, ждём только изделия из воска. */
       waitingWax:
         orders.active.rows.every((r) => r.wax || r.got >= r.want) &&
@@ -256,13 +250,6 @@ export function tradeView(trade: Homestead) {
     },
     offers: orders.offers.map((o) => ({
       ...o,
-      kind: offerKind(o.id).name,
-      /** Срочный: оплата, если успеть за rushSeconds после того, как взяли. */
-      rush: rushReward(
-        trade,
-        game.orders.offers.find((v) => v.id === o.id)!,
-      ),
-      rushSeconds: offerKind(o.id).rushSeconds ?? 0,
       ...sliceOrderInfo(
         game,
         game.orders.offers.find((v) => v.id === o.id)!,
