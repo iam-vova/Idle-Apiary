@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
   ACHIEVEMENTS,
   ACHIEVEMENT_GROUPS,
@@ -60,35 +60,45 @@ const groups = (Object.keys(ACHIEVEMENT_GROUPS) as AchievementGroup[]).map((grou
 const inGroup = (group: AchievementGroup) => badges.value.filter((b) => b.group === group)
 const openedIn = (group: AchievementGroup) => inGroup(group).filter((b) => b.open).length
 const opened = computed(() => badges.value.filter((b) => b.open).length)
-const share = computed(() => Math.round((opened.value / badges.value.length) * 100))
 
 /** Карточка значка под курсором или последнего нажатого — рядом с ним, в пределах окна. */
 const windowEl = ref<HTMLElement>()
 const hovered = ref<string | null>(null)
 const pinned = ref<string | null>(null)
-const anchors = ref<Record<string, { x: number; y: number; below: boolean }>>({})
+const anchors = ref<Record<string, { x: number; y: number; arrow: number; below: boolean }>>({})
 const shown = computed(() => badges.value.find((b) => b.id === (hovered.value ?? pinned.value)))
 const CARD_WIDTH = 240
-function point(id: string, event: Event) {
+function point(id: string, event: Pick<Event, 'currentTarget'>) {
   const box = windowEl.value?.getBoundingClientRect(),
     icon = (event.currentTarget as HTMLElement).querySelector('.achievements-panel__icon')?.getBoundingClientRect()
   if (!box || !icon) return
-  // по умолчанию — под значком; у нижних рядов — над ним
+  // по умолчанию — под значком; у нижних рядов — над ним. Отступ — под указатель карточки.
   const below = icon.bottom + 120 < box.bottom
   anchors.value[id] = {
     x: Math.min(Math.max(icon.left + icon.width / 2 - box.left, CARD_WIDTH / 2 + 8), box.width - CARD_WIDTH / 2 - 8),
-    y: below ? icon.bottom - box.top + 8 : icon.top - box.top - 8,
+    y: below ? icon.bottom - box.top + 10 : icon.top - box.top - 10,
+    arrow: icon.left + icon.width / 2 - box.left,
     below,
   }
 }
 const anchor = computed(() => shown.value && anchors.value[shown.value.id])
-function enter(id: string, event: Event) {
-  hovered.value = id
-  point(id, event)
+// на ПК карточка — по наведению с короткой задержкой; на сенсорном экране — только по нажатию
+const HOVER_DELAY_MS = 250
+let hoverTimer: ReturnType<typeof setTimeout> | undefined
+function enter(id: string, event: PointerEvent) {
+  if (event.pointerType !== 'mouse') return
+  const target = event.currentTarget
+  clearTimeout(hoverTimer)
+  hoverTimer = setTimeout(() => {
+    hovered.value = id
+    point(id, { currentTarget: target })
+  }, HOVER_DELAY_MS)
 }
 function leave() {
+  clearTimeout(hoverTimer)
   hovered.value = null
 }
+onBeforeUnmount(() => clearTimeout(hoverTimer))
 function pin(id: string, event: Event) {
   pinned.value = id
   point(id, event)
@@ -123,15 +133,16 @@ function unpin() {
           aria-valuemin="0"
           :aria-valuemax="badges.length"
         >
-          <span :style="{ width: `${share}%` }"></span>
+          <span :style="{ width: `${(opened / badges.length) * 100}%` }"></span>
         </span>
-        <b>{{ share }}%</b>
       </div>
       <div class="achievements-panel__body" @click.self="unpin">
         <section v-for="g in groups" :key="g.group" class="achievements-panel__group">
           <h3 :style="{ gridArea: `${g.row} / ${g.column} / auto / span ${inGroup(g.group).length}` }">
             {{ g.title }}
-            <small>{{ openedIn(g.group) }} / {{ inGroup(g.group).length }}</small>
+            <small :class="{ 'achievements-panel__done': openedIn(g.group) === inGroup(g.group).length }">
+              {{ openedIn(g.group) }} / {{ inGroup(g.group).length }}
+            </small>
           </h3>
           <ul>
             <li v-for="(b, i) in inGroup(g.group)" :key="b.id" :style="{ gridArea: `${g.row + 1} / ${g.column + i}` }">
@@ -143,8 +154,8 @@ function unpin() {
                   'achievements-panel__badge--active': shown?.id === b.id,
                 }"
                 :aria-label="`${b.name}. ${b.text}`"
-                @mouseenter="enter(b.id, $event)"
-                @mouseleave="leave"
+                @pointerenter="enter(b.id, $event)"
+                @pointerleave="leave"
                 @focus="pin(b.id, $event)"
                 @click="pin(b.id, $event)"
               >
@@ -157,7 +168,7 @@ function unpin() {
                 <span class="achievements-panel__bar" :class="{ 'achievements-panel__bar--none': !b.share }">
                   <span :style="{ width: b.share }"></span>
                 </span>
-                <span v-if="!b.hidden" class="achievements-panel__title">{{ b.name }}</span>
+                <span class="achievements-panel__title">{{ b.hidden ? '???' : b.name }}</span>
               </button>
             </li>
           </ul>
@@ -167,7 +178,12 @@ function unpin() {
         v-if="shown && anchor"
         class="achievements-panel__card"
         :class="{ 'achievements-panel__card--above': !anchor.below }"
-        :style="{ left: `${anchor.x}px`, top: `${anchor.y}px`, width: `${CARD_WIDTH}px` }"
+        :style="{
+          left: `${anchor.x}px`,
+          top: `${anchor.y}px`,
+          width: `${CARD_WIDTH}px`,
+          '--arrow': `${anchor.arrow - anchor.x + CARD_WIDTH / 2}px`,
+        }"
         aria-live="polite"
       >
         <b>{{ shown.name }}</b>

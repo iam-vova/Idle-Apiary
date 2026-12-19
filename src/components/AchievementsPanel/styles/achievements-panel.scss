@@ -40,7 +40,7 @@
       color: #3f2812;
     }
   }
-  // общий прогресс коллекции: «Открыто N из M», полоса и процент
+  // общий прогресс коллекции: «Открыто N из M» и полоса
   &__total {
     display: flex;
     flex: none;
@@ -51,10 +51,6 @@
     font-weight: 800;
     color: #6b4a2b;
     white-space: nowrap;
-    b {
-      font-weight: 900;
-      color: #8a5a2b;
-    }
   }
   &__total-bar {
     flex: 1;
@@ -109,6 +105,11 @@
       letter-spacing: 0.05em;
       text-transform: uppercase;
       color: #8a5a2b;
+      // раздел собран целиком — счётчик приглушённо-зелёный
+      .achievements-panel__done {
+        color: #5b8a3a;
+        opacity: 1;
+      }
       small {
         margin-left: 4px;
         font-size: 11px;
@@ -146,7 +147,7 @@
     &--secret {
       box-sizing: border-box;
       background: #fff8e6;
-      border: 3px solid #8a5a2b;
+      border: 2px solid #8a5a2b;
       border-radius: 16px;
     }
     img {
@@ -203,6 +204,10 @@
   &__badge:not(&__badge--open) &__title {
     color: #8b7558;
   }
+  &__icon--secret + &__bar + &__title {
+    letter-spacing: 0.1em;
+    color: #b8a07a;
+  }
   &__bar {
     width: 56px;
     height: 5px;
@@ -229,10 +234,24 @@
     text-align: center;
     pointer-events: none;
     background: #fffaf0;
-    border: 3px solid #8a5a2b;
+    border: 2px solid #8a5a2b;
     border-radius: 14px;
     box-shadow: 0 6px 16px rgba(40, 24, 8, 0.25);
     transform: translateX(-50%);
+    // указатель на значок: ромбик с той же рамкой, наполовину спрятанный под карточкой
+    &::before {
+      position: absolute;
+      top: -6px;
+      left: var(--arrow, 50%);
+      width: 10px;
+      height: 10px;
+      margin-left: -6px;
+      content: '';
+      background: inherit;
+      border: solid #8a5a2b;
+      border-width: 2px 0 0 2px;
+      rotate: 45deg;
+    }
     b {
       font-size: 15px;
       color: #3f2812;
@@ -251,6 +270,11 @@
     }
     &--above {
       transform: translate(-50%, -100%);
+      &::before {
+        top: auto;
+        bottom: -6px;
+        rotate: 225deg;
+      }
     }
   }
   &__card &__status--open {
