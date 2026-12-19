@@ -18,18 +18,10 @@ export function melterView(game: GameState, _cfg: Config = CONFIG) {
   const m = game.melter
   if (!m) return null
   const next = m.progress !== null ? m.mode : nextWaxGood(game)
-  const good = next && MELTER_RULES.goods[next]
   // соты плавятся быстрее, чем приходят: игроку показываем один ресурс — воск (с сотами, что ещё плавятся)
   const wax = m.wax + m.comb
   const honeyPerMin = game.hives.reduce((sum, hive) => sum + hiveThroughput(game, hive).honeyPerMin, 0)
   const waxPerMin = Math.min(meltRate(m) * 60, honeyPerMin * combYield(m))
-  /** Что происходит — одной строкой постоянной высоты. */
-  const status =
-    m.progress !== null
-      ? `Отливает: ${good!.name.toLowerCase()} — ${Math.floor((m.progress / good!.time) * 100)}%`
-      : !good
-        ? 'Склад полон — изделия ждут заказов'
-        : `Копит воск: ${good.name.toLowerCase()} — ${fixed(Math.floor(wax * 10) / 10)} из ${good.wax}`
   const nextPrice = melterPrice(m)
   return {
     level: m.level,
@@ -43,7 +35,6 @@ export function melterView(game: GameState, _cfg: Config = CONFIG) {
     help: `С каждой банки мёда — ${fixed(combYield(m))} воска: соты сами уходят в воскоплавку и плавятся. Из воска она сама отливает изделия: сначала то, чего не хватает принятому заказу, потом бруски и свечи по очереди. Готовые изделия сами уходят в заказ.`,
     /** Что отливается сейчас (или будет следующим); null — склад полон. */
     casting: next,
-    status,
     goods: WAX_GOODS.map((g: WaxGood) => ({
       good: g,
       name: MELTER_RULES.goods[g].name,

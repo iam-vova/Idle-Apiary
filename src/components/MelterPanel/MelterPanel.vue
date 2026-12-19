@@ -65,7 +65,6 @@ defineEmits<{ close: []; upgrade: [] }>()
           <span class="melter-panel__stock" title="На складе">{{ g.stock }} / {{ g.cap }}</span>
         </div>
       </div>
-      <p class="game-panel__status">{{ melter.status }}</p>
 
       <h3 v-if="melter.upgrade" class="game-panel__label">Улучшения</h3>
       <RowButton
