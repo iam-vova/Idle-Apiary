@@ -11,7 +11,7 @@ const props = defineProps<{
   /** Подсветить первое предложение: обучение ждёт, что игрок возьмёт заказ. */
   hintAccept: boolean
 }>()
-defineEmits<{ accept: [orderId: number]; cancel: []; close: [] }>()
+defineEmits<{ accept: [orderId: number]; cancel: []; upgrade: []; drop: [orderId: number]; close: [] }>()
 
 const STEPS = ['Сбор мёда', 'Упаковка', 'Передача']
 const sub = computed(() =>
@@ -20,6 +20,10 @@ const sub = computed(() =>
     : props.trade.active
       ? 'Заказ выполняется'
       : `Доступно заказов: ${props.trade.offers.length}`,
+)
+/** Предложения видны, когда доска свободна или можно взять заказ в очередь. */
+const showOffers = computed(
+  () => props.trade.owned && !props.trade.pending && (!props.trade.active || props.trade.canQueue),
 )
 </script>
 
@@ -86,7 +90,38 @@ const sub = computed(() =>
       </button>
     </template>
 
-    <template v-else-if="trade.owned">
+    <section v-if="trade.queued.length" class="board-panel__queue" aria-label="Очередь заказов">
+      <h3 class="board-panel__title">Очередь</h3>
+      <article v-for="order in trade.queued" :key="order.id" class="board-panel__offer">
+        <div class="board-panel__offer-body">
+          <h3>{{ order.customer }}</h3>
+          <p v-for="row in order.rows" :key="row.variety" class="board-panel__want">
+            <img v-if="row.wax" class="board-panel__good" :src="GOODS_ICONS[row.wax]" alt="" />
+            <i
+              v-else
+              class="game-icon game-icon--jar"
+              :class="`board-panel__jar--${row.variety}`"
+              aria-hidden="true"
+            ></i>
+            {{ row.honey }} × {{ row.want }}
+          </p>
+          <p class="board-panel__pay">
+            Оплата {{ coins(order.reward) }}
+            <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+          </p>
+        </div>
+        <button
+          class="game-button game-button--plain game-button--small"
+          :aria-label="`Убрать из очереди: ${order.customer}`"
+          @click="$emit('drop', order.id)"
+        >
+          Убрать
+        </button>
+      </article>
+    </section>
+
+    <template v-if="showOffers">
+      <h3 v-if="trade.active" class="board-panel__title">Можно взять в очередь</h3>
       <article v-for="(offer, i) in trade.offers" :key="offer.id" class="board-panel__offer">
         <div class="board-panel__offer-body">
           <h3>{{ offer.customer }}</h3>
@@ -111,10 +146,23 @@ const sub = computed(() =>
           :aria-label="`Взять заказ: ${offer.customer}`"
           @click="$emit('accept', offer.id)"
         >
-          Взять
+          {{ trade.active ? 'В очередь' : 'Взять' }}
         </button>
       </article>
     </template>
+
+    <section v-if="trade.owned && !trade.pending" class="board-panel__level">
+      <p class="board-panel__level-now">
+        <b>Уровень {{ trade.level }} из {{ trade.maxLevel }}</b>
+      </p>
+      <template v-if="trade.nextText && trade.upgradePrice !== null">
+        <p class="board-panel__level-next">Дальше: {{ trade.nextText.toLowerCase() }}</p>
+        <button class="game-button game-button--small" :disabled="!trade.canUpgrade" @click="$emit('upgrade')">
+          Улучшить · {{ coins(trade.upgradePrice) }}
+          <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+        </button>
+      </template>
+    </section>
   </div>
 </template>
 

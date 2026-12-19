@@ -16,6 +16,8 @@ import {
   startFestival,
   FESTIVAL,
   takeOrder,
+  upgradeBoard,
+  dropQueued,
 } from '../../game/slice/homestead'
 import { layerOf, secondHive, type SceneSelection } from '../../rendering/blender/farm-layout'
 import { buildSlot, type BuildKind } from '../../game/world/build-sites'
@@ -1169,6 +1171,15 @@ function acceptOrder(id: number) {
   takeOrder(session.homestead, id)
   commit()
 }
+function upgradeBoardAction() {
+  if (upgradeBoard(session.homestead)) sfx.expand()
+  else sfx.error()
+  commit()
+}
+function dropOrder(id: number) {
+  dropQueued(session.homestead, id)
+  commit()
+}
 function cancelOrder() {
   declineOrder(session.homestead)
   commit()
@@ -1716,6 +1727,8 @@ onBeforeUnmount(() => {
           :hint-accept="hint === 'accept'"
           @accept="acceptOrder"
           @cancel="cancelOrder"
+          @upgrade="upgradeBoardAction"
+          @drop="dropOrder"
           @close="closePanel"
         />
         <FlowerPanel

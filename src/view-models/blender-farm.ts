@@ -26,14 +26,18 @@ import {
 import type { FlowerBed, Hive } from '../game/model/state'
 import {
   availableCoins,
+  BOARD_LEVEL_TEXT,
+  BOARD_MAX_LEVEL,
   boardPending,
+  boardUpgradePrice,
+  canQueueOrder,
   isFestivalOrder,
   phaseText,
   reservedInHive,
   type Homestead,
 } from '../game/slice/homestead'
 import { hiveProblem, hiveStatus, hiveThroughput } from './hive-status'
-import { describeOrders } from './orders'
+import { describeOrders, viewOrder } from './orders'
 import { sliceOrderInfo } from './slice-orders'
 
 // До первой постройки показывать нечего: панели улья и цветника закрыты, расчёты идут по пустышкам.
@@ -257,6 +261,17 @@ export function tradeView(trade: Homestead) {
     })),
     receipt: trade.receipts[0],
     reservedCoins: game.coins - availableCoins(trade),
+    /** Уровень доски и что даст следующий. */
+    level: trade.boardLevel,
+    maxLevel: BOARD_MAX_LEVEL,
+    levelText: BOARD_LEVEL_TEXT[trade.boardLevel]!,
+    nextText: BOARD_LEVEL_TEXT[trade.boardLevel + 1] ?? null,
+    upgradePrice: boardUpgradePrice(trade),
+    canUpgrade:
+      boardUpgradePrice(trade) !== null && availableCoins(trade) >= boardUpgradePrice(trade)! && !boardPending(trade),
+    /** Заказы в очереди за текущим: ничего под них не собирается. */
+    queued: trade.queued.map((o) => viewOrder(game, o)),
+    canQueue: canQueueOrder(trade),
   }
 }
 export type TradeView = ReturnType<typeof tradeView>

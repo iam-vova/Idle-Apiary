@@ -39,6 +39,8 @@ import {
   buildBoard,
   boardPending,
   takeOrder,
+  upgradeBoard,
+  boardUpgradePrice,
   availableCoins,
   SLICE_RULES,
   FESTIVAL,
@@ -332,6 +334,8 @@ export function gardenRun(cadence: number, onTick?: Tick) {
           price: commands.beePrice(g, CONFIG, lavenderHive.id),
           act: () => purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: lavenderHive.id }),
         })
+      if (s.homestead.board && s.homestead.boardLevel < 2)
+        options.push({ price: boardUpgradePrice(s.homestead), act: () => upgradeBoard(s.homestead) })
       if (!has('second-bed')) options.push({ price: bedPriceOf(CONFIG, 'clover'), act: () => buildBlenderBed(s) })
       if (!has('deep-well')) options.push({ price: wellPrice(CONFIG, g.wellLevel), act: () => upgradeBlenderWell(s) })
       if (s.game.shop && s.game.shop.level < 5)
@@ -404,6 +408,8 @@ export function waxRun(cadence: number, onTick?: Tick) {
       const options: { price: number | null; act: () => unknown }[] = []
       if (!g.melter || (g.melter.level < 2 && !has('melter-press')))
         options.push({ price: melterPrice(g.melter), act: () => upgradeBlenderMelter(s) })
+      if (g.melter && s.homestead.boardLevel < 3)
+        options.push({ price: boardUpgradePrice(s.homestead), act: () => upgradeBoard(s.homestead) })
       if (g.extractor && !has('max-extractor'))
         options.push({
           price: workshopUpgradePrice(CONFIG, 'extractor', g.extractor.level),

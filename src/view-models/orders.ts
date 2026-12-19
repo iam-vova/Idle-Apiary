@@ -23,7 +23,8 @@ export interface OrderView {
   hint: string | null
 }
 
-const viewOrder = (state: GameState, o: Order): OrderView => ({
+/** Представление одного заказа: строки, оплата, подсказка. */
+export const viewOrder = (state: GameState, o: Order): OrderView => ({
   hint: orderHint(state, o),
   id: o.id,
   customer: o.customer,

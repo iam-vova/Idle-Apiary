@@ -7,18 +7,26 @@ import { checkInvariants } from '../systems/invariants'
 import { harvestHive } from '../commands/commands'
 import { LANDMARKS, ROAD, route, sitePoint } from './map'
 import {
+  BOARD_MAX_LEVEL,
   SLICE_RULES,
   advanceHomestead,
   availableCoins,
+  boardUpgradePrice,
   buildBoard,
+  canQueueOrder,
   createHomestead,
   declineOrder,
+  dropQueued,
   inspectBoard,
   orderTask,
+  offerKind,
+  refreshOffers,
   requestBuild,
   reservedInHive,
   takeOrder,
+  upgradeBoard,
 } from './homestead'
+import { createMelter } from './melter'
 
 function setup(shop = false) {
   const s = createHomestead(createSliceSession(0, shop))
@@ -230,6 +238,124 @@ describe('управление очередью и непрерывный цик
     expect(s.receipts[0]?.id).toBe(103)
     expect(s.receipts[0]!.produced).toBeGreaterThanOrEqual(9)
     expect(s.game.stats.ordersShipped).toBe(1)
+    expect(checkInvariants(s.game)).toEqual([])
+  })
+})
+
+describe('уровни доски и очередь заказов', () => {
+  const rich = (s: ReturnType<typeof setup>) => {
+    s.game.coins = 10_000
+    return s
+  }
+  // второй улей другого сорта, чем основной
+  const otherHive = (s: ReturnType<typeof setup>) => {
+    const p = findSlot('g0:h2')!
+    const other = s.variety === 'clover' ? 'buckwheat' : 'clover'
+    addHive(s.game, p.x, p.y).variety = other
+    return other
+  }
+  const toLevel = (s: ReturnType<typeof setup>, level: number) => {
+    while (s.boardLevel < level) expect(upgradeBoard(s)).toBe(true)
+  }
+  it('цены улучшений идут по порядку, после последнего уровня улучшать нечего', () => {
+    const s = rich(setup())
+    expect(s.boardLevel).toBe(1)
+    const prices: (number | null)[] = []
+    for (let i = 0; i < BOARD_MAX_LEVEL; i++) {
+      prices.push(boardUpgradePrice(s))
+      upgradeBoard(s)
+    }
+    expect(prices).toEqual([...SLICE_RULES.boardUpgrades, null])
+    expect(s.boardLevel).toBe(BOARD_MAX_LEVEL)
+    const coins = s.game.coins
+    expect(upgradeBoard(s)).toBe(false)
+    expect([s.boardLevel, s.game.coins]).toEqual([BOARD_MAX_LEVEL, coins])
+  })
+  it('без денег и без доски улучшение отказывает без изменений', () => {
+    const s = setup()
+    s.game.coins = SLICE_RULES.boardUpgrades[0]! - 1
+    expect(upgradeBoard(s)).toBe(false)
+    expect([s.boardLevel, s.game.coins]).toEqual([1, SLICE_RULES.boardUpgrades[0]! - 1])
+    const none = rich(setup())
+    none.board = false
+    expect(boardUpgradePrice(none)).toBeNull()
+    expect(upgradeBoard(none)).toBe(false)
+    expect(none.game.coins).toBe(10_000)
+  })
+  it('уровень 1 — только основной сорт; уровень 2 — другие сорта и смешанный крупный заказ', () => {
+    const s = rich(setup())
+    // вне ярмарки: на ярмарке крупный заказ всегда одного сорта
+    s.game.plots.find((p) => p.id === 'g2')!.unlocked = false
+    const other = otherHive(s)
+    refreshOffers(s)
+    const kinds = () => s.game.orders.offers.flatMap((o) => Object.keys(o.wants))
+    expect(new Set(kinds())).toEqual(new Set([s.variety]))
+    toLevel(s, 2)
+    expect(kinds()).toContain(other)
+    const large = s.game.orders.offers.find((o) => offerKind(o.id).name === 'Крупный')!
+    expect(Object.keys(large.wants)).toHaveLength(2)
+  })
+  it('изделия из воска в заказах — только с воскоплавкой и с уровня 3', () => {
+    const s = rich(setup())
+    const wax = () => s.game.orders.offers.some((o) => o.wants.candle || o.wants.bar)
+    toLevel(s, 3)
+    expect(wax()).toBe(false)
+    s.game.melter = createMelter()
+    refreshOffers(s)
+    expect(wax()).toBe(true)
+    const low = rich(setup())
+    low.game.melter = createMelter()
+    toLevel(low, 2)
+    expect(low.game.orders.offers.some((o) => o.wants.candle || o.wants.bar)).toBe(false)
+  })
+  it('очередь только с уровня 4 и пока занят текущим заказом; не больше двух', () => {
+    const s = rich(setup())
+    expect(takeOrder(s, 101)).toBe(true)
+    const before = s.game.orders.offers.map((o) => o.id)
+    expect(takeOrder(s, 102)).toBe(false)
+    expect(s.game.orders.offers.map((o) => o.id)).toEqual(before)
+    expect(s.queued).toEqual([])
+    toLevel(s, 4)
+    expect(canQueueOrder(s)).toBe(true)
+    expect(takeOrder(s, 102)).toBe(true)
+    expect(s.queued.map((o) => o.id)).toEqual([102])
+    expect(s.game.orders.offers.some((o) => o.id === 102)).toBe(false)
+    expect(takeOrder(s, s.game.orders.offers[0]!.id)).toBe(true)
+    expect(s.queued).toHaveLength(SLICE_RULES.queueSize)
+    expect(canQueueOrder(s)).toBe(false)
+    const offers = s.game.orders.offers.map((o) => o.id)
+    expect(takeOrder(s, offers[0]!)).toBe(false)
+    expect(s.game.orders.offers.map((o) => o.id)).toEqual(offers)
+    // очередь не держит мёд: резерв только у текущего
+    expect(s.queued.every((o) => Object.keys(o.got).length === 0)).toBe(true)
+    expect(checkInvariants(s.game)).toEqual([])
+  })
+  it('отказ от текущего сразу берёт следующий из очереди; лишний можно убрать', () => {
+    const s = rich(setup())
+    toLevel(s, 4)
+    takeOrder(s, 101)
+    takeOrder(s, 102)
+    const third = s.game.orders.offers[0]!.id
+    takeOrder(s, third)
+    expect(dropQueued(s, third)).toBe(true)
+    expect(dropQueued(s, third)).toBe(false)
+    expect(declineOrder(s)).toBe(true)
+    expect(s.game.orders.active?.id).toBe(102)
+    expect(s.phase).toBe('gathering')
+    expect(s.queued).toEqual([])
+  })
+  it('после передачи заказа следующий из очереди начинается сам', () => {
+    const s = rich(setup(true))
+    toLevel(s, 4)
+    s.game.hives[0]!.honey = 3
+    takeOrder(s, 101)
+    takeOrder(s, 102)
+    for (let i = 0; i < 2000 && !s.receipts.length; i++) advance(s, 0.05)
+    expect(s.receipts[0]?.id).toBe(101)
+    expect(s.game.orders.active?.id).toBe(102)
+    expect(s.queued).toEqual([])
+    for (let i = 0; i < 4000 && s.receipts.length < 2; i++) advance(s, 0.05)
+    expect(s.receipts.map((r) => r.id)).toEqual([102, 101])
     expect(checkInvariants(s.game)).toEqual([])
   })
 })

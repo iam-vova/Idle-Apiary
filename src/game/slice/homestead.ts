@@ -1,14 +1,36 @@
-import type { BuildingType, GameState, Point, WaxGood } from '../model/state'
+import type { BuildingType, GameState, Order, Point, WaxGood } from '../model/state'
 import { CONFIG, VARIETIES, type Config, type Variety } from '../model/config'
 import * as commands from '../commands/commands'
 import { freeSlots, slotOf } from '../world/slots'
-import { orderBaseValue, orderNeed, orderReady } from '../systems/orders'
+import { fillOffers, orderBaseValue, orderNeed, orderReady } from '../systems/orders'
 import { catchUp } from '../systems/clock'
-import { isWaxGood } from './melter'
+import { fillOrderGoods, isWaxGood } from './melter'
 import { DEFAULT_HOMESTEAD_MAP, route, sitePoint, type HomesteadMap } from './map'
 
 // доска 30: раньше игрок 2+ минуты копил на неё, не имея других решений
-export const SLICE_RULES = { boardPrice: 15, keeperSpeed: 125, buyerSpeed: 145, workTime: 1.4, packingTime: 2.5 }
+export const SLICE_RULES = {
+  boardPrice: 15,
+  /** Цена улучшения доски до уровня 2, 3, 4. */
+  boardUpgrades: [60, 150, 250] as readonly number[],
+  /** Сколько заказов можно держать в очереди за текущим (уровень доски 4). */
+  queueSize: 2,
+  keeperSpeed: 125,
+  buyerSpeed: 145,
+  workTime: 1.4,
+  packingTime: 2.5,
+}
+/**
+ * Уровни доски открывают новые решения, а не просто +% к оплате:
+ * 1 — заказы только на основной сорт; 2 — все сорта и смешанный крупный заказ;
+ * 3 — изделия из воска в заказах; 4 — очередь заказов за текущим.
+ */
+export const BOARD_MAX_LEVEL = SLICE_RULES.boardUpgrades.length + 1
+export const BOARD_LEVEL_TEXT: Record<number, string> = {
+  1: 'Заказы на основной сорт',
+  2: 'Заказы на все сорта, смешанные крупные',
+  3: 'Заказы на свечи и бруски воска',
+  4: `Очередь: до ${SLICE_RULES.queueSize} заказов за текущим`,
+}
 /**
  * Медовый фестиваль — финал. Площадка строится, затем праздничный набор собирается как особый заказ:
  * мёд всех трёх сортов идёт в него так же, как в обычный заказ, гости приходят за ним по дороге.
@@ -61,6 +83,10 @@ export interface Homestead {
   /** Экономика этой сессии: у каждого сценария своя (кампания — CONFIG). В сохранение не пишется. */
   config: Config
   board: boolean
+  /** Уровень доски объявлений 1..BOARD_MAX_LEVEL: какие заказы появляются и есть ли очередь. */
+  boardLevel: number
+  /** Заказы, взятые в очередь за текущим: мёд под них не резервируется, срочный таймер ещё не идёт. */
+  queued: Order[]
   /** Площадка фестиваля: не построена, построена, праздник состоялся. */
   festival: FestivalStage
   unread: boolean
@@ -109,6 +135,8 @@ export function createHomestead(
     variety,
     config,
     board: false,
+    boardLevel: 1,
+    queued: [],
     festival: 'none',
     unread: true,
     keeper: actor(world.landmarks.home),
@@ -163,6 +191,26 @@ export function buildBoard(s: Homestead) {
   log(s, 'Доска готова. Есть новые объявления!')
   return true
 }
+/** Цена следующего уровня доски; null — доски нет или уровень максимальный. */
+export const boardUpgradePrice = (s: Homestead) =>
+  s.board ? (SLICE_RULES.boardUpgrades[s.boardLevel - 1] ?? null) : null
+export function upgradeBoard(s: Homestead) {
+  const price = boardUpgradePrice(s)
+  if (price === null || boardPending(s) || availableCoins(s) < price) return false
+  s.game.coins -= price
+  s.boardLevel++
+  refreshOffers(s)
+  s.unread = true
+  log(s, `Доска улучшена: ${BOARD_LEVEL_TEXT[s.boardLevel]!.toLowerCase()}.`)
+  return true
+}
+/** Можно ли сейчас взять заказ в очередь, а не сразу. */
+export const canQueueOrder = (s: Homestead) =>
+  s.board &&
+  s.boardLevel >= 4 &&
+  (s.phase !== 'idle' || !!s.game.orders.active) &&
+  s.game.orders.active?.id !== FESTIVAL.orderId &&
+  s.queued.length < SLICE_RULES.queueSize
 export function inspectBoard(s: Homestead) {
   if (!s.board || !s.unread) return
   s.unread = false
@@ -230,7 +278,9 @@ export const offerKind = (id: number) => OFFER_KINDS[(((id - 101) % 3) + 3) % 3]
  * появился второй — сорта чередуются, крупный заказ берёт два сорта.
  */
 export function refreshOffers(s: Homestead) {
-  const made = VARIETIES.filter((v) => s.game.hives.some((h) => h.variety === v))
+  const produced = VARIETIES.filter((v) => s.game.hives.some((h) => h.variety === v))
+  // уровень 1 — только основной сорт; смешанные и другие сорта — с уровня 2
+  const made = s.boardLevel >= 2 ? produced : produced.includes(s.variety) ? [s.variety] : produced.slice(0, 1)
   const fair = isFairSeason(s)
   for (const offer of s.game.orders.offers) {
     const kind = offerKind(offer.id),
@@ -238,7 +288,12 @@ export function refreshOffers(s: Homestead) {
     const variety = made.length ? made[turn % made.length]! : s.variety
     const second = made.length > 1 ? made[(turn + 1) % made.length]! : null
     // с воскоплавкой заказы просят и изделия из воска: у каждого вида свои
-    const wax = s.game.melter ? (fair && kind.name === 'Крупный' ? WAX_IN_ORDER.fair : WAX_IN_ORDER[kind.name]) : {}
+    const wax =
+      s.game.melter && s.boardLevel >= 3
+        ? fair && kind.name === 'Крупный'
+          ? WAX_IN_ORDER.fair
+          : WAX_IN_ORDER[kind.name]
+        : {}
     if (fair && kind.name === 'Крупный') {
       // ярмарочный: много мёда одного сорта и дороже — ради него стоит засадить участок под сорт
       offer.wants = { [variety]: FAIR_ORDER.amount, ...wax }
@@ -268,18 +323,21 @@ export const WAX_IN_ORDER: Record<string, Partial<Record<WaxGood, number>>> = {
 }
 /** Ярмарочные заказы — с последней главы: открыты семена гречихи. */
 export const isFairSeason = (s: Homestead) => s.game.plots.some((p) => p.id === 'g2' && p.unlocked)
+/** Новое предложение того же вида, что взятое: на доске остаются все три вида. */
+function renumberFresh(s: Homestead, before: Set<number>, id: number) {
+  const fresh = s.game.orders.offers.find((o) => !before.has(o.id))
+  if (!fresh) return
+  let next = Math.max(fresh.id, s.game.orders.seq - 1)
+  while (offerKind(next) !== offerKind(id)) next++
+  fresh.id = next
+  s.game.orders.seq = next + 1
+}
 export function takeOrder(s: Homestead, id: number) {
-  if (!s.board || s.phase !== 'idle') return false
+  if (!s.board) return false
+  if (s.phase !== 'idle' || s.game.orders.active) return queueOrder(s, id)
   const before = new Set(s.game.orders.offers.map((o) => o.id))
   if (!commands.acceptOrder(s.game, id, s.config).ok) return false
-  // Новое предложение того же вида, что взятое: на доске остаются все три вида.
-  const fresh = s.game.orders.offers.find((o) => !before.has(o.id))
-  if (fresh) {
-    let next = Math.max(fresh.id, s.game.orders.seq - 1)
-    while (offerKind(next) !== offerKind(id)) next++
-    fresh.id = next
-    s.game.orders.seq = next + 1
-  }
+  renumberFresh(s, before, id)
   refreshOffers(s)
   // Просмотр уже дал информацию; принятое решение заменяет ознакомительный поход.
   s.queue = s.queue.filter((t) => t.kind !== 'visit')
@@ -295,6 +353,38 @@ export function takeOrder(s: Homestead, id: number) {
   log(s, 'Заказ принят. Нужный мёд зарезервирован.')
   return true
 }
+/** Взять заказ в очередь за текущим: ничего не резервирует, оплата и сорта зафиксированы. */
+function queueOrder(s: Homestead, id: number) {
+  const index = s.game.orders.offers.findIndex((o) => o.id === id)
+  if (!canQueueOrder(s) || index < 0) return false
+  const before = new Set(s.game.orders.offers.map((o) => o.id))
+  const [order] = s.game.orders.offers.splice(index, 1)
+  s.queued.push(order!)
+  fillOffers(s.game, s.config)
+  renumberFresh(s, before, id)
+  refreshOffers(s)
+  log(s, `${order!.customer}: заказ в очереди.`)
+  return true
+}
+/** Убрать заказ из очереди: под него ничего не собрано, поэтому просто исчезает. */
+export function dropQueued(s: Homestead, id: number) {
+  const index = s.queued.findIndex((o) => o.id === id)
+  if (index < 0) return false
+  const [order] = s.queued.splice(index, 1)
+  log(s, `${order!.customer}: заказ снят с очереди.`)
+  return true
+}
+/** Текущий заказ закрыт — следующий из очереди становится активным, с резервом и своим таймером. */
+function promoteQueued(s: Homestead) {
+  if (!s.queued.length || s.game.orders.active || s.phase !== 'idle') return
+  const order = s.queued.shift()!
+  s.game.orders.active = order
+  fillOrderGoods(s.game)
+  s.phase = 'gathering'
+  s.deliveryPoint = null
+  s.run = { acceptedAt: s.clockMs, phaseStartedAt: s.clockMs, producedAt: s.game.stats.honeyProduced, durations: {} }
+  log(s, `${order.customer}: заказ из очереди в работе.`)
+}
 /** Построить площадку фестиваля — сразу, как колодец. */
 export function buildFestival(s: Homestead) {
   if (s.festival !== 'none' || availableCoins(s) < FESTIVAL.price) return false
@@ -306,7 +396,7 @@ export function buildFestival(s: Homestead) {
 export const isFestivalOrder = (order: { id: number } | null | undefined) => order?.id === FESTIVAL.orderId
 /** Начать сбор праздничного набора: особый заказ без награды, мёд трёх сортов. */
 export function startFestival(s: Homestead) {
-  if (s.festival !== 'built' || s.phase !== 'idle' || s.game.orders.active) return false
+  if (s.festival !== 'built' || s.phase !== 'idle' || s.game.orders.active || s.queued.length) return false
   s.game.orders.active = {
     id: FESTIVAL.orderId,
     customer: FESTIVAL.customer,
@@ -335,6 +425,7 @@ export function declineOrder(s: Homestead) {
   s.phase = 'idle'
   s.run = null
   log(s, 'Заказ отменён, собранный мёд продан.')
+  promoteQueued(s)
   return true
 }
 function move(a: Actor, dt: number, speed: number) {
@@ -414,6 +505,7 @@ function finish(s: Homestead, t: Task) {
         s.festival = 'done'
         log(s, 'Праздничный набор передан. Фестиваль начинается!')
       } else log(s, `${order.customer}: заказ передан, +${order.reward} монет.`)
+      promoteQueued(s)
     }
   }
 }
@@ -432,6 +524,7 @@ function step(s: Homestead, at: number) {
         s.queue = s.queue.filter((task) => task.orderId !== orderId)
         s.festival = 'done'
         log(s, 'Праздничный набор собран. Фестиваль начинается!')
+        promoteQueued(s)
       }
     } else if (orderReady(s.game.orders.active)) {
       phaseTo(s, 'packing')

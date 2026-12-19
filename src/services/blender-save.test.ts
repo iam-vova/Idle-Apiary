@@ -13,7 +13,7 @@ import {
   savedQuestProgress,
   type FarmProgress,
 } from './blender-save'
-import { buildBoard, takeOrder, declineOrder, SLICE_RULES } from '../game/slice/homestead'
+import { buildBoard, takeOrder, declineOrder, SLICE_RULES, upgradeBoard } from '../game/slice/homestead'
 import { createSnapshotPersistence, safeStorage } from './storage'
 import { chapterStart } from '../view-models/blender-quests'
 import { checkInvariants } from '../game/systems/invariants'
@@ -318,6 +318,59 @@ describe('пустая поляна и старые сохранения', () =>
     expect(loaded.ok && loaded.data.progress).toMatchObject({
       questIndex: chapterStart(4),
       rewardsClaimed: chapterStart(4),
+    })
+  })
+  it('v7 → v8: уровень доски выводится из уже открытого, очередь заказов пуста', () => {
+    const encode = (s: ReturnType<typeof createBlenderProduction>) => {
+      const old = JSON.parse(encodeFarm(s, progress))
+      old.version = 7
+      delete old.homestead.boardLevel
+      delete old.homestead.queued
+      const loaded = decodeFarm(JSON.stringify(old))
+      if (!loaded.ok) throw new Error(loaded.reason)
+      return loaded.data.session.homestead
+    }
+    const plain = createBlenderProduction()
+    plain.homestead.board = true
+    expect(encode(plain)).toMatchObject({ boardLevel: 1, queued: [] })
+    const mixed = createBlenderProduction()
+    mixed.game.orders.offers[0]!.wants = { lavender: 3 }
+    expect(encode(mixed).boardLevel).toBe(2)
+  })
+})
+
+describe('уровни доски и очередь заказов', () => {
+  const queuedSession = () => {
+    const s = createBlenderProduction()
+    s.game.coins = 1000
+    expect(buildBoard(s.homestead)).toBe(true)
+    for (let i = 0; i < 3; i++) expect(upgradeBoard(s.homestead)).toBe(true)
+    const [first, second] = s.game.orders.offers
+    expect(takeOrder(s.homestead, first!.id)).toBe(true)
+    expect(takeOrder(s.homestead, second!.id)).toBe(true)
+    expect(s.homestead.queued).toHaveLength(1)
+    return s
+  }
+  it('уровень и очередь переживают сохранение без повторной оплаты', () => {
+    const s = queuedSession()
+    const loaded = restore(s).session
+    expect(loaded).toEqual(s)
+    expect(loaded.homestead.boardLevel).toBe(4)
+  })
+  it('отклоняет недопустимый уровень и очередь без права на неё', () => {
+    const raw = JSON.parse(encodeFarm(queuedSession(), progress))
+    const broken = (edit: (h: any) => void) => {
+      const copy = structuredClone(raw)
+      edit(copy.homestead)
+      return decodeFarm(JSON.stringify(copy))
+    }
+    expect(broken((h) => (h.boardLevel = 0)).ok).toBe(false)
+    expect(broken((h) => (h.boardLevel = 9)).ok).toBe(false)
+    expect(broken((h) => (h.boardLevel = 3))).toMatchObject({ ok: false, reason: 'bad order queue' })
+    expect(broken((h) => h.queued.push(h.queued[0]))).toMatchObject({ ok: false, reason: 'bad order queue' })
+    expect(broken((h) => h.queued.push({ ...h.queued[0], id: 9001 }, { ...h.queued[0], id: 9002 }))).toMatchObject({
+      ok: false,
+      reason: 'bad order queue',
     })
   })
 })

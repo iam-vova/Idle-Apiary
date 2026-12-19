@@ -5,6 +5,7 @@ import {
   createHomestead,
   FAIR_ORDER,
   WAX_IN_ORDER,
+  BOARD_MAX_LEVEL,
   FESTIVAL,
   SLICE_RULES,
   type Homestead,
@@ -83,7 +84,7 @@ function moveChapterProgress(index: number) {
   }
   return to
 }
-export const FARM_SAVE_VERSION = 7
+export const FARM_SAVE_VERSION = 8
 export function encodeFarm(session: BlenderProduction, progress: FarmProgress): string {
   return JSON.stringify({
     version: FARM_SAVE_VERSION,
@@ -104,7 +105,7 @@ export function decodeFarm(raw: string | null): FarmParse {
       (object(v.core) && number(v.core.version) && v.core.version > CURRENT_VERSION)
     )
       return { ok: false, reason: 'newer version', future: true }
-    if (![1, 2, 3, 4, 5, 6, FARM_SAVE_VERSION].includes(v.version) || !object(v.core) || !number(v.elapsedMs))
+    if (![1, 2, 3, 4, 5, 6, 7, FARM_SAVE_VERSION].includes(v.version) || !object(v.core) || !number(v.elapsedMs))
       return { ok: false, reason: 'bad envelope' }
     const core = parse(JSON.stringify(v.core))
     if (!core.ok) return { ok: false, reason: core.reason }
@@ -176,6 +177,15 @@ export function decodeFarm(raw: string | null): FarmParse {
       return { ok: false, reason: 'bad quest progress' }
     // До главы 5 площадки фестиваля в сохранении нет.
     if (object(h) && h.festival === undefined) h.festival = 'none'
+    // v7 → v8: уровни доски и очередь заказов. Уровень выводится из того, что уже видно на доске:
+    // изделия из воска — 3, второй сорт в ульях или заказах — 2, иначе 1. Очереди раньше не было.
+    if (v.version < 8 && object(h)) {
+      const orders = [...game.orders.offers, ...(game.orders.active ? [game.orders.active] : [])]
+      const keys = orders.flatMap((o) => Object.keys(o.wants))
+      const sorts = new Set([...game.hives.map((x) => x.variety), ...keys.filter((k) => k !== 'candle' && k !== 'bar')])
+      h.boardLevel = game.melter || keys.some((k) => k === 'candle' || k === 'bar') ? 3 : sorts.size > 1 ? 2 : 1
+      h.queued = []
+    }
     if (
       !object(h) ||
       typeof h.board !== 'boolean' ||
@@ -183,7 +193,11 @@ export function decodeFarm(raw: string | null): FarmParse {
       typeof h.unread !== 'boolean' ||
       !actor(h.keeper) ||
       !(h.buyer === null || actor(h.buyer)) ||
-      !phases.includes(h.phase)
+      !phases.includes(h.phase) ||
+      !integer(h.boardLevel) ||
+      h.boardLevel < 1 ||
+      h.boardLevel > BOARD_MAX_LEVEL ||
+      !Array.isArray(h.queued)
     )
       return { ok: false, reason: 'bad homestead' }
     const active = game.orders.active
@@ -225,6 +239,17 @@ export function decodeFarm(raw: string | null): FarmParse {
       (active && game.orders.offers.some((o) => o.id === active.id))
     )
       return { ok: false, reason: 'bad chapter orders' }
+    // Очередь — с 4-го уровня доски, только за текущим заказом; под неё ещё ничего не собрано.
+    const queued: typeof game.orders.offers = h.queued
+    const ids = [...game.orders.offers, ...(active ? [active] : []), ...queued].map((o) => o.id)
+    if (
+      (queued.length &&
+        (!h.board || h.boardLevel < 4 || (!active && h.phase === 'idle') || active?.id === FESTIVAL.orderId)) ||
+      queued.length > SLICE_RULES.queueSize ||
+      !queued.every((o) => validOrder(o) && !Object.keys(o.got).length) ||
+      new Set(ids).size !== ids.length
+    )
+      return { ok: false, reason: 'bad order queue' }
     const task = (t: unknown): t is Task =>
       object(t) &&
       ['visit', 'harvest', 'water', 'board', 'pack', 'handover', 'rest'].includes(t.kind) &&
