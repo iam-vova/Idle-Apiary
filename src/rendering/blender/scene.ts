@@ -1596,7 +1596,7 @@ export async function createBlenderScene(
    * заново кладутся постройки и фонари, которые стоят ближе (как у фигур), — иначе флажки, фонари и соседние
    * постройки оказывались бы под качающимися частями.
    */
-  let spineJobs: { y: number; draw: () => void }[] = []
+  let spineJobs: { id: string; y: number; draw: () => void }[] = []
   function drawSpine(
     id: string,
     data: SkeletonData,
@@ -1617,6 +1617,7 @@ export async function createBlenderScene(
     const place = farm.places.get(id)
     const depth = place ? projectPoint({ ...place.anchor, z: 0 }).y : at.y
     spineJobs.push({
+      id,
       y: depth,
       draw: () => {
         coverActor(at.x - r, at.y - top, 2 * r, top + bottom)
@@ -1627,8 +1628,14 @@ export async function createBlenderScene(
           w = Math.min(frame.width, at.x + r) - x,
           h = Math.min(mapHeight, at.y + bottom) - y
         if (w <= 0 || h <= 0) return
+        // Постройка со своим скелетом нарисует себя сама в свою очередь: её статичный кадр поверх живого дал бы шов.
         for (const item of placed())
-          if (item.layer.id !== id && projectPoint(anchorOf(item.layer.id!)).y > depth && touches(item, x, y, w, h))
+          if (
+            item.layer.id !== id &&
+            !spineJobs.some((j) => j.id === item.layer.id) &&
+            projectPoint(anchorOf(item.layer.id!)).y > depth &&
+            touches(item, x, y, w, h)
+          )
             blitPart(ctx!, item.skin.image, x, y, w, h)
         for (const lantern of lanterns)
           if (lantern.chapter <= groundStage && lantern.base[1] > depth) blitPart(ctx!, lantern.image, x, y, w, h)
