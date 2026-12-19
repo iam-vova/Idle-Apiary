@@ -65,8 +65,8 @@ export const CONFIG = {
     { priceMultiplier: 1.7, upgradePrice: 1000 },
     { priceMultiplier: 2.2, upgradePrice: 1700 },
     { priceMultiplier: 2.8, upgradePrice: 4500 },
-    { priceMultiplier: 3.8, upgradePrice: 14000, afterFestival: true },
-    { priceMultiplier: 5.3, upgradePrice: 32000, afterFestival: true },
+    { priceMultiplier: 3.8, upgradePrice: 9000, afterFestival: true },
+    { priceMultiplier: 5.3, upgradePrice: 16000, afterFestival: true },
     { priceMultiplier: 7.7, upgradePrice: null, afterFestival: true },
   ] as readonly { priceMultiplier: number; upgradePrice: number | null; afterFestival?: true }[],
 
