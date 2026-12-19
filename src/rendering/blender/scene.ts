@@ -62,10 +62,11 @@ const load = (url: string) =>
     image.src = url
   })
 
-/** Ключи видов из manifest.looks: улей и клумба — «сорт-уровень» (у улья — номер модели), лавка — уровень. */
+/** Ключи видов из manifest.looks: улей и клумба — «сорт-уровень» (у улья — номер модели), лавка и медогонка — уровень. */
 const hiveKey = (hive: { variety: string; level: number }) => `${hive.variety}-${hiveModel(hive.level)}`
 const bedKey = (bed: { variety: string; level: number }) => `${bed.variety}-${bed.level}`
 const shopKey = (shop: { level: number }) => String(shop.level)
+const extractorKey = (extractor: { level: number }) => String(Math.max(1, Math.min(3, extractor.level)))
 
 export async function createBlenderScene(
   host: HTMLElement,
@@ -199,7 +200,7 @@ export async function createBlenderScene(
     for (const hive of state?.hives ?? []) add(layerOf(hive), hiveKey(hive))
     for (const bed of state?.flowers ?? []) add(layerOf(bed), bedKey(bed), bed.water > 0)
     if (state?.wellLevel) add('well')
-    if (state?.extractor) add('extractor')
+    if (state?.extractor) add('extractor', extractorKey(state.extractor))
     if (state?.shop) add('shop', shopKey(state.shop))
     if (state?.melter) add('melter')
     return [...new Set(urls)]
@@ -698,6 +699,7 @@ export async function createBlenderScene(
     for (const h of p.hives) sig += `h${h.id}:${h.x},${h.y}:${hiveKey(h)};`
     for (const b of p.flowers) sig += `f${b.id}:${b.x},${b.y}:${bedKey(b)}:${b.water > 0};`
     if (p.shop) sig += `s${shopKey(p.shop)}`
+    if (p.extractor) sig += `x${extractorKey(p.extractor)}`
     return sig
   }
   function placed(): Placed[] {
@@ -722,7 +724,15 @@ export async function createBlenderScene(
       for (const bed of production.flowers)
         put(layerOf(bed), bed.id, bedKey(bed), bed.water > 0, bedKey({ ...bed, level: bed.level + 1 }))
       if (production.wellLevel > 0) put('well')
-      if (production.extractor || production.statue?.workshop) put('extractor')
+      if (production.extractor)
+        put(
+          'extractor',
+          undefined,
+          extractorKey(production.extractor),
+          false,
+          extractorKey({ level: production.extractor.level + 1 }),
+        )
+      else if (production.statue?.workshop) put('extractor')
       if (production.shop)
         put('shop', undefined, shopKey(production.shop), false, shopKey({ level: production.shop.level + 1 }))
       if (production.melter) put('melter')
@@ -1755,27 +1765,39 @@ export async function createBlenderScene(
       },
     })
   }
-  /** Медогонка: пока ульи перерабатывают нектар — полный цикл (загрузка, отжим, слив), иначе над ней летает пчела. */
-  const extractorSkip = new Set(pack?.extractorSpine?.skip ?? [])
+  /**
+   * Медогонка: скин — уровень. Новый уровень — звёзды (Upgrade); пока ульи перерабатывают нектар — полный цикл
+   * (загрузка, отжим, слив), иначе над ней летает пчела.
+   */
+  const extractorSkip = new Set(pack?.lookSpine.extractor?.skip ?? [])
+  let extractorLevel: number | null = null,
+    extractorUpgraded = -Infinity
   function drawExtractor() {
-    const spine = pack?.extractorSpine,
-      place = farm.places.get('extractor')
-    if (!spine || !place || !production?.extractor) return
+    const spine = pack?.lookSpine.extractor,
+      extractor = production?.extractor,
+      layer = layerById.get('extractor'),
+      at = anchorPixel.get('extractor')
+    if (!spine || !extractor || layer?.look !== 'extractor' || !at) return
+    if (extractorLevel !== null && extractor.level > extractorLevel) extractorUpgraded = seconds
+    extractorLevel = extractor.level
     const data = skeleton('extractor', loadHoneyExtractor),
       image = pic(honeyExtractorPage)
     if (!data || !image) return
-    const name = production.hives.some((h) => h.processingProgress !== null) ? 'Cycle' : 'Idle'
-    const anim = data.animations[name]
-    if (!anim) return
-    const at = projectPoint({ ...place.anchor, z: 0 })
+    const upgrade = data.animations.Upgrade
+    const working = production!.hives.some((h) => h.processingProgress !== null)
+    const [name, time] =
+      upgrade && seconds - extractorUpgraded < upgrade.duration
+        ? ['Upgrade', seconds - extractorUpgraded]
+        : [working ? 'Cycle' : 'Idle', seconds % (data.animations[working ? 'Cycle' : 'Idle']?.duration ?? 4)]
     drawSpine(
       'extractor',
       data,
       image,
       name,
-      seconds % anim.duration,
-      { x: at.x, y: at.y, scale: spine.scale },
+      time,
+      { x: at[0], y: at[1], scale: spine.scale },
       extractorSkip,
+      `Extractor-${extractorKey(extractor)}`,
     )
   }
   /** Точка основания постройки в кадре карты: с ней совпадает начало скелета. */

@@ -177,15 +177,9 @@
         0.85
       ],
       "exported": true,
-      "image": "extractor-75e83b1786b9.webp",
-      "shadow": "extractor-shadow-5cf7a78b0e42.webp",
-      "spine": {
-        "scale": 0.25,
-        "skip": [
-          "body",
-          "shadow"
-        ]
-      }
+      "image": "look-extractor-1-ce88f1c22fcc.webp",
+      "shadow": "look-extractor-1-shadow-aaa908f9ef1f.webp",
+      "look": "extractor"
     },
     {
       "id": "board",
@@ -2067,22 +2061,6 @@
       1819,
       699
     ],
-    "extractor-75e83b1786b9.webp": [
-      1338,
-      826
-    ],
-    "extractor-shadow-5cf7a78b0e42.webp": [
-      1333,
-      920
-    ],
-    "well-6b63599cbe27.webp": [
-      1791,
-      548
-    ],
-    "well-shadow-c2a389c25c5a.webp": [
-      1783,
-      636
-    ],
     "cover-well-a4f8e5457c0b.webp": [
       1839,
       688
@@ -2186,6 +2164,14 @@
     "wax-melter-shadow-1b40ae565010.webp": [
       699,
       938
+    ],
+    "well-6b63599cbe27.webp": [
+      1791,
+      548
+    ],
+    "well-shadow-c2a389c25c5a.webp": [
+      1783,
+      636
     ]
   },
   "grounds": {
@@ -5278,6 +5264,53 @@
           "shadow",
           "shadowPot",
           "shadowCrate"
+        ]
+      }
+    },
+    "extractor": {
+      "skins": {
+        "1": {
+          "image": "look-extractor-1-ce88f1c22fcc.webp",
+          "shadow": "look-extractor-1-shadow-aaa908f9ef1f.webp",
+          "at": [
+            -141,
+            -182
+          ],
+          "shadowAt": [
+            -145,
+            -88
+          ]
+        },
+        "2": {
+          "image": "look-extractor-2-4531c6cd4abf.webp",
+          "shadow": "look-extractor-2-shadow-aaa908f9ef1f.webp",
+          "at": [
+            -141,
+            -182
+          ],
+          "shadowAt": [
+            -145,
+            -88
+          ]
+        },
+        "3": {
+          "image": "look-extractor-3-136d614f4825.webp",
+          "shadow": "look-extractor-3-shadow-aaa908f9ef1f.webp",
+          "at": [
+            -141,
+            -182
+          ],
+          "shadowAt": [
+            -145,
+            -88
+          ]
+        }
+      },
+      "spine": {
+        "scale": 0.25,
+        "skip": [
+          "body",
+          "shadow"
         ]
       }
     }

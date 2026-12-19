@@ -365,7 +365,9 @@
   },
   "HoneyExtractor": {
     "skins": [
-      "default"
+      "Extractor-1",
+      "Extractor-2",
+      "Extractor-3"
     ],
     "pixelsPerMeter": 400,
     "gameScale": 0.25,
@@ -403,8 +405,8 @@
       ]
     },
     "atlas": [
-      2304,
-      2816
+      1568,
+      1568
     ],
     "animations": {
       "Cycle": {
@@ -466,12 +468,23 @@
         "duration": 4,
         "loop": true,
         "events": []
+      },
+      "Upgrade": {
+        "duration": 1.6,
+        "loop": false,
+        "events": [
+          {
+            "time": 0.6,
+            "name": "upgraded"
+          }
+        ]
       }
     },
     "staticSlots": [
       "body",
       "yoke",
       "boss",
+      "gaugeHub",
       "tap"
     ],
     "shadows": [
@@ -483,6 +496,9 @@
       "handgrip",
       "frame",
       "lip",
+      "gearLarge",
+      "gearSmall",
+      "needle",
       "bucket",
       "wave",
       "splash",
@@ -497,7 +513,10 @@
       "star4",
       "wingFar",
       "beeBody",
-      "wingNear"
+      "wingNear",
+      "medalLeft",
+      "medalCenter",
+      "medalRight"
     ],
     "path": "Spine-4.2/HoneyExtractor/HoneyExtractor",
     "groundShadows": [
@@ -506,7 +525,14 @@
     "localShadows": [],
     "alphaMode": "straight",
     "pma": false,
-    "fps": 30
+    "fps": 30,
+    "defaultSkin": "Extractor-2",
+    "levels": {
+      "1": "Extractor-1",
+      "2": "Extractor-2",
+      "3": "Extractor-3"
+    },
+    "textureScale": 0.5
   },
   "WaxMelter-Spine": {
     "skins": [

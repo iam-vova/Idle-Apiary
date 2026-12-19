@@ -8,8 +8,8 @@ python3 pack_looks.py <src/assets/blender/farm-layers> --runtime <папка Pas
 
 manifest.looks — виды построек одного типа, общие для всех мест: {image, shadow, at, shadowAt}, где at — сдвиг
 левого верхнего угла картинки от точки основания (anchor) в пикселях карты. Объектам hive_*, bed_*, shop ставится
-look: 'hive' | 'bed' | 'shop'; игра выбирает вид по сорту и уровню (у лавки — по уровню). Медогонка и колодец —
-один вид: картинки объекта и object.spine.
+look: 'hive' | 'bed' | 'shop' | 'extractor'; игра выбирает вид по сорту и уровню (у лавки и медогонки — по уровню).
+Колодец — один вид: картинки объекта и object.spine.
 Неподвижный вид — неподвижные слоты до первого подвижного (spine_pose.layers), тень — тени на земле;
 остальное игра рисует скелетом (spine.skip — что уже лежит в неподвижном виде).
 """
@@ -104,8 +104,9 @@ for f in sorted(glob.glob(os.path.join(HIVES, '*-[0-9].png'))):
     looks['hive']['skins'][key] = out
 
 # --- клумбы и лавка: вид по скину
-for kind, name, key in (('bed', 'Flowerbeds', lambda s: s.lower()), ('shop', 'HoneyShop', lambda s: str(int(s.split('-')[1])))):
-    to_game(name, {'bed': 'flowerbeds', 'shop': 'honey-shop'}[kind])
+level = lambda s: str(int(s.split('-')[1]))
+for kind, name, key in (('bed', 'Flowerbeds', lambda s: s.lower()), ('shop', 'HoneyShop', level), ('extractor', 'HoneyExtractor', level)):
+    to_game(name, {'bed': 'flowerbeds', 'shop': 'honey-shop', 'extractor': 'honey-extractor'}[kind])
     looks[kind] = {'skins': {}}
     for skin in SPEC[name]['skins']:
         look, skip = bake(name, skin, f'look-{kind}-{key(skin)}')
@@ -113,9 +114,9 @@ for kind, name, key in (('bed', 'Flowerbeds', lambda s: s.lower()), ('shop', 'Ho
     looks[kind]['spine'] = {'scale': SCALE, 'skip': skip}
 m['looks'] = looks
 
-# --- медогонка и колодец: один вид на месте объекта. Колодец в экспорте 2 м в поперечнике — на карте вдвое меньше,
+# --- колодец: один вид на месте объекта. В экспорте 2 м в поперечнике — на карте вдвое меньше,
 # как прежний (около метра): крупнее он заслонял клумбы рядом.
-for oid, name, kind, scale in (('extractor', 'HoneyExtractor', 'honey-extractor', SCALE), ('well', 'Well', 'well', SCALE / 2)):
+for oid, name, kind, scale in (('well', 'Well', 'well', SCALE / 2),):
     to_game(name, kind)
     o = next(o for o in m['objects'] if o['id'] == oid)
     for f in (o.get('image'), o.get('shadow')):
@@ -133,7 +134,8 @@ for oid, name, kind, scale in (('extractor', 'HoneyExtractor', 'honey-extractor'
 
 # объекты с видами: прежние картинки ульев, клумб и лавки больше не нужны
 for o in m['objects']:
-    kind = 'hive' if o['kind'] == 'hive' else 'bed' if o['kind'] == 'flower' else 'shop' if o['id'] == 'shop' else None
+    kind = ('hive' if o['kind'] == 'hive' else 'bed' if o['kind'] == 'flower'
+            else o['id'] if o['id'] in ('shop', 'extractor') else None)
     if not kind:
         continue
     files = [o.get('image'), o.get('shadow'), o.get('wet')] + [f for v in (o.get('levels') or {}).values() for f in (v['image'], v['shadow'])]
@@ -141,11 +143,13 @@ for o in m['objects']:
         m['offsets'].pop(f, None)
         if os.path.exists(os.path.join(DST, f)):
             os.remove(os.path.join(DST, f))
-    default = looks[kind]['skins']['clover-1' if kind != 'shop' else '1']
+    default = looks[kind]['skins']['1' if kind in ('shop', 'extractor') else 'clover-1']
     o['look'] = kind
     o['image'], o['shadow'] = default['image'], default['shadow']
     o.pop('wet', None)
     o.pop('levels', None)
+    o.pop('spine', None)
+    o.pop('animation', None)
     if kind == 'bed':
         o['footprint_half_m'] = [0.75, 0.4]  # 1,5 × 0,8 м
 open(mpath, 'w').write(json.dumps(m, ensure_ascii=False, indent=2) + ('\n' if raw.endswith('\n') else ''))
@@ -155,7 +159,7 @@ icon(Image.open(os.path.join(HIVES, 'Clover-2.png')).convert('RGBA'), 'hive.webp
 for v in ('Clover', 'Lavender', 'Buckwheat'):
     icon(full('Flowerbeds', f'{v}-3'), f'{v.lower()}.webp')
 icon(full('HoneyShop', 'Shop-07'), 'shop.webp')
-icon(full('HoneyExtractor', without=('beeBody', 'wingFar', 'wingNear')), 'extractor.webp')
+icon(full('HoneyExtractor', 'Extractor-2', without=('beeBody', 'wingFar', 'wingNear')), 'extractor.webp')
 icon(full('Well'), 'well.webp')
 print('looks', {k: len(v['skins']) for k, v in looks.items()},
       'skip', {k: v['spine']['skip'] for k, v in looks.items()},

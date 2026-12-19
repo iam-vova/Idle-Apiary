@@ -44,7 +44,7 @@ export interface JarHoney {
   bottom: number
   top: number
 }
-export type LookKind = 'hive' | 'bed' | 'shop'
+export type LookKind = 'hive' | 'bed' | 'shop' | 'extractor'
 /** Вид постройки: картинки и сдвиг их левых верхних углов от точки основания, в пикселях карты. */
 export interface Look {
   image: string
@@ -565,14 +565,14 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
     .concat(melterLayers)
   return {
     manifest,
-    /** Скелеты Spine поверх неподвижных видов клумб и лавки. */
+    /** Скелеты Spine поверх неподвижных видов ульев, клумб, лавки и медогонки. */
     lookSpine: {
       hive: manifest.looks?.hive?.spine ?? null,
       bed: manifest.looks?.bed?.spine ?? null,
       shop: manifest.looks?.shop?.spine ?? null,
+      // в «Восковом шедевре» на месте медогонки — восковая мастерская
+      extractor: (scenario !== 'statue' && manifest.looks?.extractor?.spine) || null,
     },
-    /** Скелет медогонки (кроме «Воскового шедевра», где на её месте мастерская). */
-    extractorSpine: (scenario !== 'statue' && manifest.objects.find((o) => o.id === 'extractor')?.spine) || null,
     /** Скелет воскоплавки во дворе: где и в каком масштабе рисовать. */
     melterSpine: (!scenario && manifest.melter?.spine) || null,
     /** Скелет колодца. */
@@ -647,7 +647,8 @@ function lookLayers(
     image: place(v.image, v.at),
     shadow: place(v.shadow, v.shadowAt),
   }))
-  const first = looks.find((l) => l.key === (o.look === 'shop' ? '1' : 'clover-1')) ?? looks[0]!
+  const first =
+    looks.find((l) => l.key === (o.look === 'shop' || o.look === 'extractor' ? '1' : 'clover-1')) ?? looks[0]!
   return { looks, image: first.image, shadow: first.shadow, look: o.look! }
 }
 /** Воскоплавка — своё место во дворе (глава 5), своя картинка (положение слоя — в manifest.offsets). */

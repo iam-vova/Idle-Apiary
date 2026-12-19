@@ -1,128 +1,196 @@
 HoneyExtractor.png
-size: 2304,2816
+size: 1568,1568
 format: RGBA8888
 filter: Linear,Linear
 repeat: none
 pma: false
+oak
+  bounds: 2,2,557,520
+royal
+  bounds: 563,2,557,520
 extractor
-  bounds: 4,4,1106,1032
+  bounds: 2,525,553,516
 footprint
-  bounds: 4,1044,1230,760
+  bounds: 2,1045,615,380
 cage10
-  bounds: 1242,4,402,284
+  bounds: 1124,2,201,142
 cage11
-  bounds: 1652,4,402,284
+  bounds: 1329,2,201,142
 cage12
-  bounds: 1118,296,402,284
+  bounds: 1124,148,201,142
 cage13
-  bounds: 1118,588,402,284
+  bounds: 1329,148,201,142
 cage15
-  bounds: 1528,296,402,284
+  bounds: 1124,294,201,142
 cage16
-  bounds: 1528,588,402,284
+  bounds: 1329,294,201,142
 cage17
-  bounds: 1242,880,402,284
+  bounds: 1124,440,201,142
 cage09
-  bounds: 1652,880,402,283
+  bounds: 1329,440,201,142
 cage14
-  bounds: 1652,1171,402,283
+  bounds: 1329,585,201,142
 cage18
-  bounds: 1242,1172,402,283
+  bounds: 559,731,201,142
 cage19
-  bounds: 1652,1462,402,282
+  bounds: 559,586,201,141
 cage08
-  bounds: 1242,1463,402,281
+  bounds: 559,876,201,141
 cage20
-  bounds: 1242,1752,402,281
+  bounds: 764,525,201,141
 cage07
-  bounds: 1652,1752,402,279
+  bounds: 969,586,201,140
 cage21
-  bounds: 1652,2039,402,279
+  bounds: 764,670,201,140
 cage06
-  bounds: 4,2326,402,277
+  bounds: 969,729,201,139
 cage22
-  bounds: 4,2041,402,277
+  bounds: 764,813,201,139
 cage05
-  bounds: 414,2326,402,275
+  bounds: 1174,731,201,138
+oakYoke
+  bounds: 2,1429,267,104
+royalYoke
+  bounds: 273,1429,267,104
 cage23
-  bounds: 414,2041,402,274
+  bounds: 969,872,201,137
 cage04
-  bounds: 824,1812,402,272
+  bounds: 764,956,201,136
 cage00
-  bounds: 1234,2041,402,271
+  bounds: 544,1429,201,136
 cageOpen
-  bounds: 824,2092,402,271
+  bounds: 1174,872,201,136
 cage03
-  bounds: 1234,2320,402,268
+  bounds: 1174,1012,201,134
 cage01
-  bounds: 824,2371,402,267
+  bounds: 969,1013,201,134
 cage02
-  bounds: 1644,2326,402,265
+  bounds: 749,1096,201,133
 topBar
-  bounds: 4,2611,528,201
+  bounds: 621,1232,264,101
 frontLip
-  bounds: 1234,2596,284,215
+  bounds: 1174,586,142,108
+oakLip
+  bounds: 1379,731,142,108
+royalLip
+  bounds: 1379,842,142,108
 loadFrame
-  bounds: 4,1812,227,214
+  bounds: 621,1021,114,107
 pail00
-  bounds: 540,2609,197,195
+  bounds: 1379,954,99,98
 pail01
-  bounds: 1526,2599,197,195
+  bounds: 1379,1055,99,98
 pail02
-  bounds: 1731,2599,197,195
+  bounds: 1174,1150,99,98
 pail03
-  bounds: 1936,2599,197,195
+  bounds: 1276,1150,99,98
 pail04
-  bounds: 239,1812,197,195
+  bounds: 1379,1157,99,98
 pail05
-  bounds: 444,1812,197,195
+  bounds: 954,1150,99,98
 pail06
-  bounds: 2062,4,197,195
+  bounds: 1056,1150,99,98
 pail07
-  bounds: 2062,207,197,195
+  bounds: 1159,1251,99,98
 pail08
-  bounds: 2062,410,197,195
+  bounds: 1261,1251,99,98
 pail09
-  bounds: 2062,613,197,195
+  bounds: 1364,1258,99,98
 pail10
-  bounds: 2062,816,197,195
+  bounds: 1466,1258,99,98
 pail11
-  bounds: 2062,1019,197,195
+  bounds: 749,1360,99,98
 pail12
-  bounds: 2062,1222,197,195
+  bounds: 749,1461,99,98
 pail13
-  bounds: 2062,1425,197,195
+  bounds: 851,1360,99,98
 pail14
-  bounds: 2062,1628,197,195
+  bounds: 889,1252,99,98
 pail15
-  bounds: 2062,1831,197,195
+  bounds: 851,1461,99,98
 pail16
-  bounds: 2062,2034,197,195
+  bounds: 991,1252,99,98
 pailFront
-  bounds: 745,2646,195,145
+  bounds: 621,1337,98,73
+gear0_00
+  bounds: 621,1132,87,77
+gear0_01
+  bounds: 954,1360,87,77
+gear0_02
+  bounds: 954,1440,87,77
+gear0_04
+  bounds: 1045,1360,87,77
+gear0_05
+  bounds: 1045,1440,87,77
+gear0_06
+  bounds: 1136,1360,87,77
+gear0_08
+  bounds: 1227,1353,87,77
+gear0_09
+  bounds: 1136,1440,87,77
+gear0_10
+  bounds: 1227,1433,87,77
+gear0_03
+  bounds: 1318,1360,87,76
+gear0_07
+  bounds: 1318,1440,87,76
+gear0_11
+  bounds: 1409,1360,87,76
 tap
-  bounds: 1118,4,111,193
+  bounds: 1094,1252,56,97
+award
+  bounds: 1500,1360,59,68
+gear1_00
+  bounds: 969,525,62,56
+gear1_03
+  bounds: 1035,525,62,56
+gear1_04
+  bounds: 559,525,62,56
+gear1_05
+  bounds: 625,525,62,56
+gear1_06
+  bounds: 691,525,62,56
+gear1_09
+  bounds: 1500,1431,62,56
+gear1_10
+  bounds: 1409,1491,62,56
+gear1_11
+  bounds: 1475,1491,62,56
+gear1_02
+  bounds: 1481,954,62,55
+gear1_08
+  bounds: 1481,1013,62,55
+gear1_01
+  bounds: 1481,1072,61,55
+gear1_07
+  bounds: 1481,1131,61,55
 grip
-  bounds: 1118,880,61,149
+  bounds: 1534,2,31,75
 beam
-  bounds: 2062,2237,180,42
+  bounds: 2,1537,90,21
 beeBody
-  bounds: 1118,205,100,68
+  bounds: 954,1521,50,34
 hub
-  bounds: 1938,296,90,71
+  bounds: 1008,1521,45,36
 valve
-  bounds: 2141,2287,131,40
+  bounds: 96,1537,66,20
 honey
-  bounds: 2267,4,28,149
+  bounds: 1541,1491,14,75
 wave
-  bounds: 2062,2287,70,39
+  bounds: 559,1021,35,20
 wingFar
-  bounds: 1187,880,40,57
+  bounds: 165,1537,20,29
 glint
-  bounds: 1187,945,34,46
+  bounds: 1101,525,17,23
+pointer
+  bounds: 1534,80,32,11
 splash
-  bounds: 745,2609,41,26
+  bounds: 738,1021,21,13
 wingNear
-  bounds: 1187,999,45,20
+  bounds: 722,1337,23,10
+indicatorCap
+  bounds: 889,1232,14,14
 drop
-  bounds: 2036,296,17,23
+  bounds: 621,1413,9,12
+blank
+  bounds: 1153,1252,1,1
