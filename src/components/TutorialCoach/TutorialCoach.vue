@@ -73,8 +73,40 @@ function track() {
     y = r.top - base.top
   // облачко: в правой панели — слева от цели (не закрывает её заголовок), у верхнего края — под целью, иначе над ней
   // в правом сайдбаре (магазин, доска, панель постройки) — всегда слева от карточек, чтобы не закрыть заказ или строку
-  const inSidebar = !!target.closest('.blender-pilot__sidebar')
-  const side = inSidebar || (x > base.width * 0.55 && r.width < base.width * 0.4) ? 'left' : y < 150 ? 'below' : 'above'
+  const sidebar = target.closest<HTMLElement>('.blender-pilot__sidebar')
+  const inSidebar = !!sidebar
+  // на телефоне правая панель — шторка снизу: облачко над её верхним краем, а слева места нет
+  // шторка — когда сайдбар растянут на всю ширину (в альбоме он колонка справа)
+  const narrow = !!sidebar && sidebar.getBoundingClientRect().left <= base.left + 1
+  let side: Box['side'] =
+    narrow && inSidebar
+      ? 'above'
+      : inSidebar || (x > base.width * 0.55 && r.width < base.width * 0.4)
+        ? 'left'
+        : y < 150
+          ? 'below'
+          : 'above'
+  const compact = base.width <= 760 || base.height <= 500
+  const half = compact ? Math.min(124, base.width / 2) : 150
+  // на телефоне облачко над целью может лечь на карточку задания и закрыть её кнопку:
+  // сначала сдвигаем его правее карточки, а если места нет — ставим под цель (кроме стрелки над постройкой: под ней сама постройка)
+  let tipX = Math.min(Math.max(x + r.width / 2, half), base.width - half)
+  if (compact && side === 'above' && !inSidebar) {
+    const card = props.root.querySelector<HTMLElement>('.blender-pilot__goals')?.getBoundingClientRect()
+    const top = y - pad - 80
+    if (
+      card &&
+      card.width > 0 &&
+      card.right - base.left > tipX - half &&
+      card.left - base.left < tipX + half &&
+      card.bottom - base.top > top &&
+      card.top - base.top < y - pad
+    ) {
+      const right = card.right - base.left + 8 + half
+      if (right + half <= base.width && right - half <= x + r.width) tipX = right
+      else if (!target.matches('.map-markers__pointer')) side = 'below'
+    }
+  }
   const next: Box = {
     x: Math.round(x - pad),
     y: Math.round(y - pad),
@@ -83,15 +115,17 @@ function track() {
     radius: Math.round(radiusOf(target, r.width, r.height, pad)),
     side,
     // облачко не вылезает за края экрана
-    tipX: Math.round(
-      side === 'left'
-        ? inSidebar
-          ? sidebarLeft(target, base)
-          : x - pad
-        : Math.min(Math.max(x + r.width / 2, 150), base.width - 150),
-    ),
+    tipX: Math.round(side === 'left' ? (inSidebar ? sidebarLeft(target, base) : x - pad) : tipX),
     arrow: target.matches('.map-markers__pointer'),
-    tipY: Math.round(side === 'left' ? y + r.height / 2 : side === 'below' ? y + r.height + pad : y - pad),
+    tipY: Math.round(
+      narrow && sidebar
+        ? Math.min(sidebar.getBoundingClientRect().top - base.top, y) - pad
+        : side === 'left'
+          ? y + r.height / 2
+          : side === 'below'
+            ? y + r.height + pad
+            : y - pad,
+    ),
   }
   const b = box.value
   if (!b || (Object.keys(next) as (keyof Box)[]).some((k) => b[k] !== next[k])) box.value = next

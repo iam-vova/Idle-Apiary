@@ -85,7 +85,7 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
 </script>
 
 <template>
-  <div class="build-panel">
+  <div class="build-panel" :class="{ 'build-panel--picked': choice }">
     <!-- Заголовок панели — вкладки «Постройки» и «Улучшения» над ней (ShopBar). Прокручивается только список. -->
     <div class="build-panel__body">
       <UpgradeList

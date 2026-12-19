@@ -1307,6 +1307,15 @@ function step(now: number) {
   clock = requestAnimationFrame(step)
 }
 
+/** Сколько правого края карты закрывает колонка панели (альбом телефона); шторка снизу и широкий экран — 0. */
+function sidebarInset() {
+  const canvas = host.value?.getBoundingClientRect()
+  const panel = root.value?.querySelector<HTMLElement>('.blender-pilot__shop')
+  if (!canvas || !panel || (canvas.width > 760 && canvas.height > 500)) return 0
+  const box = panel.getBoundingClientRect()
+  if (!box.width || box.left <= canvas.left + 1 || box.height < canvas.height / 2) return 0
+  return Math.max(0, canvas.right - box.left)
+}
 async function mountScene() {
   const request = ++sceneRequest
   ready.value = false
@@ -1325,6 +1334,7 @@ async function mountScene() {
       state: session.game,
       valleyGround,
       onSound: (sound: SceneSound) => sfx[sound](),
+      viewInset: sidebarInset,
     }
     const next = await createBlenderScene(host.value!, options, select, (share) => {
       if (request === sceneRequest) loadProgress.value = share
@@ -1381,7 +1391,7 @@ onBeforeUnmount(() => {
   <div
     ref="root"
     class="blender-pilot"
-    :class="{ 'blender-pilot--panel': panelOpen, 'blender-pilot--coach': !!coach }"
+    :class="{ 'blender-pilot--panel': panelOpen, 'blender-pilot--coach': !!coach, 'blender-pilot--building': building }"
     @pointerdown.capture="(noteInput(), dismissBuildMenuOutside($event))"
   >
     <div ref="host" class="blender-pilot__canvas"></div>

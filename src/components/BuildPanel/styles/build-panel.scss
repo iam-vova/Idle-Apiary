@@ -82,3 +82,15 @@
     }
   }
 }
+
+// На телефоне место выбирают на карте: после выбора в шторке остаются только выбранная постройка, «Построить» и «Отмена»,
+// чтобы шторка не закрывала место стройки.
+@media (max-width: 760px), (max-height: 500px) {
+  .build-panel--picked {
+    gap: 8px;
+    .row-button:not(.row-button--picked),
+    .game-panel__text {
+      display: none;
+    }
+  }
+}

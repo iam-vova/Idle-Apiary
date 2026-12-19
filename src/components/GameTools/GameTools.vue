@@ -14,7 +14,7 @@ const { musicOn, toggleMusic, soundOn, toggleSound } = useAudioControls()
 <template>
   <div class="game-tools">
     <button
-      class="game-button game-button--round"
+      class="game-button game-button--round game-tools__audio"
       :class="{ 'game-button--off': !musicOn }"
       :aria-label="musicOn ? 'Выключить музыку' : 'Включить музыку'"
       :aria-pressed="musicOn"
@@ -23,7 +23,7 @@ const { musicOn, toggleMusic, soundOn, toggleSound } = useAudioControls()
       <i class="game-icon game-icon--music" aria-hidden="true"></i>
     </button>
     <button
-      class="game-button game-button--round"
+      class="game-button game-button--round game-tools__audio"
       :class="{ 'game-button--off': !soundOn }"
       :aria-label="soundOn ? 'Выключить звуки' : 'Включить звуки'"
       :aria-pressed="soundOn"

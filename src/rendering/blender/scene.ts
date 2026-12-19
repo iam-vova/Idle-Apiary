@@ -69,6 +69,8 @@ export interface SceneOptions {
   state?: GameState | null
   /** Звуки фигур на карте: покупатель машет, берёт посылку, пасечник садится на лавку (сцена звук не играет сама). */
   onSound?: (sound: SceneSound) => void
+  /** Ширина правого края холста, закрытого интерфейсом (колонка панели в альбоме телефона): камера центрирует левее. */
+  viewInset?: () => number
 }
 export type SceneSound = 'greet' | 'parcel' | 'bench'
 /** Картинка слоя: загруженная или собранная на холсте (банка с мёдом нужного уровня). */
@@ -2032,13 +2034,18 @@ export async function createBlenderScene(
     else resetCamera()
     camera = { ...target }
   }
+  /** Середина видимой части холста по горизонтали. */
+  function centerX() {
+    const inset = Math.max(0, Math.min(width / 2, initial.viewInset?.() ?? 0))
+    return (width - inset) / 2
+  }
   function focusPlace(id: string, closeness = 2) {
     const place = farm.places.get(id)
     if (!place) return
     const p = projectPoint({ ...place.anchor, z: 0.8 })
     zoom = closeness
     target.scale = fit * zoom
-    target.x = width / 2 - p.x * target.scale
+    target.x = centerX() - p.x * target.scale
     target.y = height / 2 - p.y * target.scale
     clampCamera()
   }
@@ -2050,7 +2057,7 @@ export async function createBlenderScene(
     const point = projectPoint({ x: (hive.x + bed.x) / 2, y: (hive.y + bed.y) / 2, z: 0.45 })
     zoom = 2.1
     target.scale = fit * zoom
-    target.x = width / 2 - point.x * target.scale
+    target.x = centerX() - point.x * target.scale
     target.y = height / 2 - point.y * target.scale
     clampCamera()
   }
@@ -2508,7 +2515,7 @@ export async function createBlenderScene(
       const site = constructionSite()
       zoom = Math.max(zoom, 2.4)
       target.scale = fit * zoom
-      target.x = width / 2 - site.x * target.scale
+      target.x = centerX() - site.x * target.scale
       target.y = height / 2 - (site.y - ((2.75 * frame.width) / frame.ortho) * 0.25) * target.scale
       clampCamera()
     },
@@ -2616,7 +2623,7 @@ export async function createBlenderScene(
       const p = projectPoint({ ...farm.board, z: 0.8 })
       zoom = 2
       target.scale = fit * zoom
-      target.x = width / 2 - p.x * target.scale
+      target.x = centerX() - p.x * target.scale
       target.y = height / 2 - p.y * target.scale
       clampCamera()
     },
@@ -2625,7 +2632,7 @@ export async function createBlenderScene(
       const p = projectPoint({ x: (farm.first.x + farm.flower.x) / 2, y: (farm.first.y + farm.flower.y) / 2, z: 0.7 })
       zoom = 2
       target.scale = fit * zoom
-      target.x = width / 2 - p.x * target.scale
+      target.x = centerX() - p.x * target.scale
       target.y = height / 2 - p.y * target.scale
       clampCamera()
     },

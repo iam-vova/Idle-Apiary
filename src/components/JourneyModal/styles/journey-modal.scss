@@ -252,7 +252,7 @@
       }
     }
   }
-  @media (max-width: 760px) {
+  @media (max-width: 760px), (max-height: 500px) {
     &__window {
       padding: 14px;
     }

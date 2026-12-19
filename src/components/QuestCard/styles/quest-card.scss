@@ -80,7 +80,7 @@
     }
   }
   // На узком экране полоса прогресса занимает свою строку, иначе подпись не помещается.
-  @media (max-width: 760px) {
+  @media (max-width: 760px), (max-height: 500px) {
     &__row {
       flex-wrap: wrap;
       justify-content: flex-end;
@@ -97,5 +97,48 @@
     box-shadow:
       0 0 0 4px #ffd84d,
       0 0 24px 6px rgba(255, 200, 60, 0.7);
+  }
+}
+
+// На телефоне карточка не должна закрывать карту: меньше отступы и шрифт.
+@media (max-width: 760px), (max-height: 500px) {
+  .quest-card {
+    padding: 13px 10px 8px;
+    border-radius: 12px;
+    &__title {
+      margin-bottom: 4px;
+      padding-right: 22px;
+      font-size: 16px;
+    }
+    &__ribbon {
+      left: 10px;
+      top: -10px;
+      padding: 1px 8px;
+      font-size: 10px;
+    }
+    &__close {
+      width: 32px;
+      height: 32px;
+    }
+    &__reward {
+      font-size: 13px;
+      .game-icon {
+        width: 16px;
+        height: 16px;
+      }
+    }
+    &__row {
+      gap: 6px;
+    }
+    .game-button--go {
+      width: 32px;
+      height: 32px;
+      border-width: 2px;
+      border-radius: 10px;
+      .game-icon {
+        width: 16px;
+        height: 16px;
+      }
+    }
   }
 }

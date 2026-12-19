@@ -46,3 +46,35 @@
     translate: 0 30px;
   }
 }
+
+// На телефоне реплика компактнее и встаёт над шторкой магазина.
+@media (max-width: 760px), (max-height: 500px) {
+  .keeper-line {
+    bottom: 72px;
+    max-width: calc(100% - 16px);
+    &__portrait {
+      width: 56px;
+      height: 56px;
+      margin-right: -10px;
+    }
+    &__bubble {
+      margin-bottom: 6px;
+      padding: 7px 12px 7px 16px;
+      font-size: 13px;
+      border-width: 2px;
+      border-radius: 14px;
+      box-shadow:
+        0 3px 0 #5a3a1e,
+        0 6px 12px rgba(20, 12, 4, 0.3);
+    }
+  }
+}
+
+// Альбомный телефон: сайдбар справа, реплика внизу левой части экрана.
+@media (max-height: 500px) and (min-width: 561px) {
+  .keeper-line {
+    bottom: 8px;
+    left: calc((100% - min(300px, 46%)) / 2);
+    max-width: calc(100% - min(300px, 46%) - 16px);
+  }
+}
