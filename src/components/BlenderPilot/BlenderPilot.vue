@@ -146,7 +146,6 @@ const revision = ref(0)
 const computedFromGame = <T,>(read: () => T) => computed(() => (void revision.value, read()))
 /** Пробная сцена: долина за рекой появляется после семян лаванды. */
 const valleyOpen = computedFromGame(() => VALLEY_PLAYTEST && lavenderOpen(session))
-const playing = ref(saved?.playing ?? !matchMedia('(prefers-reduced-motion: reduce)').matches)
 
 // --- Сцена ---
 const host = ref<HTMLElement>()
@@ -629,7 +628,7 @@ let saveTimer: ReturnType<typeof setInterval> | undefined
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
 
 function sceneOptions(): SceneOptions {
-  return { playing: playing.value, jar: GOAL === 'jar' && JAR, statue: GOAL === 'statue' }
+  return { playing: true, jar: GOAL === 'jar' && JAR, statue: GOAL === 'statue' }
 }
 /** Глава для окружения карты: текущая (или последняя пройденная). */
 const mapStage = computed(() => {
@@ -676,12 +675,6 @@ function commit() {
   syncInteraction()
   persist()
 }
-watch(playing, () => {
-  previous = null
-  scene?.setOptions(sceneOptions())
-  syncProduction()
-  syncInteraction()
-})
 watch([selected, building, siteChosen, buildKind, revision], syncInteraction)
 
 // --- Сохранение ---
@@ -691,11 +684,11 @@ function persist() {
   if (JAR) persistence.persist(encodeJar(session, GOAL))
   else
     persistence.persist(
-      encodeFarm(session, savedQuestProgress(questCard.value, { ...quests.progress(), playing: playing.value })),
+      encodeFarm(session, savedQuestProgress(questCard.value, { ...quests.progress(), playing: true })),
     )
   saveStatus.value = persistence.status
 }
-watch([playing, guideHidden], persist)
+watch(guideHidden, persist)
 /** Временно, для плейтестов: стирает сохранение и начинает с пустой поляны. */
 function resetProgress() {
   // подтверждение — в окне настроек
@@ -951,8 +944,8 @@ function scheduleEvent(range: readonly [number, number] = EVENT_EVERY_SEC) {
 /** Запустить событие (kind — для читов; без него — случайное из открытых в этой главе). */
 function launchEvent(kind?: MapEvent) {
   if (VALLEY_PLAYTEST) return false
-  // на паузе, во время загрузки, праздника или в фоне гости не приходят — ждём следующего раза
-  const calm = !playing.value || loadingShown.value || !!jarFinale.value || document.hidden
+  // во время загрузки, праздника или в фоне гости не приходят — ждём следующего раза
+  const calm = loadingShown.value || !!jarFinale.value || document.hidden
   const pick =
     kind ?? (calm || disposed ? null : pickEvent(availableEvents(JAR ? null : chapterIndex.value), lastEvent))
   const launched =
@@ -1248,7 +1241,6 @@ function step(now: number) {
   // игра стоит, пока карта грузится (и если загрузка не удалась), пока открыто меню историй или достижения и вкладка скрыта
   if (
     previous !== null &&
-    playing.value &&
     !loadingShown.value &&
     !scenarioMenu.value &&
     !achievementsOpen.value &&
@@ -1423,13 +1415,7 @@ onBeforeUnmount(() => {
         <span v-if="claimable" class="game-button__badge" aria-hidden="true">{{ claimable }}</span>
       </button>
     </div>
-    <GameTools
-      :playing="playing"
-      :hide-cheats="VALLEY_PLAYTEST"
-      @toggle-play="playing = !playing"
-      @settings="settings = true"
-      @cheats="cheatsOpen = !cheatsOpen"
-    />
+    <GameTools :hide-cheats="VALLEY_PLAYTEST" @settings="settings = true" @cheats="cheatsOpen = !cheatsOpen" />
     <CheatPanel
       v-if="CheatPanel && cheatsOpen && !VALLEY_PLAYTEST"
       v-model:speed="speed"
