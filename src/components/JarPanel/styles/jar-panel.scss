@@ -1,42 +1,101 @@
-// Карточка большой банки: полоса с отметками, переключатель доли и два потока — продажа и банка.
+// Карточка большой банки: сколько налито и темп, полоса с отметками, что откроется дальше и когда,
+// переключатель доли и два потока — продажа и банка.
 .jar-panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  // общая .game-bar с подписью «наполнено / цель»; свои только отметки
+  // «325 / 1000» слева, темп в банку справа
+  &__progress {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: -4px;
+    font-size: 15px;
+    font-weight: 900;
+    color: #3f2812;
+    span {
+      display: inline-flex;
+      gap: 3px;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #4f7a2b;
+    }
+    .game-icon {
+      width: 16px;
+      height: 16px;
+    }
+  }
+  // общая .game-bar без подписи; свои только отметки на всю высоту
   &__bar {
     flex: none;
-    // отметки 25, 50 и 75% — открывают следующие улучшения; короткие зарубки сверху и снизу, середина — для подписи
     i {
       position: absolute;
       top: 0;
       bottom: 0;
       width: 2px;
-      &::before,
-      &::after {
-        position: absolute;
-        left: 0;
-        width: 100%;
-        height: 4px;
-        content: '';
-        background: rgba(90, 58, 30, 0.45);
+      margin-left: -1px;
+      background: rgba(90, 58, 30, 0.45);
+    }
+  }
+  // проценты отметок под полосой: пройденные бледнее, ближайшая — жирная
+  &__marks {
+    position: relative;
+    height: 14px;
+    margin-top: -6px;
+    span {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 700;
+      color: #8a6a44;
+      transform: translateX(-50%);
+      &.is-done {
+        opacity: 0.5;
       }
-      &::before {
-        top: 0;
-      }
-      &::after {
-        bottom: 0;
+      &.is-next {
+        font-weight: 900;
+        color: #6b3f12;
       }
     }
   }
-  // следующая отметка — сразу под шкалой: прогресс и ближайшая цель вместе
+  // что откроется дальше — плитками со значками построек; время — справа в шапке
   &__next {
-    margin: 0;
-    small {
-      display: block;
+    flex: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    header {
+      display: flex;
+      justify-content: space-between;
       font-size: 12px;
-      font-weight: 700;
-      opacity: 0.75;
+      opacity: 0.8;
+    }
+    ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      align-items: center;
+      padding: 6px 4px 5px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.15;
+      text-align: center;
+      background: #fffdf5;
+      border-radius: 10px;
+    }
+    img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
     }
   }
 }
