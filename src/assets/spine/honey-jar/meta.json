@@ -1,0 +1,182 @@
+{
+  "animations": {
+    "Idle": {
+      "duration": 4,
+      "loop": true
+    },
+    "Pour": {
+      "duration": 1.5,
+      "loop": false
+    },
+    "Milestone": {
+      "duration": 2,
+      "loop": false
+    },
+    "Full": {
+      "duration": 3,
+      "loop": false
+    },
+    "FullIdle": {
+      "duration": 4,
+      "loop": true
+    }
+  },
+  "levels": [
+    {
+      "attachment": "honey-000",
+      "honeyTop": 213.0729,
+      "impactX": 0,
+      "impactY": 213.0729,
+      "feedScaleY": 1.33093
+    },
+    {
+      "attachment": "honey-005",
+      "honeyTop": 305.131,
+      "impactX": -96,
+      "impactY": 305.131,
+      "feedScaleY": 1.23887
+    },
+    {
+      "attachment": "honey-010",
+      "honeyTop": 346.1896,
+      "impactX": -96,
+      "impactY": 346.1896,
+      "feedScaleY": 1.19781
+    },
+    {
+      "attachment": "honey-015",
+      "honeyTop": 379.1677,
+      "impactX": -96,
+      "impactY": 379.1677,
+      "feedScaleY": 1.16483
+    },
+    {
+      "attachment": "honey-020",
+      "honeyTop": 408.135,
+      "impactX": -96,
+      "impactY": 408.135,
+      "feedScaleY": 1.13586
+    },
+    {
+      "attachment": "honey-025",
+      "honeyTop": 434.6829,
+      "impactX": -96,
+      "impactY": 434.6829,
+      "feedScaleY": 1.10932
+    },
+    {
+      "attachment": "honey-030",
+      "honeyTop": 459.6393,
+      "impactX": -96,
+      "impactY": 459.6393,
+      "feedScaleY": 1.08436
+    },
+    {
+      "attachment": "honey-035",
+      "honeyTop": 483.5128,
+      "impactX": -96,
+      "impactY": 483.5128,
+      "feedScaleY": 1.06049
+    },
+    {
+      "attachment": "honey-040",
+      "honeyTop": 506.653,
+      "impactX": -96,
+      "impactY": 506.653,
+      "feedScaleY": 1.03735
+    },
+    {
+      "attachment": "honey-045",
+      "honeyTop": 529.3236,
+      "impactX": -96,
+      "impactY": 529.3236,
+      "feedScaleY": 1.01468
+    },
+    {
+      "attachment": "honey-050",
+      "honeyTop": 551.7422,
+      "impactX": -96,
+      "impactY": 551.7422,
+      "feedScaleY": 0.99226
+    },
+    {
+      "attachment": "honey-055",
+      "honeyTop": 574.103,
+      "impactX": -96,
+      "impactY": 574.103,
+      "feedScaleY": 0.9699
+    },
+    {
+      "attachment": "honey-060",
+      "honeyTop": 596.5951,
+      "impactX": -96,
+      "impactY": 596.5951,
+      "feedScaleY": 0.9474
+    },
+    {
+      "attachment": "honey-065",
+      "honeyTop": 619.4197,
+      "impactX": -96,
+      "impactY": 599,
+      "feedScaleY": 0.945
+    },
+    {
+      "attachment": "honey-070",
+      "honeyTop": 642.8082,
+      "impactX": -96,
+      "impactY": 599,
+      "feedScaleY": 0.945
+    },
+    {
+      "attachment": "honey-075",
+      "honeyTop": 667.0519,
+      "impactX": -96,
+      "impactY": 852,
+      "feedScaleY": 0.692
+    },
+    {
+      "attachment": "honey-080",
+      "honeyTop": 692.5502,
+      "impactX": -96,
+      "impactY": 861.9443,
+      "feedScaleY": 0.68206
+    },
+    {
+      "attachment": "honey-085",
+      "honeyTop": 719.9082,
+      "impactX": -96,
+      "impactY": 872.6139,
+      "feedScaleY": 0.67139
+    },
+    {
+      "attachment": "honey-090",
+      "honeyTop": 750.1663,
+      "impactX": -96,
+      "impactY": 884.4146,
+      "feedScaleY": 0.65959
+    },
+    {
+      "attachment": "honey-095",
+      "honeyTop": 785.5059,
+      "impactX": -96,
+      "impactY": 898.197,
+      "feedScaleY": 0.6458
+    },
+    {
+      "attachment": "honey-100",
+      "honeyTop": 832.7886,
+      "impactX": -96,
+      "impactY": 916.6373,
+      "feedScaleY": 0.62736
+    }
+  ],
+  "milestones": [
+    0.1,
+    0.25,
+    0.4,
+    0.5,
+    0.65,
+    0.75
+  ],
+  "pourCooldown": 3
+}

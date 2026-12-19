@@ -48,6 +48,11 @@ interface Animation {
   swaps: { slot: number; keys: { time: number; name: string | null }[] }[]
   events: { time: number; name: string; value: string }[]
 }
+/** Поправки игры поверх клипа: вложения слотов по имени и значения костей (как setAttachment и bone.y в Spine). */
+export interface Pose {
+  slots?: Record<string, string | null>
+  bones?: Record<string, Partial<Record<'x' | 'y' | 'rotation' | 'scaleX' | 'scaleY', number>>>
+}
 export interface SkeletonData {
   bones: BoneData[]
   slots: SlotData[]
@@ -212,7 +217,7 @@ function sample(keys: Key[], time: number): [number, number] {
  * Рисует позу анимации в момент time (секунды от начала клипа).
  * Начало координат скелета ставится в (x, y) холста, scale — пикселей холста на единицу Spine; ось Y скелета
  * смотрит вверх. skip — слоты, которые уже есть в неподвижном слое (тело постройки, тень под ней);
- * skin — именованный скин (вид по уровню и сорту).
+ * skin — именованный скин (вид по уровню и сорту); pose — поправки игры поверх клипа (уровень мёда в банке).
  */
 export function drawSkeleton(
   ctx: CanvasRenderingContext2D,
@@ -223,6 +228,7 @@ export function drawSkeleton(
   at: { x: number; y: number; scale: number },
   skip: ReadonlySet<string> = new Set(),
   skin?: string,
+  pose?: Pose,
 ) {
   const anim = data.animations[animation],
     own = skin ? data.skins.get(skin) : undefined
@@ -250,6 +256,15 @@ export function drawSkeleton(
       for (const k of t.keys) if (k.time <= time) name = k.name
       if (name !== undefined) shown[t.slot] = name
     }
+  }
+  // поправки игры — после клипа, до мировых матриц
+  for (const [name, value] of Object.entries(pose?.slots ?? {})) {
+    const i = data.slots.findIndex((s) => s.name === name)
+    if (i >= 0) shown[i] = value
+  }
+  for (const [name, value] of Object.entries(pose?.bones ?? {})) {
+    const i = data.bones.findIndex((b) => b.name === name)
+    if (i >= 0) Object.assign(local[i]!, value)
   }
   // мировые матрицы костей: родитель раньше потомка (так их пишет экспорт)
   const world = new Float64Array(data.bones.length * 6)

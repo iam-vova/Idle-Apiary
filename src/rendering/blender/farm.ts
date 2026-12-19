@@ -37,13 +37,6 @@ export interface FarmObject {
    */
   spine?: { scale: number; skip: string[] }
 }
-export interface JarHoney {
-  center: Vector
-  a: number
-  b: number
-  bottom: number
-  top: number
-}
 export type LookKind = 'hive' | 'bed' | 'shop' | 'extractor'
 /** Вид постройки: картинки и сдвиг их левых верхних углов от точки основания, в пикселях карты. */
 export interface Look {
@@ -97,7 +90,6 @@ export interface FarmManifest {
    * back — то, что за полостью) и её тень; место в кадре — в offsets. Мёд игра рисует сама: honey — эллипсоид
    * полости в мировых координатах (центр, радиусы a по горизонтали и b по вертикали) и высоты дна и горлышка.
    */
-  jar?: { image: string; back: string; shadow: string; honey: JarHoney }
   /**
    * «Восковой шедевр» (на месте банки): подставка, статуя под покрывалом и открытая, предметы работы над ней
    * (появляются по одному с каждой готовой деталью) и восковая мастерская (на месте медогонки); у каждого — тень.
@@ -178,16 +170,7 @@ export function farmCamera(manifest: Pick<FarmManifest, 'camera' | 'width' | 'he
 }
 
 /** Validate coordinates and exported layers; future chapter metadata does not create buildings. */
-const STATUE_FILES = [
-  'stand',
-  'standShadow',
-  'image',
-  'shadow',
-  'veil',
-  'veilShadow',
-  'workshop',
-  'workshopShadow',
-] as const
+const STATUE_FILES = ['workshop', 'workshopShadow'] as const
 export type StatueLayers = Record<(typeof STATUE_FILES)[number], string> & {
   props: { image: string; shadow: string }[]
 }
@@ -312,22 +295,6 @@ export function parseFarmManifest(value: unknown): FarmManifest {
     )
   )
     return fail('неверные слои фонарей.')
-  if (
-    value.jar !== undefined &&
-    !(
-      record(value.jar) &&
-      file(value.jar.image) &&
-      file(value.jar.back) &&
-      file(value.jar.shadow) &&
-      record(value.jar.honey) &&
-      vector(value.jar.honey.center, 3) &&
-      [value.jar.honey.a, value.jar.honey.b].every(positive) &&
-      typeof value.jar.honey.bottom === 'number' &&
-      typeof value.jar.honey.top === 'number' &&
-      value.jar.honey.top > value.jar.honey.bottom
-    )
-  )
-    return fail('неверные слои большой банки.')
   if (
     value.statue !== undefined &&
     !(
@@ -601,14 +568,6 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
     >,
     water: [manifest.water.water, manifest.water.fall, manifest.water.foam].map(url),
     lanterns: (manifest.lanterns ?? []).map((l) => ({ image: url(l.image), chapter: l.chapter, base: l.base })),
-    jar: manifest.jar
-      ? {
-          image: url(manifest.jar.image),
-          back: url(manifest.jar.back),
-          shadow: url(manifest.jar.shadow),
-          honey: manifest.jar.honey,
-        }
-      : null,
     statue: manifest.statue
       ? ({
           ...(Object.fromEntries(STATUE_FILES.map((k) => [k, url(manifest.statue![k])])) as Record<

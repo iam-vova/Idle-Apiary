@@ -2,8 +2,10 @@ import { project, type Point3 } from './flight'
 import type { GameState } from '../../game/model/state'
 import { centerOf } from '../../game/world/grid'
 import { MELTER_RULES } from '../../game/slice/melter'
+import { honeyJarMeta, honeyJarPage, honeyPose, loadHoneyJar } from '../spine/honey-jar'
+import { loadWaxStatue, statueSkin, waxStatueMeta, waxStatuePage } from '../spine/wax-statue'
 import type { LookKind } from './farm'
-import { drawSkeleton, type SkeletonData } from '../spine/skeleton'
+import { drawSkeleton, type Pose, type SkeletonData } from '../spine/skeleton'
 import { loadWaxMelter, waxMelterPage } from '../spine/wax-melter'
 import { honeyExtractorPage, loadHoneyExtractor } from '../spine/honey-extractor'
 import { beeSpine, beehives, buyerSpines, catSpine, flowerbeds, honeyShop, keeperSpine, well } from '../spine/assets'
@@ -226,8 +228,8 @@ export async function createBlenderScene(
     pack.lanterns.length +
     first.length +
     Number(!!initial.valleyGround) +
-    (initial.jar && pack.jar ? 3 : 0) +
-    (initial.statue && pack.statue ? 6 + 2 * pack.statue.props.length : 0)
+    (initial.jar ? 1 : 0) +
+    (initial.statue ? 1 + 2 * (pack.statue?.props.length ?? 0) : 0)
   let loaded = 0
   const counted = (url: string, layer = true) =>
     fetchImage(url, layer).then((image) => {
@@ -242,28 +244,17 @@ export async function createBlenderScene(
     Promise.all(first.map(async (url) => art.set(url, await counted(url)))),
     initial.valleyGround ? counted(initial.valleyGround, false) : null,
   ])
-  const jarPack =
-    initial.jar && pack.jar
-      ? {
-          image: await counted(pack.jar.image, false),
-          back: await counted(pack.jar.back, false),
-          shadow: await counted(pack.jar.shadow, false),
-          honey: pack.jar.honey,
-        }
+  // Цель сценария на Spine: скелет и атлас грузятся до показа карты. Предметы работы над статуей — картинки.
+  const goalSpine = initial.jar
+    ? { data: await loadHoneyJar(), page: await counted(honeyJarPage, false) }
+    : initial.statue
+      ? { data: await loadWaxStatue(), page: await counted(waxStatuePage, false) }
       : null
-  const statueUrls = initial.statue ? pack.statue : null
   const pair = async (p: { image: string; shadow: string }) => ({
     image: await counted(p.image, false),
     shadow: await counted(p.shadow, false),
   })
-  const statuePack = statueUrls
-    ? {
-        stand: await pair({ image: statueUrls.stand, shadow: statueUrls.standShadow }),
-        statue: await pair({ image: statueUrls.image, shadow: statueUrls.shadow }),
-        veil: await pair({ image: statueUrls.veil, shadow: statueUrls.veilShadow }),
-        props: await Promise.all(statueUrls.props.map(pair)),
-      }
-    : null
+  const statueProps = initial.statue && pack.statue ? await Promise.all(pack.statue.props.map(pair)) : []
   // Пасечник на Spine: сцена не ждёт скелет, пасечник появится, когда загрузится.
   const keeperPack = { meta: keeperMeta(keeperSpine.manifest, KEEPER_SCALE) }
   /** Покупатели на Spine: по скелету на персонажа; масштаб — как у пасечника (рост в экспорте уже на карте). */
@@ -492,201 +483,59 @@ export async function createBlenderScene(
   // --- Большая банка: мёд под стеклом рисуется кодом, банка — два слоя Blender (за полостью и спереди) ---
   /** Наполнение банки 0…1; null — банки нет (кампания). */
   let jarFill: number | null = null
-  const jarArt =
-    jarPack &&
+  /**
+   * Цель сценария на точке площадки фестиваля: большая банка или восковая статуя — скелеты Spine. В статичном слое
+   * карты — только тени (и маска нажатия), сам скелет рисуется поверх, как постройки на Spine (drawGoal).
+   */
+  const goalAnchor = pack.manifest.objects.find((o) => o.id === 'festival')?.anchor.pixel
+  const goalScale = frame.width / frame.ortho / 400 // экспорт — 400 px на метр
+  const goalArt =
+    goalSpine &&
+    goalAnchor &&
     (() => {
-      const all = [jarPack.image, jarPack.back]
-      const at = (p: Picture) => placement.get(p)!
-      const x0 = Math.min(...all.map((p) => at(p).x)),
-        y0 = Math.min(...all.map((p) => at(p).y))
-      const x1 = Math.max(...all.map((p) => at(p).x + p.width)),
-        y1 = Math.max(...all.map((p) => at(p).y + p.height))
+      const { data, page } = goalSpine
+      const [ax, ay] = goalAnchor,
+        b = data.bounds
+      const x0 = Math.floor(ax + b.x * goalScale),
+        y0 = Math.floor(ay - (b.y + b.height) * goalScale)
       const make = () => {
         const c = document.createElement('canvas')
-        c.width = x1 - x0
-        c.height = y1 - y0
-        placement.set(c, { x: x0, y: y0 })
-        return c
-      }
-      const view = make(),
-        hit = make()
-      const put = (target: HTMLCanvasElement, p: Picture) =>
-        target.getContext('2d')!.drawImage(p, at(p).x - x0, at(p).y - y0)
-      // Мёд — эллипсоид полости, срезанный по уровню. Камера ортографическая: контур эллипсоида — эллипс,
-      // поверхность мёда — круг, сплюснутый наклоном камеры. Уровень по объёму, как у рендера банки.
-      const { center, a, b, bottom, top } = jarPack.honey
-      const [cx, cy, cz] = center
-      const ppm = frame.width / frame.ortho,
-        sinE = Math.sin(frame.elevation),
-        cosE = Math.cos(frame.elevation)
-      const volume = (h: number) => a * a * (h - bottom - ((h - cz) ** 3 - (bottom - cz) ** 3) / (3 * b * b))
-      const heightAt = (fill: number) => {
-        const want = fill * volume(top)
-        let lo = bottom,
-          hi = top
-        for (let i = 0; i < 40; i++) {
-          const mid = (lo + hi) / 2
-          if (volume(mid) < want) lo = mid
-          else hi = mid
-        }
-        return (lo + hi) / 2
-      }
-      const honey = (g: CanvasRenderingContext2D, fill: number) => {
-        if (fill <= 0) return
-        const h = heightAt(Math.min(1, fill))
-        const c = projectPoint({ x: cx, y: cy, z: cz }),
-          s = projectPoint({ x: cx, y: cy, z: h })
-        const ox = c.x - x0,
-          oy = c.y - y0,
-          sx = s.x - x0,
-          sy = s.y - y0
-        const rim = Math.hypot(a * sinE, b * cosE) // полуось контура по вертикали, м
-        const r = a * Math.sqrt(Math.max(0, 1 - ((h - cz) / b) ** 2)) * ppm // радиус поверхности, px
-        // Нижняя часть контура: точки контура эллипсоида, которые ниже поверхности мёда.
-        const k = ((h - cz) * rim) / (b * b * cosE)
-        const body = new Path2D()
-        if (k >= 1) body.ellipse(ox, oy, a * ppm, rim * ppm, 0, 0, Math.PI * 2)
-        else {
-          const t = Math.asin(Math.max(-1, k))
-          body.ellipse(ox, oy, a * ppm, rim * ppm, 0, -t, Math.PI + t)
-          body.closePath()
-        }
-        body.ellipse(sx, sy, r, r * sinE, 0, 0, Math.PI * 2)
-        // толща мёда: светлее у поверхности, темнее к дну и к краям (свет проходит меньше)
-        const deep = g.createLinearGradient(0, sy - r * sinE, 0, oy + rim * ppm)
-        deep.addColorStop(0, '#ffb12e')
-        deep.addColorStop(0.55, '#f39a14')
-        deep.addColorStop(1, '#a9520c')
-        g.fillStyle = deep
-        g.fill(body)
-        const side = g.createRadialGradient(ox - a * ppm * 0.25, oy, a * ppm * 0.2, ox, oy, a * ppm * 1.05)
-        side.addColorStop(0, 'rgba(255, 214, 110, 0.35)')
-        side.addColorStop(0.7, 'rgba(255, 190, 60, 0)')
-        side.addColorStop(1, 'rgba(120, 50, 5, 0.35)')
-        g.fillStyle = side
-        g.fill(body)
-        // поверхность мёда: светлая к дальнему краю, к ближнему — теплее; по краю — светлый ободок
-        if (r > 0.5) {
-          const face = g.createLinearGradient(0, sy - r * sinE, 0, sy + r * sinE)
-          face.addColorStop(0, '#ffd07a')
-          face.addColorStop(1, '#f7a63a')
-          g.fillStyle = face
-          g.beginPath()
-          g.ellipse(sx, sy, r, r * sinE, 0, 0, Math.PI * 2)
-          g.fill()
-          g.strokeStyle = 'rgba(255, 238, 190, 0.8)'
-          g.lineWidth = 1.5
-          g.stroke()
-          // блик от солнца слева сверху
-          const glint = g.createRadialGradient(
-            sx - r * 0.35,
-            sy - r * sinE * 0.3,
-            0,
-            sx - r * 0.35,
-            sy - r * sinE * 0.3,
-            r * 0.45,
-          )
-          glint.addColorStop(0, 'rgba(255, 248, 220, 0.55)')
-          glint.addColorStop(1, 'rgba(255, 248, 220, 0)')
-          g.fillStyle = glint
-          g.beginPath()
-          g.ellipse(sx, sy, r, r * sinE, 0, 0, Math.PI * 2)
-          g.fill()
-        }
-      }
-      put(hit, jarPack.back)
-      honey(hit.getContext('2d')!, 1)
-      put(hit, jarPack.image)
-      let drawn = ''
-      const paint = (fill: number) => {
-        const key = Math.round(Math.max(0, Math.min(1, fill)) * 4000).toString()
-        if (key !== drawn) {
-          drawn = key
-          const g = view.getContext('2d')!
-          g.clearRect(0, 0, view.width, view.height)
-          // задний слой (опора и горловина за полостью) — под мёдом, стекло и передняя опора — поверх
-          put(view, jarPack.back)
-          honey(g, fill)
-          put(view, jarPack.image)
-        }
-        return key
-      }
-      return {
-        view,
-        hit,
-        paint,
-        shadow: jarPack.shadow,
-        rect: { x: x0, y: y0, width: view.width, height: view.height },
-      }
-    })()
-  // --- «Восковой шедевр»: постамент, статуя под покрывалом, предметы работы над ней; в финале покрывало снимается ---
-  const statueArt =
-    statuePack &&
-    (() => {
-      const { stand, statue, veil, props } = statuePack
-      const all = [stand, statue, veil, ...props].flatMap((p) => [p.image, p.shadow])
-      const at = (p: Picture) => placement.get(p)!
-      const x0 = Math.min(...all.map((p) => at(p).x)),
-        y0 = Math.min(...all.map((p) => at(p).y))
-      const x1 = Math.max(...all.map((p) => at(p).x + p.width)),
-        y1 = Math.max(...all.map((p) => at(p).y + p.height))
-      const make = () => {
-        const c = document.createElement('canvas')
-        c.width = x1 - x0
-        c.height = y1 - y0
+        c.width = Math.ceil(b.width * goalScale) + 2
+        c.height = Math.ceil(b.height * goalScale) + 2
         placement.set(c, { x: x0, y: y0 })
         return c
       }
       const view = make(),
         shade = make(),
         hit = make()
-      const put = (target: HTMLCanvasElement, p: Picture, alpha = 1, lift = 0) => {
-        const g = target.getContext('2d')!
-        g.globalAlpha = alpha
-        g.drawImage(p, at(p).x - x0, at(p).y - y0 - lift)
-        g.globalAlpha = 1
+      const origin = { x: ax - x0, y: ay - y0, scale: goalScale }
+      const body = new Set(['shadow']),
+        shadowOnly = new Set(data.slots.map((s) => s.name).filter((n) => n !== 'shadow'))
+      const putProp = (target: HTMLCanvasElement, p: Picture) => {
+        const at = placement.get(p)!
+        target.getContext('2d')!.drawImage(p, at.x - x0, at.y - y0)
       }
-      put(hit, stand.image)
-      put(hit, veil.image)
-      put(hit, statue.image)
-      /** Снятие покрывала: ткань поднимается и тает за REVEAL_MS, под ней — статуя. */
-      const REVEAL_MS = 2200
-      let revealFrom: number | null = null,
-        seenHidden = false,
-        drawn = ''
+      if (initial.jar) drawSkeleton(hit.getContext('2d')!, data, page, 'Idle', 0, origin, body, undefined, honeyPose(1))
+      else {
+        drawSkeleton(hit.getContext('2d')!, data, page, 'Idle', 0, origin, body, 'Veiled-6')
+        for (const p of statueProps) putProp(hit, p.image)
+      }
+      let drawn = ''
+      /** Тени: у банки — всегда, у статуи — с постаментом, плюс тени готовых предметов. */
       const paint = () => {
         const s = production?.statue
-        if (!s) return ''
-        if (!s.revealed) seenHidden = true
-        else if (seenHidden && revealFrom === null) revealFrom = performance.now()
-        const t = revealFrom === null ? (s.revealed ? 1 : 0) : Math.min(1, (performance.now() - revealFrom) / REVEAL_MS)
-        const shown = Math.min(props.length, s.parts.length)
-        const key = `${s.pedestal}|${s.parts.length > 0}|${shown}|${Math.round(t * 60)}`
+        const props = s?.pedestal ? Math.min(statueProps.length, s.parts.length) : 0
+        const key = initial.jar ? 'jar' : `${!!s?.pedestal}|${props}`
         if (key === drawn) return key
         drawn = key
-        for (const c of [view, shade]) c.getContext('2d')!.clearRect(0, 0, c.width, c.height)
-        if (!s.pedestal) return key
-        put(view, stand.image)
-        put(shade, stand.shadow)
-        if (t > 0) {
-          put(view, statue.image, Math.min(1, t * 1.6))
-          put(shade, statue.shadow, Math.min(1, t * 1.6))
-        }
-        if (s.parts.length > 0 && t < 1) {
-          const ease = t * t
-          put(view, veil.image, 1 - ease, ease * 120)
-          put(shade, veil.shadow, 1 - t)
-        }
-        for (const p of props.slice(0, shown)) {
-          put(shade, p.shadow)
-          put(view, p.image)
-        }
+        const g = shade.getContext('2d')!
+        g.clearRect(0, 0, shade.width, shade.height)
+        if (initial.jar || s?.pedestal) drawSkeleton(g, data, page, 'Idle', 0, origin, shadowOnly, 'Pedestal')
+        for (const p of statueProps.slice(0, props)) putProp(shade, p.shadow)
         return key
       }
       return { view, hit, paint, shadow: shade, rect: { x: x0, y: y0, width: view.width, height: view.height } }
     })()
-  /** Цель на карте: банка или статуя — у них общий порядок отрисовки и частичная перерисовка. */
-  const goalArt = jarArt ?? statueArt
   const pictureIds = new WeakMap<Picture, number>()
   let pictureCount = 0
   const pictureId = (p: Picture) => pictureIds.get(p) ?? pictureIds.set(p, ++pictureCount).get(p)!
@@ -1737,6 +1586,8 @@ export async function createBlenderScene(
     at: { x: number; y: number; scale: number },
     skip: ReadonlySet<string>,
     skin?: string,
+    pose?: Pose,
+    over?: () => void,
   ) {
     // рамка скелета с запасом
     const b = data.bounds,
@@ -1749,7 +1600,8 @@ export async function createBlenderScene(
       y: depth,
       draw: () => {
         coverActor(at.x - r, at.y - top, 2 * r, top + bottom)
-        drawSkeleton(ctx!, data, image, name, time, at, skip, skin)
+        drawSkeleton(ctx!, data, image, name, time, at, skip, skin, pose)
+        over?.()
         const x = Math.max(0, at.x - r),
           y = Math.max(0, at.y - top),
           w = Math.min(frame.width, at.x + r) - x,
@@ -1763,6 +1615,79 @@ export async function createBlenderScene(
         const cover = coverOf(id)
         if (cover) blitPart(ctx!, cover, x, y, w, h)
       },
+    })
+  }
+  /**
+   * Большая банка: мёд — уровень наполнения. Мёд прибыл — струя (Pour, не чаще pourCooldown); отметка наполнения —
+   * вспышка (Milestone); 100 % — бант с медалью (Full), затем FullIdle. Полная при загрузке — сразу FullIdle.
+   */
+  let jarSeen: number | null = null,
+    pourAt = -Infinity,
+    milestoneAt = -Infinity,
+    fullAt = -Infinity
+  function jarClip(fill: number): [string, number] {
+    const d = honeyJarMeta.animations
+    if (jarSeen !== null) {
+      if (fill > jarSeen + 1e-4 && seconds - pourAt >= honeyJarMeta.pourCooldown) pourAt = seconds
+      if (honeyJarMeta.milestones.some((m) => jarSeen! < m && fill >= m)) milestoneAt = seconds
+      if (jarSeen < 1 && fill >= 1) fullAt = seconds
+    }
+    jarSeen = fill
+    if (fill >= 1)
+      return seconds - fullAt < d.Full.duration
+        ? ['Full', seconds - fullAt]
+        : ['FullIdle', seconds % d.FullIdle.duration]
+    if (seconds - milestoneAt < d.Milestone.duration) return ['Milestone', seconds - milestoneAt]
+    if (seconds - pourAt < d.Pour.duration) return ['Pour', seconds - pourAt]
+    return ['Idle', seconds % d.Idle.duration]
+  }
+  /**
+   * Восковая статуя: постамент поставили — Appear; готова деталь — новый скин и Part; все шесть и покрывало снято —
+   * Unveil со скином Veiled-6, затем Revealed. Состояние из сохранения показывается без клипов.
+   */
+  let statueStage: number | null = null,
+    pedestalSeen: boolean | null = null,
+    statueClip: { name: string; at: number; skin: string } | null = null
+  function statuePose(s: NonNullable<GameState['statue']>): [string, number, string] | null {
+    if (!s.pedestal) {
+      pedestalSeen = false
+      return null
+    }
+    const stage = s.revealed ? 7 : Math.min(6, s.parts.length)
+    if (pedestalSeen === false) statueClip = { name: 'Appear', at: seconds, skin: 'default' }
+    else if (statueStage !== null && stage > statueStage)
+      statueClip =
+        stage === 7
+          ? { name: 'Unveil', at: seconds, skin: 'Veiled-6' }
+          : { name: 'Part', at: seconds, skin: statueSkin(stage) }
+    pedestalSeen = true
+    statueStage = stage
+    const d = waxStatueMeta.animations
+    if (statueClip && seconds - statueClip.at < d[statueClip.name as keyof typeof d].duration)
+      return [statueClip.name, seconds - statueClip.at, statueClip.skin]
+    return stage === 7
+      ? ['RevealedIdle', seconds % d.RevealedIdle.duration, 'Revealed']
+      : ['Idle', seconds % d.Idle.duration, statueSkin(stage)]
+  }
+  const goalSkip = new Set(['shadow'])
+  function drawGoal() {
+    if (!goalSpine || !goalAnchor || !production || jarFill === null) return
+    const at = { x: goalAnchor[0], y: goalAnchor[1], scale: goalScale }
+    if (initial.jar) {
+      const fill = Math.max(0, Math.min(1, jarFill))
+      const [name, time] = jarClip(fill)
+      drawSpine('festival', goalSpine.data, goalSpine.page, name, time, at, goalSkip, undefined, honeyPose(fill))
+      return
+    }
+    const s = production.statue
+    const pose = s && statuePose(s)
+    if (!s || !pose) return
+    const props = statueProps.slice(0, Math.min(statueProps.length, s.parts.length))
+    drawSpine('festival', goalSpine.data, goalSpine.page, pose[0], pose[1], at, goalSkip, pose[2], undefined, () => {
+      for (const p of props) {
+        const place = placement.get(p.image)!
+        ctx!.drawImage(p.image, place.x, place.y)
+      }
     })
   }
   /**
@@ -2305,7 +2230,7 @@ export async function createBlenderScene(
     const scene = placed()
     const staticKey = [placedMemo!.key, boardVisible(), selectionKey(), groundStage, mapHeight].join(',')
     // Мёд в банке меняется без смены построек: перерисовывается только место банки в статичном слое.
-    const jarKey = jarArt && jarFill !== null ? jarArt.paint(jarFill) : statueArt ? statueArt.paint() : ''
+    const jarKey = goalArt ? goalArt.paint() : ''
     const jarChanged = jarKey !== jarComposed
     if (jarChanged) invalidation.invalidateView()
     const plan = invalidation.plan(staticKey, cameraMoving, options.playing)
@@ -2369,6 +2294,7 @@ export async function createBlenderScene(
     drawWatering()
     spineJobs = []
     drawExtractor()
+    drawGoal()
     drawMelter()
     drawWell()
     drawHives()

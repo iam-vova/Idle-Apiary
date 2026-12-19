@@ -5,6 +5,9 @@
   - `HoneyShop` — лавка, скины `Shop-01` … `Shop-12`; клипы `Idle`, `Sale`, `Upgrade`.
   - `HoneyExtractor` — медогонка, скины `Extractor-1` … `Extractor-3`; `Idle`, `Load`, `Spin`, `Pour`, `Cycle`, `Upgrade`. Взят комплект `Compact` (атлас 1568 × 1568, `textureScale` 0,5).
   - `WaxMelter` — воскоплавка (пакует `../blender/wax-melter/pack_melter.py`).
+  - `HoneyJar` — большая банка (кадр 2048, root в (1024, 1560)); мёд — вложения `honey-000…100` слота `honey`; `Idle`, `Pour`, `Milestone`, `Full`, `FullIdle`.
+  - `WaxStatue` — восковая статуя; скины `Pedestal`, `Veiled-1…6`, `Revealed`; `Appear`, `Idle`, `Part`, `Unveil`, `RevealedIdle`.
+  У обоих взят комплект `Compact` (текстура вдвое меньше). В игру скопированы вручную: `src/assets/spine/honey-jar`, `wax-statue` и `meta.json` рядом — длины клипов и таблица уровней мёда из манифеста экспорта.
   - `Well` — колодец; `Idle`, `DrawWater`, `Collect`, `Full`, `Lower`, `Raise`, `Cycle`.
 - `beehives/` — ульи: пчела у летка и фонарь 4–5 уровней. Скелет собирает `../blender/hives-v2/hive_spine.py` из GLB.
 
@@ -30,7 +33,10 @@ python3 art-src/blender/wax-melter/pack_melter.py src/assets/blender/farm-layers
 - Медогонка: скин — уровень. Новый уровень — `Upgrade`; пока ульи перерабатывают нектар — `Cycle`, иначе `Idle`.
 - Колодец: высохшая клумба полилась — `DrawWater`, затем `Collect`; иначе `Idle`.
 
-В «Большой банке» у клумб свой рисованный вид, скелеты там не рисуются.
+- Большая банка: скелет целиком поверх карты (в статичном слое только тень). Уровень мёда — вложение и кости `surface`, `impact`, `feed` по таблице `meta.json`. Мёд пришёл — `Pour` (не чаще раза в 3 с), отметки 10–75 % — `Milestone`, 100 % — `Full`, затем `FullIdle`.
+- Восковая статуя: постамент поставлен — `Appear` (скин `default`); новая деталь — её скин и `Part`; покрывало снято — `Unveil` со скином `Veiled-6`, затем `Revealed` и `RevealedIdle`. Предметы работы над статуей — прежние картинки (`manifest.statue.props`), поверх скелета.
+
+В «Большой банке» у клумб свой рисованный вид, скелеты там не рисуются. Прежние картинки банки и статуи (`pack_jar.py`, слои stand/statue/veil из `pack_statue.py`) больше не используются.
 
 Заслоны. Постройки на Spine нарисованы не в сцене Blender, поэтому ограды, кусты и столбы перед ними сами их не закрывают. `../blender/farm-layers/export_covers.py` (bpy, сцена farm_stages_v3.blend) для каждого места и главы находит пиксели окружения перед коробкой постройки, `../blender/farm-layers/pack_covers.py` вырезает их из земли главы — `cover-*.webp`, у объекта `covers`. Игра кладёт заслон поверх вида постройки и поверх скелета. После перестановки построек или смены окружения — перевыгрузить:
 

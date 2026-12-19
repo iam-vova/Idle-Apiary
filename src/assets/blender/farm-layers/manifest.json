@@ -1909,18 +1909,6 @@
       860,
       785
     ],
-    "jar-c75de412ea2f.webp": [
-      1724,
-      339
-    ],
-    "jar-back-17b5511848a5.webp": [
-      1724,
-      339
-    ],
-    "jar-shadow-5cf35cdae9b8.webp": [
-      1686,
-      255
-    ],
     "jarmap-well-840ff46e7282.webp": [
       1927,
       208
@@ -1996,30 +1984,6 @@
     "festival-shadow-4409445ae5cb.webp": [
       806,
       874
-    ],
-    "statue-stand-63daca6d4891.webp": [
-      1732,
-      492
-    ],
-    "statue-stand-shadow-6575a3e03715.webp": [
-      1686,
-      411
-    ],
-    "statue-ba31848cc75a.webp": [
-      1777,
-      352
-    ],
-    "statue-shadow-33e7f7945722.webp": [
-      1736,
-      257
-    ],
-    "statue-veil-e764b9a4e4e5.webp": [
-      1789,
-      364
-    ],
-    "statue-veil-shadow-6f5c4b27f61a.webp": [
-      1743,
-      380
     ],
     "statue-prop-1-302bcf54cf87.webp": [
       1700,
@@ -2238,22 +2202,6 @@
       ]
     }
   ],
-  "jar": {
-    "image": "jar-c75de412ea2f.webp",
-    "back": "jar-back-17b5511848a5.webp",
-    "shadow": "jar-shadow-5cf35cdae9b8.webp",
-    "honey": {
-      "center": [
-        2.7,
-        4.6,
-        1.7048
-      ],
-      "a": 1.1851,
-      "b": 1.0545,
-      "bottom": 0.6503,
-      "top": 2.5416
-    }
-  },
   "jar_map": {
     "ground": "jarmap-environment-jar-142bdc287b93.webp",
     "objects": [
@@ -2887,12 +2835,6 @@
     }
   },
   "statue": {
-    "stand": "statue-stand-63daca6d4891.webp",
-    "standShadow": "statue-stand-shadow-6575a3e03715.webp",
-    "image": "statue-ba31848cc75a.webp",
-    "shadow": "statue-shadow-33e7f7945722.webp",
-    "veil": "statue-veil-e764b9a4e4e5.webp",
-    "veilShadow": "statue-veil-shadow-6f5c4b27f61a.webp",
     "workshop": "wax-melter-050fdb27db42.webp",
     "workshopShadow": "wax-melter-shadow-1b40ae565010.webp",
     "props": [

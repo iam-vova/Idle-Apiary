@@ -1,0 +1,256 @@
+HoneyJar.png
+size: 1600,1472
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+forelegs
+  bounds: 2,2,695,415
+vessel
+  bounds: 701,2,516,537
+amber050
+  bounds: 1221,2,357,266
+lid
+  bounds: 1221,271,332,222
+neck
+  bounds: 1221,497,355,185
+amber100
+  bounds: 2,420,245,228
+amber095
+  bounds: 251,420,245,226
+amber090
+  bounds: 500,542,245,223
+amber085
+  bounds: 251,650,245,218
+cradleBack
+  bounds: 749,686,564,94
+amber080
+  bounds: 500,769,245,214
+amber075
+  bounds: 2,652,245,209
+amber070
+  bounds: 2,865,245,205
+amber065
+  bounds: 251,872,245,200
+amber060
+  bounds: 2,1073,245,194
+amber055
+  bounds: 2,1271,245,189
+amber045
+  bounds: 1317,686,245,177
+amber040
+  bounds: 251,1076,243,171
+amber035
+  bounds: 251,1250,240,164
+amber030
+  bounds: 495,1250,235,156
+amber025
+  bounds: 498,1076,230,149
+footprint
+  bounds: 749,542,233,139
+amber020
+  bounds: 986,542,222,139
+amber015
+  bounds: 731,986,210,128
+amber010
+  bounds: 749,866,194,116
+label
+  bounds: 734,1118,125,132
+amber005
+  bounds: 500,420,167,97
+ruby
+  bounds: 734,1254,139,115
+jet06
+  bounds: 877,1118,38,270
+jet07
+  bounds: 919,1118,38,270
+jet08
+  bounds: 946,784,38,270
+jet09
+  bounds: 961,1058,38,270
+jet10
+  bounds: 988,784,38,270
+jet11
+  bounds: 1003,1058,38,270
+jet12
+  bounds: 1030,784,38,270
+jet13
+  bounds: 1045,1058,38,270
+jet14
+  bounds: 1072,784,38,270
+jet15
+  bounds: 1087,1058,38,270
+jet16
+  bounds: 1114,784,38,270
+jet17
+  bounds: 1156,784,38,270
+jet18
+  bounds: 1198,784,38,270
+jet19
+  bounds: 1240,784,38,270
+jet20
+  bounds: 1129,1058,38,270
+jet21
+  bounds: 1171,1058,38,270
+jet22
+  bounds: 1213,1058,38,270
+jet23
+  bounds: 1255,1058,38,270
+jet24
+  bounds: 1297,866,38,270
+jet25
+  bounds: 1297,1140,38,270
+jet26
+  bounds: 1339,866,38,270
+jet27
+  bounds: 1339,1140,38,270
+jet28
+  bounds: 1381,866,38,270
+jet29
+  bounds: 1381,1140,38,270
+jet30
+  bounds: 1423,866,38,270
+jet31
+  bounds: 1423,1140,38,270
+jet32
+  bounds: 1465,866,38,270
+jet33
+  bounds: 1507,866,38,270
+jet34
+  bounds: 1549,866,38,270
+jet35
+  bounds: 1465,1140,38,270
+jet36
+  bounds: 1507,1140,38,270
+jet37
+  bounds: 1549,1140,38,270
+ripple
+  bounds: 734,1392,150,65
+sunburst
+  bounds: 961,1332,96,96
+glide
+  bounds: 1061,1332,53,118
+medal
+  bounds: 500,986,66,82
+E_body
+  bounds: 749,784,76,61
+W_body
+  bounds: 829,784,76,61
+SW_body
+  bounds: 888,1392,69,54
+SE_body
+  bounds: 1118,1414,69,54
+glassLight
+  bounds: 1118,1332,46,61
+twinkle
+  bounds: 251,1418,44,44
+splash
+  bounds: 961,1432,45,30
+cell
+  bounds: 1010,1432,34,38
+SW_wingA5
+  bounds: 1557,271,40,27
+SE_wingB5
+  bounds: 1557,302,40,27
+SE_wingA0
+  bounds: 671,420,25,42
+SW_wingB0
+  bounds: 671,466,25,42
+SE_wingA1
+  bounds: 1282,784,25,41
+SW_wingA4
+  bounds: 1557,333,41,25
+SE_wingB4
+  bounds: 1557,362,41,25
+SW_wingB1
+  bounds: 1565,686,25,41
+E_wingB5
+  bounds: 1565,730,28,35
+W_wingA5
+  bounds: 1565,769,28,35
+leaf
+  bounds: 1565,807,27,35
+petal
+  bounds: 909,784,27,35
+sunpetal
+  bounds: 909,823,27,35
+SE_wingA2
+  bounds: 299,1418,25,37
+SW_wingB2
+  bounds: 328,1418,25,37
+W_wingA4
+  bounds: 1282,828,29,32
+E_wingB4
+  bounds: 1557,390,28,32
+W_wingB1
+  bounds: 357,1418,23,39
+E_wingA0
+  bounds: 383,1418,22,41
+E_wingA2
+  bounds: 1557,426,26,34
+W_wingB2
+  bounds: 409,1418,26,34
+E_wingA1
+  bounds: 438,1418,23,39
+SE_wingB3
+  bounds: 1557,464,41,21
+SW_wingA3
+  bounds: 465,1418,41,21
+W_wingB0
+  bounds: 1190,1414,22,40
+SE_wingB2
+  bounds: 465,1443,38,22
+SE_wingB0
+  bounds: 1216,1414,29,28
+SW_wingA2
+  bounds: 1216,1446,38,22
+SE_wingB1
+  bounds: 507,1443,32,26
+SW_wingA1
+  bounds: 1249,1414,32,26
+SW_wingA0
+  bounds: 510,1410,29,28
+SW_wingB3
+  bounds: 542,1442,25,28
+E_wingB3
+  bounds: 1257,1444,28,25
+SE_wingA3
+  bounds: 543,1410,25,28
+W_wingA3
+  bounds: 1284,1414,28,25
+E_wingA3
+  bounds: 1289,1443,28,24
+W_wingB3
+  bounds: 1316,1414,28,24
+SE_wingA4
+  bounds: 888,1450,24,20
+SW_wingB4
+  bounds: 915,1450,24,20
+W_wingA2
+  bounds: 500,521,26,17
+E_wingB2
+  bounds: 671,512,26,17
+SW_wingB5
+  bounds: 529,521,24,17
+E_wingA4
+  bounds: 1565,846,29,14
+W_wingB4
+  bounds: 1048,1454,28,14
+SE_wingA5
+  bounds: 557,521,23,17
+E_wingB0
+  bounds: 498,1228,22,18
+W_wingA0
+  bounds: 523,1228,22,18
+E_wingB1
+  bounds: 584,521,23,17
+W_wingA1
+  bounds: 610,521,23,17
+W_wingB5
+  bounds: 299,1459,28,11
+E_wingA5
+  bounds: 637,521,28,10
+blank
+  bounds: 331,1469,1,1
+emptyHoney
+  bounds: 336,1469,1,1

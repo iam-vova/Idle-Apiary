@@ -1,0 +1,242 @@
+WaxStatue.png
+size: 1728,1504
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+platform
+  bounds: 2,2,658,471
+mantle6
+  bounds: 2,477,497,534
+honeybee
+  bounds: 503,477,481,531
+mantle5
+  bounds: 663,2,286,336
+mantle4
+  bounds: 953,2,287,335
+mantle3
+  bounds: 2,1014,284,330
+unbound
+  bounds: 290,1014,259,305
+sail08
+  bounds: 552,1012,259,267
+mantle2
+  bounds: 1243,2,278,247
+sail07
+  bounds: 1243,252,257,264
+sail06
+  bounds: 815,1012,256,262
+sail09
+  bounds: 988,520,263,255
+sail05
+  bounds: 1254,520,246,256
+sail10
+  bounds: 1075,779,258,233
+sail04
+  bounds: 1336,779,226,253
+sail03
+  bounds: 1504,252,213,255
+sail02
+  bounds: 1504,511,209,254
+sail11
+  bounds: 1075,1016,249,209
+sail01
+  bounds: 1075,1228,206,246
+sail12
+  bounds: 815,1278,245,196
+mantle1
+  bounds: 290,1323,273,167
+sail13
+  bounds: 988,340,235,169
+sail14
+  bounds: 2,1348,222,141
+footprint
+  bounds: 663,342,213,127
+sail15
+  bounds: 566,1282,211,113
+sail16
+  bounds: 566,1399,208,99
+sash
+  bounds: 1328,1036,278,74
+sail17
+  bounds: 1328,1113,207,70
+contact
+  bounds: 1566,768,141,76
+sunburst
+  bounds: 880,342,96,96
+sweep17
+  bounds: 1328,1187,207,40
+sweep18
+  bounds: 1285,1231,207,40
+sweep19
+  bounds: 1496,1231,207,40
+sweep16
+  bounds: 1285,1275,205,40
+sweep15
+  bounds: 1525,2,196,40
+sweep13
+  bounds: 1525,46,194,40
+sweep14
+  bounds: 1525,90,194,40
+sweep12
+  bounds: 1525,134,194,40
+sweep11
+  bounds: 1525,178,192,40
+sail18
+  bounds: 1494,1275,192,40
+sweep06
+  bounds: 1539,1113,177,40
+sweep05
+  bounds: 1539,1157,176,40
+sweep07
+  bounds: 1494,1318,176,40
+sweep10
+  bounds: 1285,1319,176,40
+sweep20
+  bounds: 1464,1362,207,34
+sweep04
+  bounds: 1285,1363,172,40
+sweep08
+  bounds: 1285,1407,170,40
+sweep03
+  bounds: 1285,1451,166,40
+sweep09
+  bounds: 1566,848,153,40
+sweep02
+  bounds: 1566,892,155,39
+knot
+  bounds: 1455,1451,110,50
+sweep01
+  bounds: 1459,1407,140,34
+sweep21
+  bounds: 778,1478,205,23
+E_body
+  bounds: 988,778,76,61
+W_body
+  bounds: 988,843,76,61
+SW_body
+  bounds: 1569,1445,69,54
+SE_body
+  bounds: 988,908,69,54
+sweep00
+  bounds: 1539,1201,121,26
+tieRight
+  bounds: 1690,1275,33,91
+tieLeft
+  bounds: 1675,1370,35,73
+sweep22
+  bounds: 1525,222,194,13
+twinkle
+  bounds: 1642,1447,44,44
+cell
+  bounds: 1690,1447,34,38
+sail19
+  bounds: 880,442,103,13
+SW_wingA5
+  bounds: 1603,1400,40,27
+SE_wingB5
+  bounds: 988,966,40,27
+SE_wingA0
+  bounds: 1031,966,25,42
+SW_wingB0
+  bounds: 1646,1400,25,42
+SE_wingA1
+  bounds: 781,1282,25,41
+SW_wingA4
+  bounds: 1663,1201,41,25
+SE_wingB4
+  bounds: 987,1477,41,25
+SW_wingB1
+  bounds: 781,1327,25,41
+E_wingB5
+  bounds: 781,1371,28,35
+W_wingA5
+  bounds: 778,1410,28,35
+leaf
+  bounds: 228,1348,27,35
+petal
+  bounds: 259,1348,27,35
+sunpetal
+  bounds: 228,1387,27,35
+SE_wingA2
+  bounds: 1464,1319,25,37
+SW_wingB2
+  bounds: 259,1387,25,37
+W_wingA4
+  bounds: 228,1428,29,32
+E_wingB4
+  bounds: 228,1463,28,32
+W_wingB1
+  bounds: 260,1428,23,39
+E_wingA0
+  bounds: 1566,935,22,41
+E_wingA2
+  bounds: 1566,979,26,34
+W_wingB2
+  bounds: 1591,935,26,34
+E_wingA1
+  bounds: 1595,973,23,39
+SE_wingB3
+  bounds: 1032,1478,41,21
+SW_wingA3
+  bounds: 1077,1478,41,21
+W_wingB0
+  bounds: 1609,1015,22,40
+SE_wingB2
+  bounds: 1122,1478,38,22
+SE_wingB0
+  bounds: 1621,935,29,28
+SW_wingA2
+  bounds: 1164,1478,38,22
+SE_wingB1
+  bounds: 778,1448,32,26
+SW_wingA1
+  bounds: 1622,967,32,26
+SW_wingA0
+  bounds: 1654,935,29,28
+SW_wingB3
+  bounds: 260,1471,25,28
+E_wingB3
+  bounds: 1687,935,28,25
+SE_wingA3
+  bounds: 1687,963,25,28
+W_wingA3
+  bounds: 1609,1059,28,25
+E_wingA3
+  bounds: 1205,1478,28,24
+W_wingB3
+  bounds: 1237,1478,28,24
+SE_wingA4
+  bounds: 1609,1088,24,20
+SW_wingB4
+  bounds: 1637,1088,24,20
+W_wingA2
+  bounds: 1657,966,26,17
+E_wingB2
+  bounds: 1657,987,26,17
+SW_wingB5
+  bounds: 1687,995,24,17
+E_wingA4
+  bounds: 1566,1017,29,14
+W_wingB4
+  bounds: 880,458,28,14
+SE_wingA5
+  bounds: 1641,1008,23,17
+E_wingB0
+  bounds: 1635,1029,22,18
+W_wingA0
+  bounds: 1641,1051,22,18
+E_wingB1
+  bounds: 1660,1029,23,17
+W_wingA1
+  bounds: 1687,1016,23,17
+W_wingB5
+  bounds: 1641,1073,28,11
+E_wingA5
+  bounds: 1603,1431,28,10
+sweep23
+  bounds: 1459,1445,18,2
+sail20
+  bounds: 1635,1051,2,2
+blank
+  bounds: 810,1410,1,1
