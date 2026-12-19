@@ -61,10 +61,6 @@ const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n'))
         </div>
       </div>
 
-      <p class="game-panel__text">
-        Восстанавливает {{ farm.flowerPerMin }} нектара в минуту{{ farm.water > 0 ? ' с поливом' : '' }}
-      </p>
-
       <div v-if="farm.water > 0 && !farm.autoWater" class="game-panel__card game-panel__card--water">
         <h3>Полито: {{ effect }}</h3>
         <div
@@ -79,8 +75,7 @@ const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n'))
           <span class="game-bar__text">Осталось {{ formatDuration(farm.water) }}</span>
         </div>
       </div>
-      <p v-else-if="farm.autoWater" class="game-panel__text">Автополив включён · {{ effect }}</p>
-      <p v-else class="game-panel__text">Полив: {{ effect }} на {{ waterDuration }} с.</p>
+      <p v-else-if="!farm.autoWater" class="game-panel__text">Полив: {{ effect }} на {{ waterDuration }} с.</p>
 
       <button
         v-if="!farm.autoWater"
