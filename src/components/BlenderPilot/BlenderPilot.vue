@@ -200,7 +200,33 @@ function canPlantBed(variety: Variety): boolean {
   const option = buildMenuItems.value.find((o) => o.kind === bedKindOf(variety))
   return !!option && option.price !== null && !option.locked && option.lockedAt === undefined
 }
-const advice = computedFromGame(() => keeperAdvice(session.game, trade.value.active?.rows ?? [], canPlantBed))
+const liveAdvice = computedFromGame(() => keeperAdvice(session.game, trade.value.active?.rows ?? [], canPlantBed))
+// Совет держится не меньше ADVICE_HOLD_MS: пасечник сам собирает мёд и поливает, и узкое место меняется каждые
+// пару секунд — без задержки совет мелькает и пропадает раньше, чем его прочитаешь.
+const ADVICE_HOLD_MS = 10000
+const advice = ref(liveAdvice.value)
+let adviceAt = 0
+let adviceTimer: ReturnType<typeof setTimeout> | undefined
+function takeAdvice() {
+  clearTimeout(adviceTimer)
+  adviceTimer = undefined
+  advice.value = liveAdvice.value
+  adviceAt = Date.now()
+}
+watch(
+  () => liveAdvice.value.text,
+  (text) => {
+    if (text === advice.value.text || adviceTimer) return
+    const wait = adviceAt + ADVICE_HOLD_MS - Date.now()
+    if (wait <= 0) takeAdvice()
+    else adviceTimer = setTimeout(takeAdvice, wait)
+  },
+)
+// открыл панель пасечника — свежий совет сразу
+watch(
+  () => selected.value?.kind === 'keeper',
+  (open) => open && takeAdvice(),
+)
 /** «Показать» в совете пасечника: меню построек или камера к постройке и её панель. */
 function showAdvice(target: AdviceTarget) {
   if (target.kind === 'build') return openShop('build')
@@ -565,7 +591,7 @@ function sayKeeper(id: string, text: string) {
   markSeen(id)
   keeperLine.value = text
   clearTimeout(keeperLineTimer)
-  keeperLineTimer = setTimeout(() => (keeperLine.value = ''), 9000)
+  keeperLineTimer = setTimeout(() => (keeperLine.value = ''), 16000)
 }
 watch(chapterIndex, (next, before) => {
   if (!JAR && next > before && CHAPTER_LINES[next]) sayKeeper(`chapter-${next}`, CHAPTER_LINES[next]!)
@@ -1436,6 +1462,7 @@ onBeforeUnmount(() => {
   clearTimeout(combTimer)
   clearTimeout(achievementTimer)
   clearTimeout(keeperLineTimer)
+  clearTimeout(adviceTimer)
   cancelAnimationFrame(loadingFrame)
   persist()
   disposed = true
