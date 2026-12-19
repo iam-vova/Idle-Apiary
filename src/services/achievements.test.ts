@@ -70,3 +70,25 @@ describe('«Цветущий рай»', () => {
     expect(got(game)).toBe(true)
   })
 })
+
+describe('достижения достижимы', () => {
+  it('«Цветущий рай»: в «Маленькой пасеке» можно засадить все места под цветники на карте', async () => {
+    const { allSlots } = await import('../game/world/slots')
+    const { CAMPAIGN_SITES } = await import('../game/world/build-sites')
+    const buildable = [...CAMPAIGN_SITES.flower, ...CAMPAIGN_SITES.lavenderBed, ...CAMPAIGN_SITES.buckwheatBed].sort()
+    expect(buildable).toEqual(
+      allSlots()
+        .filter((s) => s.kind === 'flower')
+        .map((s) => s.id)
+        .sort(),
+    )
+  })
+  it('«Медовый спринт» — быстрее 50 минут', () => {
+    const sprint = (minutes: number) =>
+      unlockAchievements(loadAchievements(), context({ done: true, elapsedMs: minutes * 60_000 })).some(
+        (a) => a.id === 'jar-sprint',
+      )
+    expect(sprint(49)).toBe(true)
+    expect(sprint(51)).toBe(false)
+  })
+})

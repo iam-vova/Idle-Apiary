@@ -40,7 +40,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'apiary-done', group: 'stories', title: 'Праздник всей долины', text: 'Завершить «Маленькую пасеку»' },
   { id: 'jar-done', group: 'stories', title: 'До последней капли', text: 'Заполнить большую банку' },
   { id: 'statue-done', group: 'stories', title: 'Восковых дел мастер', text: 'Открыть восковую статую' },
-  { id: 'jar-sprint', group: 'stories', title: 'Медовый спринт', text: 'Пройти «Большую банку» быстрее 40 минут' },
+  { id: 'jar-sprint', group: 'stories', title: 'Медовый спринт', text: 'Пройти «Большую банку» быстрее 50 минут' },
   { id: 'all-stories', group: 'stories', title: 'Счастливый финал', text: 'Завершить все три медовые истории' },
   { id: 'cat-first', group: 'cat', title: 'Это точно пчела?', text: 'Поймать летающего котика' },
   { id: 'cat-ten', group: 'cat', title: 'Котопчеловод', text: 'Поймать летающего котика 10 раз' },
@@ -126,6 +126,9 @@ export interface AchievementContext {
   run?: readonly MapEvent[]
 }
 
+/** «Медовый спринт»: банка быстрее этого. */
+const SPRINT_MS = 50 * 60_000
+
 const RULES: Record<string, (c: AchievementContext) => boolean> = {
   'first-honey': ({ game }) => game.stats.honeyProduced > 0,
   'full-hive': ({ game, config = CONFIG }) =>
@@ -139,7 +142,8 @@ const RULES: Record<string, (c: AchievementContext) => boolean> = {
   'apiary-done': ({ finished }) => finished.includes('apiary'),
   'jar-done': ({ finished }) => finished.includes('jar'),
   'statue-done': ({ finished }) => finished.includes('statue'),
-  'jar-sprint': ({ scenario, done, elapsedMs }) => scenario === 'jar' && done && elapsedMs < 40 * 60_000,
+  // бот с оптимальными покупками раз в 10 с проходит банку за ~39 мин — игроку нужен запас
+  'jar-sprint': ({ scenario, done, elapsedMs }) => scenario === 'jar' && done && elapsedMs < SPRINT_MS,
   'all-stories': ({ finished }) => (['apiary', 'jar', 'statue'] as const).every((id) => finished.includes(id)),
   'cat-first': ({ cats }) => cats >= 1,
   'cat-ten': ({ cats }) => cats >= 10,
@@ -157,6 +161,11 @@ export function achievementProgress(store: AchievementStore, game: GameState) {
   const progress: Record<string, { now: number; goal: number }> = {
     'honey-tycoon': { now: game.stats.coinsEarned, goal: 100_000 },
     'cat-ten': { now: store.cats, goal: 10 },
+    // цветники на последнем уровне из всех мест под цветники на карте
+    'flower-paradise': {
+      now: game.flowers.filter((f) => bedUpgradePrice(CONFIG, f, game.flowers) === null).length,
+      goal: allSlots(CONFIG).filter((s) => s.kind === 'flower').length,
+    },
   }
   for (const p of Object.values(progress)) p.now = Math.min(Math.floor(p.now), p.goal)
   return progress
