@@ -53,8 +53,9 @@ defineEmits<{ close: []; upgrade: [] }>()
         <span class="melter-panel__info">
           <b>{{ g.name }}</b>
           <span class="melter-panel__recipe">
-            <img :src="RAW_ICONS.wax" alt="воск" />
-            {{ g.wax }} · {{ g.time }} сек
+            <img :src="RAW_ICONS.wax" alt="воск" title="Воска на штуку" />
+            {{ g.wax }}
+            <span class="melter-panel__time">отливка {{ g.time }} сек</span>
           </span>
           <span class="game-bar melter-panel__cast" :class="{ 'melter-panel__cast--wax': g.bar?.kind === 'wax' }">
             <span class="game-bar__fill" :style="{ width: `${(g.bar?.value ?? 0) * 100}%` }"></span>
