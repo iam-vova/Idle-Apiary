@@ -1683,7 +1683,7 @@ onBeforeUnmount(() => {
             :ready="ready"
             :hint="hint"
             :upgrades="upgradeItems"
-            :no-chapters="JAR"
+            :no-chapters="JAR || (chapterIndex === chapters.length - 1 && festivalGoalsDone)"
             :locked-label="`Готовность ${GOAL_TEXT.of}`"
             @pick="openBuild"
             @open="openUpgrade"
