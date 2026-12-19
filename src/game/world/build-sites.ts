@@ -1,7 +1,7 @@
 import type { GameState } from '../model/state'
 import { findSlot, occupant } from './slots'
 
-/** Что строится: ульи и клумбы сортов, доска, колодец; в главе 5 — медогонка, лавка и площадка фестиваля. */
+/** Что строится: ульи и клумбы сортов, доска, колодец, медогонка, лавка, воскоплавка и площадка фестиваля (открытие по главам — в services/blender-build). */
 export type BuildKind =
   | 'hive'
   | 'flower'
