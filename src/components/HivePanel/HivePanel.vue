@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BUILDING_HELP } from '../../services/building-help'
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { perMinute, type FarmView } from '../../view-models/blender-farm'
@@ -44,6 +45,7 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n') || '�
   <div class="hive-panel">
     <PanelHead
       :title="`Улей ${farm.hiveNumber}`"
+      :help="BUILDING_HELP.hive"
       :sub="`Уровень ${farm.level} · ${farm.honeyName}`"
       :pips="pips"
       :closable="closable"

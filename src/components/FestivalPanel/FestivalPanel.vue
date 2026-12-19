@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BUILDING_HELP } from '../../services/building-help'
 import { computed } from 'vue'
 import { CONFIG, VARIETIES, type Variety } from '../../game/model/config'
 import { FESTIVAL, type FestivalStage } from '../../game/slice/homestead'
@@ -30,7 +31,7 @@ const sub = computed(() =>
 
 <template>
   <div class="festival-panel">
-    <PanelHead title="Медовый фестиваль" :sub="sub" @close="$emit('close')">
+    <PanelHead :help="BUILDING_HELP.festival" title="Медовый фестиваль" :sub="sub" @close="$emit('close')">
       <i class="game-icon game-icon--star" aria-hidden="true"></i>
     </PanelHead>
 

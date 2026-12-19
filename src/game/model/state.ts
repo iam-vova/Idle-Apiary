@@ -168,6 +168,7 @@ export interface MelterState {
   level: number
   comb: number
   wax: number
+  /** Что отливается сейчас (или отливалось последним). */
   mode: WaxGood
   progress: number | null
   stock: Record<WaxGood, number>

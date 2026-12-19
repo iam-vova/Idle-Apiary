@@ -37,28 +37,12 @@
       font-weight: 800;
       white-space: nowrap;
     }
-    em {
-      font-size: 12px;
+    > em {
+      margin-left: auto;
+      font-size: 13px;
       font-style: normal;
-      font-weight: 700;
+      font-weight: 800;
       color: #4f7a2a;
-    }
-  }
-  &__arrow {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    opacity: 0.6;
-  }
-  &__help {
-    flex: none;
-    padding: 0;
-    background: none;
-    border: 0;
-    cursor: help;
-    .game-icon {
-      width: 26px;
-      height: 26px;
     }
   }
   &__label {
@@ -66,84 +50,83 @@
     font-size: 14px;
     color: #6b4a2b;
   }
+  // Строки изделий: значок, название, рецепт и цена, полоска хода; справа — склад
   &__goods {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
+    flex-direction: column;
     gap: 8px;
   }
   &__good {
-    position: relative;
     display: flex;
-    flex-direction: column;
+    gap: 10px;
     align-items: center;
-    gap: 3px;
-    padding: 12px 8px 18px;
-    overflow: hidden;
-    color: inherit;
+    padding: 8px 12px 8px 8px;
     background: #fff8e6;
     border: 3px solid transparent;
     border-radius: 16px;
     box-shadow: 0 2px 0 rgb(107 74 43 / 15%);
     > img {
-      width: 64px;
-      height: 64px;
+      flex: none;
+      width: 52px;
+      height: 52px;
     }
+    &--casting {
+      background: #e3f0cf;
+    }
+  }
+  &__info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
     b {
       font-size: 15px;
       font-weight: 800;
     }
-    &--casting {
-      background: #e3f0cf;
-      border-color: #2f4a1c;
+  }
+  &__recipe {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #6b4a2b;
+    img,
+    .game-icon {
+      width: 16px;
+      height: 16px;
+    }
+    .game-icon {
+      margin-left: 6px;
     }
   }
   &__stock {
-    position: absolute;
-    top: 7px;
-    right: 9px;
-    font-size: 13px;
-    font-weight: 800;
-  }
-  &__order {
-    margin-top: 2px;
-    padding: 1px 8px;
-    font-size: 12px;
-    font-weight: 800;
-    background: #e8ddbf;
-    border-radius: 10px;
-    &--short {
-      color: #7a3a10;
-      background: #ffe0a0;
-    }
-  }
-  &__recipe,
-  &__price {
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    font-size: 13px;
-    font-weight: 700;
-    img,
-    .game-icon {
-      width: 18px;
-      height: 18px;
-    }
-  }
-  &__price {
+    flex: none;
+    font-size: 15px;
     font-weight: 800;
   }
   &__cast.game-bar {
-    position: absolute;
-    inset: auto 10px 6px;
+    flex: none;
     height: 8px;
+    margin-top: 2px;
     border-width: 1px;
   }
+  // набирается воск на изделие — янтарная полоска; отливка — обычная
+  &__cast--wax .game-bar__fill {
+    background: #e0a43a;
+  }
+  // Что отливается сейчас — одна строка постоянной высоты
   &__status {
+    min-height: 1.4em;
     margin: 0;
-    font-size: 13px;
+    overflow: hidden;
+    font-size: 14px;
     font-weight: 700;
     text-align: center;
     color: #8a4a1e;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
   &__new {
     font-weight: 800;

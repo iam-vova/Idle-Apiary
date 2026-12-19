@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BUILDING_HELP } from '../../services/building-help'
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { CONFIG, wellOf } from '../../game/model/config'
@@ -47,7 +48,7 @@ const doneText = computed(() =>
 
 <template>
   <div class="well-panel">
-    <PanelHead title="Колодец" sub="Вода для цветников" :pips="pips" @close="$emit('close')">
+    <PanelHead :help="BUILDING_HELP.well" title="Колодец" sub="Вода для цветников" :pips="pips" @close="$emit('close')">
       <img :src="BUILDING_ICONS.well" alt="" />
     </PanelHead>
     <p class="game-panel__card game-panel__card--water">{{ effect }}</p>

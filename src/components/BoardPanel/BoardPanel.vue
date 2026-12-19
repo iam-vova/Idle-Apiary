@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BUILDING_HELP } from '../../services/building-help'
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { GOODS_ICONS } from '../../services/goods-icons'
@@ -10,10 +11,8 @@ const props = defineProps<{
   trade: TradeView
   /** Подсветить первое предложение: обучение ждёт, что игрок возьмёт заказ. */
   hintAccept: boolean
-  /** Монеты, которые можно потратить (без отложенного на работы). */
-  spendable: number
 }>()
-defineEmits<{ accept: [orderId: number]; cancel: []; close: []; buyWax: [] }>()
+defineEmits<{ accept: [orderId: number]; cancel: []; close: [] }>()
 
 const STEPS = ['Сбор мёда', 'Упаковка', 'Передача']
 /** Сколько мёда для заказа уже есть в ульях и сколько примерно ждать остальное (по темпу ульев нужных сортов). */
@@ -23,12 +22,6 @@ function stockText(offer: TradeView['offers'][number]) {
     offer.minutes === null ? 'нужный сорт пока не производится' : `ещё ≈ ${Math.max(1, Math.ceil(offer.minutes))} мин`
   return offer.stock ? `Есть ${offer.stock} из ${offer.amount} · ${wait}` : `Пока ничего нет · ${wait}`
 }
-/** Изделия из воска, которых заказу не хватает: «свеча × 2». */
-const waxShortText = computed(() =>
-  (props.trade.active?.waxShort.items ?? [])
-    .map((i) => `${props.trade.active!.rows.find((r) => r.wax === i.good)?.honey.toLowerCase()} × ${i.count}`)
-    .join(', '),
-)
 const sub = computed(() =>
   props.trade.pending
     ? 'Устанавливается'
@@ -40,7 +33,7 @@ const sub = computed(() =>
 
 <template>
   <div class="board-panel">
-    <PanelHead title="Доска" :sub="sub" @close="$emit('close')">
+    <PanelHead :help="BUILDING_HELP.board" title="Доска" :sub="sub" @close="$emit('close')">
       <img :src="BUILDING_ICONS.board" alt="" />
     </PanelHead>
 
@@ -83,22 +76,6 @@ const sub = computed(() =>
             :style="{ width: `${(trade.active.collected / trade.active.amount) * 100}%` }"
           ></span>
           <span class="game-bar__text">Собрано {{ trade.active.collected }} из {{ trade.active.amount }}</span>
-        </div>
-        <div v-if="trade.active.waxShort.count && trade.phase === 'gathering'" class="board-panel__short">
-          <p>
-            Воскоплавка ещё отливает: {{ waxShortText }}
-            <template v-if="trade.active.minutes !== null">
-              · ≈ {{ Math.max(1, Math.ceil(trade.active.minutes)) }} мин
-            </template>
-          </p>
-          <button
-            class="game-button game-button--small"
-            :disabled="spendable < trade.active.waxShort.price"
-            @click="$emit('buyWax')"
-          >
-            Докупить · {{ coins(trade.active.waxShort.price) }}
-            <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-          </button>
         </div>
         <p v-if="trade.active.rush !== null && trade.active.rushLeft !== null" class="board-panel__rush">
           <template v-if="trade.active.rushLeft > 0">

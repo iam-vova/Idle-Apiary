@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BUILDING_HELP } from '../../services/building-help'
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { perMinute, type FarmView } from '../../view-models/blender-farm'
@@ -37,6 +38,7 @@ const pips = computed(() => ({
   <div class="workshop-panel">
     <PanelHead
       :title="extractor ? 'Медогонка' : 'Лавка'"
+      :help="extractor ? BUILDING_HELP.extractor : BUILDING_HELP.shop"
       :sub="`Уровень ${level}`"
       :pips="pips"
       @close="$emit('close')"

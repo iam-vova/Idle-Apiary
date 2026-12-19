@@ -7,8 +7,9 @@ import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
 
 /**
- * Воскоплавка: цепочка соты → воск → изделия, строка «что происходит», карточки изделий (склад, ход отливки, цена,
- * сколько нужно заказу), улучшение. Что отливать, воскоплавка решает сама.
+ * Воскоплавка работает сама: воск приходит с мёда, изделия отливаются сначала для заказа, потом по очереди.
+ * Панель только показывает: воск и сколько его приходит, строки изделий (склад, ход), что отливается и улучшение.
+ * Строки постоянной высоты — панель не прыгает.
  */
 defineProps<{ melter: MelterView; coins: number; ready: boolean }>()
 defineEmits<{ close: []; upgrade: [] }>()
@@ -18,6 +19,7 @@ defineEmits<{ close: []; upgrade: [] }>()
   <div class="melter-panel">
     <PanelHead
       title="Воскоплавка"
+      :help="melter.help"
       :sub="`Ур. ${melter.level}`"
       :pips="{
         level: melter.level,
@@ -31,30 +33,16 @@ defineEmits<{ close: []; upgrade: [] }>()
     </PanelHead>
 
     <div class="melter-panel__raw">
-      <div class="melter-panel__res" title="Соты: приходят сами с каждой банки мёда">
-        <img :src="RAW_ICONS.comb" alt="" />
-        <span>
-          <small>Соты</small>
-          <b>{{ melter.comb }} / {{ melter.combCap }}</b>
-        </span>
-      </div>
-      <i class="melter-panel__arrow game-icon game-icon--arrow" aria-hidden="true"></i>
-      <div class="melter-panel__res" title="Воск: плавится из сот">
+      <div class="melter-panel__res" title="Воск приходит с каждой банки мёда">
         <img :src="RAW_ICONS.wax" alt="" />
         <span>
           <small>Воск</small>
-          <b>
-            {{ melter.wax }}
-            <em>+{{ melter.melt }}/с</em>
-          </b>
+          <b>{{ melter.wax }}</b>
         </span>
+        <em :class="{ 'melter-panel__wait': !melter.income }">{{ melter.income ?? 'ульи не варят мёд' }}</em>
       </div>
-      <button class="melter-panel__help" type="button" :title="melter.help" :aria-label="melter.help">
-        <i class="game-icon game-icon--question" aria-hidden="true"></i>
-      </button>
     </div>
 
-    <h3 class="melter-panel__label">Изделия</h3>
     <div class="melter-panel__goods">
       <div
         v-for="g in melter.goods"
@@ -62,23 +50,20 @@ defineEmits<{ close: []; upgrade: [] }>()
         class="melter-panel__good"
         :class="{ 'melter-panel__good--casting': melter.casting === g.good }"
       >
-        <span class="melter-panel__stock" title="На складе">{{ g.stock }} / {{ g.cap }}</span>
         <img :src="GOODS_ICONS[g.good]" alt="" />
-        <b>{{ g.name }}</b>
-        <span class="melter-panel__recipe">
-          <img :src="RAW_ICONS.wax" alt="воск" />
-          {{ g.wax }} · {{ g.time }} сек
+        <span class="melter-panel__info">
+          <b>{{ g.name }}</b>
+          <span class="melter-panel__recipe">
+            <img :src="RAW_ICONS.wax" alt="воск" />
+            {{ g.wax }} · {{ g.time }} сек
+            <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+            {{ coinText(g.price) }}
+          </span>
+          <span class="game-bar melter-panel__cast" :class="{ 'melter-panel__cast--wax': g.bar?.kind === 'wax' }">
+            <span class="game-bar__fill" :style="{ width: `${(g.bar?.value ?? 0) * 100}%` }"></span>
+          </span>
         </span>
-        <span class="melter-panel__price">
-          <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-          {{ coinText(g.price) }}
-        </span>
-        <span v-if="g.want" class="melter-panel__order" :class="{ 'melter-panel__order--short': g.forOrder }">
-          Заказу: {{ g.got }} из {{ g.want }}
-        </span>
-        <span v-if="melter.casting === g.good" class="game-bar melter-panel__cast" aria-hidden="true">
-          <span class="game-bar__fill" :style="{ width: `${(g.progress ?? 0) * 100}%` }"></span>
-        </span>
+        <span class="melter-panel__stock" title="На складе">{{ g.stock }} / {{ g.cap }}</span>
       </div>
     </div>
     <p class="melter-panel__status">{{ melter.status }}</p>

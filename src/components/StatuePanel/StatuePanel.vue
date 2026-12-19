@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BUILDING_HELP } from '../../services/building-help'
 import type { StatuePartId } from '../../game/model/state'
 import type { StatueView } from '../../view-models/statue-view'
 import { BUILDING_ICONS } from '../../services/building-icons'
@@ -15,7 +16,7 @@ defineEmits<{ pedestal: []; workshop: []; part: [id: StatuePartId]; reveal: []; 
 
 <template>
   <div class="statue-panel">
-    <PanelHead title="Восковой шедевр" :sub="statue.stage" @close="$emit('close')">
+    <PanelHead :help="BUILDING_HELP.statue" title="Восковой шедевр" :sub="statue.stage" @close="$emit('close')">
       <img :src="statue.revealed ? BUILDING_ICONS.statue : BUILDING_ICONS.veil" alt="" />
     </PanelHead>
 

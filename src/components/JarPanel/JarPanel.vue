@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BUILDING_HELP } from '../../services/building-help'
 import { JAR_RULES } from '../../game/slice/jar'
 import { coins, perMinute } from '../../view-models/blender-farm'
 import { JAR_MILESTONES, type JarView } from '../../view-models/jar-view'
@@ -15,7 +16,12 @@ defineEmits<{ share: [value: number]; finish: []; close: [] }>()
 
 <template>
   <div class="jar-panel">
-    <PanelHead title="Большая банка" :sub="`Наполнено ${jar.filled} / ${jar.target}`" @close="$emit('close')">
+    <PanelHead
+      :help="BUILDING_HELP.jar"
+      title="Большая банка"
+      :sub="`Наполнено ${jar.filled} / ${jar.target}`"
+      @close="$emit('close')"
+    >
       <img :src="BUILDING_ICONS.jar" alt="" />
     </PanelHead>
 

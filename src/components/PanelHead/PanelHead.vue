@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { onBeforeUnmount, ref, watch } from 'vue'
+
 withDefaults(
   defineProps<{
     title: string
@@ -6,10 +8,22 @@ withDefaults(
     /** Уровень объекта точками; `hint` объясняет, что даёт улучшение. */
     pips?: { level: number; max: number; label: string; hint: string }
     closable?: boolean
+    /** Описание постройки: кнопка «?» в шапке открывает его во всплывашке. */
+    help?: string
   }>(),
   { closable: true },
 )
 defineEmits<{ close: [] }>()
+
+const helpOpen = ref(false)
+// всплывашка закрывается кликом в любом месте
+const closeHelp = () => (helpOpen.value = false)
+watch(helpOpen, (open) =>
+  open
+    ? setTimeout(() => addEventListener('pointerdown', closeHelp, { once: true }))
+    : removeEventListener('pointerdown', closeHelp),
+)
+onBeforeUnmount(() => removeEventListener('pointerdown', closeHelp))
 </script>
 
 <template>
@@ -28,6 +42,20 @@ defineEmits<{ close: [] }>()
         <span v-for="n in pips.max" :key="n" :class="{ 'is-on': n <= pips.level }"></span>
       </div>
     </div>
+    <button
+      v-if="help"
+      class="game-button game-button--close panel-head__help"
+      :class="{ 'panel-head__help--on': helpOpen }"
+      type="button"
+      aria-label="Что это за постройка"
+      title="Что это за постройка"
+      :aria-expanded="helpOpen"
+      @pointerdown.stop
+      @click="helpOpen = !helpOpen"
+    >
+      <i class="game-icon game-icon--question" aria-hidden="true"></i>
+    </button>
+    <p v-if="help && helpOpen" class="panel-head__popup" role="tooltip">{{ help }}</p>
     <button v-if="closable" class="game-button game-button--close" aria-label="Закрыть панель" @click="$emit('close')">
       <i class="game-icon game-icon--close" aria-hidden="true"></i>
     </button>

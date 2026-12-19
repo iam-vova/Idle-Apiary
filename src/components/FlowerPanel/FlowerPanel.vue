@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BUILDING_HELP } from '../../services/building-help'
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { WATER_EFFECT, type FarmView } from '../../view-models/blender-farm'
@@ -29,7 +30,13 @@ const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n') || 'У
 
 <template>
   <div class="flower-panel">
-    <PanelHead :title="farm.varietyName" sub="Цветник" :pips="pips" @close="$emit('close')">
+    <PanelHead
+      :help="BUILDING_HELP.flower"
+      :title="farm.varietyName"
+      sub="Цветник"
+      :pips="pips"
+      @close="$emit('close')"
+    >
       <img :src="BUILDING_ICONS[farm.flowerVariety]" alt="" />
     </PanelHead>
 

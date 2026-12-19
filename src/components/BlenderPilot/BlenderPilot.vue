@@ -7,7 +7,6 @@ import * as commands from '../../game/commands/commands'
 import { drainEvents, type GameEvent } from '../../game/commands/events'
 import { CONFIG, VARIETIES, honeyCapacity, waterDurationOf, type Variety } from '../../game/model/config'
 import {
-  availableCoins,
   boardPending,
   buyerEta,
   declineOrder,
@@ -57,7 +56,6 @@ import FestivalPanel from '../FestivalPanel/FestivalPanel.vue'
 import WorkshopPanel from '../WorkshopPanel/WorkshopPanel.vue'
 import MelterPanel from '../MelterPanel/MelterPanel.vue'
 import { melterView } from '../../view-models/melter-view'
-import { buyWaxGoods } from '../../game/slice/melter'
 import { upgradeBlenderMelter } from '../../services/blender-production'
 import ShopBar from '../ShopBar/ShopBar.vue'
 import FestivalFinale, { type FinaleStats } from '../FestivalFinale/FestivalFinale.vue'
@@ -1680,9 +1678,7 @@ onBeforeUnmount(() => {
           v-else-if="selected?.kind === 'board'"
           :trade="trade"
           :hint-accept="hint === 'accept'"
-          :spendable="availableCoins(session.homestead)"
           @accept="acceptOrder"
-          @buy-wax="statueAct(buyWaxGoods(session.game, availableCoins(session.homestead)), () => sfx.coins(1))"
           @cancel="cancelOrder"
           @close="closePanel"
         />

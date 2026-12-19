@@ -1,5 +1,4 @@
 import {
-  combCap,
   combYield,
   goodValue,
   MELTER_RULES,
@@ -10,6 +9,7 @@ import {
   WAX_GOODS,
 } from '../game/slice/melter'
 import { CONFIG, type Config } from '../game/model/config'
+import { hiveThroughput } from './hive-status'
 import type { GameState, WaxGood } from '../game/model/state'
 
 const fixed = (n: number) => String(n).replace('.', ',')
@@ -18,34 +18,32 @@ const fixed = (n: number) => String(n).replace('.', ',')
 export function melterView(game: GameState, cfg: Config = CONFIG) {
   const m = game.melter
   if (!m) return null
-  const order = game.orders.active
-  const forOrder = (g: WaxGood) => !!order && (order.wants[g] ?? 0) - (order.got[g] ?? 0) > m.stock[g]
-  const next = nextWaxGood(game)
-  const good = MELTER_RULES.goods[m.progress !== null ? m.mode : (next ?? m.mode)]
-  /** Что происходит сейчас — одной строкой. */
+  const next = m.progress !== null ? m.mode : nextWaxGood(game)
+  const good = next && MELTER_RULES.goods[next]
+  // соты плавятся быстрее, чем приходят: игроку показываем один ресурс — воск (с сотами, что ещё плавятся)
+  const wax = m.wax + m.comb
+  const honeyPerMin = game.hives.reduce((sum, hive) => sum + hiveThroughput(game, hive).honeyPerMin, 0)
+  const waxPerMin = Math.min(meltRate(m) * 60, honeyPerMin * combYield(m))
+  /** Что происходит — одной строкой постоянной высоты. */
   const status =
     m.progress !== null
-      ? `Отливает: ${good.name.toLowerCase()}${forOrder(m.mode) ? ' для заказа' : ' на склад'}`
-      : next === null
+      ? `Отливает: ${good!.name.toLowerCase()} — ${Math.floor((m.progress / good!.time) * 100)}%`
+      : !good
         ? 'Склад полон — изделия ждут заказов'
-        : m.wax + 1e-9 >= good.wax
-          ? `Начинает: ${good.name.toLowerCase()}`
-          : m.comb >= 0.05
-            ? `Плавит соты в воск — для отливки нужно ${good.wax}`
-            : 'Нет сот: они появляются, когда медогонка варит мёд'
+        : `Копит воск: ${good.name.toLowerCase()} — ${fixed(Math.floor(wax * 10) / 10)} из ${good.wax}`
   const nextPrice = melterPrice(m)
   return {
     level: m.level,
     maxLevel: MELTER_RULES.price.length,
     title: MELTER_TITLES[m.level - 1]!,
-    comb: Math.floor(m.comb),
-    combCap: combCap(m),
-    wax: Math.floor(m.wax),
-    melt: fixed(meltRate(m)),
+    /** Воск с одной десятой: 2,4. */
+    wax: fixed(Math.floor(wax * 10) / 10),
+    /** Сколько воска приходит в минуту с мёда; null — ульи сейчас не варят мёд. */
+    income: waxPerMin > 0 ? `+${fixed(Math.round(waxPerMin * 10) / 10)} в мин` : null,
     /** Механика целиком — в подсказку. */
-    help: `С каждой банки мёда — ${fixed(combYield(m))} соты. Воскоплавка плавит их в воск и сама отливает изделия: сначала для принятого заказа, потом — на склад, чего меньше. Готовые сами уходят в заказ.`,
+    help: `С каждой банки мёда — ${fixed(combYield(m))} воска: соты сами уходят в воскоплавку и плавятся. Из воска она сама отливает изделия: сначала то, чего не хватает принятому заказу, потом бруски и свечи по очереди. Готовые изделия сами уходят в заказ.`,
     /** Что отливается сейчас (или будет следующим); null — склад полон. */
-    casting: m.progress !== null ? m.mode : next,
+    casting: next,
     status,
     goods: WAX_GOODS.map((g: WaxGood) => ({
       good: g,
@@ -55,13 +53,13 @@ export function melterView(game: GameState, cfg: Config = CONFIG) {
       price: Math.round(goodValue(g, cfg, game.shop?.level ?? 0)),
       stock: m.stock[g],
       cap: MELTER_RULES.stockCap,
-      /** Доля отливки 0…1; null — сейчас не отливается. */
-      progress: g === m.mode && m.progress !== null ? m.progress / MELTER_RULES.goods[g].time : null,
-      /** Не хватает принятому заказу сверх склада — отливается в первую очередь. */
-      forOrder: forOrder(g),
-      /** Сколько просит принятый заказ и сколько уже отдано. */
-      want: game.orders.active?.wants[g] ?? 0,
-      got: game.orders.active?.got[g] ?? 0,
+      /** Полоска на карточке следующего изделия: отливка (cast) или сколько воска набрано на него (wax). */
+      bar:
+        g !== next
+          ? null
+          : m.progress !== null
+            ? { kind: 'cast' as const, value: m.progress / MELTER_RULES.goods[g].time }
+            : { kind: 'wax' as const, value: Math.min(1, wax / MELTER_RULES.goods[g].wax) },
     })),
     upgrade:
       nextPrice === null
@@ -73,8 +71,7 @@ export function melterView(game: GameState, cfg: Config = CONFIG) {
             icon: m.level - 1,
             /** Было → станет; новое значение панель выделяет. */
             lines: [
-              { label: 'Соты', from: fixed(combYield(m)), to: fixed(MELTER_RULES.combPerHoney[m.level]!) },
-              { label: 'Плавка', from: fixed(meltRate(m)), to: `${fixed(MELTER_RULES.melt[m.level]!)}/с` },
+              { label: 'Воск с банки', from: fixed(combYield(m)), to: fixed(MELTER_RULES.combPerHoney[m.level]!) },
             ],
           },
   }
