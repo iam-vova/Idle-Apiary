@@ -15,9 +15,13 @@
       font-size: 15px;
       font-weight: 800;
     }
+    // Кнопка в строке предложения не должна быть крупнее самой карточки
     .game-button {
       flex: none;
+      min-height: 38px;
       padding: 0 12px;
+      border-radius: 13px;
+      font-size: 15px;
     }
   }
   &__offer-body {
