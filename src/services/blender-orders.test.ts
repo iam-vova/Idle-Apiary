@@ -62,6 +62,8 @@ describe('first farm order', () => {
     expect(s).toEqual(paused)
     const seen = new Set<string>()
     for (let i = 0; i < 2400 && !s.game.stats.ordersShipped; i++) {
+      // лавки нет: мёд для заказа игрок собирает сам
+      if (s.homestead.phase === 'gathering') for (const h of s.game.hives) if (h.honey > 0) harvestHive(s.game, h.id)
       advance(s, 0.05)
       seen.add(s.homestead.phase)
     }
@@ -94,12 +96,15 @@ describe('first farm order', () => {
     expect(reservedInHive(s.homestead, hive.id)).toBe(0)
     expect(checkInvariants(s.game)).toEqual([])
   })
-  it('cancels a pending order harvest without selling it after cancellation', () => {
+  it('without a shop an order does not harvest by itself; cancelling keeps the honey in the hive', () => {
     const s = installed(),
       hive = s.game.hives[0]!
     takeOrder(s.homestead, 101)
+    const honey = hive.honey
     advance(s, 0.05)
-    expect(s.homestead.current?.orderId).toBe(101)
+    expect(s.homestead.current?.orderId).toBeUndefined()
+    expect(s.homestead.queue.some((t) => t.orderId === 101)).toBe(false)
+    expect(hive.honey).toBeGreaterThanOrEqual(honey)
     expect(declineOrder(s.homestead)).toBe(true)
     const coins = s.game.coins
     advance(s, 30)

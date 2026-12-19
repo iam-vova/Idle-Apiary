@@ -4,6 +4,7 @@ import { createSliceSession } from '../../services/slice-session'
 import { addHive } from '../world/init'
 import { findSlot } from '../world/slots'
 import { checkInvariants } from '../systems/invariants'
+import { harvestHive } from '../commands/commands'
 import { LANDMARKS, ROAD, route, sitePoint } from './map'
 import {
   SLICE_RULES,
@@ -28,6 +29,17 @@ function setup(shop = false) {
   return s
 }
 const advance = (s: ReturnType<typeof setup>, seconds: number) => advanceHomestead(s, s.lastAt + seconds * 1000)
+/** Без лавки мёд для заказа игрок собирает сам: нажимает на ульи, где он есть. */
+const collect = (s: ReturnType<typeof setup>) => {
+  if (!s.game.shop) for (const h of s.game.hives) if (h.honey > 0) harvestHive(s.game, h.id, s.config)
+}
+/** Идёт время, игрок раз в секунду собирает готовый мёд. */
+const play = (s: ReturnType<typeof setup>, seconds: number) => {
+  for (let t = 0; t < seconds; t++) {
+    collect(s)
+    advance(s, 1)
+  }
+}
 
 describe('срочный заказ', () => {
   it('успел за отведённое время — платят больше; опоздал — обычная оплата, без штрафа', () => {
@@ -40,7 +52,7 @@ describe('срочный заказ', () => {
     advance(s, 60)
     expect(rushLeft(s)).toBeCloseTo(offerKind(offer.id).rushSeconds! - 60, 0)
     const rush = rushReward(s, offer)!
-    advance(s, 600)
+    play(s, 600)
     expect(rushLeft(s) ?? 0).toBe(0)
     // заказ передан: в срок — по срочной цене, позже — по обычной
     const receipt = s.receipts[0]!
@@ -55,7 +67,7 @@ describe('срочный заказ: опоздание', () => {
     const plain = offer.reward
     takeOrder(s, offer.id)
     s.run!.acceptedAt -= 1_000_000 // будто взяли давно
-    advance(s, 600)
+    play(s, 600)
     expect(s.receipts[0]?.reward).toBe(plain)
   })
 })
@@ -92,6 +104,7 @@ describe('живая долина: поручения и выдача', () => {
     expect(s.game.coins).toBe(coins)
     const seen = new Set<string>()
     for (let i = 0; i < 2400 && !s.game.stats.ordersShipped; i++) {
+      if (s.phase === 'gathering') collect(s)
       advance(s, 0.05)
       seen.add(s.phase)
     }
@@ -206,16 +219,18 @@ describe('управление очередью и непрерывный цик
     expect(s.queue).toEqual([])
     expect(s.current).toBeNull()
   })
-  it('отмена заказа удаляет его автоматический сбор, сохраняя ручные поручения', () => {
+  it('без лавки мёд для заказа сам не собирается; отмена сохраняет ручные поручения', () => {
     const s = setup()
+    s.game.hives[0]!.honey = 3
     orderTask(s, 'water', s.game.flowers[0]!.id)
     advance(s, 0.05)
     takeOrder(s, 101)
-    advance(s, 0.05)
-    expect(s.queue.some((t) => t.orderId === 101)).toBe(true)
-    expect(declineOrder(s)).toBe(true)
+    advance(s, 30)
     expect(s.queue.some((t) => t.orderId === 101)).toBe(false)
-    expect(s.current?.kind).toBe('water')
+    expect(s.game.hives[0]!.honey).toBeGreaterThanOrEqual(3)
+    expect(s.game.orders.active?.got.lavender ?? 0).toBe(0)
+    expect(s.phase).toBe('gathering')
+    expect(declineOrder(s)).toBe(true)
     expect(s.receipts).toEqual([])
   })
   it('свободный пасечник остаётся у лавки после упаковки, пока покупатель идёт', () => {
@@ -248,8 +263,8 @@ describe('управление очередью и непрерывный цик
     expect(s.departing).toEqual([])
     expect(checkInvariants(s.game)).toEqual([])
   })
-  it('длинный заказ производится с нуля без ручных повторных кликов по улью', () => {
-    const s = setup()
+  it('с лавкой длинный заказ производится с нуля без кликов по улью', () => {
+    const s = setup(true)
     s.game.hives[0]!.honey = 0
     takeOrder(s, 103)
     for (let i = 0; i < 3600 && !s.receipts.length; i++) advance(s, 0.05)

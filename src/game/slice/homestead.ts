@@ -440,10 +440,8 @@ function step(s: Homestead, at: number) {
   const dt = 0.05
   s.clockMs = at
   catchUp(s.game, at, s.config)
+  // Мёд для заказа: с лавкой она забирает его сама, без лавки игрок собирает ульи вручную (значок над ульем).
   if (s.phase === 'gathering' && s.game.orders.active) {
-    if (!s.game.shop)
-      for (const h of s.game.hives)
-        if (reservedInHive(s, h.id) > 0) orderTask(s, 'harvest', h.id, s.game.orders.active.id)
     // Праздничный набор не упаковывают и никому не передают: собран — фестиваль начинается.
     if (isFestivalOrder(s.game.orders.active) && orderReady(s.game.orders.active)) {
       const orderId = s.game.orders.active.id

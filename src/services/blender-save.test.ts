@@ -17,6 +17,7 @@ import { buildBoard, takeOrder, declineOrder, SLICE_RULES } from '../game/slice/
 import { createSnapshotPersistence, safeStorage } from './storage'
 import { chapterStart } from '../view-models/blender-quests'
 import { checkInvariants } from '../game/systems/invariants'
+import { harvestHive } from '../game/commands/commands'
 
 const progress: FarmProgress = { questIndex: 4, largestOrder: 0, guideHidden: true, playing: false }
 const restore = (session: ReturnType<typeof createBlenderProduction>) => {
@@ -83,6 +84,8 @@ describe('farm save and restore', () => {
         if (s.homestead.phase === 'arriving') s.homestead.keeper.point = { ...s.homestead.world.landmarks.home }
         phases.set(s.homestead.phase, restore(s).session)
       }
+      // лавки нет: мёд для заказа игрок собирает сам
+      if (s.homestead.phase === 'gathering') for (const h of s.game.hives) if (h.honey > 0) harvestHive(s.game, h.id)
       advanceBlenderProduction(s, 50)
     }
     expect([...phases.keys()]).toEqual(
@@ -91,8 +94,13 @@ describe('farm save and restore', () => {
     expect(s.game.stats.ordersShipped).toBe(1)
     for (const saved of phases.values()) {
       const uninterrupted = structuredClone(saved)
-      advanceBlenderProduction(saved, s.elapsedMs - saved.elapsedMs)
-      advanceBlenderProduction(uninterrupted, s.elapsedMs - uninterrupted.elapsedMs)
+      // до сбора заказа игрок ещё собирает мёд сам — одинаково у обеих копий
+      for (const x of [saved, uninterrupted])
+        while (x.elapsedMs < s.elapsedMs) {
+          if (x.homestead.phase === 'gathering')
+            for (const h of x.game.hives) if (h.honey > 0) harvestHive(x.game, h.id)
+          advanceBlenderProduction(x, Math.min(50, s.elapsedMs - x.elapsedMs))
+        }
       expect(saved).toEqual(uninterrupted)
       expect(saved.game.stats.ordersShipped).toBe(1)
       const reloaded = restore(saved).session,

@@ -32,7 +32,8 @@ describe('first chapter with normal earnings and periodic reloads', () => {
       }
       if (seconds % 10 === 0) {
         const hive = s.game.hives[0]!
-        if (!s.game.orders.active) for (const h of s.game.hives) harvestHive(s.game, h.id)
+        // игрок собирает мёд сам: при заказе он уходит в заказ, без заказа — в продажу
+        for (const h of s.game.hives) harvestHive(s.game, h.id)
         switch (goal.id) {
           case 'bee':
           case 'full-family':
