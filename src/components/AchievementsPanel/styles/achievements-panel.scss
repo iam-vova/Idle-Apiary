@@ -292,3 +292,94 @@
     filter: drop-shadow(0 0 9px rgba(255, 196, 60, 0.95));
   }
 }
+
+// Телефон: те же пять колонок, но ячейки делят ширину окна — значки и подписи мельче,
+// строка условия ниже. Низкий экран (телефон лёжа): ужимаются шапка и строка условия,
+// значки прокручиваются.
+@media (max-width: 560px), (max-height: 500px) {
+  .achievements-panel {
+    padding: 8px;
+    &__window {
+      padding: 8px 10px 10px;
+      border-radius: 20px;
+    }
+    &__head {
+      gap: 8px;
+      padding: 0 2px 2px;
+      h2 {
+        min-width: 0;
+        font-size: 21px;
+      }
+    }
+    &__count {
+      padding: 1px 8px;
+      font-size: 13px;
+    }
+    &__close {
+      width: 32px;
+      height: 32px;
+    }
+    &__info {
+      height: 62px;
+      margin-top: 6px;
+      padding: 4px 10px;
+      b {
+        font-size: 13px;
+      }
+      span,
+      small {
+        font-size: 11px;
+        line-height: 1.2;
+      }
+    }
+  }
+}
+
+@media (max-width: 560px) {
+  .achievements-panel {
+    &__window {
+      width: 100%;
+    }
+    &__body {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 2px;
+    }
+    &__group h3 {
+      margin: 4px 0 0 2px;
+      font-size: 10px;
+      letter-spacing: 0.03em;
+    }
+    &__badge {
+      min-width: 0;
+      padding: 3px 1px 4px;
+    }
+    &__icon {
+      width: min(48px, 100%);
+      height: auto;
+      aspect-ratio: 1;
+      border-radius: 11px;
+      &--secret {
+        border-radius: 11px;
+        .game-icon {
+          width: 28px;
+          height: 28px;
+        }
+      }
+      i {
+        right: -3px;
+        bottom: -3px;
+        scale: 0.65;
+      }
+    }
+    &__bar {
+      width: min(44px, 90%);
+      height: 4px;
+    }
+    &__title {
+      max-width: 100%;
+      font-size: 10px;
+      overflow-wrap: anywhere;
+      hyphens: auto;
+    }
+  }
+}
