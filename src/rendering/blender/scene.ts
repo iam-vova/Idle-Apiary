@@ -1682,17 +1682,16 @@ export async function createBlenderScene(
     })
   }
   /**
-   * Большая банка: мёд — уровень наполнения. Мёд прибыл — струя (Pour, не чаще pourCooldown); отметка наполнения —
-   * вспышка (Milestone); 100 % — бант с медалью (Full), затем FullIdle. Полная при загрузке — сразу FullIdle.
+   * Большая банка: мёд — уровень наполнения, растёт сам. Струи (Pour) нет: банка закрыта крышкой, и мёд лился бы
+   * из ниоткуда. Отметка наполнения — вспышка (Milestone); 100 % — бант с медалью (Full), затем FullIdle.
+   * Полная при загрузке — сразу FullIdle.
    */
   let jarSeen: number | null = null,
-    pourAt = -Infinity,
     milestoneAt = -Infinity,
     fullAt = -Infinity
   function jarClip(fill: number): [string, number] {
     const d = honeyJarMeta.animations
     if (jarSeen !== null) {
-      if (fill > jarSeen + 1e-4 && seconds - pourAt >= honeyJarMeta.pourCooldown) pourAt = seconds
       if (honeyJarMeta.milestones.some((m) => jarSeen! < m && fill >= m)) milestoneAt = seconds
       if (jarSeen < 1 && fill >= 1) fullAt = seconds
     }
@@ -1702,7 +1701,6 @@ export async function createBlenderScene(
         ? ['Full', seconds - fullAt]
         : ['FullIdle', seconds % d.FullIdle.duration]
     if (seconds - milestoneAt < d.Milestone.duration) return ['Milestone', seconds - milestoneAt]
-    if (seconds - pourAt < d.Pour.duration) return ['Pour', seconds - pourAt]
     return ['Idle', seconds % d.Idle.duration]
   }
   /**
@@ -1734,13 +1732,15 @@ export async function createBlenderScene(
       : ['Idle', seconds % d.Idle.duration, statueSkin(stage)]
   }
   const goalSkip = new Set(['shadow'])
+  // блик стекла банки (glass-sheen) всё время бегает белой полосой — не рисуется
+  const jarSkip = new Set(['shadow', 'glass-sheen'])
   function drawGoal() {
     if (!goalSpine || !goalAnchor || !production || jarFill === null) return
     const at = { x: goalAnchor[0], y: goalAnchor[1], scale: goalScale }
     if (initial.jar) {
       const fill = Math.max(0, Math.min(1, jarFill))
       const [name, time] = jarClip(fill)
-      drawSpine('festival', goalSpine.data, goalSpine.page, name, time, at, goalSkip, undefined, honeyPose(fill))
+      drawSpine('festival', goalSpine.data, goalSpine.page, name, time, at, jarSkip, undefined, honeyPose(fill))
       return
     }
     const s = production.statue
