@@ -24,7 +24,7 @@
     flex: none;
     // отметка пройдена — шкала коротко вспыхивает золотом
     &.is-flash {
-      animation: jar-panel-flash 1.2s ease-out;
+      animation: jar-panel-flash 0.25s ease-out;
     }
     i {
       position: absolute;
@@ -108,13 +108,22 @@
   // только что открытое: тёплый фон, плитки выскакивают по очереди
   &__next--opened {
     background: #fbefc4;
+    transition: opacity 0.3s ease;
     li {
-      animation: jar-panel-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+      animation: jar-panel-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
     }
+    &.is-leaving {
+      opacity: 0;
+    }
+  }
+  // следующее открытие проявляется после плашки открытого
+  &__next--fade {
+    animation: jar-panel-fade 0.3s ease;
   }
   @media (prefers-reduced-motion: reduce) {
     &__bar.is-flash,
-    &__next--opened li {
+    &__next--opened li,
+    &__next--fade {
       animation: none;
     }
   }
@@ -134,7 +143,7 @@
 }
 
 @keyframes jar-panel-flash {
-  20% {
+  40% {
     box-shadow: 0 0 14px 4px rgba(255, 200, 60, 0.95);
     filter: brightness(1.25);
   }
@@ -144,5 +153,11 @@
   from {
     opacity: 0;
     scale: 0.4;
+  }
+}
+
+@keyframes jar-panel-fade {
+  from {
+    opacity: 0;
   }
 }

@@ -48,6 +48,24 @@
   }
 }
 
+// счётчики пульсируют, пока висит уведомление об открытии
+.shop-bar--glow .game-button__badge {
+  animation: shop-bar-glow 0.9s ease-in-out 3;
+}
+
+@keyframes shop-bar-glow {
+  50% {
+    box-shadow: 0 0 10px 3px rgba(255, 210, 80, 0.95);
+    scale: 1.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-bar--glow .game-button__badge {
+    animation: none;
+  }
+}
+
 // На телефоне полоска магазина — низкая, чтобы карта оставалась видна.
 @media (max-width: 760px), (max-height: 500px) {
   .shop-bar {

@@ -940,11 +940,13 @@ function noteJarUnlock() {
     after = session.game.jar?.filled ?? 0,
     before = jarSeen ?? after
   jarSeen = after
-  const passed = JAR_MILESTONES.filter((m) => before < m.at * target && after >= m.at * target).at(-1)
-  if (!passed) return
+  // несколько отметок за раз (крупный сбор) — одно уведомление и один звук на все
+  const passed = JAR_MILESTONES.filter((m) => before < m.at * target && after >= m.at * target)
+  if (!passed.length) return
   sfx.expand()
   scene?.celebrate('festival')
-  jarUnlocked.value = passed.text[0]!.toUpperCase() + passed.text.slice(1)
+  const text = passed.map((m) => m.text).join(', ')
+  jarUnlocked.value = text[0]!.toUpperCase() + text.slice(1)
   clearTimeout(jarUnlockTimer)
   jarUnlockTimer = setTimeout(() => (jarUnlocked.value = ''), 6000)
 }
@@ -1726,6 +1728,7 @@ onBeforeUnmount(() => {
           :active="shopActive"
           :hint="hint === 'build'"
           :disabled="!ready"
+          :glow="!!jarUnlocked"
           @open="openShop"
         />
         <section v-if="shopOpen" class="blender-pilot__shop-body" aria-label="Магазин">

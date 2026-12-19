@@ -19,23 +19,30 @@ const nextItems = computed(() => (props.jar.next ? jarUnlockItems(props.jar.next
 const percentFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 })
 const percent = computed(() => percentFormat.format(Math.floor(props.jar.fill * 1000) / 10))
 /**
- * Отметка пройдена при открытой панели: шкала вспыхивает золотом, открытые постройки выскакивают плитками
- * на несколько секунд (звук и праздник у банки — в BlenderPilot).
+ * Отметка пройдена при открытой панели (звук, праздник у банки и подсветка магазина — в BlenderPilot):
+ * 0–250 мс вспышка шкалы, 250–850 мс плитки открытого по очереди, до 3 с — на золотистом фоне,
+ * 3–3,3 с — плавная смена на следующее открытие. Пройдено сразу несколько отметок — одна общая плашка.
+ * Только при смене отметки на глазах: повторное открытие панели анимацию не повторяет.
  */
-const opened = ref<{ at: number; items: ReturnType<typeof jarUnlockItems> } | null>(null)
-let openedTimer: ReturnType<typeof setTimeout> | undefined
+const SHOW_MS = 3000,
+  LEAVE_MS = 300
+const opened = ref<{ at: number; items: ReturnType<typeof jarUnlockItems>; leaving: boolean } | null>(null)
+let openedTimers: ReturnType<typeof setTimeout>[] = []
 watch(
   () => props.jar.next?.at ?? 1,
   (now, before) => {
     if (now <= before) return
-    const passed = JAR_MILESTONES.filter((m) => m.at >= before && m.at < now).at(-1)
-    if (!passed) return
-    opened.value = { at: passed.at, items: jarUnlockItems(passed.at) }
-    clearTimeout(openedTimer)
-    openedTimer = setTimeout(() => (opened.value = null), 5000)
+    const passed = JAR_MILESTONES.filter((m) => m.at >= before && m.at < now)
+    if (!passed.length) return
+    openedTimers.forEach(clearTimeout)
+    opened.value = { at: passed.at(-1)!.at, items: passed.flatMap((m) => jarUnlockItems(m.at)), leaving: false }
+    openedTimers = [
+      setTimeout(() => opened.value && (opened.value.leaving = true), SHOW_MS),
+      setTimeout(() => (opened.value = null), SHOW_MS + LEAVE_MS),
+    ]
   },
 )
-onBeforeUnmount(() => clearTimeout(openedTimer))
+onBeforeUnmount(() => openedTimers.forEach(clearTimeout))
 /** «~2 мин», «~1 ч 5 мин»: сколько копить до следующей отметки при текущей доле. */
 const nextIn = computed(() => {
   const min = props.jar.nextInMin
@@ -89,12 +96,21 @@ const nextIn = computed(() => {
         <span class="is-goal" :class="{ 'is-done': jar.done }">{{ jar.done ? '✓' : '100%' }}</span>
       </div>
 
-      <section v-if="opened" :key="opened.at" class="game-panel__advice jar-panel__next jar-panel__next--opened">
+      <section
+        v-if="opened"
+        :key="opened.at"
+        class="game-panel__advice jar-panel__next jar-panel__next--opened"
+        :class="{ 'is-leaving': opened.leaving }"
+      >
         <header>
           <small>Открыто · {{ Math.round(opened.at * 100) }}%</small>
         </header>
         <ul>
-          <li v-for="(item, i) in opened.items" :key="item.text" :style="{ animationDelay: `${i * 0.12}s` }">
+          <li
+            v-for="(item, i) in opened.items"
+            :key="item.text"
+            :style="{ animationDelay: `${0.25 + (i * 0.6) / Math.max(1, opened.items.length)}s` }"
+          >
             <span class="jar-panel__unlock-icon">
               <img :src="(item.look && lookIcon(item.look.kind, item.look.key)) ?? BUILDING_ICONS[item.icon]" alt="" />
               <i v-if="item.upgrade" class="game-icon game-icon--arrow" aria-label="улучшение"></i>
@@ -103,7 +119,7 @@ const nextIn = computed(() => {
           </li>
         </ul>
       </section>
-      <section v-else-if="jar.next && !jar.done" class="game-panel__advice jar-panel__next">
+      <section v-else-if="jar.next && !jar.done" class="game-panel__advice jar-panel__next jar-panel__next--fade">
         <header>
           <small>Следующее открытие · {{ Math.round(jar.next.at * 100) }}%</small>
           <small v-if="nextIn">{{ nextIn }}</small>

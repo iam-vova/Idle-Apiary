@@ -9,13 +9,15 @@ defineProps<{
   /** Обучение подсвечивает вход в магазин. */
   hint: boolean
   disabled: boolean
+  /** Банка прошла отметку: счётчики на кнопках коротко подсвечиваются — открылось новое. */
+  glow?: boolean
 }>()
 defineEmits<{ open: [tab: 'build' | 'upgrades'] }>()
 </script>
 
 <template>
   <!-- Вход в магазин — шапка правого сайдбара, где магазин и открывается: мышь не ходит через весь экран. -->
-  <nav class="shop-bar" aria-label="Магазин">
+  <nav class="shop-bar" :class="{ 'shop-bar--glow': glow }" aria-label="Магазин">
     <button
       class="game-button game-button--pill shop-bar__button"
       :class="{ 'game-button--hint': hint, 'shop-bar__button--active': active === 'build' }"
