@@ -67,7 +67,7 @@ import KeeperDialog from '../KeeperDialog/KeeperDialog.vue'
 import KeeperLine from '../KeeperLine/KeeperLine.vue'
 import KeeperPanel from '../KeeperPanel/KeeperPanel.vue'
 import HousePanel from '../HousePanel/HousePanel.vue'
-import { bottleneckHint } from '../../view-models/blender-bottleneck'
+import { keeperAdvice, type AdviceTarget } from '../../view-models/blender-bottleneck'
 import { bedKindOf } from '../../view-models/hive-status'
 import { houseJournal } from '../../view-models/blender-house'
 import TutorialCoach from '../TutorialCoach/TutorialCoach.vue'
@@ -193,7 +193,16 @@ function canPlantBed(variety: Variety): boolean {
   const option = buildMenuItems.value.find((o) => o.kind === bedKindOf(variety))
   return !!option && option.price !== null && !option.locked && option.lockedAt === undefined
 }
-const bottleneck = computedFromGame(() => bottleneckHint(session.game, trade.value.active?.rows ?? [], canPlantBed))
+const advice = computedFromGame(() => keeperAdvice(session.game, trade.value.active?.rows ?? [], canPlantBed))
+/** «Показать» в совете пасечника: меню построек или камера к постройке и её панель. */
+function showAdvice(target: AdviceTarget) {
+  if (target.kind === 'build') return openShop('build')
+  if (target.kind === 'board') {
+    scene?.focusPlace('board')
+    return select({ kind: 'board' })
+  }
+  openUpgrade(target)
+}
 const farm = computedFromGame(() =>
   farmView(
     session.homestead,
@@ -525,9 +534,6 @@ function focusHint() {
 }
 /** Реплика пасечника: новая глава. Сама исчезает через несколько секунд. */
 const keeperLine = ref('')
-/** Текущее дело и очередь пасечника из сцены — показываются только в его панели. */
-const keeperPlan = ref<{ current: string | null; queued: string[] }>({ current: null, queued: [] })
-let keeperPlanKey = ''
 let keeperLineTimer: ReturnType<typeof setTimeout> | undefined
 function sayKeeper(id: string, text: string) {
   if (wasSeen(id)) return
@@ -1234,16 +1240,6 @@ const moved = (a: Point, b: Point) => Math.abs(a.x - b.x) > 0.1 || Math.abs(a.y 
 /** Значки следуют за постройками, когда камера двигается. */
 /** Камера, состояние игры и стройка одной строкой: если не изменились, экранные точки значков прежние. */
 let markersKey = ''
-/** План пасечника для его панели; реактивное значение обновляется, только когда меняется. */
-function trackKeeper() {
-  const plan = scene?.keeperPlan() ?? { current: null, queued: [] }
-  const key = JSON.stringify(plan)
-  if (key !== keeperPlanKey) {
-    keeperPlanKey = key
-    keeperPlan.value = { current: plan.current, queued: [...plan.queued] }
-  }
-}
-
 function trackMarkers() {
   if (!scene) return
   const key = `${scene.viewKey()}|${revision.value}|${building.value}|${buildKind.value}|${selected.value?.kind ?? ''}`
@@ -1345,7 +1341,6 @@ function step(now: number) {
     }
     persist()
   }
-  trackKeeper()
   trackMarkers()
   clock = requestAnimationFrame(step)
 }
@@ -1776,14 +1771,7 @@ onBeforeUnmount(() => {
           @finale="finale = true"
           @close="closePanel"
         />
-        <KeeperPanel
-          v-else-if="selected?.kind === 'keeper'"
-          :current="keeperPlan.current"
-          :queued="keeperPlan.queued"
-          :hint="bottleneck"
-          @prioritize="(i) => scene?.keeperPrioritize(i)"
-          @close="closePanel"
-        />
+        <KeeperPanel v-else-if="selected?.kind === 'keeper'" :advice="advice" @show="showAdvice" @close="closePanel" />
         <HousePanel v-else-if="selected?.kind === 'house'" :journal="house" @close="closePanel" />
         <HivePanel
           v-else-if="selected?.kind === 'hive'"

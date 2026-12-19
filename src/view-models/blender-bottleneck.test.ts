@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CONFIG, honeyCapacity } from '../game/model/config'
 import { initializeGame } from '../game/world/init'
-import { bottleneckHint } from './blender-bottleneck'
+import { bottleneckHint, keeperAdvice } from './blender-bottleneck'
 import { hiveStatus } from './hive-status'
 
 const start = () => {
@@ -35,13 +35,29 @@ describe('подсказка узкого места', () => {
     expect(bottleneckHint(state)).toMatch(/нет пчёл/)
   })
 
-  it('нехватка для заказа, затем сухие цветники', () => {
+  it('заказу нужен сорт без улья — советует построить; сухой цветник — полить, с переходом к нему', () => {
     const state = start()
-    expect(bottleneckHint(state, [{ honey: 'Клеверный', got: 1, want: 3 }])).toBe(
-      'Для заказа не хватает: клеверный — ещё 2',
+    // клеверный улей есть — ждать нечего советовать
+    expect(bottleneckHint(state, [{ honey: 'Луговой мёд', variety: 'clover', got: 1, want: 3 }])).toBe(
+      'Всё идёт своим чередом',
     )
-    state.flowers[0]!.water = 0
-    expect(bottleneckHint(state, [{ honey: 'Клеверный', got: 3, want: 3 }])).toMatch(/пересох/)
+    const lavender = keeperAdvice(state, [{ honey: 'Лавандовый мёд', variety: 'lavender', got: 0, want: 3 }])
+    expect(lavender.text).toMatch(/улья «лаванда» нет/)
+    expect(lavender.target).toEqual({ kind: 'build' })
+    const bed = state.flowers[0]!
+    bed.water = 0
+    expect(keeperAdvice(state)).toEqual({
+      text: expect.stringMatching(/пересох/),
+      target: { kind: 'bed', bedId: bed.id },
+    })
+  })
+
+  it('полный улей — переход к этому улью', () => {
+    const state = start()
+    const hive = state.hives[0]!
+    hive.honey = honeyCapacity(CONFIG, hive)
+    expect(keeperAdvice(state).target).toEqual({ kind: 'hive', hiveId: hive.id })
+    expect(keeperAdvice(start()).target).toBeNull()
   })
 
   describe('пчёлам мало цветов', () => {

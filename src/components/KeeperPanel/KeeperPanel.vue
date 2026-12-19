@@ -1,47 +1,34 @@
 <script setup lang="ts">
 import keeper from '../../assets/onboarding/keeper.webp'
 import PanelHead from '../PanelHead/PanelHead.vue'
-import RowButton from '../RowButton/RowButton.vue'
+import type { AdviceTarget, KeeperAdvice } from '../../view-models/blender-bottleneck'
 
 defineProps<{
-  /** Что пасечник делает сейчас; null — ничего. */
-  current: string | null
-  /** Дела, которые ждут своей очереди. */
-  queued: readonly string[]
-  /** Самое узкое место хозяйства. */
-  hint: string
+  /** Самое узкое место хозяйства и где его решить. */
+  advice: KeeperAdvice
 }>()
-defineEmits<{ prioritize: [index: number]; close: [] }>()
+defineEmits<{ show: [target: AdviceTarget]; close: [] }>()
 </script>
 
 <template>
   <div class="keeper-panel">
     <PanelHead
       title="Пасечник"
-      sub="Делает дела по очереди"
-      help="Пасечник сам выполняет физическую работу: собирает мёд, поливает, строит, упаковывает заказы. Здесь видно, что он делает сейчас, и можно поставить нужное дело первым."
+      sub="Подсказывает, что сделать"
+      help="Пасечник сам делает всю работу: носит мёд, поливает, строит, упаковывает заказы. Он замечает, что сейчас тормозит хозяйство, и подсказывает, что сделать. «Показать» — камера к нужному месту."
       @close="$emit('close')"
     >
       <img :src="keeper" alt="" />
     </PanelHead>
     <div class="game-panel__scroll">
-      <div class="game-panel__card">
-        <h3>Сейчас: {{ current ?? 'ничего' }}</h3>
-      </div>
-      <h3 class="game-panel__label">Очередь</h3>
-      <p v-if="!queued.length" class="game-panel__text">Пока пусто — пасечник успевает всё.</p>
-      <RowButton
-        v-for="(task, i) in queued"
-        :key="`${i}-${task}`"
-        :title="task"
-        :text="i === 0 ? 'Следующее дело' : 'Сначала это'"
-        :price="null"
-        :show-price="false"
-        :disabled="i === 0"
-        @click="$emit('prioritize', i)"
-      />
-      <h3 class="game-panel__label">Совет</h3>
-      <p class="game-panel__advice">{{ hint }}</p>
+      <p :class="advice.target ? 'game-panel__card keeper-panel__advice' : 'game-panel__advice'">{{ advice.text }}</p>
+      <button
+        v-if="advice.target"
+        class="game-button game-button--primary game-button--wide"
+        @click="$emit('show', advice.target)"
+      >
+        Показать
+      </button>
     </div>
   </div>
 </template>

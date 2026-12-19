@@ -2567,14 +2567,6 @@ export async function createBlenderScene(
       const p = projectPoint({ ...anchorOf('festival'), z: 1.7 })
       return { x: camera.x + p.x * camera.scale, y: camera.y + p.y * camera.scale }
     },
-    /** Что пасечник делает сейчас и что ждёт в очереди — для пузыря и панели. */
-    keeperPlan() {
-      return keeper ? keeper.plan : { current: null, queued: [] }
-    },
-    /** «Сначала это»: поднять задачу из очереди наверх. */
-    keeperPrioritize(index: number) {
-      return keeper ? keeper.prioritize(index) : false
-    },
     boardScreenPoint() {
       const p = projectPoint({ ...farm.board, z: 1.75 })
       return { x: camera.x + p.x * camera.scale, y: camera.y + p.y * camera.scale }
