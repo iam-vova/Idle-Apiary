@@ -1,10 +1,55 @@
-"""Двор воскоплавки в фоне главы 5: каменная площадка у входа, дорожка к тропе, без кустов под постройкой.
+"""Двор воскоплавки в фоне главы 5: каменная площадка у входа, земляная тропинка к тропе (как остальные), без кустов под постройкой.
 python melter_yard.py <папка farm-stages-v3> <папка вывода> [--plain] [--samples N]
 Рендерит только прямоугольник вокруг воскоплавки (весь кадр 2560×1440 с border). --plain — та же область без правок.
 """
 import bpy, sys, os, json, math, random, bmesh
 import numpy as np
 from mathutils import Vector
+# тропинка от площадки к тропе главы 3 (y = −6.3): рисуется в текстуре земли тем же способом, что в farm_stages_v3.py
+PATH = [(0.1, -8.3), (-0.2, -7.3), (-0.55, -6.3)]
+
+
+def seg_dist(x, y):
+    d = None
+    for (ax, ay), (bx, by) in zip(PATH, PATH[1:]):
+        t = np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1)
+        dd = np.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay))
+        d = dd if d is None else np.minimum(d, dd)
+    return d
+
+
+def paint_path(src, dst):
+    from PIL import Image
+    img = np.asarray(Image.open(src).convert('RGB'), np.float32)[::-1].copy()   # строки — снизу вверх, как при записи
+    size, ext = img.shape[0], 20.0
+    tx = np.linspace(-ext, ext, size, dtype=np.float32)
+    # только окрестность дорожки: ±1.5 м
+    xs = [p[0] for p in PATH]; ys = [p[1] for p in PATH]
+    ix = np.where((tx > min(xs) - 1.5) & (tx < max(xs) + 1.5))[0]
+    iy = np.where((tx > min(ys) - 1.5) & (tx < max(ys) + 1.5))[0]
+    X, Y = np.meshgrid(tx[ix], tx[iy])
+    rng = np.random.default_rng(3)
+    def fbm(shape, cells, octaves=4):
+        out, amp, tot = np.zeros(shape, np.float32), 1.0, 0.0
+        for o in range(octaves):
+            c = cells * 2 ** o
+            g = Image.fromarray((rng.random((c + 1, c + 1)) * 255).astype(np.uint8))
+            out += amp * np.asarray(g.resize((shape[1], shape[0]), Image.BICUBIC), np.float32) / 255
+            tot += amp; amp *= 0.5
+        return out / tot
+    n2, n3 = fbm(X.shape, 4), fbm(X.shape, 12, 2)
+    ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+    hexc = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
+    c = img[np.ix_(iy, ix)]
+    pd = seg_dist(X, Y) + (n2 - 0.5) * 0.26 + (n3 - 0.5) * 0.08
+    edge = ss(0.62, 0.42, pd) * 0.9
+    c = c * (1 - edge[..., None]) + hexc('#A9AE66') * edge[..., None]
+    dirt = hexc('#C29F68') * (1 - n2[..., None]) + hexc('#D8B981') * n2[..., None]
+    m_ = ss(0.42, 0.37, pd)
+    c = c * (1 - m_[..., None]) + dirt * m_[..., None]
+    img[np.ix_(iy, ix)] = c
+    Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)[::-1]).save(dst)
+
 SRC, OUT = sys.argv[1], sys.argv[2]
 PLAIN = '--plain' in sys.argv
 SAMPLES = int(sys.argv[sys.argv.index('--samples') + 1]) if '--samples' in sys.argv else 64
@@ -20,7 +65,11 @@ r.engine = 'CYCLES'
 scene.cycles.samples, scene.cycles.device = SAMPLES, 'CPU'
 scene.cycles.seed = 7
 tex = D.materials['Map_Ground'].node_tree.nodes['Image Texture']
-tex.image = D.images.load(os.path.join(SRC, f'map_ground_s{STAGE}.png'))
+GROUND = os.path.join(SRC, f'map_ground_s{STAGE}.png')
+if not PLAIN:
+    paint_path(GROUND, os.path.join(OUT, 'map_ground_yard.png'))
+    GROUND = os.path.join(OUT, 'map_ground_yard.png')
+tex.image = D.images.load(GROUND)
 meshes = [o for o in scene.objects if o.type == 'MESH']
 HIDDEN = [o for o in meshes if '_Cut' in o.name or o.name == 'Stage_Ground']
 cottage = set(D.collections['Cottage'].objects)
@@ -29,6 +78,7 @@ water = [D.objects[n] for n in ('River_Water', 'Waterfall_Stream', 'Waterfall_Sh
 STATIC = [o for o in STATIC if o not in water]
 
 MELTER = Vector((-0.99, -9.67))
+
 ACCESS = Vector((0.1, -8.6))
 ROAD = Vector((-0.2, -6.72))  # край тропы (стадия 3: y = −6.3, полуширина 0.42)
 random.seed(5)
@@ -44,9 +94,7 @@ if not PLAIN:
             return True
         if (q - Vector((0.6, -9.0))).length < 0.75:
             return True
-        a, b = Vector((0.05, -8.2)), ROAD
-        t = max(0, min(1, (q - a).dot(b - a) / (b - a).length_squared))
-        return (q - (a + (b - a) * t)).length < 0.34
+        return seg_dist(q.x, q.y) < 0.55
     for name in ('Bushes', 'Bush_Flowers', 'Meadow_Flowers', 'Grass_Tufts'):
         o = D.objects[name]
         bm = bmesh.new(); bm.from_mesh(o.data)
@@ -85,13 +133,6 @@ if not PLAIN:
         for j in range(3):
             slab(-0.2 + i * 0.44 + random.uniform(-0.02, 0.02), -8.95 + j * 0.37 + random.uniform(-0.02, 0.02), 0.4, 0.33,
                  random.uniform(-0.04, 0.04))
-    # дорожка из плит-«шагов» к тропе
-    a, b = Vector((0.05, -7.72)), ROAD
-    n = 3
-    for k in range(n):
-        p = a + (b - a) * (k / (n - 1))
-        ang = math.atan2((b - a).y, (b - a).x)
-        slab(p.x + random.uniform(-0.04, 0.04), p.y, 0.36, 0.42, ang + random.uniform(-0.12, 0.12))
 
 vis = set(STATIC + new)
 for o in scene.objects:

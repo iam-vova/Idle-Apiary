@@ -67,9 +67,9 @@
     "shadows",
     "objects"
   ],
-  "ground": "environment-s1-580d45ddd085.webp",
+  "ground": "environment-s1-266260c34713.webp",
   "water": {
-    "water": "water-s1-cda9860c9466.webp",
+    "water": "water-s1-906d658351dd.webp",
     "fall": "fall-s1-862035d462ce.webp",
     "foam": "foam-s1-45fe05ba04fd.webp"
   },
@@ -1965,9 +1965,9 @@
       582,
       842
     ],
-    "water-s1-cda9860c9466.webp": [
+    "water-s1-906d658351dd.webp": [
       0,
-      931
+      885
     ],
     "fall-s1-862035d462ce.webp": [
       375,
@@ -2139,10 +2139,10 @@
     ]
   },
   "grounds": {
-    "2": "environment-s2-0d6cbb6efdee.webp",
-    "3": "environment-s3-7f4b60cab9ac.webp",
-    "4": "environment-s4-cce6fb23d424.webp",
-    "5": "environment-s5-eb526be606a8.webp"
+    "2": "environment-s2-e43b3394b19c.webp",
+    "3": "environment-s3-343e04c5361a.webp",
+    "4": "environment-s4-1e95a3c0d13e.webp",
+    "5": "environment-s5-4401af63ada0.webp"
   },
   "lanterns": [
     {
@@ -2203,7 +2203,7 @@
     }
   ],
   "jar_map": {
-    "ground": "jarmap-environment-jar-142bdc287b93.webp",
+    "ground": "jarmap-environment-jar-6aeafce761f5.webp",
     "objects": [
       {
         "id": "cottage",
