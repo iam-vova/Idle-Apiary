@@ -6,7 +6,7 @@ import type { LookKind } from './farm'
 import { drawSkeleton, type SkeletonData } from '../spine/skeleton'
 import { loadWaxMelter, waxMelterPage } from '../spine/wax-melter'
 import { honeyExtractorPage, loadHoneyExtractor } from '../spine/honey-extractor'
-import { beehives, flowerbeds, honeyShop, well } from '../spine/assets'
+import { beehives, flowerbeds, honeyShop, keeperSpine, well } from '../spine/assets'
 import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './production'
 import {
   availableFarmPack,
@@ -28,17 +28,7 @@ import catWingNearUrl from '../../assets/blender/cat/cat-wing-near.webp'
 import catRig from '../../assets/blender/cat/cat.json'
 import { MAP_GRADE, gradeImage } from './color-grade'
 import { layerOf, slotLayer, type FarmInteraction, type SceneSelection } from './farm-layout'
-import {
-  availableKeeperPack,
-  blocked,
-  clearPoint,
-  createKeeper,
-  pathGraph,
-  route,
-  type Ground,
-  type KeeperAnim,
-  type Obstacle,
-} from './keeper'
+import { blocked, clearPoint, createKeeper, keeperMeta, pathGraph, route, type Ground, type Obstacle } from './keeper'
 import { availableBuyerPack, createVisitor, farthestEnd, type BuyerAnim, type BuyerSkin, type Visitor } from './buyers'
 
 /** Пчёлы крупнее настоящего масштаба: в кадре всего хозяйства иначе теряются. */
@@ -107,6 +97,7 @@ export async function createBlenderScene(
     flowerbeds.page,
     honeyShop.page,
     well.page,
+    keeperSpine.page,
   ])
   /** layer — слой карты: без записи о месте он должен быть во весь кадр. */
   // Цветокоррекция карты: все слои проходят её при загрузке. Фон «Большой банки» уже скорректирован вручную —
@@ -276,19 +267,8 @@ export async function createBlenderScene(
         props: await Promise.all(statueUrls.props.map(pair)),
       }
     : null
-  const keeperPack = availableKeeperPack()
-  // Атласы пасечника тяжелее остальных: сцена не ждёт их, пасечник появится, когда загрузятся.
-  let keeperSheets: Record<KeeperAnim, Picture> | null = null
-  if (keeperPack)
-    void Promise.all(
-      Object.entries(keeperPack.urls).map(
-        async ([anim, url]) => [anim, gradeImage(await load(url), MAP_GRADE)] as const,
-      ),
-    )
-      .then((list) => {
-        keeperSheets = Object.fromEntries(list) as Record<KeeperAnim, Picture>
-      })
-      .catch(() => undefined)
+  // Пасечник на Spine: сцена не ждёт скелет, пасечник появится, когда загрузится.
+  const keeperPack = { meta: keeperMeta(keeperSpine.manifest, KEEPER_SCALE) }
   const buyerPack = availableBuyerPack()
   /**
    * Атласы покупателей тяжёлые в памяти (распакованная ходьба — десяток мегабайт): грузим только анимации,
@@ -1147,6 +1127,8 @@ export async function createBlenderScene(
     depth?: Ground
     /** Тень уже нарисована в картинке. */
     baked?: boolean
+    /** Фигура на Spine (пасечник): sheet — страница атласа, начало скелета — в point, тень — слот shadow. */
+    spine?: { data: SkeletonData; animation: string; time: number; skin: string }
   }
   /** Лавка, пасечник и посетители, у кого атласы уже загружены. */
   function figures(): Figure[] {
@@ -1164,20 +1146,21 @@ export async function createBlenderScene(
         depth: { x: benchAt.x, y: benchAt.y + 0.25 },
         baked: true,
       })
-    if (keeper && keeperSheets && keeperPack) {
+    const keeperData = keeper && skeleton('keeper', keeperSpine.load),
+      keeperImage = pic(keeperSpine.page)
+    if (keeper && keeperData && keeperImage) {
       const pose = keeper.pose(),
-        meta = keeperPack.meta,
-        clip = meta.animations[pose.anim],
-        frame = clip?.frame ?? meta.frame,
-        [fw, fh] = frame
+        dirs = keeperPack.meta.animations[pose.anim]?.dirs ?? keeperPack.meta.rows,
+        dir = dirs[pose.row] ?? 'S'
       out.push({
         point: pose.point,
-        sheet: keeperSheets[pose.anim] ?? keeperSheets.carry,
-        sx: pose.frame * fw,
-        sy: pose.row * fh,
-        frame,
-        pivot: clip?.pivot ?? meta.pivot,
-        ppm: meta.pixels_per_meter,
+        sheet: keeperImage,
+        sx: 0,
+        sy: 0,
+        frame: [1, 1],
+        pivot: [0, 0],
+        ppm: 1,
+        spine: { data: keeperData, animation: `${pose.anim}-${dir}`, time: pose.time, skin: dir },
       })
     }
     for (const x of visitors) {
@@ -1197,7 +1180,50 @@ export async function createBlenderScene(
     return out
   }
   /** Рамка фигуры в кадре хозяйства; ближние постройки дорисовываются поверх неё. */
+  const keeperShadow = new Set(['shadow'])
+  const shadowCanvas = document.createElement('canvas')
+  let keeperBody: Set<string> | null = null
+  /** Фигура на Spine: тень (слот shadow) — там, где её не закрывают постройки, затем фигура, затем ближние постройки. */
+  function drawSpineFigure(f: Figure, spine: NonNullable<Figure['spine']>, withShadow: boolean) {
+    const p = projectPoint({ ...f.point, z: 0 }),
+      m = frame.width / frame.ortho,
+      scale = m / 400 // экспорт — 400 px на метр карты, рост в нём уже на карте (1,8 м)
+    const box = { x: p.x - 0.7 * m, y: p.y - 2.1 * m, width: 1.4 * m, height: 2.4 * m }
+    coverActor(box.x, box.y, box.width, box.height)
+    keeperBody ??= new Set(spine.data.slots.map((s) => s.name).filter((n) => n !== 'shadow'))
+    const at = { x: p.x, y: p.y, scale },
+      x = Math.max(0, box.x),
+      y = Math.max(0, box.y),
+      w = Math.min(frame.width, box.x + box.width) - x,
+      h = Math.min(mapHeight, box.y + box.height) - y
+    if (withShadow) {
+      // Тень лежит на земле: рисуем её на отдельном холсте и стираем там, где землю закрывают постройки, —
+      // на общем холсте стирание задело бы уже нарисованные анимации построек (лавку, клумбы).
+      const rx = Math.floor(p.x - 0.7 * m),
+        ry = Math.floor(p.y - 0.35 * m),
+        rw = Math.ceil(1.4 * m),
+        rh = Math.ceil(0.7 * m)
+      shadowCanvas.width = rw
+      shadowCanvas.height = rh
+      const g = shadowCanvas.getContext('2d')!
+      g.translate(-rx, -ry)
+      drawSkeleton(g, spine.data, f.sheet, spine.animation, spine.time, at, keeperBody, spine.skin)
+      g.globalCompositeOperation = 'destination-out'
+      for (const item of placed()) if (touches(item, rx, ry, rw, rh)) blitPart(g, item.skin.image, rx, ry, rw, rh)
+      ctx!.drawImage(shadowCanvas, rx, ry)
+    }
+    drawSkeleton(ctx!, spine.data, f.sheet, spine.animation, spine.time, at, keeperShadow, spine.skin)
+    if (w > 0 && h > 0) {
+      for (const item of placed())
+        if (projectPoint(anchorOf(item.layer.id!)).y > p.y && touches(item, x, y, w, h))
+          blitPart(ctx!, item.skin.image, x, y, w, h)
+      for (const lantern of lanterns)
+        if (lantern.chapter <= groundStage && lantern.base[1] > p.y) blitPart(ctx!, lantern.image, x, y, w, h)
+    }
+    return p.y
+  }
   function drawFigure(f: Figure, withShadow = true) {
+    if (f.spine) return drawSpineFigure(f, f.spine, withShadow)
     if (f.baked) withShadow = false
     const p = projectPoint({ ...f.point, z: 0 }),
       k = (frame.width / frame.ortho / f.ppm) * (f.scale ?? KEEPER_SCALE),

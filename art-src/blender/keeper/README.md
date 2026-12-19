@@ -7,4 +7,6 @@
 - `keeper_atlas.py <farm_stages_v3.blend> <папка>` — рендер 8 направлений тем же светом и камерой, что карта (Cycles, тень на ловушке теней). Докачивает недостающие кадры.
 - `keeper_pack.py <папка кадров> src/assets/blender/keeper [ppm=130]` — атласы WebP по анимации (ряды E…NE) и `manifest.json`.
 
-В игре: `src/rendering/blender/keeper.ts` — дорожки, очередь дел, позы; `scene.ts` рисует его поверх карты.
+Теперь в игре пасечник на Spine (`art-src/spine/keeper`), кадры отсюда не используются; модель — исходник для экспорта Spine.
+
+Поведение: `src/rendering/blender/keeper.ts` — дорожки, очередь дел, позы; `scene.ts` рисует его поверх карты.

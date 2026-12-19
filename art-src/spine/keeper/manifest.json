@@ -1,0 +1,599 @@
+{
+  "Keeper": {
+    "skins": [
+      "E",
+      "SE",
+      "S",
+      "SW",
+      "W",
+      "NW",
+      "N",
+      "NE"
+    ],
+    "pixelsPerMeter": 400,
+    "gameScale": 0.25,
+    "heightMeters": 1.8,
+    "heightPixels": 720,
+    "root": [
+      0,
+      0
+    ],
+    "rootPixel": [
+      800,
+      1200
+    ],
+    "sprite": {
+      "size": [
+        1600,
+        1600
+      ],
+      "anchor": [
+        800,
+        1200
+      ]
+    },
+    "atlas": [
+      3072,
+      3552
+    ],
+    "animations": {
+      "idle-E": {
+        "duration": 3,
+        "loop": true,
+        "events": []
+      },
+      "walk-E": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77
+      },
+      "carry-E": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77,
+        "propSlot": "crate"
+      },
+      "parcel-E": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77,
+        "propSlot": "parcel"
+      },
+      "wave-E": {
+        "duration": 3,
+        "loop": false,
+        "events": []
+      },
+      "idle-SE": {
+        "duration": 3,
+        "loop": true,
+        "events": []
+      },
+      "walk-SE": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77
+      },
+      "carry-SE": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77,
+        "propSlot": "crate"
+      },
+      "parcel-SE": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77,
+        "propSlot": "parcel"
+      },
+      "wave-SE": {
+        "duration": 3,
+        "loop": false,
+        "events": []
+      },
+      "idle-S": {
+        "duration": 3,
+        "loop": true,
+        "events": []
+      },
+      "walk-S": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77
+      },
+      "carry-S": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77,
+        "propSlot": "crate"
+      },
+      "parcel-S": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77,
+        "propSlot": "parcel"
+      },
+      "wave-S": {
+        "duration": 3,
+        "loop": false,
+        "events": []
+      },
+      "idle-SW": {
+        "duration": 3,
+        "loop": true,
+        "events": []
+      },
+      "walk-SW": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77
+      },
+      "carry-SW": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77,
+        "propSlot": "crate"
+      },
+      "parcel-SW": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77,
+        "propSlot": "parcel"
+      },
+      "wave-SW": {
+        "duration": 3,
+        "loop": false,
+        "events": []
+      },
+      "sit-SW": {
+        "duration": 10,
+        "loop": true,
+        "events": []
+      },
+      "idle-W": {
+        "duration": 3,
+        "loop": true,
+        "events": []
+      },
+      "walk-W": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77
+      },
+      "carry-W": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77,
+        "propSlot": "crate"
+      },
+      "parcel-W": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77,
+        "propSlot": "parcel"
+      },
+      "wave-W": {
+        "duration": 3,
+        "loop": false,
+        "events": []
+      },
+      "idle-NW": {
+        "duration": 3,
+        "loop": true,
+        "events": []
+      },
+      "walk-NW": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77
+      },
+      "carry-NW": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77,
+        "propSlot": "crate"
+      },
+      "parcel-NW": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77,
+        "propSlot": "parcel"
+      },
+      "wave-NW": {
+        "duration": 3,
+        "loop": false,
+        "events": []
+      },
+      "idle-N": {
+        "duration": 3,
+        "loop": true,
+        "events": []
+      },
+      "walk-N": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77
+      },
+      "carry-N": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77,
+        "propSlot": "crate"
+      },
+      "parcel-N": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77,
+        "propSlot": "parcel"
+      },
+      "wave-N": {
+        "duration": 3,
+        "loop": false,
+        "events": []
+      },
+      "idle-NE": {
+        "duration": 3,
+        "loop": true,
+        "events": []
+      },
+      "walk-NE": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77
+      },
+      "carry-NE": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77,
+        "propSlot": "crate"
+      },
+      "parcel-NE": {
+        "duration": 1,
+        "loop": true,
+        "events": [
+          {
+            "time": 0.2,
+            "name": "step"
+          },
+          {
+            "time": 0.7,
+            "name": "step"
+          }
+        ],
+        "strideMeters": 0.77,
+        "propSlot": "parcel"
+      },
+      "wave-NE": {
+        "duration": 3,
+        "loop": false,
+        "events": []
+      }
+    },
+    "shadows": [
+      "shadow"
+    ],
+    "shadowSlots": [
+      "shadow"
+    ],
+    "groundShadows": [
+      "shadow"
+    ],
+    "localShadows": [],
+    "alphaMode": "straight",
+    "pma": false,
+    "fps": 30,
+    "spine": "4.2",
+    "directions": {
+      "E": [
+        0.707,
+        0.707
+      ],
+      "SE": [
+        1,
+        0
+      ],
+      "S": [
+        0.707,
+        -0.707
+      ],
+      "SW": [
+        0,
+        -1
+      ],
+      "W": [
+        -0.707,
+        -0.707
+      ],
+      "NW": [
+        -1,
+        0
+      ],
+      "N": [
+        -0.707,
+        0.707
+      ],
+      "NE": [
+        0,
+        1
+      ]
+    },
+    "strideMeters": 0.77,
+    "propSlots": {
+      "carry": "crate",
+      "parcel": "parcel"
+    },
+    "dynamicSlots": [
+      "bootR_far",
+      "shinR_far",
+      "thighR_far",
+      "bootL",
+      "shinL",
+      "thighL",
+      "bootR",
+      "shinR",
+      "thighR",
+      "upperArmL_far",
+      "forearmL_far",
+      "handL_far",
+      "upperArmR_far",
+      "forearmR_far",
+      "handR_far",
+      "torso",
+      "apron",
+      "upperArmL_grip",
+      "forearmL_grip",
+      "handL_grip",
+      "upperArmR_grip",
+      "forearmR_grip",
+      "handR_grip",
+      "crate",
+      "parcel",
+      "torso_back",
+      "apron_back",
+      "upperArmL",
+      "forearmL",
+      "handL",
+      "upperArmR",
+      "forearmR",
+      "handR",
+      "head",
+      "hat",
+      "upperArmR_salute",
+      "forearmR_salute",
+      "handR_salute"
+    ],
+    "path": "Spine-4.2/Keeper/Keeper",
+    "staticSlots": [],
+    "skeleton": "Keeper"
+  }
+}

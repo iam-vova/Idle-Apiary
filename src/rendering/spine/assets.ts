@@ -10,6 +10,10 @@ import shopPage from '../../assets/spine/honey-shop/honey-shop.png'
 import wellAtlas from '../../assets/spine/well/well.atlas?raw'
 import wellJson from '../../assets/spine/well/well.json?url'
 import wellPage from '../../assets/spine/well/well.png'
+import keeperAtlas from '../../assets/spine/keeper/keeper.atlas?raw'
+import keeperJson from '../../assets/spine/keeper/keeper.json?url'
+import keeperManifest from '../../assets/spine/keeper/manifest.json'
+import keeperPage from '../../assets/spine/keeper/keeper.png'
 import { parseAtlas, parseSkeleton, type SkeletonData } from './skeleton'
 
 /** Скелет грузится, когда впервые нужен: JSON по сети, атлас-текст уже в сборке. */
@@ -28,3 +32,8 @@ export const flowerbeds = { page: bedsPage, load: loader(beds, bedsJson) }
 export const honeyShop = { page: shopPage, load: loader(shop, shopJson) }
 /** Колодец: клипы Idle, DrawWater (ведро вниз и вверх), Collect (воду забрали), Full, Lower, Raise, Cycle. */
 export const well = { page: wellPage, load: loader(wellAtlas, wellJson) }
+/**
+ * Пасечник: скины — направления (E…NE), клипы «idle-SE», «walk-SE», «carry-…», «parcel-…», «wave-…», «sit-SW».
+ * manifest — длины клипов и шаг за цикл (strideMeters).
+ */
+export const keeperSpine = { page: keeperPage, load: loader(keeperAtlas, keeperJson), manifest: keeperManifest }

@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createKeeper, detour, pathGraph, route, screenDirection, segmentClear, type KeeperMeta } from './keeper'
 
-const clip = (frames: number, fps: number, loop = true) => ({ image: '', frames, fps, loop })
+const clip = (frames: number, fps: number, loop = true) => ({ frames, fps, loop })
 const meta: KeeperMeta = {
-  frame: [10, 10],
-  pivot: [5, 9],
-  pixels_per_meter: 150,
   rows: ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'],
   animations: {
     idle: clip(12, 4),

@@ -1,0 +1,181 @@
+{
+ "skins": [
+  "E",
+  "SE",
+  "S",
+  "SW",
+  "W",
+  "NW",
+  "N",
+  "NE"
+ ],
+ "fps": 30,
+ "strideMeters": 0.77,
+ "heightMeters": 1.8,
+ "animations": {
+  "idle-E": {
+   "duration": 3,
+   "loop": true
+  },
+  "walk-E": {
+   "duration": 1,
+   "loop": true
+  },
+  "carry-E": {
+   "duration": 1,
+   "loop": true
+  },
+  "parcel-E": {
+   "duration": 1,
+   "loop": true
+  },
+  "wave-E": {
+   "duration": 3,
+   "loop": false
+  },
+  "idle-SE": {
+   "duration": 3,
+   "loop": true
+  },
+  "walk-SE": {
+   "duration": 1,
+   "loop": true
+  },
+  "carry-SE": {
+   "duration": 1,
+   "loop": true
+  },
+  "parcel-SE": {
+   "duration": 1,
+   "loop": true
+  },
+  "wave-SE": {
+   "duration": 3,
+   "loop": false
+  },
+  "idle-S": {
+   "duration": 3,
+   "loop": true
+  },
+  "walk-S": {
+   "duration": 1,
+   "loop": true
+  },
+  "carry-S": {
+   "duration": 1,
+   "loop": true
+  },
+  "parcel-S": {
+   "duration": 1,
+   "loop": true
+  },
+  "wave-S": {
+   "duration": 3,
+   "loop": false
+  },
+  "idle-SW": {
+   "duration": 3,
+   "loop": true
+  },
+  "walk-SW": {
+   "duration": 1,
+   "loop": true
+  },
+  "carry-SW": {
+   "duration": 1,
+   "loop": true
+  },
+  "parcel-SW": {
+   "duration": 1,
+   "loop": true
+  },
+  "wave-SW": {
+   "duration": 3,
+   "loop": false
+  },
+  "sit-SW": {
+   "duration": 10,
+   "loop": true
+  },
+  "idle-W": {
+   "duration": 3,
+   "loop": true
+  },
+  "walk-W": {
+   "duration": 1,
+   "loop": true
+  },
+  "carry-W": {
+   "duration": 1,
+   "loop": true
+  },
+  "parcel-W": {
+   "duration": 1,
+   "loop": true
+  },
+  "wave-W": {
+   "duration": 3,
+   "loop": false
+  },
+  "idle-NW": {
+   "duration": 3,
+   "loop": true
+  },
+  "walk-NW": {
+   "duration": 1,
+   "loop": true
+  },
+  "carry-NW": {
+   "duration": 1,
+   "loop": true
+  },
+  "parcel-NW": {
+   "duration": 1,
+   "loop": true
+  },
+  "wave-NW": {
+   "duration": 3,
+   "loop": false
+  },
+  "idle-N": {
+   "duration": 3,
+   "loop": true
+  },
+  "walk-N": {
+   "duration": 1,
+   "loop": true
+  },
+  "carry-N": {
+   "duration": 1,
+   "loop": true
+  },
+  "parcel-N": {
+   "duration": 1,
+   "loop": true
+  },
+  "wave-N": {
+   "duration": 3,
+   "loop": false
+  },
+  "idle-NE": {
+   "duration": 3,
+   "loop": true
+  },
+  "walk-NE": {
+   "duration": 1,
+   "loop": true
+  },
+  "carry-NE": {
+   "duration": 1,
+   "loop": true
+  },
+  "parcel-NE": {
+   "duration": 1,
+   "loop": true
+  },
+  "wave-NE": {
+   "duration": 3,
+   "loop": false
+  }
+ }
+}

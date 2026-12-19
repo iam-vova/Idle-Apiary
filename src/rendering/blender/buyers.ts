@@ -17,6 +17,8 @@ import {
 
 export type BuyerAnim = 'walk' | 'carry' | 'idle' | 'greet' | 'take' | 'cheer' | 'dance'
 export interface BuyerClip extends KeeperClip {
+  /** Атлас клипа. */
+  image: string
   /** Экранные направления в рядах атласа: у танцев и приветствия — только лицом к камере. */
   dirs: string[]
 }

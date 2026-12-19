@@ -1,22 +1,16 @@
 /** Пасечник на карте: ходит по дорожкам, осматривает постройки, носит мёд и бродит без дела. Только картинка — на игру не влияет. */
 export type KeeperAnim = 'idle' | 'walk' | 'carry' | 'wave' | 'parcel' | 'sit'
 export interface KeeperClip {
-  image: string
   frames: number
   fps: number
   loop: boolean
   /** Клип снят не во все стороны (сидение на лавке — только лицом к SW): ряды — эти направления. */
   dirs?: string[]
-  /** Своя рамка кадра у такого клипа; иначе общая. */
-  frame?: [number, number]
-  pivot?: [number, number]
 }
 export interface KeeperMeta {
-  frame: [number, number]
-  pivot: [number, number]
-  pixels_per_meter: number
-  /** Естественная скорость шага клипа walk при росте height_m, м/с. */
+  /** Естественная скорость шага клипа walk, м/с, до умножения на масштаб пасечника. */
   walk_speed?: number
+  /** Направления по экрану: E, SE, S, SW, W, NW, N, NE. */
   rows: string[]
   /** parcel — посылка покупателю вместо ящика, sit — сидит на лавке; в старых комплектах их нет. */
   animations: Record<Exclude<KeeperAnim, 'parcel' | 'sit'>, KeeperClip> & { parcel?: KeeperClip; sit?: KeeperClip }
@@ -48,6 +42,8 @@ export interface KeeperPose {
   direction: number
   /** Ряд в атласе клипа: у клипов не во все стороны — свой. */
   row: number
+  /** Секунды от начала клипа (у повторяющихся — по кругу). */
+  time: number
 }
 
 export const KEEPER_RULES = {
@@ -579,6 +575,7 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
         direction,
         row: clip.dirs ? Math.max(0, clip.dirs.indexOf(meta.rows[direction] ?? '')) : direction,
         frame: clip.loop ? f % clip.frames : Math.min(f, clip.frames - 1),
+        time: clip.loop ? animTime % (clip.frames / clip.fps) : Math.min(animTime, clip.frames / clip.fps),
       }
     },
     /** Праздник: если стоит без дела — поворачивается к камере и машет. */
@@ -610,27 +607,46 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
   }
 }
 
-const manifests = import.meta.glob<unknown>('../../assets/blender/keeper/manifest.json', {
-  eager: true,
-  import: 'default',
-})
-const images = import.meta.glob<string>('../../assets/blender/keeper/*.webp', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-})
-/** Атласы пасечника; null — комплект не установлен, сцена обходится без него. */
-export function availableKeeperPack() {
-  const meta = Object.values(manifests)[0] as KeeperMeta | undefined
-  if (!meta) return null
-  const url = (name: string) => {
-    const value = images[`../../assets/blender/keeper/${name}`]
-    if (!value) throw new Error(`Не найден атлас пасечника: ${name}`)
-    return value
+/**
+ * Пасечник на Spine (art-src/spine/keeper): клипы «<клип>-<направление>», скины — направления. Длины клипов и шаг —
+ * из manifest.json экспорта. walk_speed — шаг за секунду клипа до масштаба пасечника (KEEPER_SCALE в scene.ts).
+ */
+export function keeperMeta(spine: KeeperSpine, scale: number): KeeperMeta {
+  const clip = (name: KeeperAnim) => {
+    const dirs = spine.skins.filter((d) => spine.animations[`${name}-${d}`])
+    const first = spine.animations[`${name}-${dirs[0]}`]
+    if (!first) return undefined
+    return {
+      frames: Math.round(first.duration * spine.fps),
+      fps: spine.fps,
+      loop: first.loop,
+      ...(dirs.length < spine.skins.length ? { dirs } : {}),
+    }
   }
-  const anims = Object.keys(meta.animations) as KeeperAnim[]
+  const need = (name: KeeperAnim) => {
+    const c = clip(name)
+    if (!c) throw new Error(`В скелете пасечника нет клипа ${name}`)
+    return c
+  }
+  const parcel = clip('parcel'),
+    sit = clip('sit')
   return {
-    meta,
-    urls: Object.fromEntries(anims.map((a) => [a, url(meta.animations[a]!.image)])) as Record<KeeperAnim, string>,
+    walk_speed: spine.strideMeters / scale,
+    rows: spine.skins,
+    animations: {
+      idle: need('idle'),
+      walk: need('walk'),
+      carry: need('carry'),
+      wave: need('wave'),
+      ...(parcel ? { parcel } : {}),
+      ...(sit ? { sit } : {}),
+    },
   }
+}
+export interface KeeperSpine {
+  skins: string[]
+  fps: number
+  /** Сколько метров карты проходит за цикл шага (1 с клипа). */
+  strideMeters: number
+  animations: Record<string, { duration: number; loop: boolean }>
 }
