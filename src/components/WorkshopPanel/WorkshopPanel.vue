@@ -72,7 +72,6 @@ const pips = computed(() => ({
     >
       <i class="game-icon" :class="extractor ? 'game-icon--jar' : 'game-icon--box'" aria-hidden="true"></i>
     </RowButton>
-    <p v-else class="game-panel__text">Максимальный уровень.</p>
   </div>
 </template>
 

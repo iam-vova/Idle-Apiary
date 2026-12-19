@@ -41,9 +41,8 @@ const effect = computed(() => {
 const nextTitle = computed(() => wellUpgrade(props.level, props.duration, props.all).title)
 const nextText = computed(() => wellUpgrade(props.level, props.duration, props.all).stats.join('\n'))
 const next = computed(() => (props.level < maxLevel.value ? props.price : null))
-const doneText = computed(() =>
-  props.level >= CONFIG.wellLevels.length ? 'Колодец улучшен полностью' : `Откроется ${props.unlock}`,
-)
+const maxed = computed(() => props.level >= CONFIG.wellLevels.length)
+const lockedText = computed(() => `Откроется ${props.unlock}`)
 </script>
 
 <template>
@@ -52,10 +51,11 @@ const doneText = computed(() =>
       <img :src="BUILDING_ICONS.well" alt="" />
     </PanelHead>
     <p class="game-panel__card game-panel__card--water">{{ effect }}</p>
-    <h3 class="game-panel__label">Улучшения</h3>
+    <h3 v-if="!maxed" class="game-panel__label">Улучшения</h3>
     <RowButton
+      v-if="!maxed"
       :title="nextTitle"
-      :text="next === null ? doneText : nextText"
+      :text="next === null ? lockedText : nextText"
       :price="next"
       :disabled="!ready || next === null || coins < next"
       @click="$emit('upgrade')"

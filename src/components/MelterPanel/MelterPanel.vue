@@ -84,7 +84,6 @@ defineEmits<{ close: []; upgrade: [] }>()
         </span>
       </template>
     </RowButton>
-    <p v-else class="game-panel__text">Максимальный уровень</p>
   </div>
 </template>
 

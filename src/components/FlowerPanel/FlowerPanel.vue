@@ -27,7 +27,7 @@ const pips = computed(() => ({
   label: 'Уход',
   hint: 'Улучшение даёт больше нектара и мест для сбора',
 }))
-const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n') || 'Уход на максимуме')
+const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n'))
 </script>
 
 <template>
@@ -93,17 +93,19 @@ const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n') || 'У
       <i v-if="farm.water <= 0" class="game-icon game-icon--water" aria-hidden="true"></i>
     </button>
 
-    <h3 class="game-panel__label">Улучшения</h3>
-    <RowButton
-      title="Улучшить цветник"
-      :text="upgradeText"
-      :price="farm.bedUpgrade"
-      :hint="hint === 'bed-care'"
-      :disabled="!ready || farm.bedUpgrade === null || farm.coins < farm.bedUpgrade"
-      @click="$emit('upgrade')"
-    >
-      <i class="game-icon game-icon--flower" aria-hidden="true"></i>
-    </RowButton>
+    <template v-if="farm.bedUpgrade !== null">
+      <h3 class="game-panel__label">Улучшения</h3>
+      <RowButton
+        title="Улучшить цветник"
+        :text="upgradeText"
+        :price="farm.bedUpgrade"
+        :hint="hint === 'bed-care'"
+        :disabled="!ready || farm.coins < farm.bedUpgrade"
+        @click="$emit('upgrade')"
+      >
+        <i class="game-icon game-icon--flower" aria-hidden="true"></i>
+      </RowButton>
+    </template>
   </div>
 </template>
 

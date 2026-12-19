@@ -36,11 +36,13 @@ const pips = computed(() => ({
   hint: 'Новый уровень добавляет места для пчёл и ускоряет переработку',
 }))
 const full = computed(() => props.farm.crew >= props.farm.crewMax)
+/** Улей на максимуме и полон: улучшать нечего — раздел скрыт. */
+const done = computed(() => full.value && props.farm.hiveUpgrade === null)
 const nectarText = computed(() => {
   const text = `Нектар ${props.farm.nectar}/${props.farm.nectarMax}`
   return props.farm.reserved ? `${text} · ещё ${props.farm.reserved} в пути` : text
 })
-const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n') || 'Улей полностью улучшен')
+const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
 </script>
 
 <template>
@@ -151,8 +153,9 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n') || '�
       </button>
     </p>
 
-    <h3 class="game-panel__label">Улучшения</h3>
+    <h3 v-if="!done" class="game-panel__label">Улучшения</h3>
     <RowButton
+      v-if="!done"
       title="Добавить пчелу"
       :text="full ? 'Улей полон' : `Сборщиц: ${farm.crew} → ${farm.crew + 1}`"
       :price="farm.beePrice"
@@ -164,11 +167,12 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n') || '�
       <i class="game-icon game-icon--bee" aria-hidden="true"></i>
     </RowButton>
     <RowButton
-      :title="farm.hiveUpgrade === null ? 'Уровень улья' : `Уровень ${farm.level + 1}`"
+      v-if="farm.hiveUpgrade !== null"
+      :title="`Уровень ${farm.level + 1}`"
       :text="upgradeText"
       :price="farm.hiveUpgrade"
       :hint="hint === 'upgrade'"
-      :disabled="!ready || farm.hiveUpgrade === null || farm.coins < farm.hiveUpgrade"
+      :disabled="!ready || farm.coins < farm.hiveUpgrade"
       @click="$emit('upgrade')"
     >
       <i class="game-icon game-icon--box" aria-hidden="true"></i>
