@@ -97,13 +97,12 @@ export interface FarmManifest {
   statue?: StatueLayers
   /**
    * Своя планировка сценария «Большая банка»: та же долина, другая расстановка. Окружение (без фестиваля и доски),
-   * точки построек (банка — id jar, на месте колодца; колодец — на опушке), дорожки и слои перенесённых построек.
+   * точки построек (банка — id jar, на месте колодца; колодец — на опушке) и дорожки.
    */
   jar_map?: {
     ground: string
     objects: { id: string; anchor: Landmark; access: Landmark; footprint_half_m: [number, number]; variety?: string }[]
     paths: { chapter: number; world: [number, number][] }[]
-    layers: Record<string, { image: string; shadow: string; wet?: string }>
   }
   /**
    * Твёрдое окружение со сцены Blender (кусты, стволы, камни, ограды, фонари, мелочи): прямоугольник на земле
@@ -314,11 +313,7 @@ export function parseFarmManifest(value: unknown): FarmManifest {
       Array.isArray(map.objects) &&
       map.objects.every((o) => record(o) && typeof o.id === 'string' && landmark(o.anchor) && landmark(o.access)) &&
       map.objects.some((o) => record(o) && o.id === 'jar') &&
-      Array.isArray(map.paths) &&
-      record(map.layers) &&
-      Object.values(map.layers).every(
-        (v) => record(v) && file(v.image) && file(v.shadow) && (v.wet === undefined || file(v.wet)),
-      )
+      Array.isArray(map.paths)
     )
   )
     return fail('неверная планировка большой банки.')
@@ -411,14 +406,17 @@ export function farmGeometry(manifest: FarmManifest) {
 }
 
 /**
- * Манифест в планировке сценария «Большая банка»: точки и слои перенесённых построек подменяются, банка встаёт
+ * Манифест в планировке сценария «Большая банка»: точки перенесённых построек подменяются, банка встаёт
  * на место площадки фестиваля (её слой карта не рисует — только точку), окружение одно на все главы,
- * фонари — те, что стоят в окружении сценария (до главы 4).
+ * фонари — те, что стоят в окружении сценария (до главы 4). Виды построек — те же, что в основной игре: вид по
+ * уровню (look) и скелет ставятся от точки постройки сами, а неподвижный слой колодца сдвигается вместе с ней.
+ * Заслоны (covers) вырезаны из окружения основной карты — у перенесённой постройки их нет.
  */
 export function jarLayout(manifest: FarmManifest): FarmManifest {
   const map = manifest.jar_map
   if (!map) return manifest
   const spot = new Map(map.objects.map((o) => [o.id === 'jar' ? 'festival' : o.id, o]))
+  const offsets = { ...manifest.offsets }
   return {
     ...manifest,
     ground: map.ground,
@@ -427,20 +425,26 @@ export function jarLayout(manifest: FarmManifest): FarmManifest {
     fences: manifest.fences?.map((fence) => ({ ...fence, chapter: 1 })),
     lanterns: (manifest.lanterns ?? []).filter((l) => l.chapter <= 4).map((l) => ({ ...l, chapter: 1 })),
     objects: manifest.objects.map((o) => {
-      const at = spot.get(o.id),
-        art = map.layers[o.id]
+      const at = spot.get(o.id)
       if (!at) return o
+      const dx = at.anchor.pixel[0] - o.anchor.pixel[0],
+        dy = at.anchor.pixel[1] - o.anchor.pixel[1],
+        moved = Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5
+      if (moved && !o.look)
+        for (const file of [o.image, o.shadow, o.wet]) {
+          const offset = file && offsets[file]
+          if (offset) offsets[file] = [offset[0] + dx, offset[1] + dy]
+        }
       return {
         ...o,
         anchor: at.anchor,
         access: at.access,
         footprint_half_m: at.footprint_half_m,
         variety: at.variety ?? o.variety,
-        ...(art
-          ? { image: art.image, shadow: art.shadow, wet: art.wet, levels: undefined, look: undefined, exported: true }
-          : {}),
+        ...(moved ? { covers: undefined } : {}),
       }
     }),
+    offsets,
   }
 }
 

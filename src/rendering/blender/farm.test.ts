@@ -188,7 +188,8 @@ describe('farm chapter one', () => {
     for (const id of ['hive_1', 'hive_2', 'hive_3', 'hive_4'])
       expect(keys(id).sort()).toEqual(varieties.flatMap((v) => [1, 2, 3, 4, 5].map((l) => `${v}-${l}`)).sort())
     expect(keys('bed_clover_1').sort()).toEqual(varieties.flatMap((v) => [1, 2, 3].map((l) => `${v}-${l}`)).sort())
-    expect(keys('shop')).toHaveLength(12)
+    // у лавки 8 уровней: модели 1–5, 8, 10, 12
+    expect(keys('shop')).toHaveLength(8)
     expect([1, 2, 3, 4, 5, 6].map(hiveModel)).toEqual([1, 2, 3, 4, 5, 5])
     // у каждого места свой адрес картинки: один файл стоит в разных точках карты
     const a = pack.objects.find((o) => o.id === 'hive_1')!.looks[0]!.image,
@@ -217,8 +218,14 @@ describe('farm chapter one', () => {
     expect(at(jar, 'well').anchor.world).not.toEqual(at(camp, 'well').anchor.world)
     for (const id of ['bed_lavender_5', 'bed_lavender_6', 'bed_buckwheat_7', 'bed_buckwheat_8']) {
       expect(at(jar, id).variety).toBe('clover')
-      expect(jar.objects.find((o) => o.id === id)!.wet).toBeTruthy()
+      // грядки — те же виды по уровню, что в кампании: ставятся от своей точки
+      expect(jar.objects.find((o) => o.id === id)!.looks.length).toBeGreaterThan(0)
     }
+    // перенесённой грядке заслоны основной карты не подходят
+    expect(at(jar, 'bed_lavender_5').covers).toBeUndefined()
+    // слой колодца сдвинут вместе с точкой
+    const well = (p: typeof camp) => p.offsets.get(p.objects.find((o) => o.id === 'well')!.image!)!
+    expect(well(jar)).not.toEqual(well(camp))
     // ульи, лавка и медогонка — те же слои, что в кампании
     for (const id of ['hive_1', 'shop', 'extractor'])
       expect(jar.objects.find((o) => o.id === id)!.image).toBe(camp.objects.find((o) => o.id === id)!.image)

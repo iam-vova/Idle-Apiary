@@ -105,10 +105,14 @@ for f in sorted(glob.glob(os.path.join(HIVES, '*-[0-9].png'))):
 
 # --- клумбы и лавка: вид по скину
 level = lambda s: str(int(s.split('-')[1]))
+# у лавки 8 уровней, моделей 12: в игре только эти (game/model/look-keys.ts, SHOP_MODELS)
+SHOP_MODELS = (1, 2, 3, 4, 5, 8, 10, 12)
 for kind, name, key in (('bed', 'Flowerbeds', lambda s: s.lower()), ('shop', 'HoneyShop', level), ('extractor', 'HoneyExtractor', level)):
     to_game(name, {'bed': 'flowerbeds', 'shop': 'honey-shop', 'extractor': 'honey-extractor'}[kind])
     looks[kind] = {'skins': {}}
     for skin in SPEC[name]['skins']:
+        if kind == 'shop' and int(level(skin)) not in SHOP_MODELS:
+            continue
         look, skip = bake(name, skin, f'look-{kind}-{key(skin)}')
         looks[kind]['skins'][key(skin)] = look
     looks[kind]['spine'] = {'scale': SCALE, 'skip': skip}
@@ -169,7 +173,7 @@ for f in sorted(glob.glob(os.path.join(HIVES, '*-[0-9].png'))):
 for v in ('Clover', 'Lavender', 'Buckwheat'):
     for lv in (1, 2, 3):
         icon(full('Flowerbeds', f'{v}-{lv}'), os.path.join('looks', f'bed-{v.lower()}-{lv}.webp'))
-for lv in range(1, 13):
+for lv in SHOP_MODELS:
     icon(full('HoneyShop', f'Shop-{lv:02d}'), os.path.join('looks', f'shop-{lv}.webp'))
 for lv in (1, 2, 3):
     icon(full('HoneyExtractor', f'Extractor-{lv}', without=('beeBody', 'wingFar', 'wingNear')),

@@ -1909,62 +1909,6 @@
       860,
       785
     ],
-    "jarmap-well-840ff46e7282.webp": [
-      1927,
-      208
-    ],
-    "jarmap-well-shadow-e201b6355fe2.webp": [
-      1872,
-      187
-    ],
-    "jarmap-bed_lavender_5-319ad7566e23.webp": [
-      1655,
-      235
-    ],
-    "jarmap-bed_lavender_5-shadow-39b16a89f48c.webp": [
-      1658,
-      227
-    ],
-    "jarmap-bed_lavender_5-wet-2c3a259eeb3d.webp": [
-      1643,
-      234
-    ],
-    "jarmap-bed_lavender_6-586cbd8bfcc6.webp": [
-      1754,
-      178
-    ],
-    "jarmap-bed_lavender_6-shadow-fff9094607d3.webp": [
-      1757,
-      170
-    ],
-    "jarmap-bed_lavender_6-wet-6e1e0eeeefe0.webp": [
-      1742,
-      177
-    ],
-    "jarmap-bed_buckwheat_7-586cbd8bfcc6.webp": [
-      467,
-      770
-    ],
-    "jarmap-bed_buckwheat_7-shadow-505e1d7af6f8.webp": [
-      470,
-      762
-    ],
-    "jarmap-bed_buckwheat_7-wet-624b9636bf1a.webp": [
-      455,
-      769
-    ],
-    "jarmap-bed_buckwheat_8-586cbd8bfcc6.webp": [
-      594,
-      843
-    ],
-    "jarmap-bed_buckwheat_8-shadow-88a8285fe966.webp": [
-      597,
-      835
-    ],
-    "jarmap-bed_buckwheat_8-wet-48326ac08cbe.webp": [
-      582,
-      842
-    ],
     "water-s1-906d658351dd.webp": [
       0,
       885
@@ -2806,33 +2750,7 @@
           ]
         ]
       }
-    ],
-    "layers": {
-      "well": {
-        "image": "jarmap-well-840ff46e7282.webp",
-        "shadow": "jarmap-well-shadow-e201b6355fe2.webp"
-      },
-      "bed_lavender_5": {
-        "image": "jarmap-bed_lavender_5-319ad7566e23.webp",
-        "shadow": "jarmap-bed_lavender_5-shadow-39b16a89f48c.webp",
-        "wet": "jarmap-bed_lavender_5-wet-2c3a259eeb3d.webp"
-      },
-      "bed_lavender_6": {
-        "image": "jarmap-bed_lavender_6-586cbd8bfcc6.webp",
-        "shadow": "jarmap-bed_lavender_6-shadow-fff9094607d3.webp",
-        "wet": "jarmap-bed_lavender_6-wet-6e1e0eeeefe0.webp"
-      },
-      "bed_buckwheat_7": {
-        "image": "jarmap-bed_buckwheat_7-586cbd8bfcc6.webp",
-        "shadow": "jarmap-bed_buckwheat_7-shadow-505e1d7af6f8.webp",
-        "wet": "jarmap-bed_buckwheat_7-wet-624b9636bf1a.webp"
-      },
-      "bed_buckwheat_8": {
-        "image": "jarmap-bed_buckwheat_8-586cbd8bfcc6.webp",
-        "shadow": "jarmap-bed_buckwheat_8-shadow-88a8285fe966.webp",
-        "wet": "jarmap-bed_buckwheat_8-wet-48326ac08cbe.webp"
-      }
-    }
+    ]
   },
   "statue": {
     "workshop": "wax-melter-050fdb27db42.webp",
@@ -5111,30 +5029,6 @@
             -85
           ]
         },
-        "6": {
-          "image": "look-shop-6-8adb0fc2b318.webp",
-          "shadow": "look-shop-6-shadow-8b978b8838e6.webp",
-          "at": [
-            -153,
-            -288
-          ],
-          "shadowAt": [
-            -140,
-            -85
-          ]
-        },
-        "7": {
-          "image": "look-shop-7-8adb0fc2b318.webp",
-          "shadow": "look-shop-7-shadow-e45ba93d543c.webp",
-          "at": [
-            -153,
-            -288
-          ],
-          "shadowAt": [
-            -140,
-            -85
-          ]
-        },
         "8": {
           "image": "look-shop-8-8adb0fc2b318.webp",
           "shadow": "look-shop-8-shadow-3db233cdb862.webp",
@@ -5147,33 +5041,9 @@
             -85
           ]
         },
-        "9": {
-          "image": "look-shop-9-556de2912d95.webp",
-          "shadow": "look-shop-9-shadow-3db233cdb862.webp",
-          "at": [
-            -153,
-            -288
-          ],
-          "shadowAt": [
-            -140,
-            -85
-          ]
-        },
         "10": {
           "image": "look-shop-10-556de2912d95.webp",
           "shadow": "look-shop-10-shadow-3db233cdb862.webp",
-          "at": [
-            -153,
-            -288
-          ],
-          "shadowAt": [
-            -140,
-            -85
-          ]
-        },
-        "11": {
-          "image": "look-shop-11-556de2912d95.webp",
-          "shadow": "look-shop-11-shadow-3db233cdb862.webp",
           "at": [
             -153,
             -288
