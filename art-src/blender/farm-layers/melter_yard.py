@@ -43,6 +43,8 @@ def paint_path(src, dst):
     c = img[np.ix_(iy, ix)]
     pd = seg_dist(X, Y) + (n2 - 0.5) * 0.26 + (n3 - 0.5) * 0.08
     edge = ss(0.62, 0.42, pd) * 0.9
+    # травяная кайма не ложится на уже протоптанную тропу — иначе на стыке зелёный шов
+    edge = edge * (1 - ss(-5, 15, c[..., 0] - c[..., 1]))
     c = c * (1 - edge[..., None]) + hexc('#A9AE66') * edge[..., None]
     dirt = hexc('#C29F68') * (1 - n2[..., None]) + hexc('#D8B981') * n2[..., None]
     m_ = ss(0.42, 0.37, pd)
