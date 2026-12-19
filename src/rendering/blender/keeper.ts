@@ -34,7 +34,15 @@ export type KeeperTask = {
   holdFace?: Ground
   /** Прогулка к лавке: дойдя, садится. */
   bench?: boolean
+  /** Подпись дела для пузыря над пасечником и очереди по клику. */
+  label?: string
 }
+/** Что пасечник делает сейчас и что ждёт — для пузыря над ним. */
+export interface KeeperPlan {
+  current: string | null
+  queued: string[]
+}
+const taskLabel = (t: KeeperTask) => t.label ?? (t.kind === 'carry' ? 'Отнести ящик' : 'Осмотреть')
 export interface KeeperPose {
   point: Ground
   anim: KeeperAnim
@@ -593,6 +601,25 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
     },
     refreshObstacles() {
       needsRoute = true
+    },
+    /** Текущее дело и очередь подписями: прогулки и лавка — отдых, не дела. */
+    get plan(): KeeperPlan {
+      let current: string | null = null
+      if (phase === 'sit' || phase === 'settle' || task?.bench) current = 'Отдыхает на лавке'
+      else if (task && task.kind !== 'visit') current = taskLabel(task)
+      else if (task) current = 'Гуляет'
+      return { current, queued: queue.map(taskLabel) }
+    },
+    /**
+     * «Сначала это»: дело из очереди встаёт первым. Начатое дело с ношей он доносит,
+     * прогулку и отдых бросает сразу. Неверный номер ничего не меняет.
+     */
+    prioritize(index: number) {
+      if (!Number.isInteger(index) || index < 0 || index >= queue.length) return false
+      queue.unshift(...queue.splice(index, 1))
+      const idle = !task || task.kind === 'visit' || phase === 'sit' || phase === 'settle' || phase === 'rest'
+      if (idle) next()
+      return true
     },
     get busy() {
       // идёт к лавке или сидит — отдыхает: мелкие поручения (ящики к лавке) подождут

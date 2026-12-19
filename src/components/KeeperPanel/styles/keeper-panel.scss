@@ -1,0 +1,18 @@
+// Панель пасечника: текущее дело, очередь и совет об узком месте.
+.keeper-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  &__now {
+    font-size: 15px;
+    font-weight: 800;
+  }
+  &__empty {
+    font-size: 13px;
+    color: #6b4a2b;
+  }
+  &__hint {
+    font-size: 14px;
+    font-weight: 700;
+  }
+}

@@ -110,4 +110,18 @@ describe('пасечник', () => {
     }
     expect(sat).toBe(true)
   })
+  it('показывает текущее дело и очередь, «Сначала это» переставляет задачу вперёд', () => {
+    const spot = { at: { x: 10, y: 8 }, face: { x: 11, y: 8 } }
+    const keeper = createKeeper(graph, { x: 0, y: 0 }, meta, { spots: () => [spot], random: () => 0.5 })
+    keeper.add({ kind: 'look', at: { x: 10, y: 5 }, face: { x: 11, y: 5 }, label: 'Полить цветник' })
+    keeper.add({ kind: 'carry', at: { x: 10, y: 0 }, face: { x: 10, y: 0 }, label: 'Собрать мёд' })
+    keeper.add({ kind: 'look', at: { x: 10, y: 10 }, face: { x: 11, y: 10 } })
+    keeper.update(0.1)
+    expect(keeper.plan).toEqual({ current: 'Полить цветник', queued: ['Собрать мёд', 'Осмотреть'] })
+    expect(keeper.prioritize(1)).toBe(true)
+    expect(keeper.plan.queued).toEqual(['Осмотреть', 'Собрать мёд'])
+    expect(keeper.prioritize(5)).toBe(false)
+    expect(keeper.prioritize(-1)).toBe(false)
+    expect(keeper.plan).toEqual({ current: 'Полить цветник', queued: ['Осмотреть', 'Собрать мёд'] })
+  })
 })

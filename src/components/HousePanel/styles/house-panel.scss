@@ -1,0 +1,53 @@
+// Панель дома: журнал заказов, записи хозяйства и итоги.
+.house-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  &__empty {
+    margin: 0;
+    opacity: 0.75;
+  }
+
+  &__receipt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  &__receipt-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__reward {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  &__history {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding-left: 18px;
+  }
+
+  &__stats {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    margin: 0;
+
+    dd {
+      margin: 0;
+      font-weight: 700;
+      text-align: right;
+    }
+  }
+}

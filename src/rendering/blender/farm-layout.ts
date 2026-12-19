@@ -37,6 +37,8 @@ export type SceneSelection =
   | { kind: 'melter' }
   | { kind: 'hive' | 'flower'; id: number }
   | { kind: 'site'; slotId: string }
+  | { kind: 'keeper' }
+  | { kind: 'house' }
 export interface FarmInteraction {
   selection: SceneSelection | null
   building: boolean

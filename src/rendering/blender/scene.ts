@@ -681,9 +681,9 @@ export async function createBlenderScene(
   /** С лавкой мёд забирается сам: пасечник время от времени носит ящики от ульев к лавке. */
   let shopHoney = 0,
     shopTurn = 0
-  const keeperJob = (kind: 'look' | 'carry', id: string, to?: Ground) => {
+  const keeperJob = (kind: 'look' | 'carry', id: string, label: string, to?: Ground) => {
     const spot = spotOf(id)
-    if (keeper && spot) keeper.add({ kind, ...spot, ...(to ? { to } : {}) })
+    if (keeper && spot) keeper.add({ kind, ...spot, label, ...(to ? { to } : {}) })
   }
   /** Что изменилось в игре — то пасечник и делает. */
   function syncKeeper(dt: number) {
@@ -709,17 +709,18 @@ export async function createBlenderScene(
         board = interaction.boardOwned === true,
         made = production.stats.honeyProduced
       if (keeperSeen) {
-        for (const key of keys) if (!keeperSeen.keys.has(key)) keeperJob('look', key.split(':')[0]!)
-        if (board && !keeperSeen.board) keeperJob('look', 'board')
+        for (const key of keys)
+          if (!keeperSeen.keys.has(key)) keeperJob('look', key.split(':')[0]!, 'Осмотреть постройку')
+        if (board && !keeperSeen.board) keeperJob('look', 'board', 'Осмотреть доску')
         for (const hive of production.hives) {
           const before = keeperSeen.honey.get(hive.id),
             id = layerOf(hive)
-          if (before !== undefined && hive.honey < before && id) keeperJob('carry', id)
+          if (before !== undefined && hive.honey < before && id) keeperJob('carry', id, 'Отнести мёд домой')
         }
         for (const bed of production.flowers) {
           const before = keeperSeen.water.get(bed.id),
             id = layerOf(bed)
-          if (before !== undefined && before <= 0 && bed.water > 0 && id) keeperJob('look', id)
+          if (before !== undefined && before <= 0 && bed.water > 0 && id) keeperJob('look', id, 'Проверить полив')
         }
         if (orders > keeperSeen.orders) {
           // Заказ оплачен: покупатель забирает посылку. Без покупателей (праздничный набор, нет атласов) —
@@ -727,7 +728,8 @@ export async function createBlenderScene(
           const visit = visitors.find((x) => x.order !== undefined && !x.v.paid)
           const boardSpot = spotOf('board')
           if (visit) visit.v.pay()
-          else if (boardSpot) keeper.add({ kind: 'carry', at: home, face: home, to: boardSpot.at })
+          else if (boardSpot)
+            keeper.add({ kind: 'carry', at: home, face: home, to: boardSpot.at, label: 'Отнести ящик к доске' })
         }
         const shopSpot = production.shop && spotOf('shop')
         if (shopSpot) {
@@ -735,7 +737,7 @@ export async function createBlenderScene(
           const hives = production.hives.map(layerOf).filter((id): id is string => !!id)
           if (shopHoney >= KEEPER_SHOP_BATCH && !keeper.busy && hives.length) {
             shopHoney = 0
-            keeperJob('carry', hives[shopTurn++ % hives.length]!, shopSpot.at)
+            keeperJob('carry', hives[shopTurn++ % hives.length]!, 'Отнести мёд в лавку', shopSpot.at)
           }
         }
       }
@@ -835,6 +837,7 @@ export async function createBlenderScene(
         keeper?.rush({
           kind: 'carry',
           prop: 'parcel',
+          label: 'Отдать посылку покупателю',
           at: from ?? home,
           face: m.keeper,
           to: m.keeper,
@@ -895,7 +898,15 @@ export async function createBlenderScene(
       if (x.order === undefined && x.role === 'buyer' && x.v.waiting && !x.called && x.keeperTo) {
         x.called = true
         const v = x.v
-        keeper?.add({ kind: 'carry', prop: 'parcel', at: home, face: home, to: x.keeperTo, done: () => v.hand() })
+        keeper?.add({
+          kind: 'carry',
+          prop: 'parcel',
+          label: 'Отнести посылку',
+          at: home,
+          face: home,
+          to: x.keeperTo,
+          done: () => v.hand(),
+        })
         if (!keeper) v.hand()
       }
     }
@@ -1541,6 +1552,8 @@ export async function createBlenderScene(
     if (s.kind === 'festival') return { point: anchorOf('festival'), radius: 2.2 }
     if (s.kind === 'extractor' || s.kind === 'shop') return { point: anchorOf(s.kind), radius: 1.5 }
     if (s.kind === 'melter') return { point: anchorOf('melter'), radius: 1.3 }
+    if (s.kind === 'keeper') return keeper ? { point: { ...keeper.pose().point, z: 0 }, radius: 0.55 } : null
+    if (s.kind === 'house') return farm.places.has('cottage') ? { point: anchorOf('cottage'), radius: 1.9 } : null
     const obj =
       s.kind === 'hive' ? production.hives.find((h) => h.id === s.id) : production.flowers.find((f) => f.id === s.id)
     const id = obj && layerOf(obj)
@@ -2138,6 +2151,11 @@ export async function createBlenderScene(
         pointer = null
         return
       }
+      if (hitKeeper(x, y)) {
+        onSelect({ kind: 'keeper' })
+        pointer = null
+        return
+      }
       if (canBuildHere()) {
         const site = constructionSite()
         const dx = (x - site.x) / ((frame.width / frame.ortho) * 0.8),
@@ -2167,9 +2185,39 @@ export async function createBlenderScene(
           return
         }
       }
-      onSelect(null)
+      onSelect(hitCottage(x, y) ? { kind: 'house' } : null)
     }
     pointer = null
+  }
+  /** Фигура пасечника — прямоугольник от ног до макушки (≈1,8 м), чуть шире плеч. */
+  function hitKeeper(x: number, y: number) {
+    if (!keeper) return false
+    const p = projectPoint({ ...keeper.pose().point, z: 0 }),
+      m = frame.width / frame.ortho
+    return Math.abs(x - p.x) < 0.45 * m && y > p.y - 1.95 * m && y < p.y + 0.2 * m
+  }
+  /** Дом нарисован в фоне: попадание — внутри экранной рамки его основания и стен (до ~3,2 м). */
+  function hitCottage(x: number, y: number) {
+    const place = farm.places.get('cottage')
+    if (!place) return false
+    // Половины основания из манифеста (1,45 × 1,8 м) с небольшим запасом под крыльцо и крышу.
+    const { anchor } = place,
+      hx = 1.6,
+      hy = 1.95
+    let minX = Infinity,
+      maxX = -Infinity,
+      minY = Infinity,
+      maxY = -Infinity
+    for (const dx of [-hx, hx])
+      for (const dy of [-hy, hy])
+        for (const z of [0, 3.2]) {
+          const q = projectPoint({ x: anchor.x + dx, y: anchor.y + dy, z })
+          minX = Math.min(minX, q.x)
+          maxX = Math.max(maxX, q.x)
+          minY = Math.min(minY, q.y)
+          maxY = Math.max(maxY, q.y)
+        }
+    return x >= minX && x <= maxX && y >= minY && y <= maxY
   }
   canvas.addEventListener('wheel', wheel, { passive: false })
   canvas.addEventListener('pointerdown', down)
@@ -2479,6 +2527,20 @@ export async function createBlenderScene(
     /** Середина стеклянного корпуса большой банки на экране (точка площадки фестиваля в планировке сценария). */
     jarScreenPoint() {
       const p = projectPoint({ ...anchorOf('festival'), z: 1.7 })
+      return { x: camera.x + p.x * camera.scale, y: camera.y + p.y * camera.scale }
+    },
+    /** Что пасечник делает сейчас и что ждёт в очереди — для пузыря и панели. */
+    keeperPlan() {
+      return keeper ? keeper.plan : { current: null, queued: [] }
+    },
+    /** «Сначала это»: поднять задачу из очереди наверх. */
+    keeperPrioritize(index: number) {
+      return keeper ? keeper.prioritize(index) : false
+    },
+    /** Точка над головой пасечника на экране — сюда крепится пузырь с текущим делом. */
+    keeperScreenPoint() {
+      if (!keeper) return null
+      const p = projectPoint({ ...keeper.pose().point, z: 2.05 })
       return { x: camera.x + p.x * camera.scale, y: camera.y + p.y * camera.scale }
     },
     boardScreenPoint() {

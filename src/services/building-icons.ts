@@ -3,6 +3,7 @@ import buckwheat from '../assets/building-icons/buckwheat.webp'
 import clover from '../assets/building-icons/clover.webp'
 import festival from '../assets/building-icons/festival.webp'
 import extractor from '../assets/building-icons/extractor.webp'
+import house from '../assets/building-icons/house.webp'
 import hive from '../assets/building-icons/hive.webp'
 import jar from '../assets/building-icons/jar.webp'
 import lavender from '../assets/building-icons/lavender.webp'
@@ -29,5 +30,6 @@ export const BUILDING_ICONS = {
   veil,
   workshop,
   melter,
+  house,
 }
 export type BuildingIcon = keyof typeof BUILDING_ICONS
