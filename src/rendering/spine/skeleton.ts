@@ -53,8 +53,11 @@ interface Animation {
 /** Поправки игры поверх клипа: вложения слотов по имени и значения костей (как setAttachment и bone.y в Spine). */
 export interface Pose {
   slots?: Record<string, string | null>
-  /** Второе вложение слота поверх первого с прозрачностью alpha — плавный переход между кадрами (уровень мёда). */
-  blend?: Record<string, { attachment: string; alpha: number }>
+  /**
+   * Второе вложение слота поверх первого: с прозрачностью alpha или, если задан clipY, непрозрачно, но только ниже
+   * clipY (координаты кости слота, ось вверх) — плавный подъём уровня между кадрами (мёд в банке).
+   */
+  blend?: Record<string, { attachment: string; alpha: number; clipY?: number }>
   bones?: Record<string, Partial<Record<'x' | 'y' | 'rotation' | 'scaleX' | 'scaleY', number>>>
 }
 export interface SkeletonData {
@@ -341,10 +344,15 @@ export function drawSkeleton(
   ctx.scale(at.scale, -at.scale)
   const attachmentOf = (i: number, name: string | null | undefined) =>
     name ? (own?.get(i)?.get(name) ?? data.slots[i]!.attachments.get(name)) : undefined
-  const drawAttachment = (slot: SlotData, att: Attachment, a: number) => {
+  const drawAttachment = (slot: SlotData, att: Attachment, a: number, clipY?: number) => {
     const o = slot.bone * 6
     ctx.save()
     ctx.transform(world[o]!, world[o + 2]!, world[o + 1]!, world[o + 3]!, world[o + 4]!, world[o + 5]!)
+    if (clipY !== undefined) {
+      ctx.beginPath()
+      ctx.rect(-1e5, -1e5, 2e5, 1e5 + clipY)
+      ctx.clip()
+    }
     ctx.translate(att.x, att.y)
     ctx.rotate((att.rotation * Math.PI) / 180)
     ctx.scale(att.scaleX, -att.scaleY) // картинка атласа — ось Y вниз
@@ -368,10 +376,12 @@ export function drawSkeleton(
     const att = attachmentOf(i, shown[i]),
       a = alpha[i]!
     if (!att || a <= 0.003 || skip.has(slot.name)) return
-    drawAttachment(slot, att, a)
     const extra = pose?.blend?.[slot.name],
       over = extra && attachmentOf(i, extra.attachment)
-    if (over && extra.alpha > 0.003) drawAttachment(slot, over, a * extra.alpha)
+    // обрезанный по уровню кадр — под основным: поверхность нижнего кадра остаётся видна
+    if (over && extra.clipY !== undefined) drawAttachment(slot, over, a, extra.clipY)
+    drawAttachment(slot, att, a)
+    if (over && extra.clipY === undefined && extra.alpha > 0.003) drawAttachment(slot, over, a * extra.alpha)
   })
   ctx.restore()
 }
