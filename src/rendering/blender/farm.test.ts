@@ -45,6 +45,8 @@ describe('farm chapter one', () => {
       [
         'bed_clover_1',
         'bed_clover_2',
+        'bed_clover_3',
+        'bed_clover_4',
         'bed_lavender_5',
         'bed_lavender_6',
         'hive_1',
