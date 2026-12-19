@@ -104,6 +104,7 @@ export const CONFIG = {
     extractor: 100,
     shop: 300,
     hiveUpgrade: [50, 150, 350, 700, 1500, 4000, 8000], // надставки: на 2–8-й уровень, 6–8-й — в последней главе
+    extraBed: [4, 7], // 3-я и 4-я клумба одного сорта (клевер у колодца) — во столько раз дороже первых
     bedUpgrade: [1.5, 4], // уход за грядкой: цена — во столько раз дороже самой грядки сорта (2-й и 3-й уровень)
   },
   /**
@@ -167,6 +168,9 @@ const flowerRegenOf = (cfg: Config, v: Variety) => cfg.flowerRegen * kind(cfg, v
 export const collectTimeOf = (cfg: Config, v: Variety) => cfg.collectTime * kind(cfg, v).collect
 export const honeyPriceOf = (cfg: Config, v: Variety) => Math.round(cfg.honeyPrice * kind(cfg, v).price)
 export const bedPriceOf = (cfg: Config, v: Variety) => Math.round(cfg.prices.flower * kind(cfg, v).bed)
+/** Цена новой клумбы сорта: первые две — по цене сорта, 3-я и 4-я — дороже (prices.extraBed). */
+export const newBedPrice = (cfg: Config, variety: Variety, planted: number) =>
+  Math.round(bedPriceOf(cfg, variety) * (planted >= 2 ? (cfg.prices.extraBed[planted - 2] ?? 1) : 1))
 
 /** Ступень колодца по уровню; undefined — колодца нет. */
 export const wellOf = (cfg: Config, level: number) => cfg.wellLevels[level - 1]

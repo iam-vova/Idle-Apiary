@@ -148,8 +148,9 @@ describe('баланс: 30 минут активной игры', () => {
       const growth = play(CONFIG, 'growth', water)
       expect(growth.firstBee!).toBeLessThanOrEqual(80) // первая пчела стоит 30, а не 15
       expect(growth.firstFlower!).toBeLessThanOrEqual(3 * 60)
-      // надставка теперь даёт места пчёлам, поэтому второй улей без полива приходит позже — ~12:20, рост при этом не стоит
-      expect(growth.secondHive!).toBeLessThanOrEqual((water ? 11 : 13) * 60)
+      // надставка теперь даёт места пчёлам, поэтому второй улей без полива приходит позже — ~14:40, рост при этом не стоит.
+      // Этот бот сажает 3-ю и 4-ю клумбы двора сразу (в кампании они открываются только в главе 4), а они дороже первых.
+      expect(growth.secondHive!).toBeLessThanOrEqual((water ? 11 : 15) * 60)
       // без полива самая длинная пауза — накопить на лавку после медогонки (~4:10: клумбы восстанавливаются медленнее)
       expect(growth.longestGap).toBeLessThanOrEqual((water ? 3.5 : 4.5) * 60)
     }

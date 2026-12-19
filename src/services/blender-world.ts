@@ -31,6 +31,9 @@ export function createBlenderWorld(lavenderValley = false): HomesteadMap {
     'g0:f1': access('bed_clover_1'),
     // Глава 4: вторая клумба клевера, лаванда за домом и третий улей во втором ряду пасеки.
     'g0:f2': access('bed_clover_2'),
+    // клеверный сад у колодца: 3-я и 4-я клумбы
+    'g0:f3': access('bed_clover_3'),
+    'g0:f4': access('bed_clover_4'),
     'g1:f1': access('bed_lavender_5'),
     'g1:f2': access('bed_lavender_6'),
     'g1:h1': access('hive_3'),
@@ -43,6 +46,9 @@ export function createBlenderWorld(lavenderValley = false): HomesteadMap {
   roads.push([point([5.4, 0.3]), point([6.2, -0.25]), landmarks.board])
   // Тупиковые подходы к местам главы 4: существующие маршруты они не сокращают.
   roads.push([point([2.5, 0.45]), sites['g0:f2']])
+  // в сад у колодца — между первой клумбой и колодцем, за колодцем к обеим дальним клумбам
+  roads.push([point([2.5, 0.45]), point([2.0, 1.4]), point([2.0, 4.45]), sites['g0:f3']])
+  roads.push([point([2.0, 4.45]), sites['g0:f4']])
   if (lavenderValley) {
     const [junction, aisle] = LAVENDER_VALLEY_ROAD.map(point)
     roads.push([junction!, aisle!, sites['g1:h1']], [junction!, sites['g1:f1']], [junction!, sites['g1:f2']])

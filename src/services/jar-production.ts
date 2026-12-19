@@ -25,7 +25,7 @@ export { JAR_RULES, goalRules, jarCaps, jarUnlockAt }
 export const JAR_CONFIG: Config = Object.freeze({
   ...CONFIG,
   flowerRegen: 1.6,
-  prices: Object.freeze({ ...CONFIG.prices, beeGrowth: 1.25 }),
+  prices: Object.freeze({ ...CONFIG.prices, beeGrowth: 1.25, extraBed: [] }),
   // праздника в сценарии нет: лавка — пять уровней, как до него
   shopLevels: CONFIG.shopLevels
     .filter((l) => !l.afterFestival)

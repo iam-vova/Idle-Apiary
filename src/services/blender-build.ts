@@ -1,5 +1,5 @@
 import * as commands from '../game/commands/commands'
-import { bedPriceOf, CONFIG, hiveBees, waterDurationOf, wellPrice } from '../game/model/config'
+import { CONFIG, hiveBees, waterDurationOf, wellPrice } from '../game/model/config'
 import { FESTIVAL, SLICE_RULES, boardPending } from '../game/slice/homestead'
 import { melterPrice } from '../game/slice/melter'
 import { buildSlot, type BuildKind } from '../game/world/build-sites'
@@ -35,9 +35,12 @@ export const lavenderOpen = (session: BlenderProduction) => session.game.plots.s
 
 export const buckwheatOpen = (session: BlenderProduction) => session.game.plots.some((p) => p.id === 'g2' && p.unlocked)
 
+/** Название следующей клумбы клевера по числу уже посаженных. */
+const CLOVER_TITLES = ['Цветник', 'Вторая клумба клевера', 'Третья клумба клевера', 'Четвёртая клумба клевера']
+
 /**
  * Меню стройки по главе (индекс с нуля). Главы 1–2 — улей, цветник и доска; с главы 3 — медогонка;
- * с главы 4 (сад) — лавка, вторая клумба клевера, лаванда и колодец; с главы 5 — воскоплавка; с главы 6 — гречиха
+ * с главы 4 (сад) — лавка, вторая–четвёртая клумбы клевера, лаванда и колодец; с главы 5 — воскоплавка; с главы 6 — гречиха
  * и площадка фестиваля. festivalGoalsDone — все цели главы 6 выполнены (тогда открывается площадка).
  */
 export function buildOptions(session: BlenderProduction, chapter: number, festivalGoalsDone = false): BuildOption[] {
@@ -58,9 +61,15 @@ export function buildOptions(session: BlenderProduction, chapter: number, festiv
     {
       kind: 'flower',
       icon: 'flower',
-      title: clover && chapter >= 3 ? 'Вторая клумба клевера' : 'Цветник',
-      text: !free('flower') || (clover && chapter < 3) ? 'Уже разбит' : 'Клевер: нектар для пчёл',
-      price: free('flower') && (!clover || chapter >= 3) ? bedPriceOf(CONFIG, 'clover') : null,
+      title: clover && chapter >= 3 ? (CLOVER_TITLES[clover] ?? 'Клумба клевера') : 'Цветник',
+      text:
+        !free('flower') || (clover && chapter < 3)
+          ? 'Уже разбит'
+          : clover >= 2
+            ? 'Клевер у колодца'
+            : 'Клевер: нектар для пчёл',
+      price:
+        free('flower') && (!clover || chapter >= 3) ? commands.buildingPrice(game, 'flower', CONFIG, 'clover') : null,
     },
     {
       kind: 'board',
@@ -102,7 +111,7 @@ export function buildOptions(session: BlenderProduction, chapter: number, festiv
       icon: 'lavender',
       title: lavender ? 'Вторая лавандовая грядка' : 'Лавандовая грядка',
       text: free('lavenderBed') ? 'Нектар для лавандового мёда — он дороже' : 'Обе посажены',
-      price: free('lavenderBed') ? bedPriceOf(CONFIG, 'lavender') : null,
+      price: free('lavenderBed') ? commands.buildingPrice(game, 'flower', CONFIG, 'lavender') : null,
       locked: seeds ? undefined : 'Нужны семена лаванды',
     },
     {
@@ -152,7 +161,7 @@ export function buildOptions(session: BlenderProduction, chapter: number, festiv
       icon: 'buckwheat',
       title: beds ? 'Вторая грядка гречихи' : 'Гречишная грядка',
       text: free('buckwheatBed') ? 'Много нектара, мёд тёмный и пряный' : 'Обе посажены',
-      price: free('buckwheatBed') ? bedPriceOf(CONFIG, 'buckwheat') : null,
+      price: free('buckwheatBed') ? commands.buildingPrice(game, 'flower', CONFIG, 'buckwheat') : null,
       locked: needSeeds,
     },
     {
