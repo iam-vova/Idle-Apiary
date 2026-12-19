@@ -10,6 +10,8 @@ export const SLOT_LAYER: Readonly<Record<string, string>> = {
   'g1:h1': 'hive_3',
   'g0:f1': 'bed_clover_1',
   'g0:f2': 'bed_clover_2',
+  'g0:f3': 'bed_clover_3',
+  'g0:f4': 'bed_clover_4',
   'g1:f1': 'bed_lavender_5',
   'g1:f2': 'bed_lavender_6',
   'g2:h1': 'hive_4',

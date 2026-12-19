@@ -63,6 +63,8 @@ const PLACES: Record<string, string> = {
   'g0:h2': 'clover',
   'g0:f1': 'clover',
   'g0:f2': 'clover',
+  'g0:f3': 'clover',
+  'g0:f4': 'clover',
   'g1:h1': 'lavender',
   'g1:f1': 'lavender',
   'g1:f2': 'lavender',
@@ -147,7 +149,7 @@ export function decodeFarm(raw: string | null): FarmParse {
     const placed = (x: Parameters<typeof slotOf>[0] & { variety: string }) => PLACES[slotOf(x)?.id ?? ''] === x.variety
     if (
       game.hives.length > 4 ||
-      game.flowers.length > 6 ||
+      game.flowers.length > 8 ||
       (game.extractor && slotOf(game.extractor)?.id !== 'g0:x1') ||
       (game.shop && slotOf(game.shop)?.id !== 'g0:s1') ||
       (game.hives.length > 0 && !game.hives.some((x) => slotOf(x)?.id === 'g0:h1')) ||

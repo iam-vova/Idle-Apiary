@@ -1,6 +1,6 @@
 import {
   bedCapacity,
-  bedPriceOf,
+  newBedPrice,
   bedUpgradePrice,
   CONFIG,
   gladePrice,
@@ -77,7 +77,12 @@ export const buildingPrice = (
   type: BuildingType,
   cfg: Config = CONFIG,
   variety: Variety = 'clover',
-) => (type === 'hive' ? hivePrice(state, cfg) : type === 'flower' ? bedPriceOf(cfg, variety) : cfg.prices[type])
+) =>
+  type === 'hive'
+    ? hivePrice(state, cfg)
+    : type === 'flower'
+      ? newBedPrice(cfg, variety, state.flowers.filter((f) => f.variety === variety).length)
+      : cfg.prices[type]
 
 export function purchaseBee(state: GameState, hiveId: Id, cfg: Config = CONFIG): CommandResult {
   const hive = state.hives.find((h) => h.id === hiveId)

@@ -25,7 +25,8 @@ export type BuildSites = Readonly<Record<Exclude<BuildKind, 'board' | 'well' | '
 /** «Маленькая пасека»: у каждого сорта своя поляна во дворе. */
 export const CAMPAIGN_SITES: BuildSites = {
   hive: ['g0:h1', 'g0:h2'],
-  flower: ['g0:f1', 'g0:f2'],
+  // 3-я и 4-я — клеверный сад у колодца (глава 4)
+  flower: ['g0:f1', 'g0:f2', 'g0:f3', 'g0:f4'],
   lavenderHive: ['g1:h1'],
   lavenderBed: ['g1:f1', 'g1:f2'],
   buckwheatHive: ['g2:h1'],

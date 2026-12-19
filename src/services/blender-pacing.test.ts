@@ -337,6 +337,9 @@ export function gardenRun(cadence: number, onTick?: Tick) {
       if (s.homestead.board && s.homestead.boardLevel < 2)
         options.push({ price: boardUpgradePrice(s.homestead), act: () => upgradeBoard(s.homestead) })
       if (!has('second-bed')) options.push({ price: bedPriceOf(CONFIG, 'clover'), act: () => buildBlenderBed(s) })
+      // 3-я и 4-я клумбы клевера у колодца — после второй
+      else if (g.flowers.filter((f) => f.variety === 'clover').length < 4)
+        options.push({ price: commands.buildingPrice(g, 'flower', CONFIG, 'clover'), act: () => buildBlenderBed(s) })
       if (!has('deep-well')) options.push({ price: wellPrice(CONFIG, g.wellLevel), act: () => upgradeBlenderWell(s) })
       if (s.game.shop && s.game.shop.level < 5)
         options.push({
@@ -456,7 +459,7 @@ describe('темп главы 5 «Восковая мастерская»', () =
 
 /**
  * Глава 6 «Медовый фестиваль» — финал: гречиха, автополив, ярмарочный заказ, воскоплавка 3-го уровня, все ульи
- * 3-го уровня и один 6-го, лучший уход за шестью клумбами, затем площадка и праздничный набор.
+ * 3-го уровня и один 6-го, лучший уход за восемью клумбами, затем площадка и праздничный набор.
  * Отдельно меряем, сколько идёт сам набор: финал не должен превращаться в долгое ожидание.
  */
 export function festivalRun(cadence: number, onTick?: Tick) {
@@ -498,6 +501,8 @@ export function festivalRun(cadence: number, onTick?: Tick) {
       }
       if (g.flowers.filter((f) => f.variety === 'lavender').length < 2)
         options.push({ price: bedPriceOf(CONFIG, 'lavender'), act: () => buildBlenderBed(s, 'lavender') })
+      if (g.flowers.filter((f) => f.variety === 'clover').length < 4)
+        options.push({ price: commands.buildingPrice(g, 'flower', CONFIG, 'clover'), act: () => buildBlenderBed(s) })
       if (g.wellLevel < CONFIG.wellLevels.length)
         options.push({ price: wellPrice(CONFIG, g.wellLevel), act: () => upgradeBlenderWell(s) })
       if (g.melter && g.melter.level < 4)
