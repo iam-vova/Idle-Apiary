@@ -639,7 +639,7 @@
         0.75,
         0.4
       ],
-      "exported": false,
+      "exported": true,
       "look": "bed",
       "image": "look-bed-clover-1-c95b5777c83f.webp",
       "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp"
@@ -675,7 +675,7 @@
         0.75,
         0.4
       ],
-      "exported": false,
+      "exported": true,
       "look": "bed",
       "image": "look-bed-clover-1-c95b5777c83f.webp",
       "shadow": "look-bed-clover-1-shadow-b665b92c2733.webp",
