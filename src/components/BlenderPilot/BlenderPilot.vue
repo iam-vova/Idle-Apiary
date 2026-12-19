@@ -1661,7 +1661,10 @@ onBeforeUnmount(() => {
 
     <!-- Правый сайдбар: карточка магазина (кнопки и сам магазин) и под ней — отдельная карточка выбранного объекта. -->
     <div class="blender-pilot__sidebar">
-      <div class="blender-pilot__shop game-panel" :class="{ 'blender-pilot__shop--open': shopOpen }">
+      <div
+        class="blender-pilot__shop game-panel"
+        :class="{ 'blender-pilot__shop--open': shopOpen, 'blender-pilot__shop--behind': objectOpen }"
+      >
         <ShopBar
           :builds="affordableBuilds"
           :upgrades="affordableUpgrades"

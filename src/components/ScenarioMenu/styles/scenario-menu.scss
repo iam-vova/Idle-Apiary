@@ -32,9 +32,13 @@
     right: 16px;
     display: grid;
     place-items: center;
+    box-sizing: border-box;
     width: 48px;
     height: 48px;
+    margin: 0;
+    padding: 0;
     font-size: 24px;
+    appearance: none;
     background: radial-gradient(#ffe38a, #f6b93b);
     border: 3px solid #5a3a1e;
     border-radius: 50%;
