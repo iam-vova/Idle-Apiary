@@ -22,6 +22,10 @@
   // общая .game-bar без подписи; свои только отметки на всю высоту
   &__bar {
     flex: none;
+    // отметка пройдена — шкала коротко вспыхивает золотом
+    &.is-flash {
+      animation: jar-panel-flash 1.2s ease-out;
+    }
     i {
       position: absolute;
       top: 0;
@@ -56,6 +60,11 @@
       &.is-next {
         font-weight: 900;
         color: #6b3f12;
+      }
+      // 100% — у правого края, внутрь шкалы
+      &.is-goal {
+        right: 0;
+        transform: none;
       }
     }
   }
@@ -96,6 +105,19 @@
       object-fit: contain;
     }
   }
+  // только что открытое: тёплый фон, плитки выскакивают по очереди
+  &__next--opened {
+    background: #fbefc4;
+    li {
+      animation: jar-panel-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &__bar.is-flash,
+    &__next--opened li {
+      animation: none;
+    }
+  }
   // значок открытия; у улучшения — стрелка вверх в углу
   &__unlock-icon {
     position: relative;
@@ -108,5 +130,19 @@
       rotate: -90deg;
       filter: drop-shadow(0 1px 1px rgba(40, 24, 8, 0.4));
     }
+  }
+}
+
+@keyframes jar-panel-flash {
+  20% {
+    box-shadow: 0 0 14px 4px rgba(255, 200, 60, 0.95);
+    filter: brightness(1.25);
+  }
+}
+
+@keyframes jar-panel-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
   }
 }
