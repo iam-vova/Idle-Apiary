@@ -496,7 +496,7 @@ export function festivalRun(cadence: number, onTick?: Tick) {
         options.push({ price: wellPrice(CONFIG, g.wellLevel), act: () => upgradeBlenderWell(s) })
       if (g.melter && g.melter.level < 4)
         options.push({ price: melterPrice(g.melter), act: () => upgradeBlenderMelter(s) })
-      if (g.shop && g.shop.level < 12)
+      if (g.shop && g.shop.level < CONFIG.shopLevels.length)
         options.push({
           price: workshopUpgradePrice(CONFIG, 'shop', g.shop.level),
           act: () => upgradeBlenderWorkshop(s, 'shop'),

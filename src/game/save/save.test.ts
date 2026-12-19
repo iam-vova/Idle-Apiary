@@ -209,3 +209,22 @@ describe('v15 → v16: долины больше нет', () => {
     expect(checkInvariants(s)).toEqual([])
   })
 })
+
+describe('v16 → v17: у лавки 8 уровней', () => {
+  it.each([
+    [5, 5],
+    [7, 6],
+    [10, 7],
+    [12, 8],
+  ])('уровень %i становится %i', (from, to) => {
+    const state = midGame()
+    state.coins = 10_000
+    const slot = allSlots().find((x) => x.kind === 'shop')!
+    expect(placeBuilding(state, 'shop', slot.id).ok).toBe(true)
+    state.shop!.level = from
+    const raw = { version: 16, state: { ...state, saveVersion: 16 }, hintsDone: [] }
+    const result = parse(JSON.stringify(raw))
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.data.state.shop?.level).toBe(to)
+  })
+})

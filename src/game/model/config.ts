@@ -56,21 +56,17 @@ export const CONFIG = {
     { speed: 2.5, upgradePrice: null },
   ],
   /**
-   * Лавка: каждый уровень поднимает цену мёда. 1–5 — до праздника; 6–12 (afterFestival) — после него, когда
-   * доход уже большой: дорогие, каждый +15 % к цене, окупаются за 10–20 минут — долгая цель на последние главы.
+   * Лавка: каждый уровень поднимает цену мёда. 1–5 — до праздника; 6–8 (afterFestival) — после него, когда
+   * доход уже большой: дорогие, но каждый заметно поднимает цену — долгая цель на последние главы.
    */
   shopLevels: [
     { priceMultiplier: 1, upgradePrice: 250 },
     { priceMultiplier: 1.3, upgradePrice: 550 },
     { priceMultiplier: 1.7, upgradePrice: 1000 },
     { priceMultiplier: 2.2, upgradePrice: 1700 },
-    { priceMultiplier: 2.8, upgradePrice: 3000 },
-    { priceMultiplier: 3.2, upgradePrice: 4500, afterFestival: true },
-    { priceMultiplier: 3.7, upgradePrice: 6500, afterFestival: true },
-    { priceMultiplier: 4.3, upgradePrice: 9500, afterFestival: true },
-    { priceMultiplier: 5, upgradePrice: 13000, afterFestival: true },
-    { priceMultiplier: 5.8, upgradePrice: 18000, afterFestival: true },
-    { priceMultiplier: 6.7, upgradePrice: 24000, afterFestival: true },
+    { priceMultiplier: 2.8, upgradePrice: 4500 },
+    { priceMultiplier: 3.8, upgradePrice: 14000, afterFestival: true },
+    { priceMultiplier: 5.3, upgradePrice: 32000, afterFestival: true },
     { priceMultiplier: 7.7, upgradePrice: null, afterFestival: true },
   ] as readonly { priceMultiplier: number; upgradePrice: number | null; afterFestival?: true }[],
 

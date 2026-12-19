@@ -1846,7 +1846,6 @@ export async function createBlenderScene(
         : seconds - shopSold < 2
           ? ['Sale', seconds - shopSold]
           : ['Idle', seconds % 5]
-    const level = Math.max(1, Math.min(12, shop.level))
     drawSpine(
       'shop',
       data,
@@ -1855,7 +1854,7 @@ export async function createBlenderScene(
       time,
       { x: at[0], y: at[1], scale: spine.scale },
       shopSkip,
-      `Shop-${String(level).padStart(2, '0')}`,
+      `Shop-${shopKey(shop).padStart(2, '0')}`,
     )
   }
   /**

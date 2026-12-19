@@ -8,7 +8,7 @@ import { allSlots } from '../world/slots'
 // Формат сохранения ядра: JSON; запись и резерв — в services/storage (createSnapshotPersistence).
 // Время не трогаем: lastUpdatedAt лежит в сохранении, догоняет обычный catchUp — без двойного учёта.
 
-export const CURRENT_VERSION = 16
+export const CURRENT_VERSION = 17
 
 /** Всё, что сохраняется: игра и прогресс подсказок первого входа. */
 export interface SaveData {
@@ -188,6 +188,15 @@ const MIGRATIONS: Record<number, (raw: Record<string, any>) => Record<string, un
     if (!isObject(raw.state)) return raw
     removeValley(raw.state)
     raw.state.saveVersion = 16
+    return raw
+  },
+  // v17: у лавки 8 уровней вместо 12 — старые 6–12 сжимаются (6–7 → 6, 8–10 → 7, 11–12 → 8).
+  16: (raw) => {
+    if (!isObject(raw.state)) return raw
+    const shop = raw.state.shop
+    if (isObject(shop) && typeof shop.level === 'number' && shop.level > 5)
+      shop.level = shop.level <= 7 ? 6 : shop.level <= 10 ? 7 : 8
+    raw.state.saveVersion = 17
     return raw
   },
 }
