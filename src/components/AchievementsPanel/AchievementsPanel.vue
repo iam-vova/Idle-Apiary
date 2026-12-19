@@ -68,6 +68,8 @@ const pinned = ref<string | null>(null)
 const anchors = ref<Record<string, { x: number; y: number; arrow: number; below: boolean }>>({})
 const shown = computed(() => badges.value.find((b) => b.id === (hovered.value ?? pinned.value)))
 const CARD_WIDTH = 240
+/** Отступ карточки от краёв окна. */
+const EDGE = 16
 function point(id: string, event: Pick<Event, 'currentTarget'>) {
   const box = windowEl.value?.getBoundingClientRect(),
     icon = (event.currentTarget as HTMLElement).querySelector('.achievements-panel__icon')?.getBoundingClientRect()
@@ -75,7 +77,10 @@ function point(id: string, event: Pick<Event, 'currentTarget'>) {
   // по умолчанию — под значком; у нижних рядов — над ним. Отступ — под указатель карточки.
   const below = icon.bottom + 120 < box.bottom
   anchors.value[id] = {
-    x: Math.min(Math.max(icon.left + icon.width / 2 - box.left, CARD_WIDTH / 2 + 8), box.width - CARD_WIDTH / 2 - 8),
+    x: Math.min(
+      Math.max(icon.left + icon.width / 2 - box.left, CARD_WIDTH / 2 + EDGE),
+      box.width - CARD_WIDTH / 2 - EDGE,
+    ),
     y: below ? icon.bottom - box.top + 10 : icon.top - box.top - 10,
     arrow: icon.left + icon.width / 2 - box.left,
     below,
