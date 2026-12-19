@@ -1738,6 +1738,8 @@ export async function createBlenderScene(
   const goalSkip = new Set(['shadow'])
   // блик стекла банки (glass-sheen) всё время бегает белой полосой — не рисуется
   const jarSkip = new Set(['shadow', 'glass-sheen'])
+  // стекло банки полупрозрачное: за ним немного видно траву и подставку
+  const JAR_GLASS = { 'jar-back': 0.55, glass: 0.6 }
   function drawGoal() {
     if (!goalSpine || !goalAnchor || !production || jarFill === null) return
     const at = { x: goalAnchor[0], y: goalAnchor[1], scale: goalScale }
@@ -1748,7 +1750,10 @@ export async function createBlenderScene(
       const dt = jarShownAt === null ? 0 : Math.max(0, seconds - jarShownAt)
       jarShown = jarShown === null || fill < jarShown ? fill : jarShown + (fill - jarShown) * Math.min(1, dt * 1.5)
       jarShownAt = seconds
-      drawSpine('festival', goalSpine.data, goalSpine.page, name, time, at, jarSkip, undefined, honeyPose(jarShown))
+      drawSpine('festival', goalSpine.data, goalSpine.page, name, time, at, jarSkip, undefined, {
+        ...honeyPose(jarShown),
+        alpha: JAR_GLASS,
+      })
       return
     }
     const s = production.statue

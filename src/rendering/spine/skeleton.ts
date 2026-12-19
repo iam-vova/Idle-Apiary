@@ -58,6 +58,8 @@ export interface Pose {
    * clipY (координаты кости слота, ось вверх) — плавный подъём уровня между кадрами (мёд в банке).
    */
   blend?: Record<string, { attachment: string; alpha: number; clipY?: number }>
+  /** Множитель прозрачности слота поверх клипа (стекло банки — сквозь него видно, что за ним). */
+  alpha?: Record<string, number>
   bones?: Record<string, Partial<Record<'x' | 'y' | 'rotation' | 'scaleX' | 'scaleY', number>>>
 }
 export interface SkeletonData {
@@ -312,6 +314,10 @@ export function drawSkeleton(
   for (const [name, value] of Object.entries(pose?.slots ?? {})) {
     const i = data.slots.findIndex((s) => s.name === name)
     if (i >= 0) shown[i] = value
+  }
+  for (const [name, value] of Object.entries(pose?.alpha ?? {})) {
+    const i = data.slots.findIndex((s) => s.name === name)
+    if (i >= 0) alpha[i] = alpha[i]! * value
   }
   for (const [name, value] of Object.entries(pose?.bones ?? {})) {
     const i = data.bones.findIndex((b) => b.name === name)
