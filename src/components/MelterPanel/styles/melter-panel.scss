@@ -1,4 +1,4 @@
-// Панель воскоплавки: запасы сот и воска, карточки изделий с полоской отливки, улучшение.
+// Панель воскоплавки: цепочка соты → воск, карточки изделий с полоской отливки, строка состояния, улучшение.
 .melter-panel {
   display: flex;
   flex-direction: column;
@@ -44,6 +44,12 @@
       color: #4f7a2a;
     }
   }
+  &__arrow {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    opacity: 0.6;
+  }
   &__help {
     flex: none;
     padding: 0;
@@ -77,6 +83,7 @@
     background: #fff8e6;
     border: 3px solid transparent;
     border-radius: 16px;
+    box-shadow: 0 2px 0 rgb(107 74 43 / 15%);
     > img {
       width: 64px;
       height: 64px;
@@ -85,20 +92,10 @@
       font-size: 15px;
       font-weight: 800;
     }
-    &--picked {
+    &--casting {
       background: #e3f0cf;
       border-color: #2f4a1c;
     }
-  }
-  &__check {
-    position: absolute;
-    top: 6px;
-    left: 6px;
-    width: 24px;
-    height: 24px;
-    background-color: #3f7a1e;
-    background-size: 70%;
-    border-radius: 50%;
   }
   &__stock {
     position: absolute;
@@ -108,20 +105,15 @@
     font-weight: 800;
   }
   &__order {
-    position: absolute;
-    top: 28px;
-    right: 6px;
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    padding: 1px 6px 1px 2px;
+    margin-top: 2px;
+    padding: 1px 8px;
     font-size: 12px;
     font-weight: 800;
-    background: #ffe7a6;
+    background: #e8ddbf;
     border-radius: 10px;
-    .game-icon {
-      width: 18px;
-      height: 18px;
+    &--short {
+      color: #7a3a10;
+      background: #ffe0a0;
     }
   }
   &__recipe,
@@ -146,7 +138,7 @@
     height: 8px;
     border-width: 1px;
   }
-  &__idle {
+  &__status {
     margin: 0;
     font-size: 13px;
     font-weight: 700;

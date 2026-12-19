@@ -6,6 +6,7 @@ import {
   MELTER_TITLES,
   melterPrice,
   meltRate,
+  nextWaxGood,
   WAX_GOODS,
 } from '../game/slice/melter'
 import { CONFIG, type Config } from '../game/model/config'
@@ -17,17 +18,22 @@ const fixed = (n: number) => String(n).replace('.', ',')
 export function melterView(game: GameState, cfg: Config = CONFIG) {
   const m = game.melter
   if (!m) return null
-  const good = MELTER_RULES.goods[m.mode]
-  // короткая причина простоя; пока отливает — её показывает полоска в карточке изделия
-  const idle =
+  const order = game.orders.active
+  const forOrder = (g: WaxGood) => !!order && (order.wants[g] ?? 0) - (order.got[g] ?? 0) > m.stock[g]
+  const next = nextWaxGood(game)
+  const good = MELTER_RULES.goods[m.progress !== null ? m.mode : (next ?? m.mode)]
+  /** Что происходит сейчас — одной строкой. */
+  const status =
     m.progress !== null
-      ? null
-      : m.stock[m.mode] >= MELTER_RULES.stockCap
-        ? 'Склад полон'
-        : m.comb < 0.5 && m.wax < good.wax
-          ? 'Ожидание сот'
-          : null
-  const next = melterPrice(m)
+      ? `Отливает: ${good.name.toLowerCase()}${forOrder(m.mode) ? ' для заказа' : ' на склад'}`
+      : next === null
+        ? 'Склад полон — изделия ждут заказов'
+        : m.wax + 1e-9 >= good.wax
+          ? `Начинает: ${good.name.toLowerCase()}`
+          : m.comb >= 0.05
+            ? `Плавит соты в воск — для отливки нужно ${good.wax}`
+            : 'Нет сот: они появляются, когда медогонка варит мёд'
+  const nextPrice = melterPrice(m)
   return {
     level: m.level,
     maxLevel: MELTER_RULES.price.length,
@@ -37,9 +43,10 @@ export function melterView(game: GameState, cfg: Config = CONFIG) {
     wax: Math.floor(m.wax),
     melt: fixed(meltRate(m)),
     /** Механика целиком — в подсказку. */
-    help: `С каждой банки мёда — ${fixed(combYield(m))} соты. Воскоплавка плавит их в воск и отливает выбранное изделие. Изделия просят заказы на доске; готовые сами уходят в принятый заказ.`,
-    mode: m.mode,
-    idle,
+    help: `С каждой банки мёда — ${fixed(combYield(m))} соты. Воскоплавка плавит их в воск и сама отливает изделия: сначала для принятого заказа, потом — на склад, чего меньше. Готовые сами уходят в заказ.`,
+    /** Что отливается сейчас (или будет следующим); null — склад полон. */
+    casting: m.progress !== null ? m.mode : next,
+    status,
     goods: WAX_GOODS.map((g: WaxGood) => ({
       good: g,
       name: MELTER_RULES.goods[g].name,
@@ -50,15 +57,17 @@ export function melterView(game: GameState, cfg: Config = CONFIG) {
       cap: MELTER_RULES.stockCap,
       /** Доля отливки 0…1; null — сейчас не отливается. */
       progress: g === m.mode && m.progress !== null ? m.progress / MELTER_RULES.goods[g].time : null,
+      /** Не хватает принятому заказу сверх склада — отливается в первую очередь. */
+      forOrder: forOrder(g),
       /** Сколько просит принятый заказ и сколько уже отдано. */
       want: game.orders.active?.wants[g] ?? 0,
       got: game.orders.active?.got[g] ?? 0,
     })),
     upgrade:
-      next === null
+      nextPrice === null
         ? null
         : {
-            price: next,
+            price: nextPrice,
             title: MELTER_TITLES[m.level]!,
             /** Индекс значка улучшения: 0 — до 2-го уровня. */
             icon: m.level - 1,

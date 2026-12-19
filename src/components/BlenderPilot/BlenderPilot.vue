@@ -7,6 +7,7 @@ import * as commands from '../../game/commands/commands'
 import { drainEvents, type GameEvent } from '../../game/commands/events'
 import { CONFIG, VARIETIES, honeyCapacity, waterDurationOf, type Variety } from '../../game/model/config'
 import {
+  availableCoins,
   boardPending,
   buyerEta,
   declineOrder,
@@ -56,7 +57,7 @@ import FestivalPanel from '../FestivalPanel/FestivalPanel.vue'
 import WorkshopPanel from '../WorkshopPanel/WorkshopPanel.vue'
 import MelterPanel from '../MelterPanel/MelterPanel.vue'
 import { melterView } from '../../view-models/melter-view'
-import { setMelterMode } from '../../game/slice/melter'
+import { buyWaxGoods } from '../../game/slice/melter'
 import { upgradeBlenderMelter } from '../../services/blender-production'
 import ShopBar from '../ShopBar/ShopBar.vue'
 import FestivalFinale, { type FinaleStats } from '../FestivalFinale/FestivalFinale.vue'
@@ -1505,7 +1506,7 @@ onBeforeUnmount(() => {
         ref="orderTracker"
         :pulse="honeyPulse"
         :customer="trade.active.customer"
-        :phase-text="trade.phaseText"
+        :phase-text="trade.phase === 'gathering' && trade.active.waitingWax ? 'Ждём воскоплавку' : trade.phaseText"
         :step="trade.step"
         :collected="trade.active.collected"
         :amount="trade.active.amount"
@@ -1679,7 +1680,9 @@ onBeforeUnmount(() => {
           v-else-if="selected?.kind === 'board'"
           :trade="trade"
           :hint-accept="hint === 'accept'"
+          :spendable="availableCoins(session.homestead)"
           @accept="acceptOrder"
+          @buy-wax="statueAct(buyWaxGoods(session.game, availableCoins(session.homestead)), () => sfx.coins(1))"
           @cancel="cancelOrder"
           @close="closePanel"
         />
@@ -1711,7 +1714,6 @@ onBeforeUnmount(() => {
           :melter="melter"
           :coins="farm.coins"
           :ready="ready"
-          @mode="(mode) => statueAct(setMelterMode(session.game, mode), sfx.click)"
           @upgrade="statueAct(upgradeBlenderMelter(session))"
           @close="closePanel"
         />

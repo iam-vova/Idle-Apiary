@@ -65,6 +65,37 @@
       height: 18px;
     }
   }
+  &__got {
+    margin-left: auto;
+    font-weight: 800;
+    color: #8a6238;
+    &--done {
+      color: #2c4a14;
+    }
+  }
+  // Принятому заказу не хватает изделий из воска: сколько ждать и кнопка «Докупить».
+  &__short {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+    padding: 6px 8px;
+    background: #fbefcf;
+    border-radius: 10px;
+    p {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: #7a3a10;
+    }
+    .game-button {
+      align-self: flex-start;
+    }
+    .game-icon {
+      width: 16px;
+      height: 16px;
+    }
+  }
   // Есть ли мёд для заказа и сколько ждать остальное.
   &__stock {
     font-size: 12px;

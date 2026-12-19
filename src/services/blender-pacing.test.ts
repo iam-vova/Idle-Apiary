@@ -47,7 +47,7 @@ import {
   FAIR_ORDER,
 } from '../game/slice/homestead'
 import * as commands from '../game/commands/commands'
-import { melterPrice, setMelterMode } from '../game/slice/melter'
+import { melterPrice } from '../game/slice/melter'
 import { decodeFarm, encodeFarm } from './blender-save'
 import { bedPriceOf, bedUpgradePrice, CONFIG, wellPrice, workshopUpgradePrice } from '../game/model/config'
 import { hiveThroughput } from '../view-models/hive-status'
@@ -376,12 +376,7 @@ function tendOrders(
     const best = [...g.orders.offers].sort((a, b) => (prefer ? prefer(b) - prefer(a) : 0) || b.reward - a.reward)[0]!
     takeOrder(s.homestead, best.id)
   }
-  if (g.melter) {
-    const order = g.orders.active
-    const need = (k: 'bar' | 'candle') =>
-      order ? Math.max(0, (order.wants[k] ?? 0) - (order.got[k] ?? 0) - g.melter!.stock[k]) : 0
-    setMelterMode(g, need('bar') > need('candle') ? 'bar' : 'candle')
-  }
+  // что отливать, воскоплавка решает сама
 }
 
 /** Кто из ульев не набрал пчёл по уровню — ему пчела. */

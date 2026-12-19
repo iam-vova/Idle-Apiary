@@ -2,7 +2,7 @@ import type { GameState, Order } from '../game/model/state'
 import { CONFIG } from '../game/model/config'
 import { orderBaseValue } from '../game/systems/orders'
 import { hiveThroughput } from './hive-status'
-import { isWaxGood, MELTER_RULES, meltRate } from '../game/slice/melter'
+import { combYield, isWaxGood, MELTER_RULES, meltRate } from '../game/slice/melter'
 
 /** Доступный запас и недостающее производство, без выдуманного ETA всей доставки. */
 export function sliceOrderInfo(game: GameState, order: Order) {
@@ -18,11 +18,16 @@ export function sliceOrderInfo(game: GameState, order: Order) {
       const m = game.melter
       const available = Math.min(needed, m?.stock[variety] ?? 0)
       stock += available
-      if (available < needed) {
-        const g = MELTER_RULES.goods[variety]
-        const rate = m ? Math.min(60 / g.time, (meltRate(m) * 60) / g.wax) : 0
-        minutes = Math.max(minutes, (needed - available) / rate)
-      }
+      if (available < needed && m) {
+        // воск: что уже есть (воск и соты), остальное — с мёда, который варят ульи (соты с банки), не быстрее плавки
+        const g = MELTER_RULES.goods[variety],
+          rest = needed - available
+        const honeyPerSec = game.hives.reduce((sum, hive) => sum + hiveThroughput(game, hive).honeyPerMin, 0) / 60
+        const waxRate = Math.min(meltRate(m), honeyPerSec * combYield(m))
+        const waxShort = Math.max(0, rest * g.wax - m.wax - m.comb)
+        const seconds = Math.max(rest * g.time, waxShort > 0 ? waxShort / waxRate : 0)
+        minutes = Math.max(minutes, seconds / 60)
+      } else if (available < needed) minutes = Infinity
       continue
     }
     const hives = game.hives.filter((hive) => hive.variety === variety)

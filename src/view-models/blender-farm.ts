@@ -38,6 +38,7 @@ import {
 import { hiveProblem, hiveStatus, hiveThroughput } from './hive-status'
 import { describeOrders } from './orders'
 import { sliceOrderInfo } from './slice-orders'
+import { missingWaxGoods } from '../game/slice/melter'
 
 // До первой постройки показывать нечего: панели улья и цветника закрыты, расчёты идут по пустышкам.
 const NO_HIVE: Hive = {
@@ -249,6 +250,12 @@ export function tradeView(trade: Homestead) {
       /** Срочный заказ: оплата, если успеть, и сколько секунд осталось (0 — не успели, платят обычно). */
       rush: rushReward(trade, game.orders.active!),
       rushLeft: rushLeft(trade),
+      /** Изделий из воска не хватает сверх склада: сколько, каких и за сколько их докупить. */
+      waxShort: missingWaxGoods(game),
+      /** Мёд собран, ждём только изделия из воска. */
+      waitingWax:
+        orders.active.rows.every((r) => r.wax || r.got >= r.want) &&
+        orders.active.rows.some((r) => r.wax && r.got < r.want),
     },
     offers: orders.offers.map((o) => ({
       ...o,

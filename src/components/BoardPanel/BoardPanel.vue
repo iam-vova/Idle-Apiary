@@ -10,8 +10,10 @@ const props = defineProps<{
   trade: TradeView
   /** Подсветить первое предложение: обучение ждёт, что игрок возьмёт заказ. */
   hintAccept: boolean
+  /** Монеты, которые можно потратить (без отложенного на работы). */
+  spendable: number
 }>()
-defineEmits<{ accept: [orderId: number]; cancel: []; close: [] }>()
+defineEmits<{ accept: [orderId: number]; cancel: []; close: []; buyWax: [] }>()
 
 const STEPS = ['Сбор мёда', 'Упаковка', 'Передача']
 /** Сколько мёда для заказа уже есть в ульях и сколько примерно ждать остальное (по темпу ульев нужных сортов). */
@@ -21,6 +23,12 @@ function stockText(offer: TradeView['offers'][number]) {
     offer.minutes === null ? 'нужный сорт пока не производится' : `ещё ≈ ${Math.max(1, Math.ceil(offer.minutes))} мин`
   return offer.stock ? `Есть ${offer.stock} из ${offer.amount} · ${wait}` : `Пока ничего нет · ${wait}`
 }
+/** Изделия из воска, которых заказу не хватает: «свеча × 2». */
+const waxShortText = computed(() =>
+  (props.trade.active?.waxShort.items ?? [])
+    .map((i) => `${props.trade.active!.rows.find((r) => r.wax === i.good)?.honey.toLowerCase()} × ${i.count}`)
+    .join(', '),
+)
 const sub = computed(() =>
   props.trade.pending
     ? 'Устанавливается'
@@ -57,7 +65,10 @@ const sub = computed(() =>
         <p v-for="row in trade.active.rows" :key="row.variety" class="board-panel__want">
           <img v-if="row.wax" class="board-panel__good" :src="GOODS_ICONS[row.wax]" alt="" />
           <i v-else class="game-icon game-icon--jar" :class="`board-panel__jar--${row.variety}`" aria-hidden="true"></i>
-          {{ row.honey }} × {{ row.want }}
+          {{ row.honey }}
+          <span class="board-panel__got" :class="{ 'board-panel__got--done': row.got >= row.want }">
+            {{ row.got }} / {{ row.want }}
+          </span>
         </p>
         <div
           class="game-bar"
@@ -71,7 +82,23 @@ const sub = computed(() =>
             class="game-bar__fill"
             :style="{ width: `${(trade.active.collected / trade.active.amount) * 100}%` }"
           ></span>
-          <span class="game-bar__text">Собрано {{ trade.active.collected }} из {{ trade.active.amount }} мёда</span>
+          <span class="game-bar__text">Собрано {{ trade.active.collected }} из {{ trade.active.amount }}</span>
+        </div>
+        <div v-if="trade.active.waxShort.count && trade.phase === 'gathering'" class="board-panel__short">
+          <p>
+            Воскоплавка ещё отливает: {{ waxShortText }}
+            <template v-if="trade.active.minutes !== null">
+              · ≈ {{ Math.max(1, Math.ceil(trade.active.minutes)) }} мин
+            </template>
+          </p>
+          <button
+            class="game-button game-button--small"
+            :disabled="spendable < trade.active.waxShort.price"
+            @click="$emit('buyWax')"
+          >
+            Докупить · {{ coins(trade.active.waxShort.price) }}
+            <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+          </button>
         </div>
         <p v-if="trade.active.rush !== null && trade.active.rushLeft !== null" class="board-panel__rush">
           <template v-if="trade.active.rushLeft > 0">
