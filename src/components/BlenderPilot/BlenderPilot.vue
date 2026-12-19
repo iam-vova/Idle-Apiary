@@ -74,7 +74,7 @@ import KeeperDialog from '../KeeperDialog/KeeperDialog.vue'
 import KeeperLine from '../KeeperLine/KeeperLine.vue'
 import KeeperPanel from '../KeeperPanel/KeeperPanel.vue'
 import HousePanel from '../HousePanel/HousePanel.vue'
-import { keeperAdvice, type AdviceTarget } from '../../view-models/blender-bottleneck'
+import { keeperAdvice, type AdviceTarget, type KeeperAdvice } from '../../view-models/blender-bottleneck'
 import { bedKindOf } from '../../view-models/hive-status'
 import { houseJournal } from '../../view-models/blender-house'
 import TutorialCoach from '../TutorialCoach/TutorialCoach.vue'
@@ -200,33 +200,6 @@ function canPlantBed(variety: Variety): boolean {
   const option = buildMenuItems.value.find((o) => o.kind === bedKindOf(variety))
   return !!option && option.price !== null && !option.locked && option.lockedAt === undefined
 }
-const liveAdvice = computedFromGame(() => keeperAdvice(session.game, trade.value.active?.rows ?? [], canPlantBed))
-// Совет держится не меньше ADVICE_HOLD_MS: пасечник сам собирает мёд и поливает, и узкое место меняется каждые
-// пару секунд — без задержки совет мелькает и пропадает раньше, чем его прочитаешь.
-const ADVICE_HOLD_MS = 10000
-const advice = ref(liveAdvice.value)
-let adviceAt = 0
-let adviceTimer: ReturnType<typeof setTimeout> | undefined
-function takeAdvice() {
-  clearTimeout(adviceTimer)
-  adviceTimer = undefined
-  advice.value = liveAdvice.value
-  adviceAt = Date.now()
-}
-watch(
-  () => liveAdvice.value.text,
-  (text) => {
-    if (text === advice.value.text || adviceTimer) return
-    const wait = adviceAt + ADVICE_HOLD_MS - Date.now()
-    if (wait <= 0) takeAdvice()
-    else adviceTimer = setTimeout(takeAdvice, wait)
-  },
-)
-// открыл панель пасечника — свежий совет сразу
-watch(
-  () => selected.value?.kind === 'keeper',
-  (open) => open && takeAdvice(),
-)
 /** «Показать» в совете пасечника: меню построек или камера к постройке и её панель. */
 function showAdvice(target: AdviceTarget) {
   if (target.kind === 'build') return openShop('build')
@@ -1457,6 +1430,34 @@ onMounted(() => {
   clock = requestAnimationFrame(step)
   scheduleEvent(EVENT_FIRST_SEC)
 })
+const liveAdvice = computedFromGame(() => keeperAdvice(session.game, trade.value.active?.rows ?? [], canPlantBed))
+// Внизу скрипта: совет читает buildMenuItems и trade — раньше их объявления нельзя.
+// Совет держится не меньше ADVICE_HOLD_MS: пасечник сам собирает мёд и поливает, и узкое место меняется каждые
+// пару секунд — без задержки совет мелькает и пропадает раньше, чем его прочитаешь.
+const ADVICE_HOLD_MS = 10000
+const advice = ref<KeeperAdvice>({ text: '', target: null })
+let adviceAt = 0
+let adviceTimer: ReturnType<typeof setTimeout> | undefined
+function takeAdvice() {
+  clearTimeout(adviceTimer)
+  adviceTimer = undefined
+  advice.value = liveAdvice.value
+  adviceAt = Date.now()
+}
+watch(
+  () => liveAdvice.value.text,
+  (text) => {
+    if (text === advice.value.text || adviceTimer) return
+    const wait = adviceAt + ADVICE_HOLD_MS - Date.now()
+    if (wait <= 0) takeAdvice()
+    else adviceTimer = setTimeout(takeAdvice, wait)
+  },
+)
+// открыл панель пасечника — свежий совет сразу
+watch(
+  () => selected.value?.kind === 'keeper',
+  (open) => open && takeAdvice(),
+)
 onBeforeUnmount(() => {
   clearTimeout(eventTimer)
   clearTimeout(combTimer)
