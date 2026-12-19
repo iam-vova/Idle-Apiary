@@ -36,7 +36,7 @@ const pips = computed(() => ({
     <PanelHead
       :title="extractor ? 'Медогонка' : 'Лавка'"
       :help="extractor ? BUILDING_HELP.extractor : BUILDING_HELP.shop"
-      :sub="`Уровень ${level}`"
+      :sub="extractor ? 'Переработка мёда' : 'Продажа мёда'"
       :pips="pips"
       @close="$emit('close')"
     >
@@ -47,12 +47,12 @@ const pips = computed(() => ({
     </PanelHead>
     <div class="game-panel__scroll">
       <!-- что делает постройка — в «?»; здесь только цифры -->
-      <div class="workshop-panel__stats">
-        <p class="workshop-panel__stat">
+      <div class="game-panel__stats">
+        <div>
           <small>{{ extractor ? 'Переработка' : 'Цена мёда' }}</small>
           <b>×{{ String(extractor ? farm.extractorSpeed : farm.shopPriceMultiplier).replace('.', ',') }}</b>
-        </p>
-        <p class="workshop-panel__stat">
+        </div>
+        <div>
           <small>{{ extractor ? 'Мёда в минуту' : 'Доход в минуту' }}</small>
           <b>
             <template v-if="extractor">≈ {{ perMinute(farm.farmHoneyPerMin) }}</template>
@@ -61,7 +61,7 @@ const pips = computed(() => ({
               <i class="game-icon game-icon--coin" aria-hidden="true"></i>
             </template>
           </b>
-        </p>
+        </div>
       </div>
       <h3 v-if="price !== null" class="game-panel__label">Улучшения</h3>
       <RowButton

@@ -21,7 +21,14 @@ const props = withDefaults(
   }>(),
   { closable: true },
 )
-defineEmits<{ harvest: []; bee: []; upgrade: []; flower: []; spec: [spec: HiveSpec | null]; close: [] }>()
+defineEmits<{
+  harvest: []
+  bee: []
+  upgrade: []
+  flower: []
+  spec: [spec: HiveSpec | null]
+  close: []
+}>()
 /** «Восковой шедевр»: направление улья — выбор между монетами и материалом для статуи. */
 const SPECS: { id: HiveSpec | null; title: string; text: string }[] = [
   { id: 'honey', title: 'Мёд', text: 'дороже мёд, мало сот' },
@@ -50,7 +57,7 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
     <PanelHead
       :title="`Улей ${farm.hiveNumber}`"
       :help="BUILDING_HELP.hive"
-      :sub="`Уровень ${farm.level} · ${farm.honeyName}`"
+      :sub="farm.honeyName"
       :pips="pips"
       :closable="closable"
       @close="$emit('close')"
@@ -80,12 +87,11 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
       </div>
       <template v-if="farm.combMax">
         <h3 class="game-panel__label">Направление улья</h3>
-        <div class="hive-panel__specs" role="radiogroup" aria-label="Направление улья">
+        <div class="game-panel__segmented" role="radiogroup" aria-label="Направление улья">
           <button
             v-for="s in SPECS"
             :key="s.title"
-            class="hive-panel__spec"
-            :class="{ 'hive-panel__spec--on': farm.spec === s.id }"
+            :class="{ 'is-on': farm.spec === s.id }"
             role="radio"
             :aria-checked="farm.spec === s.id"
             @click="$emit('spec', s.id)"

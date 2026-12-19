@@ -25,11 +25,11 @@ defineEmits<{ prioritize: [index: number]; close: [] }>()
       <img :src="keeper" alt="" />
     </PanelHead>
     <div class="game-panel__scroll">
-      <p class="game-panel__card">
-        <span class="keeper-panel__now">Сейчас: {{ current ?? 'ничего' }}</span>
-      </p>
+      <div class="game-panel__card">
+        <h3>Сейчас: {{ current ?? 'ничего' }}</h3>
+      </div>
       <h3 class="game-panel__label">Очередь</h3>
-      <p v-if="!queued.length" class="keeper-panel__empty">Пока пусто — пасечник успевает всё.</p>
+      <p v-if="!queued.length" class="game-panel__text">Пока пусто — пасечник успевает всё.</p>
       <RowButton
         v-for="(task, i) in queued"
         :key="`${i}-${task}`"
@@ -41,7 +41,7 @@ defineEmits<{ prioritize: [index: number]; close: [] }>()
         @click="$emit('prioritize', i)"
       />
       <h3 class="game-panel__label">Совет</h3>
-      <p class="game-panel__card keeper-panel__hint">{{ hint }}</p>
+      <p class="game-panel__advice">{{ hint }}</p>
     </div>
   </div>
 </template>

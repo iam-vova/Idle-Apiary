@@ -1,78 +1,12 @@
-// Панель воскоплавки: цепочка соты → воск, карточки изделий с полоской отливки, строка состояния, улучшение.
+// Панель воскоплавки: воск в плашке, изделия строками-карточками с полоской отливки, строка состояния, улучшение.
 .melter-panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  &__raw {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  &__res {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    padding: 6px 10px 6px 6px;
-    background: #f6e6bd;
-    border-radius: 14px;
-    > img {
-      flex: none;
-      width: 40px;
-      height: 40px;
-    }
-    span {
-      display: flex;
-      flex-direction: column;
-      line-height: 1.15;
-    }
-    small {
-      font-size: 12px;
-      font-weight: 700;
-      color: #6b4a2b;
-    }
-    b {
-      font-size: 17px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-    > em {
-      margin-left: auto;
-      font-size: 13px;
-      font-style: normal;
-      font-weight: 800;
-      color: #4f7a2a;
-    }
-  }
-  &__label {
-    margin: 2px 0 -4px;
-    font-size: 14px;
-    color: #6b4a2b;
-  }
-  // Строки изделий: значок, название, рецепт и цена, полоска хода; справа — склад
   &__goods {
     display: flex;
     flex-direction: column;
     gap: 8px;
-  }
-  &__good {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    padding: 8px 12px 8px 8px;
-    background: #fff8e6;
-    border: 3px solid transparent;
-    border-radius: 16px;
-    box-shadow: 0 2px 0 rgb(107 74 43 / 15%);
-    > img {
-      flex: none;
-      width: 52px;
-      height: 52px;
-    }
-    &--casting {
-      background: #e3f0cf;
-    }
   }
   &__info {
     display: flex;
@@ -106,28 +40,14 @@
     flex: none;
     font-size: 15px;
     font-weight: 800;
+    font-variant-numeric: tabular-nums;
   }
-  &__cast.game-bar {
-    flex: none;
-    height: 8px;
+  &__cast {
     margin-top: 2px;
-    border-width: 1px;
   }
   // набирается воск на изделие — янтарная полоска; отливка — обычная
   &__cast--wax .game-bar__fill {
     background: #e0a43a;
-  }
-  // Что отливается сейчас — одна строка постоянной высоты
-  &__status {
-    min-height: 1.4em;
-    margin: 0;
-    overflow: hidden;
-    font-size: 14px;
-    font-weight: 700;
-    text-align: center;
-    color: #8a4a1e;
-    white-space: nowrap;
-    text-overflow: ellipsis;
   }
   &__new {
     font-weight: 800;

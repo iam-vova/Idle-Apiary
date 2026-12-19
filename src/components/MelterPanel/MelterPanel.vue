@@ -19,7 +19,7 @@ defineEmits<{ close: []; upgrade: [] }>()
     <PanelHead
       title="Воскоплавка"
       :help="melter.help"
-      :sub="`Ур. ${melter.level}`"
+      sub="Воск, бруски и свечи"
       :pips="{
         level: melter.level,
         max: melter.maxLevel,
@@ -31,14 +31,12 @@ defineEmits<{ close: []; upgrade: [] }>()
       <img :src="BUILDING_ICONS.melter" alt="" />
     </PanelHead>
     <div class="game-panel__scroll">
-      <div class="melter-panel__raw">
-        <div class="melter-panel__res" title="Воск приходит с каждой банки мёда">
+      <div class="game-panel__chips" title="Воск приходит с каждой банки мёда">
+        <div>
           <img :src="RAW_ICONS.wax" alt="" />
-          <span>
-            <small>Воск</small>
-            <b>{{ melter.wax }}</b>
-          </span>
-          <em :class="{ 'melter-panel__wait': !melter.income }">{{ melter.income ?? 'ульи не варят мёд' }}</em>
+          <b>{{ melter.wax }}</b>
+          <small>воска</small>
+          <small class="is-trend">{{ melter.income ?? 'ульи не варят мёд' }}</small>
         </div>
       </div>
 
@@ -46,8 +44,8 @@ defineEmits<{ close: []; upgrade: [] }>()
         <div
           v-for="g in melter.goods"
           :key="g.good"
-          class="melter-panel__good"
-          :class="{ 'melter-panel__good--casting': melter.casting === g.good }"
+          class="game-panel__card game-panel__card--row"
+          :class="{ 'game-panel__card--active': melter.casting === g.good }"
         >
           <img :src="GOODS_ICONS[g.good]" alt="" />
           <span class="melter-panel__info">
@@ -57,14 +55,17 @@ defineEmits<{ close: []; upgrade: [] }>()
               {{ g.wax }}
               <span class="melter-panel__time">отливка {{ g.time }} сек</span>
             </span>
-            <span class="game-bar melter-panel__cast" :class="{ 'melter-panel__cast--wax': g.bar?.kind === 'wax' }">
+            <span
+              class="game-bar game-bar--thin melter-panel__cast"
+              :class="{ 'melter-panel__cast--wax': g.bar?.kind === 'wax' }"
+            >
               <span class="game-bar__fill" :style="{ width: `${(g.bar?.value ?? 0) * 100}%` }"></span>
             </span>
           </span>
           <span class="melter-panel__stock" title="На складе">{{ g.stock }} / {{ g.cap }}</span>
         </div>
       </div>
-      <p class="melter-panel__status">{{ melter.status }}</p>
+      <p class="game-panel__status">{{ melter.status }}</p>
 
       <h3 v-if="melter.upgrade" class="game-panel__label">Улучшения</h3>
       <RowButton

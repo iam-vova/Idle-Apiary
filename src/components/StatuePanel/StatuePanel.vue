@@ -11,7 +11,14 @@ import RowButton from '../RowButton/RowButton.vue'
  * Статуя под покрывалом до самого конца; когда готовы все детали — «Снять покрывало».
  */
 defineProps<{ statue: StatueView; coins: number; ready: boolean }>()
-defineEmits<{ pedestal: []; workshop: []; part: [id: StatuePartId]; reveal: []; finish: []; close: [] }>()
+defineEmits<{
+  pedestal: []
+  workshop: []
+  part: [id: StatuePartId]
+  reveal: []
+  finish: []
+  close: []
+}>()
 </script>
 
 <template>
@@ -45,12 +52,12 @@ defineEmits<{ pedestal: []; workshop: []; part: [id: StatuePartId]; reveal: []; 
       </RowButton>
 
       <template v-if="statue.pedestal && !statue.ready && !statue.revealed">
-        <div class="statue-panel__stock">
-          <div class="statue-panel__flow">
+        <div class="game-panel__stats">
+          <div>
             <small>Соты в мастерской</small>
             <b>{{ statue.raw }}</b>
           </div>
-          <div class="statue-panel__flow statue-panel__flow--wax">
+          <div class="is-accent">
             <small>Чистый воск</small>
             <b>{{ statue.wax }}</b>
           </div>
@@ -72,21 +79,30 @@ defineEmits<{ pedestal: []; workshop: []; part: [id: StatuePartId]; reveal: []; 
           <img :src="BUILDING_ICONS.workshop" alt="" class="statue-panel__icon" />
         </RowButton>
 
-        <div v-if="statue.craft" class="statue-panel__craft">
-          <small>Лепится: {{ statue.craft.title }}</small>
-          <span class="statue-panel__bar" aria-hidden="true">
-            <i :style="{ width: `${statue.craft.progress * 100}%` }"></i>
+        <div v-if="statue.craft" class="game-panel__card game-panel__card--active">
+          <h3>Лепится: {{ statue.craft.title }}</h3>
+          <span class="game-bar game-bar--thin" aria-hidden="true">
+            <span class="game-bar__fill" :style="{ width: `${statue.craft.progress * 100}%` }"></span>
           </span>
         </div>
 
-        <p class="statue-panel__label">Детали · {{ statue.done }} / {{ statue.total }}</p>
+        <h3 class="game-panel__label">Детали · {{ statue.done }} / {{ statue.total }}</h3>
         <ul class="statue-panel__parts">
           <li
             v-for="part in statue.parts"
             :key="part.id"
-            :class="`statue-panel__part statue-panel__part--${part.state}`"
+            class="game-panel__card game-panel__card--row"
+            :class="{
+              'game-panel__card--done': part.state === 'done',
+              'game-panel__card--active': part.state === 'craft',
+            }"
           >
-            <span class="statue-panel__part-text">
+            <span
+              class="statue-panel__part-text"
+              :class="{
+                'statue-panel__part-text--locked': part.state === 'locked',
+              }"
+            >
               <b>{{ part.title }}</b>
               <small>
                 {{ part.wax }} воска

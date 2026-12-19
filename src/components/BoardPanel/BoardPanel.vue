@@ -138,7 +138,7 @@ const showOffers = computed(
       </section>
 
       <template v-if="showOffers">
-        <h3 v-if="trade.active" class="game-panel__label">Можно взять в очередь</h3>
+        <h3 class="game-panel__label">{{ trade.active ? 'Можно взять в очередь' : 'Заказы' }}</h3>
         <article v-for="(offer, i) in trade.offers" :key="offer.id" class="board-panel__offer">
           <div class="board-panel__offer-body">
             <h3>{{ offer.customer }}</h3>

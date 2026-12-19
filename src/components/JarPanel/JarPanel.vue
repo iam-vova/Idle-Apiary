@@ -42,13 +42,12 @@ defineEmits<{ share: [value: number]; finish: []; close: [] }>()
         </button>
       </template>
       <template v-else>
-        <p class="jar-panel__label">Доля мёда в банку</p>
-        <div class="jar-panel__shares" role="radiogroup" aria-label="Доля мёда в банку">
+        <h3 class="game-panel__label">Доля мёда в банку</h3>
+        <div class="game-panel__segmented" role="radiogroup" aria-label="Доля мёда в банку">
           <button
             v-for="value in JAR_RULES.shares"
             :key="value"
-            class="jar-panel__share"
-            :class="{ 'jar-panel__share--on': jar.share === value }"
+            :class="{ 'is-on': jar.share === value }"
             role="radio"
             :aria-checked="jar.share === value"
             @click="$emit('share', value)"
@@ -57,8 +56,8 @@ defineEmits<{ share: [value: number]; finish: []; close: [] }>()
           </button>
         </div>
 
-        <div class="jar-panel__flows">
-          <div class="jar-panel__flow">
+        <div class="game-panel__stats">
+          <div>
             <small>На продажу · {{ (1 - jar.share) * 100 }}%</small>
             <b>
               +{{ coins(jar.coinsPerMin) }}
@@ -66,7 +65,7 @@ defineEmits<{ share: [value: number]; finish: []; close: [] }>()
               /мин
             </b>
           </div>
-          <div class="jar-panel__flow jar-panel__flow--jar">
+          <div class="is-accent">
             <small>В банку · {{ jar.share * 100 }}%</small>
             <b>+{{ perMinute(jar.toJarPerMin) }} мёда/мин</b>
           </div>

@@ -28,6 +28,13 @@
     color: #4a2f17;
     white-space: nowrap;
   }
+  // Тонкая полоса хода без подписи (отливка, лепка).
+  &--thin {
+    flex: none;
+    height: 10px;
+    border-width: 1px;
+    border-radius: 6px;
+  }
   &--nectar &__fill {
     background: #ffd45e;
   }
