@@ -74,6 +74,11 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
           <b>{{ farm.crew }}</b>
           <small>/ {{ farm.crewMax }} пчёл</small>
         </div>
+        <div v-if="farm.crew && farm.shopOwned" title="Мёда в минуту — по самому узкому месту улья">
+          <i class="game-icon game-icon--jar" aria-hidden="true"></i>
+          <b>{{ perMinute(farm.honeyPerMin) }}</b>
+          <small>мёда/мин</small>
+        </div>
         <div v-if="!farm.shopOwned">
           <i class="game-icon game-icon--jar" aria-hidden="true"></i>
           <b>{{ farm.honey }}</b>
@@ -101,8 +106,6 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
           </button>
         </div>
       </template>
-      <p v-if="farm.crew" class="game-panel__text">Производит ≈ {{ perMinute(farm.honeyPerMin) }} мёда в минуту</p>
-      <p v-if="farm.shopOwned" class="game-panel__text">Мёд сразу уходит в заказ или продаётся лавкой</p>
 
       <div class="game-panel__meter">
         <i class="game-icon game-icon--drop" aria-hidden="true"></i>
