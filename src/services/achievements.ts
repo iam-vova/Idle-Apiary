@@ -133,7 +133,7 @@ const RULES: Record<string, (c: AchievementContext) => boolean> = {
   // все места цветников на карте заняты, и каждый цветник — на последнем уровне
   'flower-paradise': ({ game, config = CONFIG }) =>
     game.flowers.length >= allSlots(config).filter((s) => s.kind === 'flower').length &&
-    game.flowers.every((f) => bedUpgradePrice(config, f) === null),
+    game.flowers.every((f) => bedUpgradePrice(config, f, game.flowers) === null),
   'honey-tycoon': ({ game }) => game.stats.coinsEarned >= 100_000,
   automation: ({ game, config = CONFIG }) => !!game.shop && !!wellOf(config, game.wellLevel)?.auto,
   'apiary-done': ({ finished }) => finished.includes('apiary'),

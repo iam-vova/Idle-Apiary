@@ -60,7 +60,7 @@ export function keeperAdvice(
           case 'plant':
             return { text: `Пчёлам улья ${n} мало цветов — посади ещё цветник «${name}»`, target: { kind: 'build' } }
           case 'care': {
-            const bed = state.flowers.find((f) => f.variety === hive.variety && bedUpgradePrice(CONFIG, f) !== null)
+            const bed = state.flowers.find((f) => f.variety === hive.variety && bedUpgradePrice(CONFIG, f, state.flowers) !== null)
             if (bed)
               return {
                 text: `Пчёлам мало цветов — улучши уход за цветником «${name}»`,
