@@ -1,4 +1,6 @@
 import type { Homestead } from '../game/slice/homestead'
+import { JAR_RULES } from '../game/slice/jar'
+import { STATUE_PARTS } from '../game/slice/statue'
 import { coins } from './blender-farm'
 
 export interface HouseStatRow {
@@ -21,13 +23,19 @@ const duration = (seconds: number) => {
   return m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${m} мин`
 }
 
-/** Дом: короткие итоги хозяйства — только чтение состояния. */
+/** Дом: короткие итоги хозяйства — только чтение состояния. Вместо заказов в историях без них — их цель. */
 export function houseJournal(s: Homestead): HouseJournal {
-  const st = s.game.stats
+  const st = s.game.stats,
+    { jar, statue } = s.game
+  const goal: HouseStatRow = statue
+    ? { label: 'Деталей статуи', value: `${statue.parts.length} / ${STATUE_PARTS.length}` }
+    : jar
+      ? { label: 'Мёда в банке', value: `${coins(Math.floor(jar.filled))} / ${coins(JAR_RULES.target)}` }
+      : { label: 'Заказов выполнено', value: coins(st.ordersShipped) }
   return {
     stats: [
       { label: 'Мёда собрано', value: jars(Math.floor(st.honeyProduced)) },
-      { label: 'Заказов выполнено', value: coins(st.ordersShipped) },
+      goal,
       { label: 'Монет заработано', value: coins(st.coinsEarned) },
       { label: 'Время на пасеке', value: duration(s.game.time) },
     ],

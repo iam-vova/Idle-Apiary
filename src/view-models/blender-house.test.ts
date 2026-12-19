@@ -24,4 +24,12 @@ describe('итоги дома', () => {
     expect(j.stats[0]?.value).toBe('21 банка')
     expect(j.stats[3]?.value).toBe('1 ч 5 мин')
   })
+  it('в «Большой банке» вместо заказов — сколько мёда в банке', () => {
+    const s = fresh()
+    s.game.jar = { filled: 241.6, share: 0.25, carry: 0, price: 1 } as NonNullable<typeof s.game.jar>
+    expect(houseJournal(s).stats[1]).toMatchObject({
+      label: 'Мёда в банке',
+      value: expect.stringMatching(/^241 \/ 1\s000$/),
+    })
+  })
 })
