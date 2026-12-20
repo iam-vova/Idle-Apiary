@@ -35,7 +35,9 @@
       box-shadow: 0 2px 0 #5a3a1e;
     }
   }
+  // высота — на две строки при любом режиме: панель не прыгает при переключении
   &__mode-text {
+    min-height: calc(2 * 1.3em);
     margin-top: -2px;
     font-size: 13px;
     font-weight: 700;
