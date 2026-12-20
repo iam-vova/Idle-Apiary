@@ -1,6 +1,6 @@
 /**
  * Свой проигрыватель Spine-экспорта (JSON 4.x + .atlas) для Canvas 2D — без официальных библиотек Spine.
- * Умеет то, что есть в наших файлах: кости (сдвиг, поворот, масштаб), слоты с прозрачностью и additive,
+ * Умеет то, что есть в наших файлах: кости (сдвиг, поворот, масштаб; наследование только положения — onlyTranslation), слоты с прозрачностью и additive,
  * прямоугольные вложения из атласа, скины (вложение ищется в скине, затем в default); таймлайны rotate / translate / scale костей, alpha и смены вложения
  * слотов, линейно или ступенькой. Сетки, IK и деформация не поддерживаются — встретятся, будут пропущены.
  */
@@ -13,6 +13,8 @@ interface BoneData {
   rotation: number
   scaleX: number
   scaleY: number
+  /** От родителя — только положение (струя воска остаётся вертикальной, как бы ни наклонялся ковш). */
+  onlyTranslation?: boolean
 }
 interface Region {
   x: number
@@ -117,6 +119,7 @@ export function parseSkeleton(json: any, atlas: Map<string, Region>): SkeletonDa
       rotation: b.rotation ?? 0,
       scaleX: b.scaleX ?? 1,
       scaleY: b.scaleY ?? 1,
+      ...(b.inherit === 'onlyTranslation' ? { onlyTranslation: true } : {}),
     }
   })
   const skin = (json.skins ?? []).find((s: any) => s.name === 'default')?.attachments ?? {}
@@ -340,10 +343,12 @@ export function drawSkeleton(
           ? [1, 0, 0, 1, 0, 0]
           : [world[p]!, world[p + 1]!, world[p + 2]!, world[p + 3]!, world[p + 4]!, world[p + 5]!]
     const o = i * 6
-    world[o] = pa * la + pb * lc
-    world[o + 1] = pa * lb + pb * ld
-    world[o + 2] = pc * la + pd * lc
-    world[o + 3] = pc * lb + pd * ld
+    // onlyTranslation: поворот и масштаб — свои, от родителя — только где стоять
+    const [ra, rb, rc, rd] = b.onlyTranslation ? [1, 0, 0, 1] : [pa, pb, pc, pd]
+    world[o] = ra * la + rb * lc
+    world[o + 1] = ra * lb + rb * ld
+    world[o + 2] = rc * la + rd * lc
+    world[o + 3] = rc * lb + rd * ld
     world[o + 4] = pa * l.x + pb * l.y + px
     world[o + 5] = pc * l.x + pd * l.y + py
   })

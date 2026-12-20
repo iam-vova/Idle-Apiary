@@ -1,0 +1,10 @@
+wax-pour.png
+size: 1024,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+ladle
+bounds: 4,4,900,322
+wax-stream
+bounds: 916,4,69,480

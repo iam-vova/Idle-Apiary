@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import ladle from '../../assets/wax-pour/ladle.webp'
-import stream from '../../assets/wax-pour/stream.webp'
 import candles from '../../assets/wax-pour/candles.webp'
 import bars from '../../assets/wax-pour/bars.webp'
 import moldRound from '../../assets/wax-pour/mold-round.webp'
@@ -10,6 +8,8 @@ import moldBar from '../../assets/wax-pour/mold-bar.webp'
 import moldBarCavity from '../../assets/wax-pour/mold-bar-cavity.png'
 import moldHex from '../../assets/wax-pour/mold-hex.webp'
 import moldHexCavity from '../../assets/wax-pour/mold-hex-cavity.png'
+import { drawSkeleton, type SkeletonData } from '../../rendering/spine/skeleton'
+import { loadWaxPour, waxPourPage } from '../../rendering/spine/wax-pour'
 import {
   WAX_PERFECT,
   createWaxPour,
@@ -74,9 +74,19 @@ const MOLDS: Record<
   },
   hex: { img: moldHex, cavity: moldHexCavity, w: 230, ratio: 358 / 420, top: 0.087, bottom: 0.911, name: 'Форма-сота' },
 }
-/** Сцена 320×300: ковш сверху, носик — в центре; форма стоит внизу. */
-const STAGE_H = 300
-const SPOUT = { x: 160, y: 38 }
+/** Сцена 320×346: ковш сверху, носик — в центре; форма стоит внизу. */
+const STAGE_W = 320
+const dpr = window.devicePixelRatio || 1
+const STAGE_H = 346
+/**
+ * Ковш — Spine-скелет: начало координат под носиком, номинальный конец струи (172 ед. от носика при литье) — там же.
+ * Ставим начало в (160, LADLE_Y), а длину струи (кость stream_length) тянем до поверхности воска.
+ */
+const LADLE_Y = 132
+const LADLE_SCALE = 0.3
+const STREAM_UNITS = 172
+/** Холст ковша выше сцены на столько: ручка при наклоне уходит вверх. */
+const PAD = 50
 const mold = computed(() => MOLDS[pour.value.mold])
 const moldH = computed(() => mold.value.w * mold.value.ratio)
 const moldTop = computed(() => STAGE_H - 8 - moldH.value)
@@ -85,6 +95,57 @@ const frac = (level: number) => mold.value.bottom - level * (mold.value.bottom -
 const pct = (level: number) => `${frac(level) * 100}%`
 /** Где струя касается воска (или дна) — в координатах сцены. */
 const streamEnd = computed(() => moldTop.value + frac(pour.value.level) * moldH.value)
+
+// --- ковш: клипы idle → pour_start → pour_loop, по отпусканию pour_stop → idle (как в примере набора) ---
+type LadleClip = 'idle' | 'pour_start' | 'pour_loop' | 'pour_stop'
+const canvas = ref<HTMLCanvasElement | null>(null)
+let skeleton: SkeletonData | null = null
+let page: HTMLImageElement | null = null
+let clip: LadleClip = 'idle'
+let clipTime = 0
+let pouring = false
+function setPouring(on: boolean) {
+  if (on === pouring) return
+  pouring = on
+  if (on) {
+    clip = 'pour_start'
+    clipTime = 0
+  } else if (clip === 'pour_start' && clipTime < 0.09) {
+    clip = 'idle' // короткое касание — струя не успела появиться
+    clipTime = 0
+  } else {
+    // отпустили посреди наклона — начинаем возврат с той же позы, без внезапной полной струи
+    clipTime = clip === 'pour_start' ? Math.min(0.19, (1 - Math.min(1, clipTime / 0.34)) * 0.2) : 0
+    clip = 'pour_stop'
+  }
+}
+function drawLadle(dt: number) {
+  const ctx = canvas.value?.getContext('2d')
+  if (!ctx || !skeleton || !page) return
+  setPouring(hold.value && pour.value.result === null && !done.value)
+  clipTime += dt
+  const duration = skeleton.animations[clip]?.duration ?? 1
+  if (clip === 'pour_start' && clipTime >= duration) [clip, clipTime] = ['pour_loop', clipTime - duration]
+  else if (clip === 'pour_stop' && clipTime >= duration) [clip, clipTime] = ['idle', 0]
+  else if (clip === 'idle' || clip === 'pour_loop') clipTime %= duration
+  const dpr = window.devicePixelRatio || 1
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.clearRect(0, 0, STAGE_W, STAGE_H + PAD)
+  const length = Math.max(0.015, (streamEnd.value - LADLE_Y) / (STREAM_UNITS * LADLE_SCALE) + 1)
+  drawSkeleton(
+    ctx,
+    skeleton,
+    page,
+    clip,
+    clipTime,
+    { x: STAGE_W / 2, y: LADLE_Y + PAD, scale: LADLE_SCALE },
+    new Set(),
+    undefined,
+    {
+      bones: { stream_length: { scaleY: length } },
+    },
+  )
+}
 const verdict = computed(() => {
   const p = pour.value
   if (p.result === null) return ''
@@ -101,6 +162,7 @@ function loop(now: number) {
   last = now
   stepWaxPour(game, dt, hold.value)
   if (done.value) hold.value = false
+  drawLadle(dt)
   frame = requestAnimationFrame(loop)
 }
 const press = (on: boolean) => {
@@ -111,8 +173,12 @@ const onKey = (e: KeyboardEvent) => {
   e.preventDefault()
   press(e.type === 'keydown')
 }
-onMounted(() => {
+onMounted(async () => {
   frame = requestAnimationFrame(loop)
+  const img = new Image()
+  img.src = waxPourPage
+  ;[skeleton] = await Promise.all([loadWaxPour(), img.decode()])
+  page = img
   window.addEventListener('keydown', onKey)
   window.addEventListener('keyup', onKey)
 })
@@ -178,18 +244,6 @@ function close() {
         @pointercancel="press(false)"
         @contextmenu.prevent
       >
-        <img
-          v-if="pour.flow > 0.01"
-          class="wax-pour-game__stream"
-          :src="stream"
-          alt=""
-          :style="{
-            left: `${SPOUT.x}px`,
-            top: `${SPOUT.y}px`,
-            height: `${Math.max(0, streamEnd - SPOUT.y)}px`,
-            width: `${6 + pour.flow * 40}px`,
-          }"
-        />
         <div class="wax-pour-game__mold" :style="{ width: `${mold.w}px`, height: `${moldH}px`, top: `${moldTop}px` }">
           <img class="wax-pour-game__mold-img" :src="mold.img" alt="" draggable="false" />
           <div class="wax-pour-game__cavity" :style="{ maskImage: `url(${mold.cavity})` }">
@@ -202,13 +256,13 @@ function close() {
           <i class="wax-pour-game__mark" :style="{ top: pct(pour.hi) }"></i>
           <i class="wax-pour-game__mark" :style="{ top: pct(pour.lo) }"></i>
         </div>
-        <img
+        <canvas
+          ref="canvas"
           class="wax-pour-game__ladle"
-          :class="{ 'wax-pour-game__ladle--pour': hold && pour.result === null }"
-          :src="ladle"
-          alt=""
-          draggable="false"
-        />
+          :width="STAGE_W * dpr"
+          :height="(STAGE_H + PAD) * dpr"
+          :style="{ width: `${STAGE_W}px`, height: `${STAGE_H + PAD}px`, top: `${-PAD}px` }"
+        ></canvas>
       </button>
 
       <p class="wax-pour-game__reward" :class="{ 'wax-pour-game__reward--live': started }">
