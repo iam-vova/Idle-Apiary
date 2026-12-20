@@ -44,6 +44,26 @@ const done = computed(() => waxDone(game))
 const started = computed(() => waxStarted(game))
 const pour = computed(() => currentPour(game))
 const score = computed(() => waxScore(game))
+const productName = computed(() => (props.product === 'candle' ? 'Свечи' : 'Бруски'))
+/** «+4 восковых бруска», «+1 свеча» — конкретная награда кампании. */
+const goodsText = computed(() => {
+  const n = amount.value,
+    few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14),
+    one = n % 10 === 1 && n % 100 !== 11
+  const word =
+    props.product === 'candle'
+      ? one
+        ? 'свеча'
+        : few
+          ? 'свечи'
+          : 'свечей'
+      : one
+        ? 'восковой брусок'
+        : few
+          ? 'восковых бруска'
+          : 'восковых брусков'
+  return `+${n} ${word}`
+})
 /** Награда за уже готовые формы — растёт на глазах. */
 const amount = computed(() =>
   !started.value ? 0 : props.reward === 'coins' ? waxCoins(score.value, props.incomePerMin) : waxGoods(score.value),
@@ -77,19 +97,23 @@ const MOLDS: Record<
 /** Сцена 320×346: ковш сверху, носик — в центре; форма стоит внизу. */
 const STAGE_W = 320
 const dpr = window.devicePixelRatio || 1
-const STAGE_H = 346
+/** Верх всех форм на сцене — один: между ковшом и формой нет пустоты, какой бы ни была форма. */
+const MOLD_TOP = 122
+const STAGE_H = 330
 /**
  * Ковш — Spine-скелет: начало координат под носиком, номинальный конец струи (172 ед. от носика при литье) — там же.
  * Ставим начало в (160, LADLE_Y), а длину струи (кость stream_length) тянем до поверхности воска.
  */
-const LADLE_Y = 132
-const LADLE_SCALE = 0.3
+const LADLE_Y = 168
+const LADLE_SCALE = 0.38
 const STREAM_UNITS = 172
 /** Холст ковша выше сцены на столько: ручка при наклоне уходит вверх. */
-const PAD = 50
+const PAD = 60
+/** Холст шире сцены по бокам: ручка крупного ковша выходит вправо. */
+const PAD_X = 50
 const mold = computed(() => MOLDS[pour.value.mold])
 const moldH = computed(() => mold.value.w * mold.value.ratio)
-const moldTop = computed(() => STAGE_H - 8 - moldH.value)
+const moldTop = computed(() => MOLD_TOP)
 /** Уровень (0…1 полости) → доля высоты картинки формы. */
 const frac = (level: number) => mold.value.bottom - level * (mold.value.bottom - mold.value.top)
 const pct = (level: number) => `${frac(level) * 100}%`
@@ -130,7 +154,7 @@ function drawLadle(dt: number) {
   else if (clip === 'idle' || clip === 'pour_loop') clipTime %= duration
   const dpr = window.devicePixelRatio || 1
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  ctx.clearRect(0, 0, STAGE_W, STAGE_H + PAD)
+  ctx.clearRect(0, 0, STAGE_W + 2 * PAD_X, STAGE_H + PAD)
   const length = Math.max(0.015, (streamEnd.value - LADLE_Y) / (STREAM_UNITS * LADLE_SCALE) + 1)
   drawSkeleton(
     ctx,
@@ -138,7 +162,7 @@ function drawLadle(dt: number) {
     page,
     clip,
     clipTime,
-    { x: STAGE_W / 2, y: LADLE_Y + PAD, scale: LADLE_SCALE },
+    { x: STAGE_W / 2 + PAD_X, y: LADLE_Y + PAD, scale: LADLE_SCALE },
     new Set(),
     undefined,
     {
@@ -220,10 +244,10 @@ function close() {
         {{
           done
             ? score >= WAX_PERFECT
-              ? 'Свечи — загляденье!'
+              ? `${productName} — загляденье!`
               : score >= 0.5
-                ? 'Хорошие свечи!'
-                : 'Свечи получились'
+                ? `Хорошие ${productName.toLowerCase()}!`
+                : `${productName} получились`
             : verdict || (started ? `${mold.name}: отпусти у отметки` : 'Зажми, чтобы лить воск, и отпусти у отметки')
         }}
       </p>
@@ -247,21 +271,24 @@ function close() {
         <div class="wax-pour-game__mold" :style="{ width: `${mold.w}px`, height: `${moldH}px`, top: `${moldTop}px` }">
           <img class="wax-pour-game__mold-img" :src="mold.img" alt="" draggable="false" />
           <div class="wax-pour-game__cavity" :style="{ maskImage: `url(${mold.cavity})` }">
+            <div class="wax-pour-game__wax" :style="{ top: pct(pour.level) }"></div>
             <div
               class="wax-pour-game__band"
               :style="{ top: pct(pour.hi), height: `${(frac(pour.lo) - frac(pour.hi)) * 100}%` }"
             ></div>
-            <div class="wax-pour-game__wax" :style="{ top: pct(pour.level) }"></div>
           </div>
-          <i class="wax-pour-game__mark" :style="{ top: pct(pour.hi) }"></i>
-          <i class="wax-pour-game__mark" :style="{ top: pct(pour.lo) }"></i>
         </div>
         <canvas
           ref="canvas"
           class="wax-pour-game__ladle"
-          :width="STAGE_W * dpr"
+          :width="(STAGE_W + 2 * PAD_X) * dpr"
           :height="(STAGE_H + PAD) * dpr"
-          :style="{ width: `${STAGE_W}px`, height: `${STAGE_H + PAD}px`, top: `${-PAD}px` }"
+          :style="{
+            width: `${STAGE_W + 2 * PAD_X}px`,
+            height: `${STAGE_H + PAD}px`,
+            top: `${-PAD}px`,
+            left: `${-PAD_X}px`,
+          }"
         ></canvas>
       </button>
 
@@ -270,7 +297,7 @@ function close() {
           Свечи на продажу · {{ amount }}
           <i class="game-icon game-icon--coin" aria-hidden="true"></i>
         </template>
-        <template v-else>Изделия на склад воскоплавки · {{ amount }} шт.</template>
+        <template v-else>{{ goodsText }}</template>
       </p>
       <button v-if="done" class="game-button game-button--build game-button--wide" @click="emit('finish', score)">
         {{ reward === 'coins' ? 'Продать свечи' : 'Забрать на склад' }}
