@@ -86,7 +86,7 @@ const pips = computed(() => ({
             @click="$emit('manual', true)"
           >
             <b>Вручную · +15%</b>
-            <small>Собирайте мёд с ульев сами</small>
+            <small>Мёд с ульев — и для заказов — собираете сами</small>
           </button>
         </div>
       </template>
