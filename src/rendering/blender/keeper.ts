@@ -393,7 +393,9 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
     /** Сколько секунд не сидел на лавке. */
     sinceSit = 0,
     destination: Ground | null = null,
-    needsRoute = false
+    needsRoute = false,
+    /** Пасхалка «Медовый танец»: секунд ещё кружиться и махать (дела ждут). */
+    dancing = 0
   const queue: KeeperTask[] = []
   const play = (next: KeeperAnim) => {
     if (next !== anim) animTime = 0
@@ -504,6 +506,19 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
         else if (phase !== 'sit' && phase !== 'settle') point = clearPoint(point, options.obstacles?.() ?? []) ?? point
       }
       if (dt <= 0) return
+      if (dancing > 0) {
+        // танец: кружится по всем восьми направлениям и машет; путь и дело продолжатся после
+        dancing -= dt
+        animTime += dt
+        direction = Math.floor(dancing * 5) % 8
+        const wave = meta.animations.wave
+        if (anim !== 'wave' || animTime >= wave.frames / wave.fps) {
+          anim = 'wave'
+          animTime = 0
+        }
+        if (dancing <= 0) play('idle')
+        return
+      }
       sinceSit = phase === 'sit' ? 0 : sinceSit + dt
       if (phase === 'settle') {
         play('walk')
@@ -585,6 +600,12 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
         frame: clip.loop ? f % clip.frames : Math.min(f, clip.frames - 1),
         time: clip.loop ? animTime % (clip.frames / clip.fps) : Math.min(animTime, clip.frames / clip.fps),
       }
+    },
+    /** Пасхалка: станцевать seconds секунд. Не с ношей в руках и не на лавке. */
+    dance(seconds: number) {
+      if (phase === 'carry' || phase === 'hold' || phase === 'sit' || phase === 'settle') return false
+      dancing = seconds
+      return true
     },
     /** Праздник: если стоит без дела — поворачивается к камере и машет. */
     cheer() {

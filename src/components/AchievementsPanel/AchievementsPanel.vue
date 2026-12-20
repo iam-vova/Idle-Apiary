@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import trophy from '../../assets/game-icons/trophy.webp'
 import {
   ACHIEVEMENTS,
   ACHIEVEMENT_GROUPS,
@@ -27,15 +28,17 @@ const badges = computed(() =>
   ACHIEVEMENTS.map((a) => {
     const at = props.store.unlocked[a.id],
       open = !!at
+    // секрет, пока не найден, — без названия и подсказки, только намёк
+    const hidden = a.group === 'secret' && !open
     const p = open ? undefined : props.progress?.[a.id]
     return {
       id: a.id,
       group: a.group,
       open,
       fresh: open && at > seenAt,
-      icon: achievementIcon(a, open),
-      name: a.title,
-      text: `${a.text}.`,
+      icon: hidden ? trophy : achievementIcon(a, open),
+      name: hidden ? '???' : a.title,
+      text: hidden ? 'Секрет. Поищите на пасеке — может, что-то откликнется на нажатие.' : `${a.text}.`,
       status: open ? 'Достижение получено' : p ? `${number.format(p.now)} / ${number.format(p.goal)}` : '',
       share: p && `${(p.now / p.goal) * 100}%`,
     }

@@ -11,7 +11,7 @@ import trophy from '../assets/game-icons/trophy.webp'
  */
 const KEY = 'idle-apiary.achievements'
 
-export type AchievementGroup = 'farm' | 'stories' | 'cat'
+export type AchievementGroup = 'farm' | 'stories' | 'cat' | 'secret'
 export interface Achievement {
   id: string
   group: AchievementGroup
@@ -23,6 +23,7 @@ export const ACHIEVEMENT_GROUPS: Record<AchievementGroup, string> = {
   farm: 'Хозяйство',
   stories: 'Медовые истории',
   cat: 'Гости пасеки',
+  secret: 'Секреты',
 }
 
 export const ACHIEVEMENTS: readonly Achievement[] = [
@@ -51,7 +52,13 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     title: 'Удачный денёк',
     text: 'Поймать котика, рой и соту за одно прохождение',
   },
+  // пасхалки: пока не найдены — «???», открываются не правилом, а находкой на карте (unlockSecret)
+  { id: 'roof-cat', group: 'secret', title: 'Не будите кота', text: 'Разбудить котика, дремлющего на крыше дома' },
+  { id: 'wish-well', group: 'secret', title: 'Колодец желаний', text: 'Бросить монетку в колодец' },
+  { id: 'keeper-dance', group: 'secret', title: 'Медовый танец', text: 'Уговорить пасечника станцевать' },
 ]
+/** Пасхалки, найденные на карте. */
+export type SecretId = 'roof-cat' | 'wish-well' | 'keeper-dance'
 
 const ICONS = import.meta.glob<string>('../assets/achievements/*.webp', { eager: true, import: 'default' })
 const icon = (name: string) => ICONS[`../assets/achievements/${name}.webp`]
@@ -150,6 +157,10 @@ const RULES: Record<string, (c: AchievementContext) => boolean> = {
   'swarm-first': ({ swarms = 0 }) => swarms >= 1,
   'comb-first': ({ combs = 0 }) => combs >= 1,
   'lucky-day': ({ run = [] }) => (['cat', 'swarm', 'comb'] as const).every((e) => run.includes(e)),
+  // пасхалки открываются находкой (unlockSecret), не проверкой состояния
+  'roof-cat': () => false,
+  'wish-well': () => false,
+  'keeper-dance': () => false,
 }
 
 /** Сколько набрано у накопительных достижений: «3 / 10». Монеты — за текущее прохождение. */
@@ -172,4 +183,11 @@ export function unlockAchievements(store: AchievementStore, context: Achievement
   const fresh = ACHIEVEMENTS.filter((a) => !store.unlocked[a.id] && RULES[a.id]!(context))
   for (const a of fresh) store.unlocked[a.id] = Date.now()
   return fresh
+}
+
+/** Пасхалка найдена: открыть секретное достижение (сохранять — вызывающему). null — уже было. */
+export function unlockSecret(store: AchievementStore, id: SecretId): Achievement | null {
+  if (store.unlocked[id]) return null
+  store.unlocked[id] = Date.now()
+  return ACHIEVEMENTS.find((a) => a.id === id)!
 }

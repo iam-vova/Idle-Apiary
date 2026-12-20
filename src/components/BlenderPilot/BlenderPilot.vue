@@ -84,6 +84,8 @@ import {
   loadAchievements,
   saveAchievements,
   unlockAchievements,
+  unlockSecret,
+  type SecretId,
   type Achievement,
 } from '../../services/achievements'
 import AchievementToast from '../AchievementToast/AchievementToast.vue'
@@ -797,6 +799,11 @@ function cheat(kind: Cheat) {
     if (kind === 'party') festivalShow.value = true
     return
   }
+  if (kind === 'roofcat') {
+    cheatsOpen.value = false
+    if (!scene?.cheatRoofCat()) say('Дома на карте нет')
+    return
+  }
   if (kind === 'crank' || kind === 'wax') {
     cheatsOpen.value = false
     if (!miniBuilt(kind)) return say(kind === 'crank' ? 'Сначала постройте медогонку' : 'Сначала постройте воскоплавку')
@@ -845,9 +852,55 @@ function say(text: string) {
 }
 
 // --- Выбор и стройка ---
+// --- Пасхалки: несколько быстрых нажатий подряд на одно и то же — секретные достижения ---
+let tapKind = '',
+  tapCount = 0,
+  tapAt = 0
+/** Сколько раз подряд нажали на это (паузы не больше 1,2 с). */
+function tapStreak(kind: string) {
+  const now = performance.now()
+  tapCount = kind === tapKind && now - tapAt < 1200 ? tapCount + 1 : 1
+  tapKind = kind
+  tapAt = now
+  return tapCount
+}
+function secretFound(id: SecretId) {
+  const fresh = unlockSecret(achievements.value, id)
+  if (!fresh) return
+  saveAchievements(achievements.value)
+  achievementToasts.value.push(fresh)
+  if (achievementToasts.value.length === 1) showNextAchievement()
+}
+function easterEggs(kind: string) {
+  const n = tapStreak(kind)
+  if (kind === 'house' && n >= 5) {
+    const at = scene?.wakeRoofCat()
+    if (!at) return
+    tapCount = 0
+    sfx.cat()
+    say('Мрр… Котик-пчёлка проснулся и улетел по своим делам')
+    secretFound('roof-cat')
+  } else if (kind === 'well' && n >= 7) {
+    tapCount = 0
+    session.game.coins += 1
+    sfx.splash()
+    flyCoins(scene?.placeScreenPoint('well', 1) ?? { x: 0, y: 0 }, 1)
+    say('Буль! Монетка на дне — желание загадано')
+    secretFound('wish-well')
+    commit()
+  } else if (kind === 'keeper' && n >= 10) {
+    if (!scene?.keeperDance(3)) return
+    tapCount = 0
+    sfx.festival()
+    say('Пасечник не удержался — медовый танец!')
+    secretFound('keeper-dance')
+  }
+}
+
 function select(value: SceneSelection | null) {
   questLog.value = false
   if (!value) return closePanel()
+  if (!VALLEY_PLAYTEST) easterEggs(value.kind)
   // В «Большой банке» банка выбирается как площадка фестиваля (её точка в планировке сценария — на месте колодца).
   if (JAR && value.kind === 'festival') return openJar()
   jarOpen.value = false
