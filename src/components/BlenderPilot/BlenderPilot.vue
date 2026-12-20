@@ -654,6 +654,16 @@ function showJarSales(events: GameEvent[], now: number) {
   }
   jarSales.clear()
 }
+/** Кампания: лавка продала мёд — монеты летят от лавки к счётчику, раз в 1,5 с суммой за это время. */
+let shopSales = 0
+let shopSalesAt = 0
+function showShopSales(events: GameEvent[], now: number) {
+  for (const e of events) if (e.type === 'honey' && e.by === 'shop') shopSales += e.coins
+  if (shopSales <= 0 || now - shopSalesAt < 1500 || !scene) return
+  shopSalesAt = now
+  flyCoins(scene.placeScreenPoint('shop', 1.6), shopSales)
+  shopSales = 0
+}
 /** Видимое наполнение банки: плавно догоняет долетевший мёд. */
 function jarDisplay(dt: number) {
   const target = Math.max(0, (session.game.jar?.filled ?? 0) - jarHeld) / jar.value.target
@@ -1423,6 +1433,7 @@ function step(now: number) {
     if (advanceBlenderProduction(session, (now - previous) * speed.value, events)) revision.value++
     flyOrderHoney(order)
     if (JAR) showJarSales(events, now)
+    else showShopSales(events, now)
     // лавка продала мёд — сцена показывает продажу на прилавке
     if (events.some((e) => e.type === 'honey' && e.by === 'shop' && e.coins > 0)) scene?.shopSale()
   }
