@@ -55,5 +55,10 @@ export function stepCrank(c: CrankState, dt: number, hold: boolean) {
 
 /** Насколько полно ведро, 0…1. */
 export const crankScore = (c: CrankState) => Math.min(1, c.honey / CRANK_SECONDS)
-/** Переработка ×2 на 15–90 секунд: даже неудачная попытка что-то даёт. */
-export const crankBoostSec = (score: number) => Math.round(15 + 75 * Math.min(1, Math.max(0, score)))
+/** Ведро от этой доли — «идеально»: полные 90 секунд, без требования 100 % (зона плавает). */
+export const CRANK_PERFECT = 0.9
+/**
+ * Переработка ×2: начал крутить, но мимо зоны — 15 с; ведро наполовину — ~55 с; от 90 % — 90 с.
+ * Не начал (закрыл окно до первого нажатия) — награды нет вовсе: таймер идёт только с нажатия.
+ */
+export const crankBoostSec = (score: number) => Math.round(15 + 75 * Math.min(1, Math.max(0, score) / CRANK_PERFECT))

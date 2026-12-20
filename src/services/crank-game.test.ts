@@ -43,9 +43,10 @@ describe('мини-игра «Медогонка»', () => {
     c.speed = crankZoneCenter(c.time!) + 0.3
     expect(crankFlow(c)).toBe(0.2)
   })
-  it('награда: переработка ×2 на 15–90 секунд', () => {
+  it('награда: мимо зоны — 15 с, половина ведра — ~55 с, от 90 % — 90 с', () => {
     expect(crankBoostSec(0)).toBe(15)
+    expect(crankBoostSec(0.5)).toBe(57)
+    expect(crankBoostSec(0.9)).toBe(90)
     expect(crankBoostSec(1)).toBe(90)
-    expect(crankBoostSec(0.5)).toBe(53)
   })
 })

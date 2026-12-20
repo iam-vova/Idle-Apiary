@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import {
+  CRANK_PERFECT,
   CRANK_SECONDS,
   CRANK_ZONE,
   createCrank,
@@ -185,7 +186,7 @@ function close() {
       <p class="crank-game__hint" :class="{ 'crank-game__hint--done': done }">
         {{
           done
-            ? score >= 0.75
+            ? score >= CRANK_PERFECT
               ? 'Полное ведро!'
               : score >= 0.4
                 ? 'Отличные обороты!'
