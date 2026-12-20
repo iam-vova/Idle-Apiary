@@ -51,14 +51,13 @@ export type { BuildingType }
 const ok = (): CommandResult => ({ ok: true })
 const fail = (error: CommandError): CommandResult => ({ ok: false, error })
 
-/** Цена растёт отдельно в каждом улье; без hiveId сохраняется общий счётчик для старых callers. */
+/**
+ * Цена растёт отдельно в каждом улье по числу пчёл в нём — стартовые и подаренные тоже считаются,
+ * иначе первый улей был бы дешевле остальных. Без hiveId — общий счётчик для старых callers.
+ */
 export const beePrice = (state: GameState, cfg: Config = CONFIG, hiveId?: Id) => {
   const hive = hiveId === undefined ? undefined : state.hives.find((h) => h.id === hiveId)
-  const freeBees = Math.max(0, state.bees.length - state.purchasedBeeCount)
-  const freeInHive = hive?.id === state.hives[0]?.id ? Math.min(cfg.initialBees, freeBees) : 0
-  const purchasedInHive = hive
-    ? Math.max(0, state.bees.filter((bee) => bee.hiveId === hive.id).length - freeInHive)
-    : state.purchasedBeeCount
+  const purchasedInHive = hive ? state.bees.filter((bee) => bee.hiveId === hive.id).length : state.purchasedBeeCount
   return Math.ceil(cfg.prices.beeBase * cfg.prices.beeGrowth ** purchasedInHive)
 }
 

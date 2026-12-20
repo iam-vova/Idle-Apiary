@@ -31,12 +31,14 @@ function expectRejected(state: GameState, command: () => { ok: boolean; error?: 
 }
 
 describe('purchaseBee', () => {
-  it('глобальная цена ceil(base × growth^N), стартовые пчёлы не считаются', () => {
+  it('глобальная цена ceil(base × growth^N) по купленным; в улье стоят и стартовые пчёлы', () => {
     const { beeBase, beeGrowth } = CONFIG.prices
     const { state, hive } = rich(1000)
     expect(beePrice(state)).toBe(beeBase)
+    // в первом улье уже стартовые пчёлы — покупная стоит как третья
+    expect(beePrice(state, CONFIG, hive.id)).toBe(Math.ceil(beeBase * beeGrowth ** CONFIG.initialBees))
     expect(purchaseBee(state, hive.id)).toEqual({ ok: true })
-    expect(state.coins).toBe(1000 - beeBase)
+    expect(state.coins).toBe(1000 - Math.ceil(beeBase * beeGrowth ** CONFIG.initialBees))
     expect(beePrice(state)).toBe(Math.ceil(beeBase * beeGrowth))
     purchaseBee(state, hive.id)
     expect(beePrice(state)).toBe(Math.ceil(beeBase * beeGrowth ** 2))
