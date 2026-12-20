@@ -1,5 +1,5 @@
-// Значок ручки над медогонкой: покачивается, приглашая покрутить.
-.crank-badge {
+// Значок мини-игры над постройкой: появляется с отскоком, у медогонки в углу крутится ручка.
+.mini-game-badge {
   position: absolute;
   z-index: 2;
   display: grid;
@@ -13,8 +13,8 @@
   box-shadow: 0 3px 0 #5a3a1e;
   cursor: pointer;
   transform: translate(-50%, -100%);
-  animation: crank-badge-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
-  &__machine {
+  animation: mini-game-badge-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
+  &__icon {
     width: 40px;
     height: 40px;
     pointer-events: none;
@@ -27,7 +27,7 @@
     width: 26px;
     height: 26px;
     filter: drop-shadow(0 1px 0 #5a3a1e);
-    animation: crank-badge-turn 2.4s ease-in-out infinite;
+    animation: mini-game-badge-turn 2.4s ease-in-out infinite;
     circle {
       fill: #f6b93b;
       stroke: #5a3a1e;
@@ -47,14 +47,14 @@
   }
 }
 
-@keyframes crank-badge-in {
+@keyframes mini-game-badge-in {
   from {
     opacity: 0;
     scale: 0.3;
   }
 }
 
-@keyframes crank-badge-turn {
+@keyframes mini-game-badge-turn {
   0%,
   40% {
     rotate: 0deg;
@@ -66,7 +66,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .crank-badge__wheel {
+  .mini-game-badge__wheel {
     animation: none;
   }
 }

@@ -17,6 +17,7 @@ export type Cheat =
   | 'swarm'
   | 'comb'
   | 'crank'
+  | 'wax'
   | 'buyer'
   | 'party'
   | 'wipe'
@@ -46,6 +47,7 @@ const STARTS = [2, 3, 4, 5, 6] as const
       <button class="game-button game-button--plain" @click="$emit('cheat', 'swarm')">Дикий рой</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'comb')">Золотая сота</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'crank')">Мини-игра «Медогонка»</button>
+      <button class="game-button game-button--plain" @click="$emit('cheat', 'wax')">Мини-игра «Отливка воска»</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'buyer')">Покупатель за посылкой</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'party')">Фестиваль</button>
       <button class="game-button game-button--plain game-button--danger" @click="$emit('cheat', 'wipe')">

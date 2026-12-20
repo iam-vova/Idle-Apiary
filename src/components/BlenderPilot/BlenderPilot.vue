@@ -91,7 +91,10 @@ import AchievementsPanel from '../AchievementsPanel/AchievementsPanel.vue'
 import type { Cheat } from '../CheatPanel/CheatPanel.vue'
 import MapMarkers from '../MapMarkers/MapMarkers.vue'
 import GoldenComb from '../GoldenComb/GoldenComb.vue'
-import CrankBadge from '../CrankBadge/CrankBadge.vue'
+import MiniGameBadge from '../MiniGameBadge/MiniGameBadge.vue'
+import { BUILDING_ICONS } from '../../services/building-icons'
+import WaxPourGame from '../WaxPourGame/WaxPourGame.vue'
+import { waxCoins } from '../../services/wax-pour-game'
 import CrankGame from '../CrankGame/CrankGame.vue'
 import { CRANK_COOLDOWN_SEC, CRANK_FIRST_SEC, crankBoostSec } from '../../services/crank-game'
 import {
@@ -785,8 +788,16 @@ function cheat(kind: Cheat) {
   }
   if (kind === 'crank') {
     cheatsOpen.value = false
+    if (MINI_GAME !== 'crank') return say('В этой истории своя мини-игра — отливка воска')
     if (!session.game.extractor) return say('Сначала постройте медогонку')
     crankOpen.value = true
+    return
+  }
+  if (kind === 'wax') {
+    cheatsOpen.value = false
+    if (MINI_GAME !== 'wax') return say('Отливка воска — в «Восковом шедевре»')
+    if (!miniBuilt()) return say('Сначала постройте воскоплавку')
+    waxOpen.value = true
     return
   }
   if (kind === 'cat' || kind === 'swarm' || kind === 'comb') {
@@ -1075,17 +1086,40 @@ function catchSwarm(at: { x: number; y: number }) {
 }
 /** Золотая сота у случайного улья; лежит COMB_LIFETIME_SEC, потом тихо гаснет. */
 const comb = ref<{ hiveId: number } | null>(null)
-// --- Мини-игра «Медогонка»: значок над медогонкой не чаще раза в 5 мин, награда — мёда ×2 ---
+// --- Мини-игры: значок над медогонкой (кампания, банка) или воскоплавкой (статуя) не чаще раза в 5 мин ---
+/** Своя мини-игра у истории: «Медогонка» — мёда ×2, «Отливка воска» — свечи на продажу. */
+const MINI_GAME: 'crank' | 'wax' = SCENARIO === 'statue' ? 'wax' : 'crank'
 const extractorPoint = ref<Point>({ x: -999, y: -999 })
 /** Игровое время (с), с которого значок снова появится. Не сохраняется: после загрузки — через минуту. */
-let crankAt = session.game.time + CRANK_FIRST_SEC
-const crankReady = ref(false)
+let miniAt = session.game.time + CRANK_FIRST_SEC
+const miniReady = ref(false)
 const crankOpen = ref(false)
+const waxOpen = ref(false)
+const miniBuilt = () => (MINI_GAME === 'crank' ? !!session.game.extractor : (session.game.statue?.workshop ?? 0) > 0)
+function openMiniGame() {
+  if (MINI_GAME === 'crank') crankOpen.value = true
+  else waxOpen.value = true
+}
+function miniPlayed() {
+  crankOpen.value = false
+  waxOpen.value = false
+  miniReady.value = false
+  miniAt = session.game.time + CRANK_COOLDOWN_SEC
+}
+/** Свечи из мини-игры отливки сразу продаются: чем точнее, тем дороже. */
+function finishWax(score: number) {
+  const coins = waxCoins(score, farm.value.incomePerMin)
+  miniPlayed()
+  session.game.coins += coins
+  session.game.stats.coinsEarned += coins
+  sfx.coins(coins)
+  flyCoins(extractorPoint.value, coins)
+  say(`Свечи проданы: +${coins} монет`)
+  commit()
+}
 function finishCrank(score: number) {
   const sec = crankBoostSec(score)
-  crankOpen.value = false
-  crankReady.value = false
-  crankAt = session.game.time + CRANK_COOLDOWN_SEC
+  miniPlayed()
   collectCrank(session.game, sec)
   sfx.goldenComb()
   const word =
@@ -1330,7 +1364,7 @@ const moved = (a: Point, b: Point) => Math.abs(a.x - b.x) > 0.1 || Math.abs(a.y 
 let markersKey = ''
 function trackMarkers() {
   if (!scene) return
-  const key = `${scene.viewKey()}|${revision.value}|${building.value}|${buildKind.value}|${selected.value?.kind ?? ''}|${crankReady.value}`
+  const key = `${scene.viewKey()}|${revision.value}|${building.value}|${buildKind.value}|${selected.value?.kind ?? ''}|${miniReady.value}`
   if (key === markersKey) return
   markersKey = key
   const points = scene.markerPoints()
@@ -1347,7 +1381,7 @@ function trackMarkers() {
     const point = scene.jarScreenPoint()
     if (moved(point, jarPoint.value)) jarPoint.value = point
   }
-  if (crankReady.value) {
+  if (miniReady.value) {
     const point = scene.placeScreenPoint('extractor', 2.2)
     if (moved(point, extractorPoint.value)) extractorPoint.value = point
   }
@@ -1389,8 +1423,8 @@ function step(now: number) {
   if (JAR && previous !== null) jarDisplay(now - previous)
   const boostNow = Math.ceil(boostLeft(session.game))
   if (boostNow !== boost.value) boost.value = boostNow
-  const crankNow = !!session.game.extractor && session.game.time >= crankAt
-  if (crankNow !== crankReady.value) crankReady.value = crankNow
+  const miniNow = miniBuilt() && session.game.time >= miniAt
+  if (miniNow !== miniReady.value) miniReady.value = miniNow
   if (now - achievementCheckedAt > 1000 && sceneStarted.value && !loadingShown.value) {
     achievementCheckedAt = now
     checkAchievements()
@@ -1679,7 +1713,14 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <CrankBadge v-if="crankReady && mapActive && !crankOpen" :point="extractorPoint" @open="crankOpen = true" />
+    <MiniGameBadge
+      v-if="miniReady && mapActive && !crankOpen && !waxOpen"
+      :point="extractorPoint"
+      :icon="MINI_GAME === 'crank' ? BUILDING_ICONS.extractor : BUILDING_ICONS.melter"
+      :label="MINI_GAME === 'crank' ? 'Покрутить медогонку самому: мёда ×2' : 'Отлить свечи самому: на продажу'"
+      :wheel="MINI_GAME === 'crank'"
+      @open="openMiniGame"
+    />
     <Transition :name="combTaken ? 'golden-comb--take' : 'golden-comb--fade'">
       <GoldenComb v-if="comb && ready" :point="hivePoint(comb.hiveId)" @collect="takeComb" />
     </Transition>
@@ -1959,6 +2000,7 @@ onBeforeUnmount(() => {
       @finish="finishCrank"
       @close="crankOpen = false"
     />
+    <WaxPourGame v-if="waxOpen" :income-per-min="farm.incomePerMin" @finish="finishWax" @close="waxOpen = false" />
     <SettingsModal
       v-if="settings"
       @reset="resetProgress"

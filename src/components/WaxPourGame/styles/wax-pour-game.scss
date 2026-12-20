@@ -1,0 +1,145 @@
+// Окно мини-игры «Отливка воска»: ковш, струя воска, форма с отметкой, три формы подряд, свечи на продажу.
+.wax-pour-game {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgba(40, 24, 8, 0.55);
+  &__window {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    width: min(380px, 100%);
+    max-height: 100%;
+    padding: 16px 20px 18px;
+    overflow: auto;
+    background: #fff3d6;
+    border: 4px solid #5a3a1e;
+    border-radius: 28px;
+    box-shadow:
+      inset 0 0 0 4px #f6dfa8,
+      0 6px 0 #5a3a1e,
+      0 20px 40px rgba(20, 12, 4, 0.5);
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  &__head {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    align-self: stretch;
+  }
+  &__steps {
+    display: flex;
+    gap: 8px;
+  }
+  &__step {
+    width: 14px;
+    height: 14px;
+    background: #e6cf9c;
+    border: 2px solid #8a6238;
+    border-radius: 50%;
+    &--now {
+      background: #f6b93b;
+    }
+    &--good {
+      background: #5b8a3a;
+      border-color: #3f6a24;
+    }
+    &--bad {
+      background: #d9694a;
+      border-color: #9c3f24;
+    }
+  }
+  &__hint {
+    min-height: 22px;
+    font-size: 15px;
+    font-weight: 900;
+    color: #6b4a2b;
+    text-align: center;
+    &--verdict {
+      font-size: 18px;
+      color: #4a2f17;
+    }
+  }
+  &__stage {
+    width: 300px;
+    max-width: 100%;
+    padding: 0;
+    background: radial-gradient(circle at 50% 70%, #fbe9c4, transparent 70%);
+    border: 0;
+    cursor: pointer;
+    touch-action: none;
+    svg {
+      display: block;
+      width: 100%;
+    }
+    &:disabled {
+      cursor: default;
+    }
+  }
+  &__ladle {
+    transform-origin: 100px 32px;
+    transition: rotate 0.2s ease;
+    path {
+      fill: #9aa3ad;
+      stroke: #4a4f56;
+      stroke-width: 3;
+    }
+    rect {
+      fill: #7a4a24;
+      stroke: #4a2f17;
+      stroke-width: 2;
+    }
+  }
+  &__stream {
+    fill: #f3c95a;
+  }
+  &__mold {
+    fill: #8a4f2c;
+  }
+  &__mold-rim {
+    fill: none;
+    stroke: #5a3a1e;
+    stroke-width: 5;
+    stroke-linejoin: round;
+  }
+  &__wax {
+    fill: url(#wax-fill);
+  }
+  &__shine {
+    fill: #fff6d0;
+  }
+  &__band {
+    fill: #8fb85a;
+    opacity: 0.35;
+  }
+  &__mark {
+    stroke: #3f6a24;
+    stroke-width: 2.5;
+    stroke-dasharray: 6 4;
+  }
+  &__reward {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 4px 12px;
+    font-size: 13px;
+    font-weight: 900;
+    color: #7a5a2a;
+    background: #f3e0b5;
+    border-radius: 12px;
+    &--live {
+      color: #fff;
+      background: #5b8a3a;
+    }
+    .game-icon {
+      width: 18px;
+      height: 18px;
+    }
+  }
+}

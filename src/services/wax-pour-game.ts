@@ -1,0 +1,109 @@
+/**
+ * Мини-игра «Отливка воска» («Восковой шедевр»): три формы подряд — круглая, брусок, сота, в случайном порядке.
+ * Зажал — воск льётся, отпустил — струя стихает (чуть доливается по инерции). Цель — остановиться в отмеченной зоне.
+ * Перелил через край — форма испорчена. Награда — свечи сразу продаются: чем точнее, тем больше монет.
+ * (Бонус к брускам бот признал бесполезным: статую держат монеты на мастерскую, а не воск.)
+ */
+export type WaxMold = 'round' | 'bar' | 'hex'
+export const WAX_MOLDS: readonly WaxMold[] = ['round', 'bar', 'hex']
+export const WAX_POURS = 3
+/** Скорость струи: доля формы в секунду (полная форма — за ~3 с). */
+const POUR_RATE = 0.34
+/** Струя набирает силу и стихает с этой постоянной времени, с. */
+const FLOW_TAU = 0.12
+/** Пауза между формами — показать результат. */
+const BETWEEN_SEC = 0.9
+/** Промах на эту долю формы и больше — ноль точности. */
+const MISS_RANGE = 0.22
+
+export interface WaxPour {
+  mold: WaxMold
+  /** Отмеченная зона: доля высоты формы. */
+  lo: number
+  hi: number
+  level: number
+  flow: number
+  /** Игрок уже начал лить в эту форму. */
+  started: boolean
+  /** Точность 0…1, когда форма готова; null — ещё льётся. */
+  result: number | null
+  spilled: boolean
+}
+export interface WaxPourState {
+  pours: WaxPour[]
+  index: number
+  /** Секунд с готовности текущей формы (пауза перед следующей). */
+  wait: number
+}
+
+/** Новая попытка: формы в случайном порядке, у каждой своя высота метки; у соты зона уже. */
+export function createWaxPour(rand: () => number = Math.random): WaxPourState {
+  const order = [...WAX_MOLDS].sort(() => rand() - 0.5)
+  const pours = order.map((mold): WaxPour => {
+    const width = mold === 'hex' ? 0.08 : mold === 'bar' ? 0.1 : 0.12
+    const center = 0.5 + rand() * 0.32
+    return {
+      mold,
+      lo: center - width / 2,
+      hi: center + width / 2,
+      level: 0,
+      flow: 0,
+      started: false,
+      result: null,
+      spilled: false,
+    }
+  })
+  return { pours, index: 0, wait: 0 }
+}
+
+export const waxDone = (s: WaxPourState) => s.index >= s.pours.length
+export const waxStarted = (s: WaxPourState) => s.pours[0]!.started
+export const currentPour = (s: WaxPourState) => s.pours[Math.min(s.index, s.pours.length - 1)]!
+
+/** Точность: в зоне — 1, дальше — меньше; перелил — 0. */
+export function pourAccuracy(p: WaxPour) {
+  if (p.spilled) return 0
+  const miss = p.level < p.lo ? p.lo - p.level : p.level > p.hi ? p.level - p.hi : 0
+  return Math.max(0, 1 - miss / MISS_RANGE)
+}
+
+/** Шаг: dt секунд, hold — зажато. Отпустил после начала — форма готова, как только струя стихнет. */
+export function stepWaxPour(s: WaxPourState, dt: number, hold: boolean) {
+  if (waxDone(s)) return
+  const p = s.pours[s.index]!
+  if (p.result !== null) {
+    s.wait += dt
+    if (s.wait >= BETWEEN_SEC) {
+      s.index++
+      s.wait = 0
+    }
+    return
+  }
+  const pouring = hold && (!p.started || p.flow > 0.001 || p.level === 0)
+  if (hold) p.started = true
+  const target = pouring && hold ? POUR_RATE : 0
+  p.flow += (target - p.flow) * Math.min(1, dt / FLOW_TAU)
+  p.level += p.flow * dt
+  if (p.level >= 1) {
+    p.level = 1
+    p.spilled = true
+    p.result = 0
+    return
+  }
+  if (p.started && !hold && p.flow < 0.004) {
+    p.flow = 0
+    p.result = pourAccuracy(p)
+  }
+}
+
+/** Средняя точность трёх форм, 0…1. */
+export const waxScore = (s: WaxPourState) => s.pours.reduce((sum, p) => sum + (p.result ?? 0), 0) / s.pours.length
+
+/** От этой точности — полная награда: небольшие промахи не лишают максимума. */
+export const WAX_PERFECT = 0.9
+/**
+ * Свечи на продажу: от четверти минуты дохода (начал, но мимо) до полутора минут (от 90 % точности),
+ * не меньше 20 монет. Не начал — ничего.
+ */
+export const waxCoins = (score: number, incomePerMin: number) =>
+  Math.max(20, Math.round(incomePerMin * (0.25 + 1.25 * Math.min(1, Math.max(0, score) / WAX_PERFECT))))
