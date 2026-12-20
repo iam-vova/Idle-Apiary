@@ -11,7 +11,7 @@ import {
 } from '../../services/achievements'
 
 /**
- * Коллекция значков: открытые — цветные, закрытые — серые с замком, секретные — со знаком вопроса.
+ * Коллекция значков: открытые — цветные, закрытые — серые с замком.
  * Наведение или нажатие на значок показывает карточку рядом с ним: условие, прогресс или «Получено».
  */
 const props = defineProps<{
@@ -27,17 +27,15 @@ const badges = computed(() =>
   ACHIEVEMENTS.map((a) => {
     const at = props.store.unlocked[a.id],
       open = !!at
-    const hidden = a.group === 'secret' && !open
-    const p = open || hidden ? undefined : props.progress?.[a.id]
+    const p = open ? undefined : props.progress?.[a.id]
     return {
       id: a.id,
       group: a.group,
       open,
-      hidden,
       fresh: open && at > seenAt,
       icon: achievementIcon(a, open),
-      name: hidden ? 'Секретное достижение' : a.title,
-      text: hidden ? 'Условия откроются вместе с достижением.' : `${a.text}.`,
+      name: a.title,
+      text: `${a.text}.`,
       status: open ? 'Достижение получено' : p ? `${number.format(p.now)} / ${number.format(p.goal)}` : '',
       share: p && `${(p.now / p.goal) * 100}%`,
     }
@@ -164,16 +162,15 @@ function unpin() {
                 @focus="pin(b.id, $event)"
                 @click="pin(b.id, $event)"
               >
-                <span class="achievements-panel__icon" :class="{ 'achievements-panel__icon--secret': b.hidden }">
-                  <span v-if="b.hidden" class="game-icon game-icon--question" aria-hidden="true"></span>
-                  <img v-else-if="b.icon" :src="b.icon" alt="" />
-                  <i v-if="!b.open && !b.hidden" class="game-icon game-icon--lock" aria-hidden="true"></i>
+                <span class="achievements-panel__icon">
+                  <img v-if="b.icon" :src="b.icon" alt="" />
+                  <i v-if="!b.open" class="game-icon game-icon--lock" aria-hidden="true"></i>
                 </span>
                 <!-- место под полоску есть у всех значков, чтобы названия стояли на одной линии -->
                 <span class="achievements-panel__bar" :class="{ 'achievements-panel__bar--none': !b.share }">
                   <span :style="{ width: b.share }"></span>
                 </span>
-                <span class="achievements-panel__title">{{ b.hidden ? '???' : b.name }}</span>
+                <span class="achievements-panel__title">{{ b.name }}</span>
               </button>
             </li>
           </ul>

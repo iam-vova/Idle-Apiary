@@ -34,9 +34,7 @@ describe('достижения', () => {
       loadAchievements(),
       context({ done: true, elapsedMs: 30 * 60_000, finished: ['apiary', 'jar', 'statue'] }),
     ).map((x) => x.id)
-    expect(ids).toEqual(
-      expect.arrayContaining(['jar-sprint', 'jar-no-shop', 'jar-two-hives', 'all-stories', 'statue-done']),
-    )
+    expect(ids).toEqual(expect.arrayContaining(['jar-sprint', 'all-stories', 'statue-done']))
   })
 })
 

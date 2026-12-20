@@ -11,7 +11,7 @@ import trophy from '../assets/game-icons/trophy.webp'
  */
 const KEY = 'idle-apiary.achievements'
 
-export type AchievementGroup = 'farm' | 'stories' | 'cat' | 'secret'
+export type AchievementGroup = 'farm' | 'stories' | 'cat'
 export interface Achievement {
   id: string
   group: AchievementGroup
@@ -23,7 +23,6 @@ export const ACHIEVEMENT_GROUPS: Record<AchievementGroup, string> = {
   farm: 'Хозяйство',
   stories: 'Медовые истории',
   cat: 'Гости пасеки',
-  secret: 'Секретные',
 }
 
 export const ACHIEVEMENTS: readonly Achievement[] = [
@@ -52,25 +51,13 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     title: 'Удачный денёк',
     text: 'Поймать котика, рой и соту за одно прохождение',
   },
-  { id: 'jar-no-shop', group: 'secret', title: 'Без посредников', text: 'Заполнить большую банку без лавки' },
-  {
-    id: 'jar-two-hives',
-    group: 'secret',
-    title: 'Терпение пасечника',
-    text: 'Заполнить банку, имея не больше двух ульев',
-  },
-  { id: 'cat-thirty', group: 'secret', title: 'Кошачий магнит', text: 'Поймать котика 30 раз' },
-  { id: 'swarm-ten', group: 'secret', title: 'Пчелиный магнит', text: 'Поймать 10 диких роёв' },
 ]
 
 const ICONS = import.meta.glob<string>('../assets/achievements/*.webp', { eager: true, import: 'default' })
 const icon = (name: string) => ICONS[`../assets/achievements/${name}.webp`]
-/**
- * Картинка значка: файл назван id достижения. Пока закрыто — вариант «-locked», если он есть
- * (статуя под покрывалом), а у секретных — общий знак вопроса.
- */
+/** Картинка значка: файл назван id достижения. Пока закрыто — вариант «-locked», если он есть (статуя под покрывалом). */
 export const achievementIcon = (a: Achievement, open = true) =>
-  (open ? icon(a.id) : a.group === 'secret' ? icon('secret') : (icon(`${a.id}-locked`) ?? icon(a.id))) ?? trophy
+  (open ? icon(a.id) : (icon(`${a.id}-locked`) ?? icon(a.id))) ?? trophy
 
 export interface AchievementStore {
   /** Открытые достижения и когда (мс). */
@@ -161,12 +148,8 @@ const RULES: Record<string, (c: AchievementContext) => boolean> = {
   'cat-first': ({ cats }) => cats >= 1,
   'cat-ten': ({ cats }) => cats >= 10,
   'swarm-first': ({ swarms = 0 }) => swarms >= 1,
-  'swarm-ten': ({ swarms = 0 }) => swarms >= 10,
   'comb-first': ({ combs = 0 }) => combs >= 1,
   'lucky-day': ({ run = [] }) => (['cat', 'swarm', 'comb'] as const).every((e) => run.includes(e)),
-  'jar-no-shop': ({ scenario, done, game }) => scenario === 'jar' && done && !game.shop,
-  'jar-two-hives': ({ scenario, done, game }) => scenario === 'jar' && done && game.hives.length <= 2,
-  'cat-thirty': ({ cats }) => cats >= 30,
 }
 
 /** Сколько набрано у накопительных достижений: «3 / 10». Монеты — за текущее прохождение. */

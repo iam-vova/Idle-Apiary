@@ -1,4 +1,4 @@
-// Коллекция трофеев: общий прогресс под заголовком, сетка значков по разделам (гости и секретные делят ряд),
+// Коллекция трофеев: общий прогресс под заголовком, сетка значков по разделам,
 // условие — карточкой рядом со значком. Шапка закреплена; если окно ниже содержимого, прокручиваются только значки.
 .achievements-panel {
   --cell: 92px;
@@ -82,7 +82,7 @@
     }
   }
   // одна сетка в пять колонок; место заголовков и значков задаёт компонент,
-  // поэтому «Котик» и «Секретные» стоят в одном ряду под теми же колонками
+  // поэтому разделы в одном ряду стоят под теми же колонками
   &__body {
     display: grid;
     flex: 1;
@@ -143,28 +143,14 @@
     width: 64px;
     height: 64px;
     border-radius: 16px; // по ней — обводка выбранного значка
-    img,
-    &--secret {
+    img {
       box-sizing: border-box;
       background: #fff8e6;
       border: 2px solid #8a5a2b;
       border-radius: 16px;
-    }
-    img {
       display: block; // не строчный: без зазора под базовой линией, иначе на телефоне значок вытягивается
       width: 100%;
       height: 100%;
-    }
-    &--secret {
-      display: grid;
-      place-items: center;
-      border-color: #c0a780;
-      .game-icon {
-        width: 34px;
-        height: 34px;
-      }
-    }
-    img {
       object-fit: contain;
     }
     i {
@@ -204,10 +190,6 @@
   }
   &__badge:not(&__badge--open) &__title {
     color: #8b7558;
-  }
-  &__icon--secret + &__bar + &__title {
-    letter-spacing: 0.1em;
-    color: #b8a07a;
   }
   &__bar {
     width: 56px;
@@ -359,13 +341,6 @@
       height: auto;
       aspect-ratio: 1;
       border-radius: 11px;
-      &--secret {
-        border-radius: 11px;
-        .game-icon {
-          width: 28px;
-          height: 28px;
-        }
-      }
       i {
         right: -3px;
         bottom: -3px;
