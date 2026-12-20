@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { harvestHive } from '../game/commands/commands'
-import { advanceBlenderProduction } from './blender-production'
+import { advanceBlenderProduction, upgradeBlenderWorkshop } from './blender-production'
 import { CONFIG } from '../game/model/config'
 import { buildPedestal, setHiveSpec, startPart, upgradeWorkshop } from '../game/slice/statue'
 import { JAR_CONFIG, JAR_RULES, createJarProduction, setJarShare } from './jar-production'
@@ -93,5 +93,17 @@ describe('Сохранение «Большой банки»', () => {
     expect(p.loaded).toBeNull()
     expect(p.persist(good)).toBe(false)
     expect(store.get('main')).toBe(JSON.stringify(newer))
+  })
+})
+
+describe('Цены «Большой банки»', () => {
+  it('улучшение лавки стоит по ценам банки, а не кампании', () => {
+    const s = createJarProduction()
+    s.game.shop = { id: 999, type: 'shop', x: 0, y: 0, level: 2 } as never
+    const price = JAR_CONFIG.shopLevels[1]!.upgradePrice!
+    expect(price).not.toBe(CONFIG.shopLevels[1]!.upgradePrice)
+    s.game.coins = price
+    expect(upgradeBlenderWorkshop(s, 'shop')).toMatchObject({ ok: true })
+    expect(s.game.coins).toBe(0)
   })
 })

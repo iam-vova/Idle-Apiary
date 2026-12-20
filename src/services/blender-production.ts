@@ -147,10 +147,12 @@ export function buildBlenderWorkshop(session: BlenderProduction, kind: 'extracto
 export function upgradeBlenderWorkshop(session: BlenderProduction, kind: WorkshopKind): CommandResult {
   const workshop = session.game[kind]
   if (!workshop) return { ok: false, error: 'notFound' }
-  const price = workshopUpgradePrice(CONFIG, kind, workshop.level)
+  // цены — из конфига сессии: у «Большой банки» своя лавка (JAR_CONFIG), не как в кампании
+  const cfg = session.homestead.config
+  const price = workshopUpgradePrice(cfg, kind, workshop.level)
   if (price === null) return { ok: false, error: 'maxLevel' }
   if (availableCoins(session.homestead) < price) return { ok: false, error: 'notEnoughCoins' }
-  const result = upgradeWorkshop(session.game, kind)
+  const result = upgradeWorkshop(session.game, kind, cfg)
   if (result.ok && kind === 'shop') refreshOffers(session.homestead)
   drainEvents(session.game)
   return result
@@ -158,9 +160,10 @@ export function upgradeBlenderWorkshop(session: BlenderProduction, kind: Worksho
 
 /** Колодец и его ступени: полив держится дольше, потом одна лейка на все цветники, в конце — автополив. */
 export function upgradeBlenderWell(session: BlenderProduction): CommandResult {
-  const price = wellPrice(CONFIG, session.game.wellLevel)
+  const cfg = session.homestead.config
+  const price = wellPrice(cfg, session.game.wellLevel)
   if (price !== null && availableCoins(session.homestead) < price) return { ok: false, error: 'notEnoughCoins' }
-  return upgradeWell(session.game)
+  return upgradeWell(session.game, cfg)
 }
 
 /** Пчела, уровень улья, уровень клумбы или полив — у каждого своя цель. Монеты, отложенные на работы пасечника, не тратятся. */
