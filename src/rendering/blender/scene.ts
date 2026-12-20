@@ -3,6 +3,7 @@ import { project, type Point3 } from './flight'
 import type { GameState } from '../../game/model/state'
 import { centerOf } from '../../game/world/grid'
 import { MELTER_RULES } from '../../game/slice/melter'
+import { barTime } from '../../game/slice/statue'
 import { honeyJarMeta, honeyJarPage, honeyPose, loadHoneyJar } from '../spine/honey-jar'
 import { loadWaxStatue, statueSkin, waxStatueMeta, waxStatuePage } from '../spine/wax-statue'
 import type { LookKind } from './farm'
@@ -252,7 +253,7 @@ export async function createBlenderScene(
     first.length +
     Number(!!initial.valleyGround) +
     (initial.jar ? 1 : 0) +
-    (initial.statue ? 1 + 2 * (pack.statue?.props.length ?? 0) : 0)
+    (initial.statue ? 1 : 0)
   let loaded = 0
   const counted = (url: string, layer = true) =>
     fetchImage(url, layer).then((image) => {
@@ -277,7 +278,8 @@ export async function createBlenderScene(
     image: await counted(p.image, false),
     shadow: await counted(p.shadow, false),
   })
-  const statueProps = initial.statue && pack.statue ? await Promise.all(pack.statue.props.map(pair)) : []
+  // предметы вокруг статуи по готовым деталям убраны: на карте меняется только покрывало
+  const statueProps: Awaited<ReturnType<typeof pair>>[] = []
   // Пасечник на Spine: сцена не ждёт скелет, пасечник появится, когда загрузится.
   const keeperPack = { meta: keeperMeta(keeperSpine.manifest, KEEPER_SCALE) }
   /** Покупатели на Spine: по скелету на персонажа; масштаб — как у пасечника (рост в экспорте уже на карте). */
@@ -1919,7 +1921,13 @@ export async function createBlenderScene(
   const melterSkip = new Set(pack?.melterSpine?.skip ?? [])
   function drawMelter() {
     const spine = pack?.melterSpine,
-      m = production?.melter
+      st = production?.statue
+    // в «Восковом шедевре» воскоплавка своя: соты, отливка брусков (её время — по уровню)
+    const m: { comb: number; progress: number | null; mode: 'bar' | 'candle'; time: number } | null = production?.melter
+      ? { ...production.melter, time: MELTER_RULES.goods[production.melter.mode].time }
+      : st?.workshop
+        ? { comb: st.raw, progress: st.cast ?? null, mode: 'bar', time: barTime(st.workshop) }
+        : null
     if (!spine || !m) return
     const waxMelter = skeleton('melter', loadWaxMelter),
       image = pic(waxMelterPage)
@@ -1930,9 +1938,7 @@ export async function createBlenderScene(
     const name = casting ? (m.mode === 'bar' ? 'CastBar' : 'CastCandle') : seconds - meltSeen < 3 ? 'Melt' : 'Idle'
     const anim = waxMelter.animations[name]
     if (!anim) return
-    const time = casting
-      ? Math.min(1, m.progress! / MELTER_RULES.goods[m.mode].time) * anim.duration
-      : seconds % anim.duration
+    const time = casting ? Math.min(1, m.progress! / m.time) * anim.duration : seconds % anim.duration
     const [ox, oy] = spine.origin
     drawSpine('melter', waxMelter, image, name, time, { x: ox, y: oy, scale: spine.scale }, melterSkip)
   }

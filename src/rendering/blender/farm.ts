@@ -525,7 +525,8 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
       // «Восковой шедевр»: на месте медогонки — восковая мастерская
       ...(scenario === 'statue' && o.id === 'extractor' && manifest.statue
         ? {
-            image: url(manifest.statue.workshop),
+            // со скелетом — тело воскоплавки без подвижных частей (их рисует Spine), как во дворе кампании
+            image: url(manifest.melter?.spine ? manifest.melter.image : manifest.statue.workshop),
             shadow: url(manifest.statue.workshopShadow),
             animation: null,
             looks: [],
@@ -545,7 +546,7 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
       extractor: (scenario !== 'statue' && manifest.looks?.extractor?.spine) || null,
     },
     /** Скелет воскоплавки во дворе: где и в каком масштабе рисовать. */
-    melterSpine: (!scenario && manifest.melter?.spine) || null,
+    melterSpine: (!scenario && manifest.melter?.spine) || statueMelterSpine(scenario, manifest),
     /** Скелет колодца. */
     wellSpine: manifest.objects.find((o) => o.id === 'well')?.spine ?? null,
     /** Заслоны построек по главам (id объекта → глава → URL); только на обычной карте, у сценариев своя земля. */
@@ -562,7 +563,15 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
       ...lookOffsets,
       // «Восковой шедевр»: тень воскоплавки — у восковой мастерской на месте медогонки (картинка своя, место — в offsets)
       ...(scenario === 'statue' && manifest.melter
-        ? ([[url(manifest.melter.shadow), manifest.melter.statue.shadow]] as const)
+        ? ([
+            [url(manifest.melter.shadow), manifest.melter.statue.shadow],
+            // тело воскоплавки — тем же сдвигом, что и тень
+            ...(manifest.melter.spine
+              ? ([
+                  [url(manifest.melter.image), shifted(manifest, manifest.offsets?.[manifest.melter.image] ?? [0, 0])],
+                ] as const)
+              : []),
+          ] as const)
         : []),
     ]),
     ground: url(manifest.ground),
@@ -583,6 +592,21 @@ export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley
       : null,
     objects,
   }
+}
+
+/**
+ * «Восковой шедевр»: воскоплавка стоит на месте медогонки — та же картинка, сдвинутая так же, как её тень
+ * (тень кампании → тень статуи). Скелет кампании рисуется с тем же сдвигом.
+ */
+function shifted(manifest: FarmManifest, [x, y]: [number, number]): [number, number] {
+  const m = manifest.melter!,
+    from = manifest.offsets?.[m.shadow] ?? m.statue.shadow
+  return [x + m.statue.shadow[0] - from[0], y + m.statue.shadow[1] - from[1]]
+}
+function statueMelterSpine(scenario: string | undefined, manifest: FarmManifest): MelterSpine | null {
+  const spine = manifest.melter?.spine
+  if (scenario !== 'statue' || !spine) return null
+  return { ...spine, origin: shifted(manifest, spine.origin) }
 }
 
 type Offsets = (readonly [string, [number, number]])[]
