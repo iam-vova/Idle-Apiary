@@ -44,8 +44,31 @@ function radiusOf(el: HTMLElement, w: number, h: number, pad: number) {
   const r = value.endsWith('%') ? (Math.min(w, h) * parseFloat(value)) / 100 : parseFloat(value) || 0
   return Math.min(r + pad, Math.min(w, h) / 2 + pad)
 }
-function track() {
+/** Полный поиск цели (querySelectorAll, elementFromPoint, getComputedStyle) дорог для телефона —
+ * делаем его раз в SEARCH_MS, а между поисками только сдвигаем кольцо за уже найденной целью. */
+const SEARCH_MS = 120
+let lastSearch = -Infinity
+let current: { el: HTMLElement; left: number; top: number } | null = null
+function track(now = performance.now()) {
   frame = requestAnimationFrame(track)
+  if (now - lastSearch < SEARCH_MS) return follow()
+  lastSearch = now
+  current = null
+  search()
+}
+/** Камера двигает значки на карте каждый кадр: смещаем кольцо и облачко вслед за целью без нового поиска. */
+function follow() {
+  const b = box.value
+  if (!b || !current || !current.el.isConnected) return
+  const r = current.el.getBoundingClientRect()
+  const dx = Math.round(r.left - current.left),
+    dy = Math.round(r.top - current.top)
+  if (!dx && !dy) return
+  current.left += dx
+  current.top += dy
+  box.value = { ...b, x: b.x + dx, y: b.y + dy, tipX: b.tipX + dx, tipY: b.tipY + dy }
+}
+function search() {
   const base = props.root.getBoundingClientRect()
   const all = [...props.root.querySelectorAll<HTMLElement>(TARGETS)].filter((el) => el.offsetParent !== null)
   // видимая на экране цель важнее: значок за краем карты, а кнопка той же цели — в открытой панели
@@ -127,10 +150,11 @@ function track() {
             : y - pad,
     ),
   }
+  current = { el: target, left: Math.round(r.left), top: Math.round(r.top) }
   const b = box.value
   if (!b || (Object.keys(next) as (keyof Box)[]).some((k) => b[k] !== next[k])) box.value = next
 }
-onMounted(track)
+onMounted(() => track())
 onBeforeUnmount(() => cancelAnimationFrame(frame))
 </script>
 

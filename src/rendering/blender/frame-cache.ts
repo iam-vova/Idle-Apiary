@@ -9,9 +9,14 @@ export class FrameInvalidation {
   invalidateActors() {
     this.actorsDirty = true
   }
-  plan(staticKey: string, cameraMoving: boolean, animated: boolean) {
+  /**
+   * `holdActors` откладывает кадр, где менялись бы только актёры (ограничение частоты на слабых устройствах):
+   * отложенная перерисовка не теряется и выполнится в следующем неотложенном кадре.
+   */
+  plan(staticKey: string, cameraMoving: boolean, animated: boolean, holdActors = false) {
     const rebuildStatic = staticKey !== this.staticKey
     const background = rebuildStatic || cameraMoving || this.viewDirty
+    if (holdActors && !background) return { rebuildStatic, background, actors: false }
     const actors = background || animated || this.actorsDirty
     this.staticKey = staticKey
     this.viewDirty = false

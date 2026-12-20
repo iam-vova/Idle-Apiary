@@ -18,6 +18,18 @@ describe('static landscape rendering budget', () => {
     expect(cache.plan('all', false, false)).toEqual({ rebuildStatic: false, background: false, actors: true })
     expect(cache.plan('all', false, false).actors).toBe(false)
   })
+  it('holds actor-only frames without losing a pending repaint or a camera move', () => {
+    const cache = new FrameInvalidation()
+    cache.plan('all', false, true)
+    expect(cache.plan('all', false, true, true).actors).toBe(false)
+    cache.invalidateActors()
+    expect(cache.plan('all', false, false, true).actors).toBe(false)
+    expect(cache.plan('all', false, false)).toEqual({ rebuildStatic: false, background: false, actors: true })
+    expect(cache.plan('all', true, true, true)).toEqual({ rebuildStatic: false, background: true, actors: true })
+    expect(cache.plan('other', false, true, true).rebuildStatic).toBe(true)
+    cache.invalidateView()
+    expect(cache.plan('other', false, true, true).background).toBe(true)
+  })
   it('pans and zooms a paused scene without recomposing its original layers', () => {
     const cache = new FrameInvalidation()
     cache.plan('all', false, false)

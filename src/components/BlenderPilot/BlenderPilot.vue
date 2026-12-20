@@ -163,6 +163,10 @@ const valleyCompleted = ref(false)
 if (restored && !JAR) refreshOffers(session.homestead)
 /** Состояние игры не реактивно: счётчик говорит Vue, что оно изменилось. */
 const revision = ref(0)
+/** Как часто ход симуляции обновляет панель (мс); действия игрока обновляют её сразу. */
+const REVISION_MS = 250
+let productionDirty = false
+let revisionAt = -Infinity
 /** Вычисление по состоянию игры: пересчитывается при каждом его изменении. */
 /** Вычисление по состоянию игры: пересчитывается, когда игра сообщает об изменении (revision). */
 const computedFromGame = <T,>(read: () => T) => computed(() => (void revision.value, read()))
@@ -1477,7 +1481,13 @@ function step(now: number) {
   ) {
     const order = orderSnapshot()
     const events: GameEvent[] = []
-    if (advanceBlenderProduction(session, (now - previous) * speed.value, events)) revision.value++
+    if (advanceBlenderProduction(session, (now - previous) * speed.value, events)) productionDirty = true
+    // Панель и подсказки пересчитываются не чаще 4 раз в секунду: на телефоне частые пересчёты Vue заметно грузят кадр.
+    if (productionDirty && now - revisionAt >= REVISION_MS) {
+      productionDirty = false
+      revisionAt = now
+      revision.value++
+    }
     flyOrderHoney(order)
     if (JAR) showJarSales(events, now)
     else showShopSales(events, now)
