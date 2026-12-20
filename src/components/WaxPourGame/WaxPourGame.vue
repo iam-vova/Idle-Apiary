@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import candleIcon from '../../assets/wax-casting/candle.webp'
+import barIcon from '../../assets/wax-casting/bar.webp'
 import { drawSkeleton, type SkeletonData } from '../../rendering/spine/skeleton'
 import {
   castPose,
@@ -10,6 +12,7 @@ import {
   type CastProduct,
 } from '../../rendering/spine/wax-casting'
 import {
+  GOOD_POUR,
   WAX_PERFECT,
   createWaxPour,
   currentPour,
@@ -45,26 +48,6 @@ const started = computed(() => waxStarted(game))
 const pour = computed(() => currentPour(game))
 const score = computed(() => waxScore(game))
 const productName = computed(() => (props.product === 'candle' ? 'Свечи' : 'Бруски'))
-/** «+4 восковых бруска», «+1 свеча» — конкретная награда кампании. */
-const goodsText = computed(() => {
-  if (!started.value) return `Награда: ${props.product === 'candle' ? 'свечи' : 'восковые бруски'} на склад`
-  const n = amount.value,
-    few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14),
-    one = n % 10 === 1 && n % 100 !== 11
-  const word =
-    props.product === 'candle'
-      ? one
-        ? 'свеча'
-        : few
-          ? 'свечи'
-          : 'свечей'
-      : one
-        ? 'восковой брусок'
-        : few
-          ? 'восковых бруска'
-          : 'восковых брусков'
-  return `+${n} ${word}`
-})
 /** Награда за уже готовые формы — растёт на глазах. */
 const amount = computed(() =>
   !started.value ? 0 : props.reward === 'coins' ? waxCoins(score.value, props.incomePerMin) : waxGoods(score.value),
@@ -88,7 +71,11 @@ const CANDLES: readonly CastProduct[] = ['Pillar', 'CellCandle', 'Votive']
 /** Что встанет на стол в конце: бруски или свечи, столько, сколько награда (монеты — 2…6 свечей по точности). */
 const products = computed((): CastProduct[] => {
   const n =
-    props.reward === 'coins' ? 2 + Math.round(4 * Math.min(1, score.value / WAX_PERFECT)) : Math.min(6, amount.value)
+    amount.value <= 0
+      ? 0
+      : props.reward === 'coins'
+        ? 1 + Math.round(5 * Math.min(1, score.value / WAX_PERFECT))
+        : Math.min(6, amount.value)
   return Array.from({ length: n }, (_, i) => (props.product === 'bar' ? 'Ingot' : CANDLES[i % CANDLES.length]!))
 })
 
@@ -112,9 +99,9 @@ function nextClip() {
   }
   if (p.result !== null) {
     if (p.spilled) return clip !== 'overflow' && play('overflow')
-    // ковш сначала возвращается, потом изделие встаёт на стол
+    // ковш сначала возвращается, потом годное изделие встаёт на стол; брак остаётся в форме как есть
     if (clip === 'pour_start' || clip === 'pour_loop') return play('pour_stop')
-    if (clip === 'idle') return play('success')
+    if (clip === 'idle' && p.result >= GOOD_POUR) return play('success')
     return
   }
   const on = hold.value
@@ -131,7 +118,7 @@ function draw(dt: number) {
   const duration = skeleton.animations[clip]?.duration ?? 1
   if (clip === 'pour_start' && clipTime >= duration) [clip, clipTime] = ['pour_loop', clipTime - duration]
   else if (clip === 'pour_stop' && clipTime >= duration)
-    [clip, clipTime] = [pour.value.result !== null && !done.value ? 'success' : 'idle', 0]
+    [clip, clipTime] = [(pour.value.result ?? 0) >= GOOD_POUR && !done.value ? 'success' : 'idle', 0]
   else if (clip === 'idle' || clip === 'pour_loop') clipTime %= duration
   else clipTime = Math.min(clipTime, duration) // success, overflow, finish — замирают на последнем кадре
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -146,7 +133,11 @@ function draw(dt: number) {
     { x: STAGE_X, y: STAGE_Y, scale: SCALE },
     new Set(),
     skin,
-    castPose({ form: skin, level: pour.value.level, products: products.value }, clip, clipTime),
+    castPose(
+      { form: skin, level: pour.value.level, products: products.value, waiting: !pour.value.started },
+      clip,
+      clipTime,
+    ),
   )
 }
 const verdict = computed(() => {
@@ -222,12 +213,14 @@ function close() {
       <p class="wax-pour-game__hint" :class="{ 'wax-pour-game__hint--verdict': verdict || done }">
         {{
           done
-            ? score >= WAX_PERFECT
-              ? `${productName} — загляденье!`
-              : score >= 0.5
-                ? `Хорошие ${productName.toLowerCase()}!`
-                : `${productName} получились`
-            : verdict || (started ? `${mold.name}: отпусти у отметки` : 'Зажми, чтобы лить воск, и отпусти у отметки')
+            ? amount <= 0
+              ? 'Все формы мимо метки'
+              : score >= WAX_PERFECT
+                ? `${productName} — загляденье!`
+                : score >= 0.5
+                  ? `Хорошие ${productName.toLowerCase()}!`
+                  : `${productName} получились`
+            : verdict || (started ? mold.name : 'Зажми, чтобы лить. Отпусти у зелёной отметки')
         }}
       </p>
 
@@ -251,15 +244,20 @@ function close() {
         ></canvas>
       </button>
 
-      <p class="wax-pour-game__reward" :class="{ 'wax-pour-game__reward--live': started }">
+      <p
+        class="wax-pour-game__reward"
+        :class="{ 'wax-pour-game__reward--live': products.length > 0 }"
+        :aria-label="`${productName}: ${products.length}`"
+      >
+        <img class="wax-pour-game__reward-icon" :src="product === 'bar' ? barIcon : candleIcon" alt="" />
+        × {{ products.length }}
         <template v-if="reward === 'coins'">
-          Свечи на продажу · {{ amount }}
+          · {{ amount }}
           <i class="game-icon game-icon--coin" aria-hidden="true"></i>
         </template>
-        <template v-else>{{ goodsText }}</template>
       </p>
       <button v-if="done" class="game-button game-button--build game-button--wide" @click="emit('finish', score)">
-        {{ reward === 'coins' ? 'Продать свечи' : 'Забрать на склад' }}
+        {{ amount <= 0 ? 'Закрыть' : reward === 'coins' ? 'Продать свечи' : 'Забрать на склад' }}
       </button>
     </section>
   </div>

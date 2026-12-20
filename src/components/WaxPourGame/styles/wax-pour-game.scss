@@ -56,7 +56,10 @@
     }
   }
   &__hint {
+    position: relative;
+    z-index: 1;
     min-height: 22px;
+    pointer-events: none;
     font-size: 15px;
     font-weight: 900;
     color: #6b4a2b;
@@ -72,6 +75,8 @@
     flex: none;
     padding: 0;
     background: radial-gradient(circle at 50% 62%, #fbe9c4, transparent 66%);
+    // поднята под подсказку: над столом пусто, пока ковш не наклонён (подсказка короткая — ручка её не задевает)
+    margin-top: -30px;
     border: 0;
     cursor: pointer;
     touch-action: none;
@@ -101,5 +106,10 @@
       width: 18px;
       height: 18px;
     }
+  }
+  &__reward-icon {
+    height: 24px;
+    margin: -4px 2px;
+    filter: drop-shadow(0 1px 1px rgba(80, 40, 10, 0.35));
   }
 }

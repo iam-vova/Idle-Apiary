@@ -36,15 +36,17 @@ describe('мини-игра «Отливка воска»', () => {
     expect(waxScore(play(() => 2))).toBe(0)
     expect(waxScore(play(() => 0.05))).toBeLessThan(0.1)
   })
-  it('свечи на продажу: от четверти до полутора минут дохода, не меньше 20 монет', () => {
-    expect(waxCoins(0, 100)).toBe(25)
+  it('свечи на продажу: от четверти до полутора минут дохода, не меньше 20 монет; всё мимо — ничего', () => {
+    expect(waxCoins(0, 100)).toBe(0)
+    expect(waxCoins(0.01, 100)).toBe(26)
     expect(waxCoins(0.9, 100)).toBe(150)
     expect(waxCoins(1, 100)).toBe(150)
-    expect(waxCoins(0, 10)).toBe(20)
+    expect(waxCoins(0.01, 10)).toBe(20)
   })
-  it('изделия на склад в кампании: 1 — мимо, 4 — от 90 %', () => {
-    expect(waxGoods(0)).toBe(1)
-    expect(waxGoods(0.45)).toBe(3)
+  it('изделия на склад в кампании: 0 — всё мимо, 4 — от 90 %', () => {
+    expect(waxGoods(0)).toBe(0)
+    expect(waxGoods(0.05)).toBe(1)
+    expect(waxGoods(0.45)).toBe(2)
     expect(waxGoods(0.9)).toBe(4)
   })
 })

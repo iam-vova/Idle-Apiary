@@ -16,6 +16,10 @@ export const CAST_TARGET = 0.715
 /** Кадр скелета (ед.) и начало координат в нём от левого верхнего угла. */
 export const CAST_FRAME = { width: 1380, height: 1380, x: 690, y: 1016 }
 
+/** Форма крупнее, чем в наборе (главный предмет игры); ковш поднят над её бортиком. */
+const FORM_SCALE = 1.17
+const LADLE_LIFT = 42
+const FORM_Y = 334.8694
 const SPOUT = 662.0147,
   EMPTY = 357.2901,
   HEIGHT: Record<CastForm, number> = { Hex: 135.9792, Round: 168.7453, Bar: 114.6813 }
@@ -58,12 +62,32 @@ const POURING: readonly CastClip[] = ['pour_start', 'pour_loop', 'pour_stop', 'o
 
 /** Поправки позы: уровень воска, струя до поверхности, набор наград (до шести изделий) в клипе finish. */
 export function castPose(
-  state: { form: CastForm; level: number; products: readonly CastProduct[] },
+  state: { form: CastForm; level: number; products: readonly CastProduct[]; waiting?: boolean },
   clip: CastClip,
   t: number,
 ): Pose {
   return {
     adjust(rig) {
+      if (clip !== 'finish') {
+        // крупнее форма — от её основания; перелив — на увеличенном бортике
+        const form = rig.bone('form')
+        form.scaleX *= FORM_SCALE
+        form.scaleY *= FORM_SCALE
+        const spill = rig.bone('spill'),
+          s0 = rig.setup('spill')
+        spill.x += s0.x * (FORM_SCALE - 1)
+        spill.y += (s0.y - FORM_Y) * (FORM_SCALE - 1)
+        spill.scaleX *= FORM_SCALE
+        spill.scaleY *= FORM_SCALE
+        rig.bone('hit').scaleX *= FORM_SCALE
+        const ladle = rig.bone('ladle')
+        ladle.y += LADLE_LIFT
+        // ждёт игрока: ковш покачивается — его можно наклонить
+        if (state.waiting && clip === 'idle') {
+          ladle.rotation += 5 * Math.sin(t * Math.PI * 2 * 0.8)
+          ladle.y += 7 * Math.sin(t * Math.PI * 2 * 0.8 + 0.6)
+        }
+      }
       if (clip === 'finish') {
         const n = Math.min(6, state.products.length)
         if (n >= 6) {
@@ -96,16 +120,19 @@ export function castPose(
       rig.show('wax', level ? `level${String(level).padStart(2, '0')}` : null)
       if (!POURING.includes(clip)) return
       const rise = HEIGHT[state.form]
+      // run — длина струи в клипе (геометрия набора), length — до поверхности в увеличенной форме
       const run = SPOUT - EMPTY - rise * (full ? 1 : 15 / 32)
-      const length = SPOUT - EMPTY - rise * (level / 32)
+      const spout = SPOUT + LADLE_LIFT,
+        empty = FORM_Y + (EMPTY - FORM_Y) * FORM_SCALE
+      const length = spout - empty - rise * FORM_SCALE * (level / 32)
       const stream = rig.bone('stream'),
         hit = rig.bone('hit')
       const base = SPOUT - EMPTY - HEIGHT.Hex * (15 / 32)
       const f = clip === 'pour_stop' ? clamp((SPOUT - stream.y) / base) : 0
-      stream.y = SPOUT - length * f
+      stream.y = spout - length * f
       stream.scaleY *= length / run
       const hitY = rig.setup('hit').y
-      hit.y = hitY + (run - length)
+      hit.y = spout - length
       // рябь — на поверхности и в скине с более высоким бортиком
       const rings = rig.bone('rings'),
         offset = SPOUT - run - hitY
@@ -114,7 +141,7 @@ export function castPose(
       if (clip === 'pour_stop')
         for (const k of ['drop1', 'drop2']) {
           const drop = rig.bone(k)
-          drop.y = SPOUT + ((drop.y - SPOUT) * length) / base
+          drop.y = spout + ((drop.y - SPOUT) * length) / base
         }
       if (!length) {
         rig.show('splash', null)

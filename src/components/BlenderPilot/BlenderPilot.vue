@@ -1163,7 +1163,8 @@ function miniPlayed(kind: MiniGame) {
 /** Отливка воска: у статуи свечи сразу продаются; в кампании изделия ложатся на склад воскоплавки. */
 function finishWax(score: number) {
   miniPlayed('wax')
-  if (SCENARIO === 'statue') {
+  if (!waxGoods(score)) say('Воск застыл мимо меток — в этот раз без изделий')
+  else if (SCENARIO === 'statue') {
     const coins = waxCoins(score, farm.value.incomePerMin)
     session.game.coins += coins
     session.game.stats.coinsEarned += coins

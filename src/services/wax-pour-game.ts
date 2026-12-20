@@ -105,12 +105,17 @@ export const waxScore = (s: WaxPourState) => s.pours.reduce((sum, p) => sum + (p
 
 /** От этой точности — полная награда: небольшие промахи не лишают максимума. */
 export const WAX_PERFECT = 0.9
+/** Форма с такой точностью и выше — годное изделие (встаёт на стол); ниже — брак. */
+export const GOOD_POUR = 0.5
+/** Все формы мимо метки или перелиты — свечей нет. */
+const allMissed = (score: number) => !(score > 0)
 /**
- * Свечи на продажу: от четверти минуты дохода (начал, но мимо) до полутора минут (от 90 % точности),
- * не меньше 20 монет. Не начал — ничего.
+ * Свечи на продажу: от четверти минуты дохода (чуть-чуть задел метку) до полутора минут (от 90 % точности),
+ * не меньше 20 монет. Всё мимо — ничего.
  */
 export const waxCoins = (score: number, incomePerMin: number) =>
-  Math.max(20, Math.round(incomePerMin * (0.25 + 1.25 * Math.min(1, Math.max(0, score) / WAX_PERFECT))))
+  allMissed(score) ? 0 : Math.max(20, Math.round(incomePerMin * (0.25 + 1.25 * Math.min(1, score / WAX_PERFECT))))
 
-/** Изделия на склад (кампания): 1 — начал, но мимо; 4 — от 90 % точности. */
-export const waxGoods = (score: number) => 1 + Math.round(3 * Math.min(1, Math.max(0, score) / WAX_PERFECT))
+/** Изделия на склад (кампания): 0 — всё мимо, 4 — от 90 % точности. */
+export const waxGoods = (score: number) =>
+  allMissed(score) ? 0 : Math.max(1, Math.round(4 * Math.min(1, score / WAX_PERFECT)))
