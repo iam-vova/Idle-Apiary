@@ -8,6 +8,7 @@ import {
   buildBlenderHive,
   buildBlenderWorkshop,
   purchaseBlenderUpgrade,
+  upgradeBlenderMelter,
   upgradeBlenderWell,
   upgradeBlenderWorkshop,
   type BlenderProduction,
@@ -52,6 +53,8 @@ export const CAMPAIGN_RULES: ScenarioRules = {
       case 'extractor':
       case 'shop':
         return upgradeBlenderWorkshop(session, action.kind)
+      case 'melter':
+        return upgradeBlenderMelter(session)
       case 'statueMelter':
         return { ok: false, error: 'notFound' }
       default:

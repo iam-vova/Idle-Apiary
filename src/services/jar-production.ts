@@ -15,7 +15,6 @@ import { CONFIG, hiveBees, wellPrice, type Config } from '../game/model/config'
 import type { FarmAction } from '../view-models/upgrade-offers'
 import { JAR_RULES, goalCapsOf, goalRules, jarUnlockAt, type JarCaps } from '../game/slice/jar'
 import { STATUE_RULES, createStatue, upgradeWorkshop } from '../game/slice/statue'
-import { t } from '../i18n'
 
 export { JAR_RULES, goalRules, jarUnlockAt }
 
@@ -143,6 +142,8 @@ export function jarUpgrade(session: BlenderProduction, action: FarmAction): Comm
       return game.wellLevel >= caps.well ? capped : upgradeBlenderWell(session)
     case 'statueMelter':
       return upgradeWorkshop(game)
+    case 'melter':
+      return { ok: false, error: 'notFound' }
     case 'shop':
     case 'extractor': {
       const level = game[action.kind]?.level ?? 0
@@ -181,18 +182,16 @@ export function jarBuildOptions(session: BlenderProduction): BuildOption[] {
     {
       kind: 'hive',
       icon: 'hive',
-      title: t('orders.build.hive'),
-      text: hiveSlot
-        ? t('orders.build.hiveText', { bees: hiveBees(session.homestead.config, { level: 1 }) })
-        : t('orders.build.noSlots'),
+      title: 'Улей',
+      text: hiveSlot ? `Дом для пчёл, до ${hiveBees(session.homestead.config, { level: 1 })} пчёл` : 'Все места заняты',
       price: hiveSlot ? hivePrice(game, session.homestead.config) : null,
       ...(hiveSlot ? lockedUntil(session, (c) => c.hives > game.hives.length) : {}),
     },
     {
       kind: 'flower',
       icon: 'flower',
-      title: t('orders.build.flower'),
-      text: bedSlot ? t('orders.build.flowerText') : t('orders.build.noSlots'),
+      title: 'Цветник клевера',
+      text: bedSlot ? 'Нектар для пчёл' : 'Все места заняты',
       price: bedSlot ? buildingPrice(game, 'flower', session.homestead.config, 'clover') : null,
       ...(bedSlot ? lockedUntil(session, (c) => c.beds > game.flowers.length) : {}),
     },
@@ -200,31 +199,33 @@ export function jarBuildOptions(session: BlenderProduction): BuildOption[] {
       ? {
           kind: 'extractor',
           icon: 'workshop',
-          title: t('orders.build.melter'),
-          text: game.statue.workshop ? t('orders.build.melterBuilt') : t('orders.build.melterText'),
+          title: 'Воскоплавка',
+          text: game.statue.workshop
+            ? 'Построена — улучшается в её панели'
+            : 'Переплавляет соты в воск и отливает бруски',
           price: game.statue.workshop ? null : STATUE_RULES.workshop[0]!,
         }
       : {
           kind: 'extractor',
           icon: 'extractor',
-          title: t('orders.build.extractor'),
-          text: game.extractor ? t('orders.build.extractorBuilt') : t('orders.build.extractorText'),
+          title: 'Медогонка',
+          text: game.extractor ? 'Уже построена' : 'Переработка нектара быстрее во всех ульях',
           price: game.extractor ? null : CONFIG.prices.extractor,
           ...(game.extractor ? {} : lockedUntil(session, (c) => c.extractor > 0)),
         },
     {
       kind: 'shop',
       icon: 'shop',
-      title: t('orders.build.shop'),
-      text: game.shop ? t('orders.build.shopBuilt') : t('orders.build.shopText'),
+      title: 'Лавка',
+      text: game.shop ? 'Уже открыта' : 'Сама забирает и продаёт мёд',
       price: game.shop ? null : CONFIG.prices.shop,
       ...(game.shop ? {} : lockedUntil(session, (c) => c.shop > 0)),
     },
     {
       kind: 'well',
       icon: 'well',
-      title: t('orders.build.well'),
-      text: game.wellLevel ? t('orders.build.wellBuilt') : t('orders.build.wellText'),
+      title: 'Колодец',
+      text: game.wellLevel ? 'Построен — улучшается в его панели' : 'Полив держится дольше, потом — автополив',
       price: game.wellLevel ? null : wellPrice(CONFIG, 0),
       ...(game.wellLevel ? {} : lockedUntil(session, (c) => c.well > 0)),
     },

@@ -1,20 +1,17 @@
 import { CONFIG, type Variety } from '../game/model/config'
 import { bedKey, extractorKey, hiveKey, shopKey, type LookKind } from '../game/model/look-keys'
 import type { Homestead } from '../game/slice/homestead'
-import { getLocale, t } from '../i18n'
 import { farmView, type FarmView } from './blender-farm'
 import { statueMelterView } from './statue-view'
+import { melterView } from './melter-view'
 
-// Десятичный разделитель по языку: «×1,5» в русском, «×1.5» в английском.
-const times = (v: number | null) => `×${getLocale() === 'ru' ? String(v).replace('.', ',') : String(v)}`
+const times = (v: number | null) => `×${String(v).replace('.', ',')}`
 
 // Неразрывные пробелы вокруг стрелки: «было → станет» не разрывается при переносе строки.
 const change = (name: string, from: number | string, to: number | string) => `${name}: ${from}\u00a0→\u00a0${to}`
 /** Секунды полива: целые минуты — в минутах, остальное — в секундах. */
 const seconds = (a: number, b: number) =>
-  a % 60 === 0 && b % 60 === 0
-    ? t('hud.upgrades.minutes', { from: String(a / 60), to: String(b / 60) })
-    : t('hud.upgrades.seconds', { from: String(a), to: String(b) })
+  a % 60 === 0 && b % 60 === 0 ? `${a / 60}\u00a0→\u00a0${b / 60}\u00a0мин` : `${a}\u00a0→\u00a0${b}\u00a0с`
 
 /**
  * Эффект следующего улучшения в одном формате «было → станет» — общий для панелей построек и магазина.
@@ -24,46 +21,38 @@ export const hiveUpgradeStats = (farm: FarmView) =>
   farm.nextCrewMax === null
     ? []
     : [
-        change(t('hud.upgrades.stats.crewMax'), farm.crewMax, farm.nextCrewMax),
+        change('Вместимость пчёл', farm.crewMax, farm.nextCrewMax),
         // Склад мёда после лавки не нужен: мёд сразу уходит в заказ или на продажу.
-        ...(farm.shopOwned ? [] : [change(t('hud.upgrades.stats.honeyMax'), farm.honeyMax, farm.nextHoneyMax!)]),
-        change(t('hud.upgrades.stats.processing'), times(farm.hiveSpeed), times(farm.nextHiveSpeed)),
+        ...(farm.shopOwned ? [] : [change('Склад мёда', farm.honeyMax, farm.nextHoneyMax!)]),
+        change('Переработка', times(farm.hiveSpeed), times(farm.nextHiveSpeed)),
       ]
 export const bedUpgradeStats = (farm: FarmView) =>
   farm.nextFlowerMax === null
     ? []
     : [
-        change(t('hud.upgrades.stats.nectarPerMin'), farm.flowerRegen, farm.nextFlowerRegen!),
-        change(t('hud.upgrades.stats.nectarMax'), farm.flowerMax, farm.nextFlowerMax),
-        change(t('hud.upgrades.stats.beeSlots'), farm.flowerSlots, farm.nextFlowerSlots!),
+        change('Нектар в минуту', farm.flowerRegen, farm.nextFlowerRegen!),
+        change('Запас нектара', farm.flowerMax, farm.nextFlowerMax),
+        change('Мест для пчёл', farm.flowerSlots, farm.nextFlowerSlots!),
       ]
 export const workshopUpgradeStats = (farm: FarmView, kind: 'extractor' | 'shop') =>
   kind === 'extractor'
     ? farm.extractorNextSpeed === null
       ? []
-      : [change(t('hud.upgrades.stats.extractorSpeed'), times(farm.extractorSpeed), times(farm.extractorNextSpeed))]
+      : [change('Скорость переработки', times(farm.extractorSpeed), times(farm.extractorNextSpeed))]
     : farm.shopNextPriceMultiplier === null
       ? []
-      : [
-          change(
-            t('hud.upgrades.stats.honeyPrice'),
-            times(farm.shopPriceMultiplier),
-            times(farm.shopNextPriceMultiplier),
-          ),
-        ]
+      : [change('Цена мёда', times(farm.shopPriceMultiplier), times(farm.shopNextPriceMultiplier))]
 /** Название и эффект следующей ступени колодца (level — текущая, duration — сколько держится полив сейчас). */
 export function wellUpgrade(level: number, duration: number, all: boolean) {
   const next = CONFIG.wellLevels[level]
-  if (!next) return { title: t('hud.upgrades.cards.well'), stats: [] as string[] }
-  const title = t(
-    next.auto ? 'hud.upgrades.well.auto' : level === 1 ? 'hud.upgrades.well.deep' : 'hud.upgrades.well.extend',
-  )
-  if (next.auto) return { title, stats: [t('hud.upgrades.well.autoStat')] }
+  if (!next) return { title: 'Колодец', stats: [] as string[] }
+  const title = next.auto ? 'Автополив' : level === 1 ? 'Глубокий колодец' : 'Продлить полив'
+  if (next.auto) return { title, stats: ['Сухие цветники поливаются сами'] }
   return {
     title,
     stats: [
-      t('hud.upgrades.well.duration', { change: seconds(duration, next.duration) }),
-      ...(next.all && !all ? [t('hud.upgrades.well.oneCan')] : []),
+      `Длительность полива: ${seconds(duration, next.duration)}`,
+      ...(next.all && !all ? ['Одна лейка на все цветники'] : []),
     ],
   }
 }
@@ -74,6 +63,8 @@ export type UpgradeAction =
   | { kind: 'well' | 'extractor' | 'shop' }
   /** Воскоплавка «Воскового шедевра» (стоит на месте медогонки). */
   | { kind: 'statueMelter' }
+  /** Воскоплавка кампании (глава «Восковая мастерская»). */
+  | { kind: 'melter' }
 /** Действие игрока над хозяйством: улучшения и полив — каждое со своей целью (улей или клумба). */
 export type FarmAction = UpgradeAction | { kind: 'water'; bedId: number }
 /** Одна покупка внутри карточки: что меняется (было → станет) и цена. */
@@ -99,9 +90,11 @@ export interface UpgradeCard {
   target: UpgradeAction
   rows: UpgradeRow[]
 }
-export const UPGRADE_GROUPS = [{ id: 'hives' }, { id: 'flowers' }, { id: 'automation' }] as const
-/** Заголовок группы на текущем языке. */
-export const groupTitle = (id: UpgradeCard['group']) => t(`hud.upgrades.groups.${id}`)
+export const UPGRADE_GROUPS = [
+  { id: 'hives', title: 'Ульи' },
+  { id: 'flowers', title: 'Цветники' },
+  { id: 'automation', title: 'Автоматизация' },
+] as const
 
 /**
  * Всё, что можно улучшить, в постоянном порядке: ульи и цветники — по порядку постройки, затем колодец и мастерские.
@@ -128,8 +121,8 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
     if (farm.crew < farm.crewMax)
       rows.push({
         key: `bee:${hive.id}`,
-        label: t('hud.upgrades.rows.addBee'),
-        stats: [change(t('hud.upgrades.stats.gatherers'), farm.crew, farm.crew + 1)],
+        label: 'Добавить пчелу',
+        stats: [change('Сборщиц', farm.crew, farm.crew + 1)],
         price: farm.beePrice,
         action: { kind: 'bee', hiveId: hive.id },
       })
@@ -139,7 +132,7 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
         group: 'hives',
         icon: 'hive',
         look: { kind: 'hive', key: hiveKey(hive) },
-        title: t('hud.upgrades.cards.hive', { n: String(i + 1) }),
+        title: `Улей ${i + 1}`,
         level: farm.level,
         target: { kind: 'hive', hiveId: hive.id },
         rows,
@@ -154,13 +147,13 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
       group: 'flowers',
       icon: bed.variety,
       look: { kind: 'bed', key: bedKey(bed) },
-      title: t('hud.upgrades.cards.bed', { variety: t(`hive.varieties.${bed.variety}.name`), n: String(number) }),
+      title: `${farm.varietyName} ${number}`,
       level: farm.flowerLevel,
       target: { kind: 'bed', bedId: bed.id },
       rows: [
         {
           key: `bed:${bed.id}`,
-          label: t('hud.upgrades.rows.upgradeBed'),
+          label: 'Улучшить цветник',
           stats: bedUpgradeStats(farm),
           price: farm.bedUpgrade,
           action: { kind: 'bed', bedId: bed.id },
@@ -176,7 +169,7 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
       key: 'well',
       group: 'automation',
       icon: 'well',
-      title: t('hud.upgrades.cards.well'),
+      title: 'Колодец',
       level: farm.wellLevel,
       target: { kind: 'well' },
       rows: [
@@ -196,13 +189,13 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
       group: 'automation',
       icon: 'extractor',
       look: { kind: 'extractor', key: extractorKey({ level: farm.extractorLevel }) },
-      title: t('hud.upgrades.cards.extractor'),
+      title: 'Медогонка',
       level: farm.extractorLevel,
       target: { kind: 'extractor' },
       rows: [
         {
           key: 'extractor',
-          label: t('hud.upgrades.rows.extractor'),
+          label: 'Ускорить отжим',
           stats: workshopUpgradeStats(farm, 'extractor'),
           price: farm.extractorUpgrade,
           action: { kind: 'extractor' },
@@ -215,16 +208,35 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
       group: 'automation',
       icon: 'shop',
       look: { kind: 'shop', key: shopKey({ level: farm.shopLevel }) },
-      title: t('hud.upgrades.cards.shop'),
+      title: 'Лавка',
       level: farm.shopLevel,
       target: { kind: 'shop' },
       rows: [
         {
           key: 'shop',
-          label: t('hud.upgrades.rows.shop'),
+          label: 'Поднять цену мёда',
           stats: workshopUpgradeStats(farm, 'shop'),
           price: farm.shopUpgrade,
           action: { kind: 'shop' },
+        },
+      ],
+    })
+  const campaignMelter = melterView(game)
+  if (campaignMelter?.upgrade)
+    cards.push({
+      key: 'melter',
+      group: 'automation',
+      icon: 'melter',
+      title: 'Воскоплавка',
+      level: campaignMelter.level,
+      target: { kind: 'melter' },
+      rows: [
+        {
+          key: 'melter',
+          label: campaignMelter.upgrade.title,
+          stats: campaignMelter.upgrade.lines.map((l) => change(l.label, l.from, l.to)),
+          price: campaignMelter.upgrade.price,
+          action: { kind: 'melter' },
         },
       ],
     })
@@ -234,7 +246,7 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
       key: 'statueMelter',
       group: 'automation',
       icon: 'melter',
-      title: t('hud.upgrades.cards.melter'),
+      title: 'Воскоплавка',
       level: melter.level,
       target: { kind: 'statueMelter' },
       rows: [

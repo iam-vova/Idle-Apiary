@@ -69,3 +69,18 @@ describe('вкладка «Улучшения» в «Восковом шедев
     expect(s.game.statue!.workshop).toBe(2)
   })
 })
+
+describe('вкладка «Улучшения» в кампании', () => {
+  it('есть воскоплавка, и покупка поднимает её уровень', async () => {
+    const { createBlenderProduction, upgradeBlenderMelter } = await import('../services/blender-production')
+    const { CAMPAIGN_RULES } = await import('../services/scenario-rules')
+    const s = createBlenderProduction(true)
+    s.game.coins = 100_000
+    expect(upgradeCards(s.homestead, true).some((c) => c.key === 'melter')).toBe(false)
+    expect(upgradeBlenderMelter(s).ok).toBe(true)
+    const card = upgradeCards(s.homestead, true).find((c) => c.key === 'melter')!
+    expect(card.level).toBe(1)
+    expect(CAMPAIGN_RULES.act(s, card.rows[0]!.action).ok).toBe(true)
+    expect(s.game.melter!.level).toBe(2)
+  })
+})
