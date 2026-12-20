@@ -1,0 +1,276 @@
+wax-casting.webp
+size: 2048,1600
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+workbench
+  bounds: 1.5,1.5,599,417
+Round
+  bounds: 603.5,1.5,190,205
+Hex
+  bounds: 796.5,1.5,220,192.5
+cup12
+  bounds: 1019.5,1.5,217.5,178.5
+BarShadow
+  bounds: 1240,1.5,377.5,174.5
+cup11
+  bounds: 1620.5,1.5,222.5,174
+cup10
+  bounds: 1620.5,178.5,228,169
+Round32
+  bounds: 1851.5,1.5,149,165
+cup09
+  bounds: 1240,179,232,163.5
+Round31
+  bounds: 1851.5,169.5,148,162.5
+Round30
+  bounds: 1019.5,183,148,160
+cup08
+  bounds: 603.5,209.5,236,158
+Round29
+  bounds: 842.5,197,148,157
+Round28
+  bounds: 1851.5,335,148,154.5
+cup07
+  bounds: 1170.5,345.5,238.5,152.5
+Round27
+  bounds: 1412,345.5,147,152
+Hex32
+  bounds: 993.5,346,173,151.5
+Bar
+  bounds: 1562,350.5,226,151
+Hex31
+  bounds: 603.5,370.5,172,149.5
+Round26
+  bounds: 842.5,357,147,149.5
+RoundShadow
+  bounds: 1.5,421.5,344.5,148.5
+Hex30
+  bounds: 349,421.5,171,147.5
+Round25
+  bounds: 1791,492.5,145,146.5
+cup06
+  bounds: 992.5,501,241.5,146
+Round_Spill
+  bounds: 523,421.5,76,146
+Hex29
+  bounds: 1237,501,170,145.5
+Round24
+  bounds: 1412,500.5,143,144
+HexShadow
+  bounds: 602,523,354.5,143.5
+Hex28
+  bounds: 1558,504.5,168,143
+Hex27
+  bounds: 349,572,166,141
+Round23
+  bounds: 1.5,573,142,141
+cup05
+  bounds: 1729,642,243.5,140
+Hex26
+  bounds: 146.5,573,164,139
+Round22
+  bounds: 1410,647.5,141,138.5
+Hex25
+  bounds: 1237,649.5,162,137
+Round21
+  bounds: 959.5,650,139,136
+Hex24
+  bounds: 1554,650.5,159,134.5
+cup04
+  bounds: 518,669.5,245,134
+Round20
+  bounds: 766,669.5,138,133.5
+Hex23
+  bounds: 146.5,715,157,132.5
+Round19
+  bounds: 306.5,716,137,131
+Hex22
+  bounds: 1716,785,155,130
+Hex_Spill
+  bounds: 1101.5,650,76,129.5
+Bar_Spill
+  bounds: 1975.5,492.5,64.5,128.5
+Hex21
+  bounds: 1874,785,153,128
+Round18
+  bounds: 1.5,717,134,128
+Pillar
+  bounds: 446.5,716,68,128
+cup03
+  bounds: 907,789,245.5,127.5
+Hex20
+  bounds: 1554,788,151,126
+Round17
+  bounds: 1402,789,132,125.5
+Hex19
+  bounds: 1155.5,789.5,150,124
+Round16
+  bounds: 766,806,129,123
+Hex18
+  bounds: 517.5,806.5,149,122
+cup02
+  bounds: 1.5,850.5,246.5,121.5
+Round15
+  bounds: 306.5,850,127,120.5
+Hex17
+  bounds: 1874,916,146,120
+CellCandle
+  bounds: 1308.5,789.5,75,118.5
+Hex16
+  bounds: 1155.5,916.5,145,118
+Flow
+  bounds: 669.5,806.5,18,118
+Round14
+  bounds: 1537,917,124,117.5
+Bar32
+  bounds: 1303.5,917.5,177,116.5
+Hex15
+  bounds: 1664,918,142,115.5
+cup01
+  bounds: 898,919.5,246,115
+Round13
+  bounds: 436.5,931.5,120,115
+Bar31
+  bounds: 559.5,931.5,177,114.5
+rest
+  bounds: 1.5,975,250,113.5
+Hex14
+  bounds: 739.5,932,141,113.5
+cup00
+  bounds: 883.5,1037.5,245.5,113
+Bar30
+  bounds: 254.5,973.5,177,113
+Round12
+  bounds: 1664,1036.5,117,112.5
+Hex13
+  bounds: 1303.5,1037,139,111.5
+Bar29
+  bounds: 1445.5,1037.5,177,111
+Round11
+  bounds: 1132,1037.5,113,110
+Hex12
+  bounds: 1784,1039,137,109.5
+Bar28
+  bounds: 559.5,1049,177,109
+Bar27
+  bounds: 254.5,1089.5,177,107.5
+Hex11
+  bounds: 739.5,1048.5,135,107
+Round10
+  bounds: 1924,1039,109,107
+Bar26
+  bounds: 1.5,1091.5,177,105.5
+Hex10
+  bounds: 1132,1150.5,133,105
+Round09
+  bounds: 434.5,1049.5,105,104.5
+Bar25
+  bounds: 1268,1151.5,176,103.5
+Hex09
+  bounds: 1447,1151.5,131,103
+Bar24
+  bounds: 1784,1151.5,175,102
+Round08
+  bounds: 1581,1152,105,102
+restShadow
+  bounds: 877.5,1153.5,217,101
+Hex08
+  bounds: 739.5,1158.5,129,101
+Bar23
+  bounds: 434.5,1161,175,100
+Round07
+  bounds: 612.5,1161,105,99
+Bar22
+  bounds: 1.5,1200,175,98.5
+Hex07
+  bounds: 179.5,1200,127,98.5
+Bar21
+  bounds: 1689,1256.5,175,96.5
+Hex06
+  bounds: 1867,1256.5,124,96.5
+Round06
+  bounds: 309.5,1200,105,96.5
+Bar20
+  bounds: 871.5,1257.5,175,94.5
+Hex05
+  bounds: 1447,1257.5,123,94.5
+Votive
+  bounds: 1581,1257,65,94.5
+Round05
+  bounds: 1268,1258,105,94
+Bar19
+  bounds: 1049.5,1258.5,175,93
+Hex04
+  bounds: 720.5,1262.5,120,92.5
+Bar18
+  bounds: 417.5,1264,175,91.5
+Round04
+  bounds: 612.5,1263,105,91.5
+Hex03
+  bounds: 1.5,1301.5,119,90
+Bar17
+  bounds: 123.5,1301.5,175,89.5
+Round03
+  bounds: 309.5,1299.5,105,88.5
+Hex02
+  bounds: 1049.5,1354.5,117,88
+Bar16
+  bounds: 843.5,1355,175,87.5
+Bar15
+  bounds: 1169.5,1355,175,86
+Hex01
+  bounds: 1347.5,1355,115,86
+Round02
+  bounds: 1573,1354.5,105,86
+Bar14
+  bounds: 1681,1356,175,84
+Round01
+  bounds: 1859,1356,105,83.5
+Bar13
+  bounds: 595.5,1358,175,82.5
+Bar12
+  bounds: 417.5,1358.5,175,80.5
+Bar11
+  bounds: 123.5,1394,175,78.5
+Bar10
+  bounds: 301.5,1442,175,77
+Bar09
+  bounds: 1859,1442.5,175,75
+Bar08
+  bounds: 1681,1443,175,73.5
+Bar07
+  bounds: 479.5,1443.5,175,71.5
+Bar06
+  bounds: 657.5,1443.5,175,70
+Bar05
+  bounds: 1465.5,1443.5,175,68
+Bar04
+  bounds: 1169.5,1444,175,66
+Bar03
+  bounds: 835.5,1445.5,175,64.5
+Ingot
+  bounds: 1.5,1394.5,98,63
+Bar02
+  bounds: 1.5,1475.5,175,62.5
+Bar01
+  bounds: 835.5,1513,175,61
+CombShadow
+  bounds: 1347.5,1444,110,57
+PillarShadow
+  bounds: 1013.5,1445.5,112.5,54.5
+VotiveShadow
+  bounds: 179.5,1475.5,112.5,54.5
+CellCandleShadow
+  bounds: 1013.5,1503,112.5,53.5
+Comb
+  bounds: 1347.5,1504,60,53.5
+IngotShadow
+  bounds: 1129,1513,137,48.5
+Ripple
+  bounds: 1410.5,1504,44,26.5
+Impact
+  bounds: 1269,1513,37,25
+Drop
+  bounds: 1643.5,1443.5,14,20

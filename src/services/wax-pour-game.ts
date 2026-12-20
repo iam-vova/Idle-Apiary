@@ -13,8 +13,10 @@ export const WAX_POURS = 3
 const POUR_RATE = 0.34
 /** Струя набирает силу и стихает с этой постоянной времени, с. */
 const FLOW_TAU = 0.12
-/** Пауза между формами — показать результат. */
-const BETWEEN_SEC = 0.9
+/** Пауза между формами: ковш возвращается, готовое изделие встаёт на стол (клипы pour_stop и success). */
+const BETWEEN_SEC = 1.8
+/** Зелёная отметка в формах диорамы — на этой доле высоты (одна для всех форм, нарисована в арте). */
+export const WAX_TARGET = 0.715
 /** Промах на эту долю формы и больше — ноль точности. */
 const MISS_RANGE = 0.22
 
@@ -38,12 +40,12 @@ export interface WaxPourState {
   wait: number
 }
 
-/** Новая попытка: формы в случайном порядке, у каждой своя высота метки; у соты зона уже. */
+/** Новая попытка: формы в случайном порядке, метка — WAX_TARGET; у соты зона уже. */
 export function createWaxPour(rand: () => number = Math.random): WaxPourState {
   const order = [...WAX_MOLDS].sort(() => rand() - 0.5)
   const pours = order.map((mold): WaxPour => {
     const width = mold === 'hex' ? 0.08 : mold === 'bar' ? 0.1 : 0.12
-    const center = 0.5 + rand() * 0.32
+    const center = WAX_TARGET
     return {
       mold,
       lo: center - width / 2,

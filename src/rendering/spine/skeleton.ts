@@ -64,6 +64,16 @@ export interface Pose {
   /** Множитель прозрачности слота поверх клипа (стекло банки — сквозь него видно, что за ним). */
   alpha?: Record<string, number>
   bones?: Record<string, Partial<Record<'x' | 'y' | 'rotation' | 'scaleX' | 'scaleY', number>>>
+  /** Поправки, зависящие от позы клипа (струя тянется от носика до поверхности): после клипа и bones. */
+  adjust?: (rig: PoseRig) => void
+}
+type LocalBone = { x: number; y: number; rotation: number; scaleX: number; scaleY: number }
+/** Доступ к позе внутри Pose.adjust: кость (изменяемая), её значения по умолчанию, прозрачность и вложение слота. */
+export interface PoseRig {
+  bone(name: string): LocalBone
+  setup(name: string): Readonly<LocalBone>
+  alpha(slot: string, value: number): void
+  show(slot: string, attachment: string | null): void
 }
 export interface SkeletonData {
   bones: BoneData[]
@@ -327,6 +337,16 @@ export function drawSkeleton(
   for (const [name, value] of Object.entries(pose?.bones ?? {})) {
     const i = data.bones.findIndex((b) => b.name === name)
     if (i >= 0) Object.assign(local[i]!, value)
+  }
+  if (pose?.adjust) {
+    const bi = (name: string) => data.bones.findIndex((b) => b.name === name),
+      si = (name: string) => data.slots.findIndex((s) => s.name === name)
+    pose.adjust({
+      bone: (name) => local[bi(name)]!,
+      setup: (name) => data.bones[bi(name)]!,
+      alpha: (slot, value) => void (alpha[si(slot)] = value),
+      show: (slot, attachment) => void (shown[si(slot)] = attachment),
+    })
   }
   // мировые матрицы костей: родитель раньше потомка (так их пишет экспорт)
   const world = new Float64Array(data.bones.length * 6)

@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import candles from '../../assets/wax-pour/candles.webp'
-import bars from '../../assets/wax-pour/bars.webp'
-import moldRound from '../../assets/wax-pour/mold-round.webp'
-import moldRoundCavity from '../../assets/wax-pour/mold-round-cavity.png'
-import moldBar from '../../assets/wax-pour/mold-bar.webp'
-import moldBarCavity from '../../assets/wax-pour/mold-bar-cavity.png'
-import moldHex from '../../assets/wax-pour/mold-hex.webp'
-import moldHexCavity from '../../assets/wax-pour/mold-hex-cavity.png'
 import { drawSkeleton, type SkeletonData } from '../../rendering/spine/skeleton'
-import { loadWaxPour, waxPourPage } from '../../rendering/spine/wax-pour'
+import {
+  castPose,
+  loadWaxCasting,
+  waxCastingPage,
+  type CastClip,
+  type CastForm,
+  type CastProduct,
+} from '../../rendering/spine/wax-casting'
 import {
   WAX_PERFECT,
   createWaxPour,
@@ -24,7 +23,8 @@ import {
 } from '../../services/wax-pour-game'
 
 /**
- * Окно мини-игры «Отливка воска»: ковш над формой — зажми, и льётся расплавленный воск; отпусти у отметки.
+ * Окно мини-игры «Отливка воска»: верстак с формой и ковшом — зажми, и льётся расплавленный воск; отпусти у зелёной
+ * отметки. В конце готовые изделия встают на стол.
  * Три формы подряд (круглая, брусок, сота). Награда — чем точнее, тем больше: в «Восковом шедевре» свечи сразу
  * продаются (coins), в кампании — изделия на склад воскоплавки для заказов (goods).
  * finish — со средней точностью (0…1); закрыть до первого нажатия — без награды, значок остаётся.
@@ -70,105 +70,83 @@ const amount = computed(() =>
   !started.value ? 0 : props.reward === 'coins' ? waxCoins(score.value, props.incomePerMin) : waxGoods(score.value),
 )
 
-// формы — спрайты в разрезе; полость (маска) между top и bottom — доли высоты картинки; w — ширина на сцене
-const MOLDS: Record<
-  WaxMold,
-  { img: string; cavity: string; w: number; ratio: number; top: number; bottom: number; name: string }
-> = {
-  round: {
-    img: moldRound,
-    cavity: moldRoundCavity,
-    w: 220,
-    ratio: 376 / 420,
-    top: 0.093,
-    bottom: 0.907,
-    name: 'Круглая форма',
-  },
-  bar: {
-    img: moldBar,
-    cavity: moldBarCavity,
-    w: 280,
-    ratio: 177 / 420,
-    top: 0.169,
-    bottom: 0.87,
-    name: 'Форма-брусок',
-  },
-  hex: { img: moldHex, cavity: moldHexCavity, w: 230, ratio: 358 / 420, top: 0.087, bottom: 0.911, name: 'Форма-сота' },
+// --- диорама (Spine): верстак, форма по скину, ковш со струёй; после трёх форм — набор изделий на столе ---
+const FORMS: Record<WaxMold, { skin: CastForm; name: string }> = {
+  round: { skin: 'Round', name: 'Круглая форма' },
+  bar: { skin: 'Bar', name: 'Форма-брусок' },
+  hex: { skin: 'Hex', name: 'Форма-сота' },
 }
-/** Сцена 320×346: ковш сверху, носик — в центре; форма стоит внизу. */
-const STAGE_W = 320
+const mold = computed(() => FORMS[pour.value.mold])
+/** Сцена 340×322: диорама в масштабе 0,255, начало скелета (центр площадки) — в (STAGE_X, STAGE_Y). */
+const STAGE_W = 340
+const STAGE_H = 322
+const SCALE = 0.255
+const STAGE_X = 166
+const STAGE_Y = 254
 const dpr = window.devicePixelRatio || 1
-/** Верх всех форм на сцене — один: между ковшом и формой нет пустоты, какой бы ни была форма. */
-const MOLD_TOP = 122
-const STAGE_H = 330
-/**
- * Ковш — Spine-скелет: начало координат под носиком, номинальный конец струи (172 ед. от носика при литье) — там же.
- * Ставим начало в (160, LADLE_Y), а длину струи (кость stream_length) тянем до поверхности воска.
- */
-const LADLE_Y = 168
-const LADLE_SCALE = 0.38
-const STREAM_UNITS = 172
-/** Холст ковша выше сцены на столько: ручка при наклоне уходит вверх. */
-const PAD = 60
-/** Холст шире сцены по бокам: ручка крупного ковша выходит вправо. */
-const PAD_X = 50
-const mold = computed(() => MOLDS[pour.value.mold])
-const moldH = computed(() => mold.value.w * mold.value.ratio)
-const moldTop = computed(() => MOLD_TOP)
-/** Уровень (0…1 полости) → доля высоты картинки формы. */
-const frac = (level: number) => mold.value.bottom - level * (mold.value.bottom - mold.value.top)
-const pct = (level: number) => `${frac(level) * 100}%`
-/** Где струя касается воска (или дна) — в координатах сцены. */
-const streamEnd = computed(() => moldTop.value + frac(pour.value.level) * moldH.value)
+const CANDLES: readonly CastProduct[] = ['Pillar', 'CellCandle', 'Votive']
+/** Что встанет на стол в конце: бруски или свечи, столько, сколько награда (монеты — 2…6 свечей по точности). */
+const products = computed((): CastProduct[] => {
+  const n =
+    props.reward === 'coins' ? 2 + Math.round(4 * Math.min(1, score.value / WAX_PERFECT)) : Math.min(6, amount.value)
+  return Array.from({ length: n }, (_, i) => (props.product === 'bar' ? 'Ingot' : CANDLES[i % CANDLES.length]!))
+})
 
-// --- ковш: клипы idle → pour_start → pour_loop, по отпусканию pour_stop → idle (как в примере набора) ---
-type LadleClip = 'idle' | 'pour_start' | 'pour_loop' | 'pour_stop'
+// клипы: idle → pour_start → pour_loop, отпустил — pour_stop; форма готова — success или overflow; в конце finish
 const canvas = ref<HTMLCanvasElement | null>(null)
 let skeleton: SkeletonData | null = null
 let page: HTMLImageElement | null = null
-let clip: LadleClip = 'idle'
+let clip: CastClip = 'idle'
 let clipTime = 0
-let pouring = false
-function setPouring(on: boolean) {
-  if (on === pouring) return
-  pouring = on
-  if (on) {
-    clip = 'pour_start'
-    clipTime = 0
-  } else if (clip === 'pour_start' && clipTime < 0.09) {
-    clip = 'idle' // короткое касание — струя не успела появиться
-    clipTime = 0
-  } else {
-    // отпустили посреди наклона — начинаем возврат с той же позы, без внезапной полной струи
-    clipTime = clip === 'pour_start' ? Math.min(0.19, (1 - Math.min(1, clipTime / 0.34)) * 0.2) : 0
-    clip = 'pour_stop'
-  }
+let shownIndex = 0
+const play = (next: CastClip) => {
+  clip = next
+  clipTime = 0
 }
-function drawLadle(dt: number) {
+function nextClip() {
+  const p = pour.value
+  if (done.value) return clip !== 'finish' && play('finish')
+  if (game.index !== shownIndex) {
+    shownIndex = game.index
+    return play('idle')
+  }
+  if (p.result !== null) {
+    if (p.spilled) return clip !== 'overflow' && play('overflow')
+    // ковш сначала возвращается, потом изделие встаёт на стол
+    if (clip === 'pour_start' || clip === 'pour_loop') return play('pour_stop')
+    if (clip === 'idle') return play('success')
+    return
+  }
+  const on = hold.value
+  if (on && (clip === 'idle' || clip === 'pour_stop')) play('pour_start')
+  else if (!on && clip === 'pour_start' && clipTime < 0.09)
+    play('idle') // короткое касание — струя не успела
+  else if (!on && (clip === 'pour_start' || clip === 'pour_loop')) play('pour_stop')
+}
+function draw(dt: number) {
   const ctx = canvas.value?.getContext('2d')
   if (!ctx || !skeleton || !page) return
-  setPouring(hold.value && pour.value.result === null && !done.value)
+  nextClip()
   clipTime += dt
   const duration = skeleton.animations[clip]?.duration ?? 1
   if (clip === 'pour_start' && clipTime >= duration) [clip, clipTime] = ['pour_loop', clipTime - duration]
-  else if (clip === 'pour_stop' && clipTime >= duration) [clip, clipTime] = ['idle', 0]
+  else if (clip === 'pour_stop' && clipTime >= duration)
+    [clip, clipTime] = [pour.value.result !== null && !done.value ? 'success' : 'idle', 0]
   else if (clip === 'idle' || clip === 'pour_loop') clipTime %= duration
-  const dpr = window.devicePixelRatio || 1
+  else clipTime = Math.min(clipTime, duration) // success, overflow, finish — замирают на последнем кадре
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  ctx.clearRect(0, 0, STAGE_W + 2 * PAD_X, STAGE_H + PAD)
-  const length = Math.max(0.015, (streamEnd.value - LADLE_Y) / (STREAM_UNITS * LADLE_SCALE) + 1)
+  ctx.clearRect(0, 0, STAGE_W, STAGE_H)
+  const skin = mold.value.skin
   drawSkeleton(
     ctx,
     skeleton,
     page,
     clip,
     clipTime,
-    { x: STAGE_W / 2 + PAD_X, y: LADLE_Y + PAD, scale: LADLE_SCALE },
+    { x: STAGE_X, y: STAGE_Y, scale: SCALE },
     new Set(),
-    undefined,
-    {
-      bones: { stream_length: { scaleY: length } },
-    },
+    skin,
+    castPose({ form: skin, level: pour.value.level, products: products.value }, clip, clipTime),
   )
 }
 const verdict = computed(() => {
@@ -187,7 +165,7 @@ function loop(now: number) {
   last = now
   stepWaxPour(game, dt, hold.value)
   if (done.value) hold.value = false
-  drawLadle(dt)
+  draw(dt)
   frame = requestAnimationFrame(loop)
 }
 const press = (on: boolean) => {
@@ -201,8 +179,8 @@ const onKey = (e: KeyboardEvent) => {
 onMounted(async () => {
   frame = requestAnimationFrame(loop)
   const img = new Image()
-  img.src = waxPourPage
-  ;[skeleton] = await Promise.all([loadWaxPour(), img.decode()])
+  img.src = waxCastingPage
+  ;[skeleton] = await Promise.all([loadWaxCasting(), img.decode()])
   page = img
   window.addEventListener('keydown', onKey)
   window.addEventListener('keyup', onKey)
@@ -253,15 +231,10 @@ function close() {
         }}
       </p>
 
-      <img
-        v-if="done"
-        class="wax-pour-game__product"
-        :src="product === 'candle' ? candles : bars"
-        :alt="product === 'candle' ? 'Свечи' : 'Восковые бруски'"
-      />
       <button
-        v-else
         class="wax-pour-game__stage"
+        :class="{ 'wax-pour-game__stage--done': done }"
+        :disabled="done"
         aria-label="Лить воск"
         @pointerdown.prevent="press(true)"
         @pointerup="press(false)"
@@ -269,27 +242,12 @@ function close() {
         @pointercancel="press(false)"
         @contextmenu.prevent
       >
-        <div class="wax-pour-game__mold" :style="{ width: `${mold.w}px`, height: `${moldH}px`, top: `${moldTop}px` }">
-          <img class="wax-pour-game__mold-img" :src="mold.img" alt="" draggable="false" />
-          <div class="wax-pour-game__cavity" :style="{ maskImage: `url(${mold.cavity})` }">
-            <div class="wax-pour-game__wax" :style="{ top: pct(pour.level) }"></div>
-            <div
-              class="wax-pour-game__band"
-              :style="{ top: pct(pour.hi), height: `${(frac(pour.lo) - frac(pour.hi)) * 100}%` }"
-            ></div>
-          </div>
-        </div>
         <canvas
           ref="canvas"
-          class="wax-pour-game__ladle"
-          :width="(STAGE_W + 2 * PAD_X) * dpr"
-          :height="(STAGE_H + PAD) * dpr"
-          :style="{
-            width: `${STAGE_W + 2 * PAD_X}px`,
-            height: `${STAGE_H + PAD}px`,
-            top: `${-PAD}px`,
-            left: `${-PAD_X}px`,
-          }"
+          class="wax-pour-game__scene"
+          :width="STAGE_W * dpr"
+          :height="STAGE_H * dpr"
+          :style="{ width: `${STAGE_W}px`, height: `${STAGE_H}px` }"
         ></canvas>
       </button>
 

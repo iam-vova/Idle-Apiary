@@ -1,0 +1,135 @@
+import atlasText from '../../assets/spine/wax-casting/wax-casting.atlas?raw'
+import jsonUrl from '../../assets/spine/wax-casting/wax-casting.json?url'
+import pageUrl from '../../assets/spine/wax-casting/wax-casting.webp'
+import { parseAtlas, parseSkeleton, type Pose, type SkeletonData } from './skeleton'
+
+/**
+ * Диорама «Отливка воска» (Spine 4.2, атлас уменьшен вдвое): верстак, форма (скин Round / Bar / Hex),
+ * ковш со струёй, готовое изделие и набор наград. Уровень воска — 33 кадра слота wax; струя тянется
+ * от носика до поверхности (перенос pose.mjs из набора).
+ */
+export type CastForm = 'Round' | 'Bar' | 'Hex'
+export type CastProduct = 'Pillar' | 'Votive' | 'CellCandle' | 'Ingot' | 'Comb'
+export type CastClip = 'idle' | 'pour_start' | 'pour_loop' | 'pour_stop' | 'success' | 'overflow' | 'finish'
+/** Центр зелёной отметки в формах — доля рабочего диапазона уровня. */
+export const CAST_TARGET = 0.715
+/** Кадр скелета (ед.) и начало координат в нём от левого верхнего угла. */
+export const CAST_FRAME = { width: 1380, height: 1380, x: 690, y: 1016 }
+
+const SPOUT = 662.0147,
+  EMPTY = 357.2901,
+  HEIGHT: Record<CastForm, number> = { Hex: 135.9792, Round: 168.7453, Bar: 114.6813 }
+const REWARDS: Record<number, [number, number][]> = {
+  0: [],
+  1: [[-40.3307, 343.7492]],
+  2: [
+    [-125.9599, 361.1281],
+    [42.458, 324.0466],
+  ],
+  3: [
+    [-11.5288, 396.3885],
+    [-161.562, 328.4175],
+    [11.3371, 290.3494],
+  ],
+  4: [
+    [-118.5532, 413.8088],
+    [47.2507, 377.3029],
+    [-178.759, 323.8482],
+    [-12.9552, 287.3423],
+  ],
+  5: [
+    [-118.5532, 413.8088],
+    [47.2507, 377.3029],
+    [-182.6897, 320.5359],
+    [-12.778, 283.1255],
+    [150.9395, 237.7403],
+  ],
+  6: [
+    [-126.0219, 415.4532],
+    [26.3385, 381.9073],
+    [175.3379, 349.1013],
+    [-181.9501, 326.7626],
+    [-25.8555, 292.3944],
+    [129.1189, 258.2729],
+  ],
+}
+const clamp = (x: number) => Math.max(0, Math.min(1, x))
+const POURING: readonly CastClip[] = ['pour_start', 'pour_loop', 'pour_stop', 'overflow']
+
+/** Поправки позы: уровень воска, струя до поверхности, набор наград (до шести изделий) в клипе finish. */
+export function castPose(
+  state: { form: CastForm; level: number; products: readonly CastProduct[] },
+  clip: CastClip,
+  t: number,
+): Pose {
+  return {
+    adjust(rig) {
+      if (clip === 'finish') {
+        const n = Math.min(6, state.products.length)
+        if (n >= 6) {
+          rig.show('rest', null)
+          rig.show('restShadow', null)
+        }
+        const size = n >= 5 ? 0.89 : 1
+        for (let i = 0; i < 6; i++) {
+          const node = `product${i + 1}`,
+            item = i < n ? state.products[i]! : null
+          const time = t - 0.11 - i * (0.675 / Math.max(5, n - 1))
+          const on = !!item && time > 0
+          rig.show(node, on ? item : null)
+          rig.show(`${node}Shadow`, on ? item : null)
+          if (!on) continue
+          const b = rig.bone(node),
+            [x, y] = REWARDS[n]![i]!
+          b.x = x
+          b.y = y + size * 34 * Math.sin(Math.PI * clamp(time / 0.29))
+          const a = clamp(time / 0.238),
+            s = size * (1 - Math.pow(1 - a, 3) + 0.06 * Math.sin(Math.PI * a))
+          b.scaleX = s
+          b.scaleY = s * (1 - 0.08 * Math.sin(Math.PI * clamp((time - 0.19) / 0.14)))
+          rig.alpha(`${node}Shadow`, clamp((time - 0.19) / 0.1))
+        }
+        return
+      }
+      const full = clip === 'overflow',
+        level = full ? 32 : Math.round(32 * clamp(state.level))
+      rig.show('wax', level ? `level${String(level).padStart(2, '0')}` : null)
+      if (!POURING.includes(clip)) return
+      const rise = HEIGHT[state.form]
+      const run = SPOUT - EMPTY - rise * (full ? 1 : 15 / 32)
+      const length = SPOUT - EMPTY - rise * (level / 32)
+      const stream = rig.bone('stream'),
+        hit = rig.bone('hit')
+      const base = SPOUT - EMPTY - HEIGHT.Hex * (15 / 32)
+      const f = clip === 'pour_stop' ? clamp((SPOUT - stream.y) / base) : 0
+      stream.y = SPOUT - length * f
+      stream.scaleY *= length / run
+      const hitY = rig.setup('hit').y
+      hit.y = hitY + (run - length)
+      // рябь — на поверхности и в скине с более высоким бортиком
+      const rings = rig.bone('rings'),
+        offset = SPOUT - run - hitY
+      rings.y = offset * (1 / hit.scaleY - rings.scaleY)
+      if (!Number.isFinite(rings.y)) rings.y = 0
+      if (clip === 'pour_stop')
+        for (const k of ['drop1', 'drop2']) {
+          const drop = rig.bone(k)
+          drop.y = SPOUT + ((drop.y - SPOUT) * length) / base
+        }
+      if (!length) {
+        rig.show('splash', null)
+        rig.show('ripple', null)
+        rig.show('stream', null)
+      }
+    },
+  }
+}
+
+let loading: Promise<SkeletonData> | null = null
+export const waxCastingPage = pageUrl
+export function loadWaxCasting() {
+  loading ??= fetch(jsonUrl)
+    .then((r) => r.json())
+    .then((json) => parseSkeleton(json, parseAtlas(atlasText)))
+  return loading
+}
