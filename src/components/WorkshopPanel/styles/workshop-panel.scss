@@ -3,37 +3,43 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  // режим лавки: две плашки, выбранная — зелёная
+  // режим лавки: сегментированный переключатель в стиле вкладок, описание выбранного режима — под ним
   &__mode {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    gap: 4px;
+    padding: 4px;
+    background: #ead9b4;
+    border: 2px solid #c9a36a;
+    border-radius: 18px;
   }
   &__option {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 8px 10px;
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 15px;
+    font-weight: 900;
     color: #6b4a2b;
-    text-align: left;
     cursor: pointer;
-    background: #f6e6c3;
-    border: 2px solid #c9a36a;
+    background: none;
+    border: 3px solid transparent;
     border-radius: 14px;
-    b {
-      font-size: 14px;
-      font-weight: 900;
-    }
-    small {
-      font-size: 11px;
-      font-weight: 700;
-      line-height: 1.2;
+    transition: background 0.15s;
+    &:hover:not(&--on) {
+      background: rgba(255, 255, 255, 0.35);
     }
     &--on {
-      color: #fff;
+      color: #4a2f17;
       cursor: default;
-      background: #5b8a3a;
-      border-color: #3f6a24;
+      background: #f2b04a;
+      border-color: #5a3a1e;
+      box-shadow: 0 2px 0 #5a3a1e;
     }
+  }
+  &__mode-text {
+    margin-top: -2px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #7a5a2a;
   }
 }

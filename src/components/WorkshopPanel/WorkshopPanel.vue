@@ -55,7 +55,7 @@ const pips = computed(() => ({
           <b>×{{ String(extractor ? farm.extractorSpeed : farm.shopPriceMultiplier).replace('.', ',') }}</b>
         </div>
         <div>
-          <small>{{ extractor ? 'Мёда в минуту' : farm.shopManual ? 'Потенциальный доход' : 'Доход в минуту' }}</small>
+          <small>{{ extractor ? 'Мёда в минуту' : 'Доход в минуту' }}</small>
           <b>
             <template v-if="extractor">≈ {{ perMinute(farm.farmHoneyPerMin) }}</template>
             <template v-else>
@@ -66,7 +66,7 @@ const pips = computed(() => ({
         </div>
       </div>
       <template v-if="!extractor">
-        <h3 class="game-panel__label">Продажа</h3>
+        <h3 class="game-panel__label">Режим продажи</h3>
         <div class="workshop-panel__mode" role="radiogroup" aria-label="Режим продажи">
           <button
             class="workshop-panel__option"
@@ -75,8 +75,7 @@ const pips = computed(() => ({
             :aria-checked="!farm.shopManual"
             @click="$emit('manual', false)"
           >
-            <b>Автопродажа</b>
-            <small>Лавка собирает и продаёт мёд сама</small>
+            Автопродажа
           </button>
           <button
             class="workshop-panel__option"
@@ -85,10 +84,16 @@ const pips = computed(() => ({
             :aria-checked="farm.shopManual"
             @click="$emit('manual', true)"
           >
-            <b>Вручную · +15%</b>
-            <small>Собирайте мёд с ульев самостоятельно</small>
+            Вручную +15%
           </button>
         </div>
+        <p class="workshop-panel__mode-text">
+          {{
+            farm.shopManual
+              ? 'Собирайте мёд с ульев сами и получайте на 15% больше монет.'
+              : 'Лавка сама собирает мёд с ульев и продаёт его.'
+          }}
+        </p>
       </template>
       <h3 v-if="price !== null" class="game-panel__label">Улучшения</h3>
       <RowButton
