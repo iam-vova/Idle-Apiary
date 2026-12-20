@@ -1103,6 +1103,11 @@ const miniAt: Record<MiniGame, number> = {
 }
 const miniReady = reactive<Record<MiniGame, boolean>>({ crank: false, wax: false })
 const miniOpen = ref<MiniGame | null>(null)
+/** Что отольётся в мини-игре: выбирается при открытии и не меняется, пока она идёт (воскоплавка чередует изделия). */
+const waxProduct = ref<'candle' | 'bar'>('candle')
+watch(miniOpen, (kind) => {
+  if (kind === 'wax') waxProduct.value = SCENARIO === 'statue' ? 'candle' : (nextWaxGood(session.game) ?? 'candle')
+})
 const miniBuilt = (kind: MiniGame) =>
   kind === 'crank' ? !!session.game.extractor : !!session.game.melter || (session.game.statue?.workshop ?? 0) > 0
 const MINI_LABEL: Record<MiniGame, string> = {
@@ -1125,7 +1130,7 @@ function finishWax(score: number) {
     flyCoins(miniPoint.wax, coins)
     say(`Свечи проданы: +${coins} монет`)
   } else {
-    const got = grantWaxGoods(session.game, waxGoods(score))
+    const got = grantWaxGoods(session.game, waxGoods(score), waxProduct.value)
     sfx.goldenComb()
     if (!got || got.count === 0) say('Склад воскоплавки полон — изделия некуда положить')
     else say(`На склад воскоплавки: ${got.good === 'candle' ? 'свечи' : 'бруски'} +${got.count}`)
@@ -2024,7 +2029,7 @@ onBeforeUnmount(() => {
     <WaxPourGame
       v-if="miniOpen === 'wax'"
       :reward="SCENARIO === 'statue' ? 'coins' : 'goods'"
-      :product="SCENARIO === 'statue' ? 'candle' : (nextWaxGood(session.game) ?? 'candle')"
+      :product="waxProduct"
       :income-per-min="farm.incomePerMin"
       @finish="finishWax"
       @close="miniOpen = null"
