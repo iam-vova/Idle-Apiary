@@ -53,8 +53,17 @@ const looped = (data: SkeletonData, name: string, time: number) => {
   const d = data.animations[name]?.duration
   return d ? ((time % d) + d) % d : time
 }
-/** Потолок плотности пикселей: на ретине 1,5 почти не отличим от 2, а рисовать вдвое меньше. */
-const MAX_DPR = 1.5
+/** Сенсорный экран (телефон, планшет): здесь GPU и CPU слабее, а кадр без того мелкий. */
+const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+/** Потолок плотности пикселей: на ретине 1,5 почти не отличим от 2, а рисовать вдвое меньше; на телефоне — ещё меньше. */
+const MAX_DPR = COARSE ? 1.25 : 1.5
+/** Качество масштабирования спрайтов: 'high' на телефоне заметно дороже и почти не виден на мелком экране. */
+const SMOOTHING: ImageSmoothingQuality = COARSE ? 'medium' : 'high'
+/**
+ * Минимальный интервал между кадрами, где движутся только актёры (пчёлы, пасечник), — около 30 к/с на телефоне.
+ * Движение камеры и смена слоёв рисуются в каждом кадре.
+ */
+const ACTOR_FRAME_MS = COARSE ? 30 : 0
 /** Сколько мёда лавка должна собрать, чтобы пасечник отнёс к ней ящик. */
 const KEEPER_SHOP_BATCH = 4
 
@@ -1315,7 +1324,7 @@ export async function createBlenderScene(
     catPainted = true
     g.setTransform(dpr * camera.scale, 0, 0, dpr * camera.scale, dpr * camera.x, dpr * camera.y)
     g.imageSmoothingEnabled = true
-    g.imageSmoothingQuality = 'high'
+    g.imageSmoothingQuality = SMOOTHING
     if (cat) {
       cat.t += dt
       if (cat.caught !== null) cat.caught += dt
@@ -1608,7 +1617,7 @@ export async function createBlenderScene(
     context.fillStyle = 'rgba(255,224,138,.24)'
     context.fill()
     context.shadowColor = 'rgba(255,224,138,.9)'
-    context.shadowBlur = 16
+    context.shadowBlur = COARSE ? 6 : 16
     context.strokeStyle = '#ffe08a'
     context.lineWidth = 4
     context.stroke()
@@ -2396,6 +2405,7 @@ export async function createBlenderScene(
   // Время, накопленное между отрисовками актёров: при ограничении частоты кадров пропущенные кадры
   // не должны теряться, иначе пасечник и гости идут медленнее.
   let actorSeconds = 0
+  let actorsPaintedAt = -Infinity
   function paint(now: number) {
     if (disposed) return
     raf = requestAnimationFrame(paint)
@@ -2433,11 +2443,12 @@ export async function createBlenderScene(
     const jarKey = goalArt ? goalArt.paint() : ''
     const jarChanged = jarKey !== jarComposed
     if (jarChanged) invalidation.invalidateView()
-    const plan = invalidation.plan(staticKey, cameraMoving, options.playing)
+    const plan = invalidation.plan(staticKey, cameraMoving, options.playing, now - actorsPaintedAt < ACTOR_FRAME_MS)
     if (!plan.actors) {
       metrics(now)
       return
     }
+    actorsPaintedAt = now
     const actorDt = actorSeconds
     actorSeconds = 0
     const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
@@ -2448,7 +2459,7 @@ export async function createBlenderScene(
     ctx!.translate(camera.x, camera.y)
     ctx!.scale(camera.scale, camera.scale)
     ctx!.imageSmoothingEnabled = true
-    ctx!.imageSmoothingQuality = 'high'
+    ctx!.imageSmoothingQuality = SMOOTHING
     if (plan.rebuildStatic) {
       composeStatic(scene)
       staticBuilds++
@@ -2460,7 +2471,7 @@ export async function createBlenderScene(
       backgroundCtx.translate(camera.x, camera.y)
       backgroundCtx.scale(camera.scale, camera.scale)
       backgroundCtx.imageSmoothingEnabled = true
-      backgroundCtx.imageSmoothingQuality = 'high'
+      backgroundCtx.imageSmoothingQuality = SMOOTHING
       backgroundCtx.drawImage(staticCanvas, 0, 0)
       backgroundPaints++
     }
