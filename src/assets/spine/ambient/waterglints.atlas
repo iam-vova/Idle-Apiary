@@ -1,0 +1,10 @@
+waterglints.webp
+size: 96,64
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+spark
+  bounds: 2,2,42,42
+streak
+  bounds: 2,48,72,13

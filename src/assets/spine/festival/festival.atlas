@@ -1,0 +1,116 @@
+festival.webp
+size: 1792,1472
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+plaza
+  bounds: 4,4,1448,965
+sign
+  bounds: 4,977,524,321
+shade
+  bounds: 536,977,526,212
+cord0
+  bounds: 536,1197,447,166
+gardenLeft
+  bounds: 991,1197,175,235
+gardenRight
+  bounds: 1460,4,175,235
+gardenFar
+  bounds: 1460,247,175,235
+gardenSteps
+  bounds: 1460,490,175,235
+waxChest
+  bounds: 1070,977,190,210
+honeyCounter
+  bounds: 4,1306,247,153
+cord1
+  bounds: 1174,1195,192,194
+lavender
+  bounds: 1268,977,179,204
+frontPost
+  bounds: 1643,4,63,533
+meadow
+  bounds: 1374,1189,180,176
+buckwheat
+  bounds: 1455,977,180,175
+cake
+  bounds: 259,1306,165,147
+honeyStall
+  bounds: 1562,1160,187,112
+candlePlatform
+  bounds: 432,1306,84,130
+light
+  bounds: 524,1371,96,96
+candleSteps
+  bounds: 1643,545,79,107
+lanternA
+  bounds: 1714,4,71,110
+lanternB
+  bounds: 1714,122,71,110
+lanternC
+  bounds: 1714,240,71,110
+flag0_1
+  bounds: 1643,660,78,98
+hookA
+  bounds: 1374,1373,90,82
+flag0_4
+  bounds: 1472,1373,80,92
+spark
+  bounds: 1560,1373,84,84
+flag0_0
+  bounds: 628,1371,77,91
+candleShort
+  bounds: 713,1371,77,90
+flag0_3
+  bounds: 1562,1280,79,85
+flag0_2
+  bounds: 798,1371,78,86
+flag0_7
+  bounds: 884,1371,78,86
+flag0_5
+  bounds: 1649,1280,79,81
+flag0_6
+  bounds: 1652,1369,80,79
+flag0_10
+  bounds: 1643,766,77,80
+flag0_8
+  bounds: 1460,854,78,75
+candleStepSmall
+  bounds: 1546,733,76,76
+candleBooth
+  bounds: 1714,358,73,79
+flag0_9
+  bounds: 1460,733,78,72
+hookC
+  bounds: 1546,817,88,63
+flag1_6
+  bounds: 1740,1280,48,105
+hookB
+  bounds: 1174,1397,75,63
+flag1_3
+  bounds: 1730,445,48,96
+flag1_7
+  bounds: 1730,549,47,98
+flag1_5
+  bounds: 1730,655,48,92
+flag1_4
+  bounds: 1729,755,49,88
+flag1_0
+  bounds: 1728,851,48,85
+flag1_2
+  bounds: 1643,854,48,82
+flag1_1
+  bounds: 1546,888,48,79
+candleBoothWick
+  bounds: 1699,854,21,34
+candleStepsWick
+  bounds: 1699,896,21,34
+candleStepSmallWick
+  bounds: 1699,938,21,34
+candleShortWick
+  bounds: 1757,944,21,34
+candlePlatformWick
+  bounds: 1460,813,21,33
+empty
+  bounds: 1786,445,2,2

@@ -737,6 +737,12 @@ function syncInteraction() {
     boardOwned: trade.value.owned,
     boardPending: trade.value.pending,
     festival: session.homestead.festival,
+    festivalLevel:
+      session.homestead.festival === 'done'
+        ? 3
+        : session.homestead.festival === 'built'
+          ? session.homestead.festivalStep
+          : 0,
     order: buyerOrder(),
   })
 }
@@ -1750,7 +1756,7 @@ onBeforeUnmount(() => {
         @click="toggleJourney"
       >
         <i class="game-icon game-icon--star" aria-hidden="true"></i>
-        <span class="blender-pilot__journey-label">{{ journey.label }}</span>
+        {{ journey.label }}
         <span v-if="claimable" class="game-button__badge" aria-hidden="true">{{ claimable }}</span>
       </button>
     </div>

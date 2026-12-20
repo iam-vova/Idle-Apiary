@@ -1,0 +1,12 @@
+chimneysmoke.webp
+size: 224,224
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+puff0
+  bounds: 2,2,105,100
+puff1
+  bounds: 111,2,105,100
+puff2
+  bounds: 2,106,105,100

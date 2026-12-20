@@ -7,6 +7,16 @@ import { loadWaxStatue, statueSkin, waxStatueMeta, waxStatuePage } from '../spin
 import type { LookKind } from './farm'
 import { borrowSlot, drawSkeleton, type Pose, type SkeletonData } from '../spine/skeleton'
 import { loadWaxMelter, waxMelterPage } from '../spine/wax-melter'
+import { CLOUD_SHADOWS, ambientRig } from '../spine/ambient'
+import { createAmbient, type Ambient } from './ambient'
+import {
+  FESTIVAL_LAYERS,
+  FESTIVAL_OFFSETS,
+  FESTIVAL_SHADOWS,
+  FESTIVAL_SPINE,
+  festivalPage,
+  loadFestival,
+} from '../spine/festival'
 import { honeyExtractorPage, loadHoneyExtractor } from '../spine/honey-extractor'
 import { beeSpine, beehives, buyerSpines, catSpine, flowerbeds, honeyShop, keeperSpine, well } from '../spine/assets'
 import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './production'
@@ -53,17 +63,8 @@ const looped = (data: SkeletonData, name: string, time: number) => {
   const d = data.animations[name]?.duration
   return d ? ((time % d) + d) % d : time
 }
-/** Сенсорный экран (телефон, планшет): здесь GPU и CPU слабее, а кадр без того мелкий. */
-const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
-/** Потолок плотности пикселей: на ретине 1,5 почти не отличим от 2, а рисовать вдвое меньше; на телефоне — ещё меньше. */
-const MAX_DPR = COARSE ? 1.25 : 1.5
-/** Качество масштабирования спрайтов: 'high' на телефоне заметно дороже и почти не виден на мелком экране. */
-const SMOOTHING: ImageSmoothingQuality = COARSE ? 'medium' : 'high'
-/**
- * Минимальный интервал между кадрами, где движутся только актёры (пчёлы, пасечник), — около 30 к/с на телефоне.
- * Движение камеры и смена слоёв рисуются в каждом кадре.
- */
-const ACTOR_FRAME_MS = COARSE ? 30 : 0
+/** Потолок плотности пикселей: на ретине 1,5 почти не отличим от 2, а рисовать вдвое меньше. */
+const MAX_DPR = 1.5
 /** Сколько мёда лавка должна собрать, чтобы пасечник отнёс к ней ящик. */
 const KEEPER_SHOP_BATCH = 4
 
@@ -121,6 +122,7 @@ export async function createBlenderScene(
     ...pack.objects.flatMap((o) => (o.animation ? [o.animation.image] : [])),
     waxMelterPage,
     honeyExtractorPage,
+    festivalPage,
     beehives.page,
     flowerbeds.page,
     honeyShop.page,
@@ -140,7 +142,7 @@ export async function createBlenderScene(
   const fetchImage = (url: string, layer = true): Promise<Picture> =>
     load(url).then((loaded) => {
       const image = ungraded.has(url) ? loaded : gradeImage(loaded, MAP_GRADE)
-      const at = pack.offsets.get(url)
+      const at = pack.offsets.get(url) ?? FESTIVAL_OFFSETS.get(url)
       if (at) placement.set(image, { x: at[0], y: at[1] })
       else if (layer && !sprites.has(url) && (image.width !== frame.width || image.height !== frame.height))
         throw new Error('Размеры слоёв карты не совпадают с манифестом.')
@@ -588,6 +590,23 @@ export async function createBlenderScene(
       }
       return { view, hit, paint, shadow: shade, rect: { x: x0, y: y0, width: view.width, height: view.height } }
     })()
+  /** Уровень наряда площадки: пройденные этапы, после праздника — 3. */
+  const festivalLevel = () => Math.max(0, Math.min(3, interaction.festivalLevel ?? 0))
+  const festivalSpineReady = () => typeof skeletons.get('festival') === 'object'
+  /** Пустой холст размером со слой и на его месте: площадку рисует скелет, слой остаётся для глубины и нажатий. */
+  const blanks = new WeakMap<Picture, HTMLCanvasElement>()
+  const blankOf = (image: Picture) => {
+    let c = blanks.get(image)
+    if (!c) {
+      c = document.createElement('canvas')
+      c.width = image.width
+      c.height = image.height
+      const at = placement.get(image)
+      if (at) placement.set(c, at)
+      blanks.set(image, c)
+    }
+    return c
+  }
   const pictureIds = new WeakMap<Picture, number>()
   let pictureCount = 0
   const pictureId = (p: Picture) => pictureIds.get(p) ?? pictureIds.set(p, ++pictureCount).get(p)!
@@ -596,7 +615,7 @@ export async function createBlenderScene(
   const placedSignature = () => {
     if (!production) return `-:${artVersion}`
     const p = production
-    let sig = `${artVersion}|${p.wellLevel}|${!!p.extractor || !!p.statue?.workshop}|${!!p.shop}|${!!p.melter}|${interaction.festival ?? ''}|${jarFill !== null}|`
+    let sig = `${artVersion}|${p.wellLevel}|${!!p.extractor || !!p.statue?.workshop}|${!!p.shop}|${!!p.melter}|${interaction.festival ?? ''}:${festivalLevel()}:${festivalSpineReady()}|${jarFill !== null}|`
     for (const h of p.hives) sig += `h${h.id}:${h.x},${h.y}:${hiveKey(h)};`
     for (const b of p.flowers) sig += `f${b.id}:${b.x},${b.y}:${bedKey(b)}:${b.water > 0};`
     if (p.shop) sig += `s${shopKey(p.shop)}`
@@ -613,6 +632,20 @@ export async function createBlenderScene(
   }
   function buildPlaced(): Placed[] {
     const list: Placed[] = []
+    /**
+     * Площадка фестиваля в кампании наряжается по этапам: тень и нажатие — по слою уровня, саму площадку рисует
+     * скелет (drawFestival), пока он не загрузился — слой уровня. В историях на её месте банка или статуя.
+     */
+    const putFestival = () => {
+      const layer = layerById.get('festival')
+      if (initial.jar || initial.statue || !layer) return put('festival')
+      const level = festivalLevel(),
+        hit = pic(FESTIVAL_LAYERS[level]!),
+        shadow = pic(FESTIVAL_SHADOWS[level]!)
+      if (!hit || !shadow) return put('festival')
+      const image = festivalSpineReady() ? blankOf(hit) : hit
+      list.push({ layer, skin: { image, shadow }, hit, key: `festival:${level}` })
+    }
     const put = (id: string | undefined, gameId?: number, key?: string, wet = false, next?: string) => {
       const layer = id ? layerById.get(id) : undefined
       if (!layer) return
@@ -637,7 +670,7 @@ export async function createBlenderScene(
       if (production.shop)
         put('shop', undefined, shopKey(production.shop), false, shopKey({ level: production.shop.level + 1 }))
       if (production.melter) put('melter')
-      if (interaction.festival && interaction.festival !== 'none') put('festival')
+      if (interaction.festival && interaction.festival !== 'none') putFestival()
       // Банка стоит на точке площадки фестиваля (в планировке сценария — на месте колодца) и сортируется по глубине.
       const place = layerById.get('festival')
       // Холст банки один на все уровни мёда: наполнение перерисовывает его и только его место на карте.
@@ -1303,6 +1336,99 @@ export async function createBlenderScene(
       g.fill()
     }
   }
+  /** Скелеты окружения: 400 ед. на метр, на карте 100 px. */
+  const AMBIENT_SCALE = 0.25
+  // --- Окружение: дым, бабочки, птицы, рыбки, блики, стрекозы, листья, тени облаков (art-src/ambient) ---
+  /** Точки на воде ручья и в кронах (пиксели карты; мост и дом обходим). */
+  const STREAM: readonly { x: number; y: number }[] = [
+    { x: 240, y: 1418 },
+    { x: 523, y: 1397 },
+    { x: 769, y: 1366 },
+    { x: 1067, y: 1367 },
+    { x: 1350, y: 1362 },
+    { x: 1540, y: 1352 },
+    { x: 1900, y: 1338 },
+    { x: 2150, y: 1332 },
+    { x: 2420, y: 1346 },
+    { x: 2700, y: 1362 },
+  ]
+  const CANOPY: readonly { x: number; y: number }[] = [
+    { x: 120, y: 180 },
+    { x: 300, y: 420 },
+    { x: 180, y: 700 },
+    { x: 520, y: 120 },
+    { x: 860, y: 90 },
+    { x: 2000, y: 110 },
+    { x: 2350, y: 160 },
+    { x: 2600, y: 420 },
+    { x: 2750, y: 260 },
+    { x: 2480, y: 760 },
+  ]
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const ambient: Ambient | null = reducedMotion
+    ? null
+    : createAmbient({
+        mobile: matchMedia('(pointer: coarse)').matches || innerWidth < 760,
+        flowers: () =>
+          (production?.flowers ?? []).flatMap((bed) => {
+            const id = layerOf(bed)
+            return id && farm.places.has(id) ? [projectPoint({ ...anchorOf(id), z: 0.5 })] : []
+          }),
+        chimney: farm.places.has('cottage') ? pointOf('cottage_chimney_top') : null,
+        waterfall: pointOf('waterfall_bottom'),
+        stream: STREAM,
+        canopy: CANOPY,
+        width: mapWidth,
+        height: frame.height,
+      })
+  function pointOf(name: string) {
+    const p = pack?.manifest.points[name]?.pixel
+    return p ? { x: p[0]!, y: p[1]! } : null
+  }
+  const cloudImages = new Map<number, HTMLImageElement>()
+  const cloudImage = (i: number) => {
+    let img = cloudImages.get(i)
+    if (!img) {
+      img = new Image()
+      img.src = CLOUD_SHADOWS[i]!
+      cloudImages.set(i, img)
+    }
+    return img.complete && img.naturalWidth ? img : null
+  }
+  /** Окружение под котиком и роем: на холсте котика (он поверх построек и очищается каждый кадр). */
+  function drawAmbient(g: CanvasRenderingContext2D, dt: number) {
+    if (!ambient) return
+    ambient.update(dt)
+    // видимая часть карты с запасом: за краем экрана не рисуем
+    const x0 = -camera.x / camera.scale - 200,
+      y0 = -camera.y / camera.scale - 200,
+      x1 = x0 + width / camera.scale + 400,
+      y1 = y0 + height / camera.scale + 400
+    g.save()
+    g.globalAlpha = 0.1
+    for (const c of ambient.clouds()) {
+      const img = cloudImage(c.index)
+      if (img) g.drawImage(img, c.x - img.width / 2, c.y - img.height / 2)
+    }
+    g.restore()
+    const ready = () => invalidation.invalidateActors()
+    for (const s of ambient.sprites()) {
+      if (s.x < x0 || s.x > x1 || s.y < y0 || s.y > y1) continue
+      const rig = ambientRig(s.rig, ready)
+      if (!rig) continue
+      const slots = s.only
+        ? new Set(rig.data.slots.map((sl) => sl.name).filter((n) => n !== s.only))
+        : s.skip
+          ? new Set([s.skip])
+          : noSlots
+      g.save()
+      g.translate(s.x, s.y)
+      if (s.flip) g.scale(-1, 1)
+      if (s.alpha !== undefined) g.globalAlpha = s.alpha
+      drawSkeleton(g, rig.data, rig.image, s.anim, s.time, { x: 0, y: 0, scale: AMBIENT_SCALE }, slots, s.skin)
+      g.restore()
+    }
+  }
   function drawCat(dt: number) {
     const catData = skeleton('cat', catSpine.load),
       catPage = pic(catSpine.page)
@@ -1320,11 +1446,12 @@ export async function createBlenderScene(
     g.setTransform(1, 0, 0, 1, 0, 0)
     if (catPainted) g.clearRect(0, 0, catCanvas.width, catCanvas.height)
     catPainted = false
-    if (!cat && !swarm && !sparks.length) return
+    if (!cat && !swarm && !sparks.length && !ambient) return
     catPainted = true
     g.setTransform(dpr * camera.scale, 0, 0, dpr * camera.scale, dpr * camera.x, dpr * camera.y)
     g.imageSmoothingEnabled = true
-    g.imageSmoothingQuality = SMOOTHING
+    g.imageSmoothingQuality = 'high'
+    drawAmbient(g, dt)
     if (cat) {
       cat.t += dt
       if (cat.caught !== null) cat.caught += dt
@@ -1617,7 +1744,7 @@ export async function createBlenderScene(
     context.fillStyle = 'rgba(255,224,138,.24)'
     context.fill()
     context.shadowColor = 'rgba(255,224,138,.9)'
-    context.shadowBlur = COARSE ? 6 : 16
+    context.shadowBlur = 16
     context.strokeStyle = '#ffe08a'
     context.lineWidth = 4
     context.stroke()
@@ -1971,6 +2098,35 @@ export async function createBlenderScene(
     const time = castCycle ? Math.min(anim.duration, seconds - castCycle.start) : seconds % anim.duration
     const [ox, oy] = spine.origin
     drawSpine('melter', waxMelter, image, name, time, { x: ox, y: oy, scale: spine.scale }, melterSkip)
+  }
+  /** Площадка фестиваля: Idle по уровню; новый уровень — Decorate (1 с), потом снова Idle. Тень — слоем карты. */
+  const festivalSkip = new Set(['shadow'])
+  let festivalShown: number | null = null,
+    decorateAt = -Infinity
+  function drawFestival() {
+    if (initial.jar || initial.statue || !interaction.festival || interaction.festival === 'none') return
+    const data = skeleton('festival', loadFestival),
+      image = pic(festivalPage)
+    if (!data || !image) return
+    const level = festivalLevel()
+    if (festivalShown !== null && level > festivalShown) decorateAt = seconds
+    festivalShown = level
+    const since = seconds - decorateAt
+    const [name, time] =
+      since < FESTIVAL_SPINE.decorate
+        ? ['Decorate', since]
+        : ['Idle', (since < Infinity ? since - FESTIVAL_SPINE.decorate : seconds) % FESTIVAL_SPINE.idle]
+    const [ox, oy] = FESTIVAL_SPINE.origin
+    drawSpine(
+      'festival',
+      data,
+      image,
+      name,
+      time,
+      { x: ox, y: oy, scale: FESTIVAL_SPINE.scale },
+      festivalSkip,
+      `Stage-${level}`,
+    )
   }
   /** Колодец: высохшие клумбы поливаются из него — ведро опускается и поднимается (DrawWater), воду забирают (Collect). */
   const wellSkip = new Set(pack?.wellSpine?.skip ?? [])
@@ -2402,10 +2558,6 @@ export async function createBlenderScene(
     }
     g.restore()
   }
-  // Время, накопленное между отрисовками актёров: при ограничении частоты кадров пропущенные кадры
-  // не должны теряться, иначе пасечник и гости идут медленнее.
-  let actorSeconds = 0
-  let actorsPaintedAt = -Infinity
   function paint(now: number) {
     if (disposed) return
     raf = requestAnimationFrame(paint)
@@ -2416,10 +2568,7 @@ export async function createBlenderScene(
     const cpuStarted = performance.now()
     const dt = previous === null ? 0 : Math.max(0, (now - previous) / 1000)
     previous = now
-    if (options.playing && !document.hidden) {
-      seconds += dt
-      actorSeconds += dt
-    }
+    if (options.playing && !document.hidden) seconds += dt
     const blend = 1 - Math.exp(-dt * 12)
     let cameraMoving = false
     for (const key of ['x', 'y', 'scale'] as const) {
@@ -2443,14 +2592,11 @@ export async function createBlenderScene(
     const jarKey = goalArt ? goalArt.paint() : ''
     const jarChanged = jarKey !== jarComposed
     if (jarChanged) invalidation.invalidateView()
-    const plan = invalidation.plan(staticKey, cameraMoving, options.playing, now - actorsPaintedAt < ACTOR_FRAME_MS)
+    const plan = invalidation.plan(staticKey, cameraMoving, options.playing)
     if (!plan.actors) {
       metrics(now)
       return
     }
-    actorsPaintedAt = now
-    const actorDt = actorSeconds
-    actorSeconds = 0
     const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
     ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
     // Only clear pixels painted by the preceding actors frame, including antialiased edges.
@@ -2459,7 +2605,7 @@ export async function createBlenderScene(
     ctx!.translate(camera.x, camera.y)
     ctx!.scale(camera.scale, camera.scale)
     ctx!.imageSmoothingEnabled = true
-    ctx!.imageSmoothingQuality = SMOOTHING
+    ctx!.imageSmoothingQuality = 'high'
     if (plan.rebuildStatic) {
       composeStatic(scene)
       staticBuilds++
@@ -2471,7 +2617,7 @@ export async function createBlenderScene(
       backgroundCtx.translate(camera.x, camera.y)
       backgroundCtx.scale(camera.scale, camera.scale)
       backgroundCtx.imageSmoothingEnabled = true
-      backgroundCtx.imageSmoothingQuality = SMOOTHING
+      backgroundCtx.imageSmoothingQuality = 'high'
       backgroundCtx.drawImage(staticCanvas, 0, 0)
       backgroundPaints++
     }
@@ -2509,14 +2655,15 @@ export async function createBlenderScene(
     drawExtractor()
     drawGoal()
     drawMelter()
+    drawFestival()
     drawWell()
     drawHives()
     drawBeds()
     drawShop()
     const keeperAnim = keeper?.pose().anim
-    syncKeeper(options.playing && !document.hidden ? actorDt : 0)
+    syncKeeper(options.playing && !document.hidden ? dt : 0)
     if (keeper && keeperAnim !== 'sit' && keeper.pose().anim === 'sit') initial.onSound?.('bench')
-    syncVisitors(options.playing && !document.hidden ? actorDt : 0)
+    syncVisitors(options.playing && !document.hidden ? dt : 0)
     drawKeeperSelection()
     // дальние фигуры первыми: ближняя закрывает дальнюю
     const actors = [
@@ -2528,7 +2675,7 @@ export async function createBlenderScene(
       ...spineJobs.map((j) => ({ ...j, again: j.draw })),
     ].sort((a, b) => a.y - b.y)
     for (const a of actors) a.draw()
-    drawConfetti(options.playing ? actorDt : dt)
+    drawConfetti(dt)
     if (production) syncBeeVisualRoutes(production, beeRoutes)
     const poses = production
       ? production.bees.flatMap((bee) => {
@@ -2620,7 +2767,7 @@ export async function createBlenderScene(
       const board = projectPoint(farm.board).y
       for (const a of actors) if (a.y > board) a.again()
     }
-    drawCat(options.playing && !document.hidden ? actorDt : 0)
+    drawCat(options.playing && !document.hidden ? dt : 0)
     metricCpu += performance.now() - cpuStarted
     metricFrames++
     paintedFrames++

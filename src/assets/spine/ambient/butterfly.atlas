@@ -1,0 +1,162 @@
+butterfly.webp
+size: 416,544
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+White05
+  bounds: 2,2,64.5,36.5
+Yellow05
+  bounds: 70.5,2,64.5,36.5
+Lilac05
+  bounds: 139,2,64.5,36.5
+White04
+  bounds: 207.5,2,65,36
+Yellow04
+  bounds: 276.5,2,65,36
+Lilac04
+  bounds: 345.5,2,65,36
+White06
+  bounds: 207.5,42,65.5,35
+Yellow06
+  bounds: 277,42,65.5,35
+Lilac06
+  bounds: 346.5,42,65.5,35
+White22
+  bounds: 2,42.5,56,39.5
+Yellow22
+  bounds: 62,42.5,56,39.5
+Lilac22
+  bounds: 122,42.5,56,39.5
+White08
+  bounds: 182,81,58,38
+Yellow08
+  bounds: 244,81,58,38
+Lilac08
+  bounds: 306,81,58,38
+White03
+  bounds: 2,86,64,34
+Yellow03
+  bounds: 70,86,64,34
+Lilac03
+  bounds: 138,123,64,34
+White14
+  bounds: 2,124,56.5,38.5
+Yellow14
+  bounds: 62.5,124,56.5,38.5
+Lilac14
+  bounds: 206,123,56.5,38.5
+White21
+  bounds: 123,161,59.5,36.5
+Yellow21
+  bounds: 2,166.5,59.5,36.5
+Lilac21
+  bounds: 266.5,123,59.5,36.5
+White02
+  bounds: 330,123,58.5,37
+Yellow02
+  bounds: 266.5,163.5,58.5,37
+Lilac02
+  bounds: 186.5,165.5,58.5,37
+White15
+  bounds: 329,164,60,36
+Yellow15
+  bounds: 329,204,60,36
+Lilac15
+  bounds: 249,204.5,60,36
+White23
+  bounds: 65.5,166.5,52,41
+Yellow23
+  bounds: 2,207,52,41
+Lilac23
+  bounds: 121.5,201.5,52,41
+White13
+  bounds: 58,211.5,53,40
+Yellow13
+  bounds: 177.5,206.5,53,40
+Lilac13
+  bounds: 115,246.5,53,40
+White09
+  bounds: 2,252,51.5,41
+Yellow09
+  bounds: 57.5,255.5,51.5,41
+Lilac09
+  bounds: 2,297,51.5,41
+White17
+  bounds: 313,244,63.5,33
+Yellow17
+  bounds: 234.5,244.5,63.5,33
+Lilac17
+  bounds: 302,281,63.5,33
+White01
+  bounds: 172,250.5,51.5,40.5
+Yellow01
+  bounds: 113,290.5,51.5,40.5
+Lilac01
+  bounds: 57.5,300.5,51.5,40.5
+White18
+  bounds: 227.5,281.5,63.5,32.5
+Yellow18
+  bounds: 2,345,63.5,32.5
+Lilac18
+  bounds: 2,381.5,63.5,32.5
+White07
+  bounds: 2,418,64,32
+Yellow07
+  bounds: 69.5,345,64,32
+Lilac07
+  bounds: 69.5,381,64,32
+White16
+  bounds: 2,454,62,33
+White20
+  bounds: 2,491,62,33
+Yellow16
+  bounds: 68,454,62,33
+Yellow20
+  bounds: 70,417,62,33
+Lilac16
+  bounds: 68,491,62,33
+Lilac20
+  bounds: 134,454,62,33
+White19
+  bounds: 136,417,63.5,32
+Yellow19
+  bounds: 134,491,63.5,32
+Lilac19
+  bounds: 200,453,63.5,32
+White24
+  bounds: 168.5,295,49,41
+Yellow24
+  bounds: 201.5,489,49,41
+Lilac24
+  bounds: 254.5,489,49,41
+White00
+  bounds: 137.5,340,48.5,40.5
+Yellow00
+  bounds: 190,340,48.5,40.5
+Lilac00
+  bounds: 203.5,384.5,48.5,40.5
+White12
+  bounds: 242.5,318,49,40
+Yellow12
+  bounds: 256,362,49,40
+Lilac12
+  bounds: 295.5,318,49,40
+White25
+  bounds: 256,406,46,40.5
+Yellow25
+  bounds: 348.5,318,46,40.5
+Lilac25
+  bounds: 306,406,46,40.5
+White11
+  bounds: 356,362.5,46.5,40
+Yellow11
+  bounds: 356,406.5,46.5,40
+Lilac11
+  bounds: 307.5,450.5,46.5,40
+White10
+  bounds: 307.5,494.5,45.5,40
+Yellow10
+  bounds: 357,494.5,45.5,40
+Lilac10
+  bounds: 358,450.5,45.5,40

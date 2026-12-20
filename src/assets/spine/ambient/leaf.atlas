@@ -1,0 +1,114 @@
+leaf.webp
+size: 288,224
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+LeafGreen09
+  bounds: 2,2,39,24.5
+LeafYellow09
+  bounds: 2,30.5,39,24.5
+LeafOrange09
+  bounds: 2,59,39,24.5
+LeafGreen08
+  bounds: 2,87.5,36,26.5
+LeafYellow08
+  bounds: 2,118,36,26.5
+LeafOrange08
+  bounds: 2,148.5,36,26.5
+LeafGreen07
+  bounds: 2,179,33.5,27.5
+LeafYellow07
+  bounds: 39.5,179,33.5,27.5
+LeafOrange07
+  bounds: 42,87.5,33.5,27.5
+LeafGreen10
+  bounds: 42,119,41.5,21
+LeafYellow10
+  bounds: 42,144,41.5,21
+LeafOrange10
+  bounds: 77,169,41.5,21
+LeafGreen06
+  bounds: 77,194,31.5,27.5
+LeafYellow06
+  bounds: 112.5,194,31.5,27.5
+LeafOrange06
+  bounds: 45,2,31.5,27.5
+LeafGreen05
+  bounds: 45,33.5,30.5,27
+LeafYellow05
+  bounds: 79.5,33.5,30.5,27
+LeafOrange05
+  bounds: 80.5,2,30.5,27
+LeafGreen04
+  bounds: 79.5,64.5,30.5,25.5
+LeafYellow04
+  bounds: 87.5,94,30.5,25.5
+LeafOrange04
+  bounds: 87.5,123.5,30.5,25.5
+LeafGreen03
+  bounds: 114,33,31.5,23.5
+LeafYellow03
+  bounds: 115,2,31.5,23.5
+LeafOrange03
+  bounds: 114,60.5,31.5,23.5
+LeafGreen11
+  bounds: 122,88,42.5,17
+LeafYellow11
+  bounds: 149.5,29.5,42.5,17
+LeafOrange11
+  bounds: 150.5,2,42.5,17
+LeafGreen02
+  bounds: 149.5,50.5,33.5,21
+LeafYellow02
+  bounds: 122,109,33.5,21
+LeafOrange02
+  bounds: 122,134,33.5,21
+LeafGreen01
+  bounds: 122.5,159,36.5,18
+LeafYellow01
+  bounds: 148,181,36.5,18
+LeafOrange01
+  bounds: 148,203,36.5,18
+LeafGreen15
+  bounds: 159.5,109,43.5,15
+LeafYellow15
+  bounds: 159.5,128,43.5,15
+LeafOrange15
+  bounds: 168.5,75.5,43.5,15
+LeafGreen12
+  bounds: 187,50.5,43,15
+LeafGreen16
+  bounds: 196,23,43,15
+LeafYellow12
+  bounds: 243,2,43,15
+LeafYellow16
+  bounds: 243,21,43,15
+LeafOrange12
+  bounds: 243,40,43,15
+LeafOrange16
+  bounds: 234,59,43,15
+LeafGreen14
+  bounds: 163,147,43.5,14.5
+LeafYellow14
+  bounds: 216,78,43.5,14.5
+LeafOrange14
+  bounds: 207,96.5,43.5,14.5
+LeafGreen00
+  bounds: 197,2,39.5,15
+LeafYellow00
+  bounds: 207,115,39.5,15
+LeafOrange00
+  bounds: 210.5,134,39.5,15
+LeafGreen17
+  bounds: 210.5,153,42,14
+LeafYellow17
+  bounds: 188.5,171,42,14
+LeafOrange17
+  bounds: 234.5,171,42,14
+LeafGreen13
+  bounds: 188.5,189,43.5,13.5
+LeafYellow13
+  bounds: 188.5,206.5,43.5,13.5
+LeafOrange13
+  bounds: 236,189,43.5,13.5

@@ -1,0 +1,70 @@
+dragonfly.webp
+size: 288,416
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+Blue06
+  bounds: 2,2,66,54.5
+Blue14
+  bounds: 72,2,66,54.5
+Green06
+  bounds: 142,2,66,54.5
+Green14
+  bounds: 212,2,66,54.5
+Blue05
+  bounds: 2,60.5,63.5,55
+Blue13
+  bounds: 69.5,60.5,63.5,55
+Green05
+  bounds: 137,60.5,63.5,55
+Green13
+  bounds: 204.5,60.5,63.5,55
+Blue07
+  bounds: 2,119.5,64.5,46.5
+Blue15
+  bounds: 70.5,119.5,64.5,46.5
+Green07
+  bounds: 139,119.5,64.5,46.5
+Green15
+  bounds: 207.5,119.5,64.5,46.5
+Blue00
+  bounds: 2,170,62,46
+Blue08
+  bounds: 2,220,62,46
+Green00
+  bounds: 2,270,62,46
+Green08
+  bounds: 2,320,62,46
+Blue02
+  bounds: 68,170,60,47.5
+Blue10
+  bounds: 132,170,60,47.5
+Green02
+  bounds: 196,170,60,47.5
+Green10
+  bounds: 68,221.5,60,47.5
+Blue04
+  bounds: 132,221.5,60.5,46
+Blue12
+  bounds: 196.5,221.5,60.5,46
+Green04
+  bounds: 132,271.5,60.5,46
+Green12
+  bounds: 196.5,271.5,60.5,46
+Blue01
+  bounds: 2,370,61,42.5
+Blue09
+  bounds: 67,370,61,42.5
+Green01
+  bounds: 68,321.5,61,42.5
+Green09
+  bounds: 132,368,61,42.5
+Blue03
+  bounds: 68,273,59.5,41
+Blue11
+  bounds: 133,321.5,59.5,41
+Green03
+  bounds: 196.5,321.5,59.5,41
+Green11
+  bounds: 197,366.5,59.5,41

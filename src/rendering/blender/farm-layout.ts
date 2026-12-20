@@ -52,6 +52,8 @@ export interface FarmInteraction {
   boardPending?: boolean
   /** Площадка фестиваля: none — не построена. */
   festival?: 'none' | 'built' | 'done'
+  /** Наряд площадки 0–3: сколько этапов фестиваля пройдено (после праздника — 3). */
+  festivalLevel?: number
   /**
    * Заказ на пути к покупателю: упакован (packing), покупатель идёт (arriving, eta — через сколько секунд
    * придёт по часам игры), ждёт (waiting), передача (handover); null — передавать нечего.
