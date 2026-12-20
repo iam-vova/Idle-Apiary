@@ -25,7 +25,7 @@ describe('«Восковой шедевр»: правила', () => {
     expect(g.jar!.filled).toBe(100)
   })
 
-  it('соты уходят в мастерскую при сборе мёда; с 4-го уровня мастерская забирает их сама', () => {
+  it('соты уходят в воскоплавку вместе с мёдом; сами из ульев она их не забирает', () => {
     const g = fresh()
     const hive = g.hives[0]!
     hive.honey = 3
@@ -37,7 +37,7 @@ describe('«Восковой шедевр»: правила', () => {
     buildPedestal(g)
     for (let i = 0; i < 4; i++) upgradeWorkshop(g)
     stepStatue(g, 1)
-    expect(hive.wax).toBe(0)
+    expect(hive.wax).toBe(4)
     expect(g.statue!.wax).toBeGreaterThan(0)
   })
 

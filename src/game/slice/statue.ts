@@ -44,8 +44,6 @@ export const STATUE_RULES = {
   workshop: [120, 300, 600, 1000, 1500],
   /** Чистого воска в секунду: переплавка сот по уровню мастерской. */
   melt: [1, 1.4, 1.8, 2.5, 3],
-  /** С какого уровня мастерская сама забирает соты из ульев — без сбора мёда. */
-  autoWax: 4,
   /** Сот с одной сваренной порции мёда: база и прибавка за каждый уровень улья после первого. */
   combPerHoney: 0.8,
   combPerLevel: 0.2,
@@ -59,7 +57,7 @@ export const WORKSHOP_TITLES = [
   'Очистка и плавление воска',
   'Крупные детали',
   'Мелкие детали',
-  'Сама забирает соты из ульев',
+  'Ускоренная плавка',
   'Финальная сборка и полировка',
 ]
 
@@ -139,13 +137,12 @@ export function takeComb(state: GameState, hive: Hive): number {
 }
 
 /**
- * Шаг воскоплавки: сама забирает соты (с 4-го уровня), переплавляет их в воск, отливает из воска бруски
+ * Шаг воскоплавки: соты (они приходят с мёдом — при сборе или через лавку) переплавляет в воск, отливает бруски
  * и лепит деталь статуи.
  */
 export function stepStatue(state: GameState, dt: number) {
   const s = state.statue
   if (!s || s.workshop === 0) return
-  if (s.workshop >= STATUE_RULES.autoWax) for (const hive of state.hives) takeComb(state, hive)
   const melted = Math.min(s.raw, STATUE_RULES.melt[s.workshop - 1]! * dt)
   s.raw -= melted
   s.wax += melted
