@@ -1,7 +1,8 @@
 /**
  * Мини-игра «Медогонка»: игрок крутит ручку (зажал — разгоняется, отпустил — тормозит) и держит стрелку скорости
  * в зелёной зоне, которая медленно плавает. Длится CRANK_SECONDS с первого нажатия.
- * Награда — переработка ×2, тем дольше, чем больше времени стрелка была в зоне. Проигрыша нет.
+ * Пока стрелка в зоне, мёд быстро льётся в ведро; вне зоны — тонкой струйкой, если ручка крутится.
+ * Награда — переработка ×2 тем дольше, чем полнее ведро: проигрыша нет, каждая секунда в зоне — в плюс.
  */
 export const CRANK_SECONDS = 12
 /** Ширина зелёной зоны на шкале 0…1. */
@@ -9,6 +10,9 @@ export const CRANK_ZONE = 0.24
 /** Разгон при зажатой ручке и торможение без неё — долей шкалы в секунду. */
 const SPEED_UP = 0.85
 const SLOW_DOWN = 0.6
+/** Вне зоны мёд течёт в 5 раз медленнее — если ручка вообще крутится. */
+const OFF_ZONE_FLOW = 0.2
+const TURNING = 0.1
 /** Значок ручки над медогонкой: первый — через минуту после начала, потом — не чаще раза в 3,5 минуты. */
 export const CRANK_FIRST_SEC = 60
 export const CRANK_COOLDOWN_SEC = 210
@@ -17,15 +21,19 @@ export interface CrankState {
   /** Секунд с первого нажатия; null — ещё не начинали. */
   time: number | null
   speed: number
-  /** Секунд в зелёной зоне. */
-  inZone: number
+  /** Мёд в ведре: секунд «полной струи»; полное ведро — CRANK_SECONDS. */
+  honey: number
 }
-export const createCrank = (): CrankState => ({ time: null, speed: 0, inZone: 0 })
+export const createCrank = (): CrankState => ({ time: null, speed: 0, honey: 0 })
 
 /** Центр зелёной зоны в момент t: плавает между ~0,4 и ~0,72. */
 export const crankZoneCenter = (t: number) => 0.56 + 0.16 * Math.sin(t * 0.8 - 0.6)
 
 export const crankInZone = (c: CrankState) => Math.abs(c.speed - crankZoneCenter(c.time ?? 0)) <= CRANK_ZONE / 2
+
+/** Сейчас льётся мёд: стрелка в зоне или ручка хотя бы крутится. */
+export const crankFlow = (c: CrankState) =>
+  c.time === null ? 0 : crankInZone(c) ? 1 : c.speed > TURNING ? OFF_ZONE_FLOW : 0
 
 export const crankDone = (c: CrankState) => (c.time ?? 0) >= CRANK_SECONDS
 
@@ -39,10 +47,10 @@ export function stepCrank(c: CrankState, dt: number, hold: boolean) {
   const step = Math.min(dt, CRANK_SECONDS - c.time)
   c.speed = Math.min(1, Math.max(0, c.speed + (hold ? SPEED_UP : -SLOW_DOWN) * step))
   c.time += step
-  if (crankInZone(c)) c.inZone += step
+  c.honey += crankFlow(c) * step
 }
 
-/** Доля времени в зоне, 0…1. */
-export const crankScore = (c: CrankState) => Math.min(1, c.inZone / CRANK_SECONDS)
+/** Насколько полно ведро, 0…1. */
+export const crankScore = (c: CrankState) => Math.min(1, c.honey / CRANK_SECONDS)
 /** Переработка ×2 на 15–90 секунд: даже неудачная попытка что-то даёт. */
 export const crankBoostSec = (score: number) => Math.round(15 + 75 * Math.min(1, Math.max(0, score)))

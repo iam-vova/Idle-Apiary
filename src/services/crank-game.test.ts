@@ -4,6 +4,7 @@ import {
   createCrank,
   crankBoostSec,
   crankDone,
+  crankFlow,
   crankScore,
   crankZoneCenter,
   stepCrank,
@@ -26,11 +27,21 @@ describe('мини-игра «Медогонка»', () => {
     expect(c.time).toBe(CRANK_SECONDS)
     expect(crankDone(c)).toBe(true)
   })
-  it('внимательная игра держит стрелку в зоне большую часть времени, «зажать и держать» и «не трогать» — нет', () => {
+  it('внимательная игра наполняет ведро почти доверху, «зажать и держать» и «не трогать» — нет', () => {
     const skilled = play((c) => c.speed < crankZoneCenter(c.time ?? 0))
     expect(skilled).toBeGreaterThan(0.8)
     expect(play(() => true)).toBeLessThan(0.4)
     expect(play(() => false)).toBeLessThan(0.3)
+  })
+  it('в зоне мёд льётся впятеро быстрее, чем вне её; ручка стоит — не льётся', () => {
+    const c = createCrank()
+    stepCrank(c, 0.01, true)
+    c.speed = crankZoneCenter(c.time!)
+    expect(crankFlow(c)).toBe(1)
+    c.speed = 0.02
+    expect(crankFlow(c)).toBe(0)
+    c.speed = crankZoneCenter(c.time!) + 0.3
+    expect(crankFlow(c)).toBe(0.2)
   })
   it('награда: переработка ×2 на 15–90 секунд', () => {
     expect(crankBoostSec(0)).toBe(15)

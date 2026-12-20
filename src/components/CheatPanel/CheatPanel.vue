@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Читы для локальной разработки: монеты, мёд, полив, переход к следующей главе, начало любой главы с прокачанным
-// хозяйством, котик и скорость игрового времени.
+// хозяйством, котик, мини-игра медогонки и скорость игрового времени.
 // Отдельное окошко под кнопкой с жуком в верхнем углу; в сборку не попадает.
 export type Cheat =
   | 'coins100'
@@ -16,6 +16,7 @@ export type Cheat =
   | 'cat'
   | 'swarm'
   | 'comb'
+  | 'crank'
   | 'buyer'
   | 'party'
   | 'wipe'
@@ -44,6 +45,7 @@ const STARTS = [2, 3, 4, 5, 6] as const
       <button class="game-button game-button--plain" @click="$emit('cheat', 'cat')">Запустить котика</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'swarm')">Дикий рой</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'comb')">Золотая сота</button>
+      <button class="game-button game-button--plain" @click="$emit('cheat', 'crank')">Мини-игра «Медогонка»</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'buyer')">Покупатель за посылкой</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'party')">Фестиваль</button>
       <button class="game-button game-button--plain game-button--danger" @click="$emit('cheat', 'wipe')">

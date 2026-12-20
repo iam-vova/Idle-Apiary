@@ -783,6 +783,12 @@ function cheat(kind: Cheat) {
     if (kind === 'party') festivalShow.value = true
     return
   }
+  if (kind === 'crank') {
+    cheatsOpen.value = false
+    if (!session.game.extractor) return say('Сначала постройте медогонку')
+    crankOpen.value = true
+    return
+  }
   if (kind === 'cat' || kind === 'swarm' || kind === 'comb') {
     cheatsOpen.value = false
     if (!launchEvent(kind)) say('Гость уже на карте')
@@ -1930,7 +1936,12 @@ onBeforeUnmount(() => {
       @go="guideAction"
       @close="questLog = false"
     />
-    <CrankGame v-if="crankOpen" @finish="finishCrank" @close="crankOpen = false" />
+    <CrankGame
+      v-if="crankOpen"
+      :level="Math.max(1, Math.min(3, session.game.extractor?.level ?? 1))"
+      @finish="finishCrank"
+      @close="crankOpen = false"
+    />
     <SettingsModal
       v-if="settings"
       @reset="resetProgress"
