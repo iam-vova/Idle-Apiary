@@ -16,6 +16,8 @@ export interface OrderView {
   reward: number
   /** Сколько это стоило бы на рынке — чтобы была видна выгода. */
   market: number
+  /** На сколько процентов заказ дороже, чем продать то же в лавке. */
+  bonus: number
   ready: boolean
   /** Редкий щедрый заказ: платит почти вдвое больше рынка. */
   generous: boolean
@@ -32,6 +34,7 @@ export const viewOrder = (state: GameState, o: Order): OrderView => ({
   ready: orderReady(o),
   generous: o.reward >= GENEROUS * orderBaseValue(o.wants, CONFIG, state.shop?.level ?? 0),
   market: orderBaseValue(o.wants, CONFIG, state.shop?.level ?? 0),
+  bonus: Math.round((o.reward / Math.max(1, orderBaseValue(o.wants, CONFIG, state.shop?.level ?? 0)) - 1) * 100),
   rows: [
     ...VARIETIES.filter((v) => o.wants[v]).map((v) => ({
       variety: v as Good,

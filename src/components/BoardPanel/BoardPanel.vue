@@ -33,6 +33,8 @@ const pips = computed(() =>
       }
     : undefined,
 )
+/** Самая высокая надбавка к лавке среди предложений — её подсвечиваем. */
+const bestBonus = computed(() => Math.max(0, ...props.trade.offers.map((o) => o.bonus)))
 /** Предложения видны, когда доска свободна или можно взять заказ в очередь. */
 const showOffers = computed(
   () => props.trade.owned && !props.trade.pending && (!props.trade.active || props.trade.canQueue),
@@ -155,6 +157,14 @@ const showOffers = computed(
             <p class="board-panel__pay">
               Оплата {{ coins(offer.reward) }}
               <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+              <small
+                v-if="offer.bonus > 0"
+                class="board-panel__bonus"
+                :class="{ 'board-panel__bonus--best': offer.bonus === bestBonus }"
+                title="Насколько дороже, чем продать тот же мёд в лавке"
+              >
+                +{{ offer.bonus }}% к лавке
+              </small>
             </p>
           </div>
           <button
