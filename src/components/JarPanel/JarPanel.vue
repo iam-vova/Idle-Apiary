@@ -3,7 +3,7 @@ import { BUILDING_HELP } from '../../services/building-help'
 import { JAR_RULES } from '../../game/slice/jar'
 import { coins, perMinute } from '../../view-models/blender-farm'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { JAR_MILESTONES, jarUnlockItems, type JarView } from '../../view-models/jar-view'
+import { milestoneItems, type JarView } from '../../view-models/jar-view'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { lookIcon } from '../../services/look-icons'
 import PanelHead from '../PanelHead/PanelHead.vue'
@@ -14,7 +14,8 @@ import PanelHead from '../PanelHead/PanelHead.vue'
  */
 const props = defineProps<{ jar: JarView }>()
 defineEmits<{ share: [value: number]; finish: []; close: [] }>()
-const nextItems = computed(() => (props.jar.next ? jarUnlockItems(props.jar.next.at) : []))
+const items = (at: number) => milestoneItems(props.jar.statue, at)
+const nextItems = computed(() => (props.jar.next ? items(props.jar.next.at) : []))
 // с десятыми и вниз: «24,9%» не обещает отметку 25%, пока её не прошли
 const percentFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 })
 const percent = computed(() => percentFormat.format(Math.floor(props.jar.fill * 1000) / 10))
@@ -26,16 +27,16 @@ const percent = computed(() => percentFormat.format(Math.floor(props.jar.fill * 
  */
 const SHOW_MS = 3000,
   LEAVE_MS = 300
-const opened = ref<{ at: number; items: ReturnType<typeof jarUnlockItems>; leaving: boolean } | null>(null)
+const opened = ref<{ at: number; items: ReturnType<typeof milestoneItems>; leaving: boolean } | null>(null)
 let openedTimers: ReturnType<typeof setTimeout>[] = []
 watch(
   () => props.jar.next?.at ?? 1,
   (now, before) => {
     if (now <= before) return
-    const passed = JAR_MILESTONES.filter((m) => m.at >= before && m.at < now)
+    const passed = props.jar.milestones.filter((m) => m.at >= before && m.at < now)
     if (!passed.length) return
     openedTimers.forEach(clearTimeout)
-    opened.value = { at: passed.at(-1)!.at, items: passed.flatMap((m) => jarUnlockItems(m.at)), leaving: false }
+    opened.value = { at: passed.at(-1)!.at, items: passed.flatMap((m) => items(m.at)), leaving: false }
     openedTimers = [
       setTimeout(() => opened.value && (opened.value.leaving = true), SHOW_MS),
       setTimeout(() => (opened.value = null), SHOW_MS + LEAVE_MS),
@@ -76,7 +77,7 @@ const nextIn = computed(() => {
       >
         <span class="game-bar__fill" :style="{ width: `${jar.fill * 100}%` }"></span>
         <i
-          v-for="m in JAR_MILESTONES"
+          v-for="m in jar.milestones"
           :key="m.at"
           :class="{ 'is-next': m === jar.next }"
           :style="{ left: `${m.at * 100}%` }"
@@ -85,7 +86,7 @@ const nextIn = computed(() => {
       <!-- подписи отметок под полосой; ближайшая — жирная -->
       <div class="jar-panel__marks" aria-hidden="true">
         <span
-          v-for="m in JAR_MILESTONES"
+          v-for="m in jar.milestones"
           :key="m.at"
           :class="{ 'is-next': m === jar.next, 'is-done': jar.fill >= m.at }"
           :style="{ left: `${m.at * 100}%` }"
@@ -103,7 +104,7 @@ const nextIn = computed(() => {
         :class="{ 'is-leaving': opened.leaving }"
       >
         <header>
-          <small>Открыто · {{ Math.round(opened.at * 100) }}%</small>
+          <small>{{ jar.statue ? 'Открыто' : 'Награда получена' }} · {{ Math.round(opened.at * 100) }}%</small>
         </header>
         <ul>
           <li
@@ -112,7 +113,12 @@ const nextIn = computed(() => {
             :style="{ animationDelay: `${0.25 + (i * 0.6) / Math.max(1, opened.items.length)}s` }"
           >
             <span class="jar-panel__unlock-icon">
-              <img :src="(item.look && lookIcon(item.look.kind, item.look.key)) ?? BUILDING_ICONS[item.icon]" alt="" />
+              <i v-if="item.gameIcon" class="game-icon jar-panel__reward" :class="`game-icon--${item.gameIcon}`"></i>
+              <img
+                v-else
+                :src="(item.look && lookIcon(item.look.kind, item.look.key)) ?? BUILDING_ICONS[item.icon]"
+                alt=""
+              />
               <i v-if="item.upgrade" class="game-icon game-icon--arrow" aria-label="улучшение"></i>
             </span>
             <span>{{ item.text }}</span>
@@ -121,13 +127,20 @@ const nextIn = computed(() => {
       </section>
       <section v-else-if="jar.next && !jar.done" class="game-panel__advice jar-panel__next jar-panel__next--fade">
         <header>
-          <small>Следующее открытие · {{ Math.round(jar.next.at * 100) }}%</small>
+          <small>
+            {{ jar.statue ? 'Следующее открытие' : 'Следующая награда' }} · {{ Math.round(jar.next.at * 100) }}%
+          </small>
           <small v-if="nextIn">{{ nextIn }}</small>
         </header>
         <ul>
           <li v-for="item in nextItems" :key="item.text">
             <span class="jar-panel__unlock-icon">
-              <img :src="(item.look && lookIcon(item.look.kind, item.look.key)) ?? BUILDING_ICONS[item.icon]" alt="" />
+              <i v-if="item.gameIcon" class="game-icon jar-panel__reward" :class="`game-icon--${item.gameIcon}`"></i>
+              <img
+                v-else
+                :src="(item.look && lookIcon(item.look.kind, item.look.key)) ?? BUILDING_ICONS[item.icon]"
+                alt=""
+              />
               <i v-if="item.upgrade" class="game-icon game-icon--arrow" aria-label="улучшение"></i>
             </span>
             <span>{{ item.text }}</span>

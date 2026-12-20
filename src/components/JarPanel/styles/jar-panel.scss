@@ -127,6 +127,13 @@
       animation: none;
     }
   }
+  // награда банки — значок монеты, пчелы или звезды размером с миниатюру постройки
+  &__reward {
+    display: block;
+    width: 44px;
+    height: 44px;
+    margin: 2px;
+  }
   // значок открытия; у улучшения — стрелка вверх в углу
   &__unlock-icon {
     position: relative;

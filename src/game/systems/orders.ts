@@ -1,4 +1,5 @@
 import { specOf, takeComb } from '../slice/statue'
+import { grantJarRewards } from '../slice/jar'
 import { goodValue, isWaxGood } from '../slice/melter'
 import { CONFIG, marketHoneyPrice, VARIETIES, type Config, type Variety } from '../model/config'
 import { emit } from '../commands/events'
@@ -82,6 +83,7 @@ export function collectHoney(state: GameState, hive: Hive, by: 'hand' | 'shop', 
     toJar = Math.min(amount - toOrder, Math.floor(state.jar.carry + 1e-9))
     state.jar.carry -= toJar
     state.jar.filled += toJar
+    grantJarRewards(state, cfg)
   }
   // «Восковой шедевр»: улей на мёд даёт мёд получше (дороже), улей на воск — больше сот, а мёд дешевле
   const coins = Math.round(

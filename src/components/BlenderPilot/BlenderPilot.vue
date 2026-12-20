@@ -37,16 +37,10 @@ import { createLavenderPlaytest, isValleyOrder, offerValleyOrders } from '../../
 import { decodeFarm, encodeFarm, savedQuestProgress, type FarmProgress } from '../../services/blender-save'
 import { createSnapshotPersistence } from '../../services/storage'
 import { currentScenario, skipMenuOnce, switchScenario, takeSkipMenu } from '../../services/scenario-choice'
-import {
-  jarCaps,
-  jarUnlockAt,
-  createJarProduction,
-  goalCaps,
-  jarBuildOptions,
-  setJarShare,
-} from '../../services/jar-production'
+import { jarUnlockAt, createJarProduction, goalCaps, jarBuildOptions, setJarShare } from '../../services/jar-production'
 import { decodeJar, encodeJar } from '../../services/jar-save'
-import { JAR_MILESTONES, jarView } from '../../view-models/jar-view'
+import { jarView } from '../../view-models/jar-view'
+import { grantJarRewards } from '../../game/slice/jar'
 import JarCard from '../JarCard/JarCard.vue'
 import JarPanel from '../JarPanel/JarPanel.vue'
 import StatuePanel from '../StatuePanel/StatuePanel.vue'
@@ -932,19 +926,19 @@ function noteJarUnlock() {
     before = jarSeen ?? after
   jarSeen = after
   // несколько отметок за раз (крупный сбор) — одно уведомление и один звук на все
-  const passed = JAR_MILESTONES.filter((m) => before < m.at * target && after >= m.at * target)
+  const passed = jar.value.milestones.filter((m) => before < m.at * target && after >= m.at * target)
   if (!passed.length) return
   sfx.expand()
   scene?.celebrate('festival')
   const text = passed.map((m) => m.text).join(', ')
-  jarUnlocked.value = text[0]!.toUpperCase() + text.slice(1)
+  jarUnlocked.value = jar.value.statue ? text[0]!.toUpperCase() + text.slice(1) : `Награда банки: ${text}`
   clearTimeout(jarUnlockTimer)
   jarUnlockTimer = setTimeout(() => (jarUnlocked.value = ''), 6000)
 }
 /** Сколько ступеней колодца открыто и когда следующая: в кампании — автополив с главы 6, в банке — по отметкам. */
 const wellCap = computed(() => {
   if (!JAR) return { cap: CONFIG.wellLevels.length - Number(!festivalChapter.value), unlock: 'в главе 6' }
-  const cap = jarCaps(jar.value.fill).well
+  const cap = goalCaps(session).well
   const at = jarUnlockAt((c) => c.well > Math.max(cap, farm.value.wellLevel))
   return { cap, unlock: at === null ? '' : `на ${Math.round(at * 100)}% ${GOAL_TEXT.of}` }
 })
@@ -1026,6 +1020,7 @@ function catchCat(at: { x: number; y: number }) {
   if (JAR && pot) {
     const honey = Math.min(catJarHoney(jar.value.honeyPerMin), Math.max(0, jar.value.target - pot.filled))
     pot.filled += honey
+    grantJarRewards(session.game, session.homestead.config)
     sfx.cat()
     flyToJarFrom(at, honey)
     say(`Котик-пчёлка принёс ${honey} мёда в банку!`)

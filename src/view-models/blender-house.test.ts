@@ -29,7 +29,7 @@ describe('итоги дома', () => {
     s.game.jar = { filled: 241.6, share: 0.25, carry: 0, price: 1 } as NonNullable<typeof s.game.jar>
     expect(houseJournal(s).stats[1]).toMatchObject({
       label: 'Мёда в банке',
-      value: expect.stringMatching(/^241 \/ 1\s000$/),
+      value: expect.stringMatching(/^241 \/ 1\s200$/),
     })
   })
 })

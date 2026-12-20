@@ -1,11 +1,15 @@
 import { STATUE_RULES, STATUE_WAX } from './statue'
+import type { GameState } from '../model/state'
+import { CONFIG, hiveBees, type Config } from '../model/config'
+import { addBee } from '../world/init'
+import { emit } from '../commands/events'
 
 /**
  * Сценарий «Большая банка»: один сорт (клевер), доход только от лавки, цель — наполнить банку.
  * Вся развилка — доля мёда в банку: проданный мёд — монеты на развитие, мёд в банке — прогресс.
  */
 export const JAR_RULES = {
-  target: 1000,
+  target: 1200,
   startCoins: 150,
   startBees: 4,
   /** Мёд в лавке дороже, чем в кампании: заказов нет, продажа — единственный доход. */
@@ -58,6 +62,56 @@ export const JAR_UNLOCKS: readonly { at: number; text: string; caps: Partial<Jar
 /** Потолки при наполнении fill (0…1): все открытые отметки по порядку. */
 export function jarCaps(fill: number): JarCaps {
   return Object.assign({}, ...JAR_UNLOCKS.filter((u) => fill >= u.at).map((u) => u.caps)) as JarCaps
+}
+
+/**
+ * «Большая банка»: развитие открыто сразу — его ограничивают только монеты, банка — финальная цель. Отметки
+ * открытий (JAR_UNLOCKS) остались у «Воскового шедевра».
+ */
+export const JAR_OPEN_CAPS: JarCaps = jarCaps(1)
+/** Потолки построек сценария: у банки — все сразу, у статуи — по отметкам (и без медогонки). */
+export const goalCapsOf = (fill: number, statue: boolean): JarCaps =>
+  statue ? { ...jarCaps(fill), extractor: 0 } : JAR_OPEN_CAPS
+
+/**
+ * Награды банки: отметки не открывают, а одаривают — выгодно частично наполнить банку, забрать награду
+ * и вложить её в пасеку. coins — монеты; bees — пчёлы в ульи со свободным местом (нет места — по 100 монет);
+ * boost — переработка ×2 на столько секунд (как золотая сота).
+ */
+export interface JarReward {
+  at: number
+  text: string
+  coins?: number
+  bees?: number
+  boost?: number
+}
+export const JAR_REWARDS: readonly JarReward[] = [
+  { at: 0.15, text: '300 монет', coins: 300 },
+  { at: 0.3, text: 'рой: 3 пчелы', bees: 3 },
+  { at: 0.5, text: '1200 монет', coins: 1200 },
+  { at: 0.7, text: 'золотая сота: переработка ×2 на 2 минуты', boost: 120 },
+]
+
+/** Выдать награды за пройденные отметки банки (каждую — один раз). Статуе наград нет. */
+export function grantJarRewards(state: GameState, cfg: Config = CONFIG) {
+  const jar = state.jar
+  if (!jar || jar.wax) return
+  let i = jar.rewarded ?? 0
+  while (i < JAR_REWARDS.length && jar.filled >= JAR_REWARDS[i]!.at * JAR_RULES.target) {
+    const r = JAR_REWARDS[i]!
+    let coins = r.coins ?? 0
+    for (let b = 0; b < (r.bees ?? 0); b++) {
+      const hive = state.hives.find((h) => state.bees.filter((x) => x.hiveId === h.id).length < hiveBees(cfg, h))
+      if (hive) addBee(state, hive.id)
+      else coins += 100
+    }
+    if (r.boost) state.boostUntil = Math.max(state.boostUntil ?? 0, state.time) + r.boost
+    state.coins += coins
+    state.stats.coinsEarned += coins
+    emit(state, { type: 'jarReward', index: i })
+    i++
+  }
+  jar.rewarded = i
 }
 
 /** Наполнение, при котором впервые выполняется условие (например, «можно второй улей»); null — никогда. */

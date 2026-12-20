@@ -18,6 +18,7 @@ export type GameEvent =
       comb?: number
     }
   | { type: 'statuePart'; part: StatuePartId }
+  | { type: 'jarReward'; index: number }
   | { type: 'built'; id: Id; kind: BuildingType }
   | { type: 'bee'; hiveId: Id }
   | { type: 'watered'; flowerId: Id }

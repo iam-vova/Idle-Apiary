@@ -3,7 +3,8 @@ import { createHomestead, type Homestead, type Task } from '../game/slice/homest
 import { actor, point } from './blender-save'
 import { createBlenderWorld } from './blender-world'
 import type { BlenderProduction } from './blender-production'
-import { JAR_CONFIG, JAR_RULES, goalRules, type GoalScenario } from './jar-production'
+import { JAR_CONFIG, JAR_RULES, STATUE_CONFIG, goalRules, type GoalScenario } from './jar-production'
+import { JAR_REWARDS } from '../game/slice/jar'
 import { STATUE_PARTS, STATUE_RULES } from '../game/slice/statue'
 import type { GameState } from '../game/model/state'
 
@@ -86,6 +87,9 @@ export function decodeJar(raw: string | null, scenario: GoalScenario = 'jar'): J
     jar.price = rules.price
     jar.filled = Math.min(jar.filled, rules.target)
     delete (jar as { sold?: number }).sold
+    // Награды банки появились позже: пройденные до них отметки считаются выданными (без задним числом подарков).
+    if (scenario === 'jar' && !integer(jar.rewarded))
+      jar.rewarded = JAR_REWARDS.filter((r) => jar.filled >= r.at * rules.target).length
     if (game.hives.some((h) => h.variety !== 'clover') || game.flowers.some((f) => f.variety !== 'clover'))
       return { ok: false, reason: 'bad layout' }
     // Пасечник и его очередь проверяются до того, как запись принята: битая запись должна уступить резервной,
@@ -134,7 +138,12 @@ export function decodeJar(raw: string | null, scenario: GoalScenario = 'jar'): J
       h.receipts.length > 0
     )
       return { ok: false, reason: 'bad task clock' }
-    const homestead = createHomestead(game, createBlenderWorld(), 'clover', JAR_CONFIG)
+    const homestead = createHomestead(
+      game,
+      createBlenderWorld(),
+      'clover',
+      scenario === 'statue' ? STATUE_CONFIG : JAR_CONFIG,
+    )
     for (const key of Object.keys(runtime(homestead)) as (keyof Runtime)[])
       if (key in h) (homestead as any)[key] = h[key]
     return { ok: true, data: { session: { game, homestead, elapsedMs: v.elapsedMs } } }

@@ -1,10 +1,10 @@
 import { CONFIG, marketHoneyPrice, type Config } from '../game/model/config'
 import type { GameState } from '../game/model/state'
 import { bedKey, extractorKey, hiveKey, shopKey, type LookKind } from '../game/model/look-keys'
-import { JAR_UNLOCKS, goalRules, jarCaps } from '../game/slice/jar'
+import { JAR_REWARDS, JAR_UNLOCKS, goalCapsOf, goalRules, jarCaps } from '../game/slice/jar'
 import { hiveThroughput } from './hive-status'
 
-/** Отметки банки и что они открывают. */
+/** Отметки статуи и что они открывают. У банки отметки — награды (JAR_REWARDS), развитие открыто сразу. */
 export const JAR_MILESTONES = JAR_UNLOCKS.filter((u) => u.at > 0)
 
 /** Что откроет отметка — плитками со значком постройки: разница потолков с предыдущей отметкой. */
@@ -16,6 +16,20 @@ export interface JarUnlockItem {
   /** Улучшение, а не новая постройка: на значке — стрелка вверх. */
   upgrade: boolean
   text: string
+  /** Награда банки — значок из набора game-icon (монета, пчела, звезда) вместо постройки. */
+  gameIcon?: 'coin' | 'bee' | 'star'
+}
+/** Награда отметки банки — плиткой: монеты, рой или золотая сота. */
+export function jarRewardItems(at: number): JarUnlockItem[] {
+  const r = JAR_REWARDS.find((x) => x.at === at)
+  if (!r) return []
+  const gameIcon = r.coins ? 'coin' : r.bees ? 'bee' : 'star'
+  const text = r.coins
+    ? `+${r.coins} монет`
+    : r.bees
+      ? `+${r.bees} пчелы`
+      : `Переработка ×2 · ${(r.boost ?? 0) / 60} мин`
+  return [{ icon: 'hive', upgrade: false, gameIcon, text }]
 }
 const BUILDING_NAMES = { extractor: 'Медогонка', shop: 'Лавка', well: 'Колодец' } as const
 // в «Большой банке» всё клеверное
@@ -55,6 +69,11 @@ export function jarUnlockItems(at: number): JarUnlockItem[] {
   return items
 }
 
+const milestonesOf = (statue: boolean): readonly { at: number; text: string }[] =>
+  statue ? JAR_MILESTONES : JAR_REWARDS
+/** Плитки отметки: у банки — награда, у статуи — открытые постройки. */
+export const milestoneItems = (statue: boolean, at: number) => (statue ? jarUnlockItems(at) : jarRewardItems(at))
+
 /**
  * Карточка большой банки: сколько налито, куда идёт мёд и что откроется дальше.
  * Темп — оценка по пропускной способности ульев (та же, что в панелях построек).
@@ -78,11 +97,13 @@ export function jarView(game: GameState, cfg: Config = CONFIG) {
     toJarPerMin,
     coinsPerMin: honeyPerMin * (1 - jar.share) * price,
     done: jar.filled >= target,
-    caps: jarCaps(fill),
-    next: JAR_MILESTONES.find((m) => fill < m.at) ?? null,
+    caps: goalCapsOf(fill, !!game.statue),
+    /** Отметки на шкале: у банки — награды, у статуи — открытия построек. */
+    milestones: milestonesOf(!!jar.wax),
+    next: milestonesOf(!!jar.wax).find((m) => fill < m.at) ?? null,
     /** Минут до следующей отметки при текущем темпе; null — отметок не осталось или мёд в банку не идёт. */
     nextInMin: (() => {
-      const next = JAR_MILESTONES.find((m) => fill < m.at)
+      const next = milestonesOf(!!jar.wax).find((m) => fill < m.at)
       return next && toJarPerMin > 0 ? (next.at * target - jar.filled) / toJarPerMin : null
     })(),
   }
