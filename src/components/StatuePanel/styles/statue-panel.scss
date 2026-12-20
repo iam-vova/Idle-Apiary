@@ -16,6 +16,24 @@
     padding: 0;
     list-style: none;
   }
+  // «Детали · 2 / 6» и полоса готовности в одну строку
+  &__progress {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    .game-bar {
+      flex: 1;
+    }
+  }
+  // готово — зелёная галочка: силуэт значка, залитый зелёным
+  &__check {
+    background: #5b8a3a;
+    mask: url('../../../assets/game-icons/check.webp') center / contain no-repeat;
+  }
+  // ход лепки — прямо в карточке детали
+  &__craft {
+    margin-top: 4px;
+  }
   &__part-icon {
     flex: none;
     width: 34px;

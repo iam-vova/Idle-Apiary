@@ -3,7 +3,7 @@ import { BUILDING_HELP } from '../../services/building-help'
 import type { StatuePartId } from '../../game/model/state'
 import type { StatueView } from '../../view-models/statue-view'
 import { BUILDING_ICONS } from '../../services/building-icons'
-import { GOODS_ICONS } from '../../services/goods-icons'
+import { GOODS_ICONS, PART_ICONS } from '../../services/goods-icons'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
 
@@ -76,14 +76,19 @@ defineEmits<{
           <img :src="BUILDING_ICONS.melter" alt="" class="statue-panel__icon" />
         </RowButton>
 
-        <div v-if="statue.craft" class="game-panel__card game-panel__card--active">
-          <h3>Лепится: {{ statue.craft.title }}</h3>
-          <span class="game-bar game-bar--thin" aria-hidden="true">
-            <span class="game-bar__fill" :style="{ width: `${statue.craft.progress * 100}%` }"></span>
+        <div class="statue-panel__progress">
+          <h3 class="game-panel__label">Детали · {{ statue.done }} / {{ statue.total }}</h3>
+          <span
+            class="game-bar game-bar--thin"
+            role="progressbar"
+            aria-label="Готово деталей"
+            :aria-valuenow="statue.done"
+            aria-valuemin="0"
+            :aria-valuemax="statue.total"
+          >
+            <span class="game-bar__fill" :style="{ width: `${(statue.done / statue.total) * 100}%` }"></span>
           </span>
         </div>
-
-        <h3 class="game-panel__label">Детали · {{ statue.done }} / {{ statue.total }}</h3>
         <ul class="statue-panel__parts">
           <li
             v-for="part in statue.parts"
@@ -96,11 +101,7 @@ defineEmits<{
               'statue-panel__part--locked': part.gated,
             }"
           >
-            <img
-              :src="part.id === 'final' ? BUILDING_ICONS.veil : GOODS_ICONS.bar"
-              alt=""
-              class="statue-panel__part-icon"
-            />
+            <img :src="PART_ICONS[part.id] ?? BUILDING_ICONS.veil" alt="" class="statue-panel__part-icon" />
             <span
               class="statue-panel__part-text"
               :class="{
@@ -108,11 +109,19 @@ defineEmits<{
               }"
             >
               <b>{{ part.title }}</b>
-              <small v-if="part.state !== 'done'">
+              <small v-if="part.state === 'craft'">{{ part.note }}</small>
+              <small v-else-if="part.state !== 'done'">
                 {{
                   [`${part.bars} брусков`, part.coins && `${part.coins} монет`, part.note].filter(Boolean).join(' · ')
                 }}
               </small>
+              <span
+                v-if="part.state === 'craft'"
+                class="game-bar game-bar--thin statue-panel__craft"
+                aria-hidden="true"
+              >
+                <span class="game-bar__fill" :style="{ width: `${(part.progress ?? 0) * 100}%` }"></span>
+              </span>
             </span>
             <button
               v-if="part.state === 'ready'"
@@ -122,7 +131,11 @@ defineEmits<{
             >
               Лепить
             </button>
-            <i v-else-if="part.state === 'done'" class="game-icon game-icon--check" aria-hidden="true"></i>
+            <i
+              v-else-if="part.state === 'done'"
+              class="game-icon game-icon--check statue-panel__check"
+              aria-hidden="true"
+            ></i>
           </li>
         </ul>
       </template>
