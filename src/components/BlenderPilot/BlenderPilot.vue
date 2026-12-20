@@ -954,7 +954,8 @@ function finishJar() {
   const before = records.value[GOAL]?.bestMs
   records.value = recordFinish(GOAL, session.elapsedMs)
   scene?.focusPlace('festival', 1.6)
-  scene?.celebrate('festival', true)
+  // без толпы гостей: покупателей в сценариях нет
+  scene?.celebrate('festival')
   sfx.festival()
   // Итог запоминается в момент наполнения; окно — по кнопке «Завершить сценарий» в карточке банки.
   jarResult = {
@@ -1117,7 +1118,7 @@ function statueAct(result: commands.CommandResult, sound: () => void = sfx.build
 function revealMasterpiece() {
   statueAct(revealStatue(session.game), sfx.festival)
   scene?.focusPlace('festival', 1.6)
-  scene?.celebrate('festival', true)
+  scene?.celebrate('festival')
   setTimeout(showJarFinale, 2600)
 }
 function changeShare(value: number) {
