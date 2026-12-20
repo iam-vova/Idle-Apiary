@@ -930,6 +930,20 @@ function buyerTap(at: { x: number; y: number }, waved: boolean) {
   buyerLine.value = { id: ++buyerLineId, x: at.x, y: at.y, text }
   clearTimeout(buyerLineTimer)
   buyerLineTimer = window.setTimeout(() => (buyerLine.value = null), 2200)
+  followBuyer()
+}
+/** Реплика едет за покупателем и за камерой, пока видна. */
+let followFrame = 0
+function followBuyer() {
+  cancelAnimationFrame(followFrame)
+  const step = () => {
+    const line = buyerLine.value
+    if (!line) return
+    const p = scene?.tappedBuyerPoint()
+    if (p) [line.x, line.y] = [p.x, p.y]
+    followFrame = requestAnimationFrame(step)
+  }
+  followFrame = requestAnimationFrame(step)
 }
 
 function select(value: SceneSelection | null) {
@@ -1686,6 +1700,7 @@ watch(
   (open) => open && takeAdvice(),
 )
 onBeforeUnmount(() => {
+  cancelAnimationFrame(followFrame)
   clearTimeout(eventTimer)
   clearTimeout(combTimer)
   clearTimeout(achievementTimer)

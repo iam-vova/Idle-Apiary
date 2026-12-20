@@ -1725,14 +1725,10 @@ export async function createBlenderScene(
    */
   let statueStage: number | null = null,
     pedestalSeen: boolean | null = null,
-    statueClip: { name: string; at: number; skin: string } | null = null,
-    revealedFrom: number | null = null
-  // блик по воску (wax-light) открытой статуи проходит дважды и больше не бегает; пчёлы летают дальше
-  const STATUE_SHINES = 2
+    statueClip: { name: string; at: number; skin: string } | null = null
   function statuePose(s: NonNullable<GameState['statue']>): [string, number, string] | null {
     if (!s.pedestal) {
       pedestalSeen = false
-      revealedFrom = null
       return null
     }
     const stage = s.revealed ? 7 : Math.min(6, s.parts.length)
@@ -1747,19 +1743,11 @@ export async function createBlenderScene(
     const d = waxStatueMeta.animations
     if (statueClip && seconds - statueClip.at < d[statueClip.name as keyof typeof d].duration)
       return [statueClip.name, seconds - statueClip.at, statueClip.skin]
-    if (stage !== 7) {
-      revealedFrom = null
-      return ['Idle', seconds % d.Idle.duration, statueSkin(stage)]
-    }
-    revealedFrom ??= seconds
-    return ['RevealedIdle', (seconds - revealedFrom) % d.RevealedIdle.duration, 'Revealed']
+    return stage === 7
+      ? ['RevealedIdle', seconds % d.RevealedIdle.duration, 'Revealed']
+      : ['Idle', seconds % d.Idle.duration, statueSkin(stage)]
   }
   const goalSkip = new Set(['shadow'])
-  const statueShineSkip = new Set(['shadow', 'wax-light'])
-  function statueSkip() {
-    const shown = revealedFrom === null ? 0 : seconds - revealedFrom
-    return shown >= STATUE_SHINES * waxStatueMeta.animations.RevealedIdle.duration ? statueShineSkip : goalSkip
-  }
   // блик стекла банки (glass-sheen) всё время бегает белой полосой — не рисуется
   const jarSkip = new Set(['shadow', 'glass-sheen'])
   // стекло банки полупрозрачное: за ним немного видно траву и подставку
@@ -1788,23 +1776,12 @@ export async function createBlenderScene(
     const pose = s && statuePose(s)
     if (!s || !pose) return
     const props = statueProps.slice(0, Math.min(statueProps.length, s.parts.length))
-    drawSpine(
-      'festival',
-      goalSpine.data,
-      goalSpine.page,
-      pose[0],
-      pose[1],
-      at,
-      statueSkip(),
-      pose[2],
-      undefined,
-      () => {
-        for (const p of props) {
-          const place = placement.get(p.image)!
-          ctx!.drawImage(p.image, place.x, place.y)
-        }
-      },
-    )
+    drawSpine('festival', goalSpine.data, goalSpine.page, pose[0], pose[1], at, goalSkip, pose[2], undefined, () => {
+      for (const p of props) {
+        const place = placement.get(p.image)!
+        ctx!.drawImage(p.image, place.x, place.y)
+      }
+    })
   }
   /**
    * Медогонка: скин — уровень. Новый уровень — звёзды (Upgrade); пока ульи перерабатывают нектар — полный цикл
@@ -2249,8 +2226,8 @@ export async function createBlenderScene(
       }
       const buyer = hitBuyer(x, y)
       if (buyer && initial.onBuyerTap) {
-        const p = projectPoint({ ...buyer.pose().point, z: 2.1 })
-        initial.onBuyerTap({ x: camera.x + p.x * camera.scale, y: camera.y + p.y * camera.scale }, buyer.poke())
+        tappedBuyer = buyer
+        initial.onBuyerTap(buyerHead(buyer), buyer.poke())
         invalidation.invalidateActors()
         pointer = null
         return
@@ -2287,6 +2264,13 @@ export async function createBlenderScene(
       onSelect(hitCottage(x, y) ? { kind: 'house' } : null)
     }
     pointer = null
+  }
+  /** Последний покупатель, на которого нажали: его реплика следует за ним. */
+  let tappedBuyer: Visitor | null = null
+  /** Точка над головой покупателя на экране (с учётом камеры). */
+  function buyerHead(v: Visitor) {
+    const p = projectPoint({ ...v.pose().point, z: 2.1 })
+    return { x: camera.x + p.x * camera.scale, y: camera.y + p.y * camera.scale }
   }
   /** Покупатель под пальцем — такая же рамка, как у пасечника; ближний к камере — первый. */
   function hitBuyer(x: number, y: number) {
@@ -2758,6 +2742,11 @@ export async function createBlenderScene(
       }
       invalidation.invalidateActors()
       return true
+    },
+    /** Где сейчас голова покупателя, на которого нажали последним; null — ушёл с карты. */
+    tappedBuyerPoint() {
+      if (!tappedBuyer || tappedBuyer.done) return null
+      return buyerHead(tappedBuyer)
     },
     /** Пасхалка «Медовый танец»: пасечник кружится и машет. */
     keeperDance(seconds = 3) {
