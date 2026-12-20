@@ -70,7 +70,7 @@ describe('farm chapter one', () => {
     const m = parseFarmManifest(valid()),
       g = farmGeometry(m),
       camera = farmCamera(m)
-    expect(g.startRect).toEqual([479, 0, 1874, 885])
+    expect(g.startRect).toEqual([479, 0, 1574, 885])
     for (const object of m.objects) {
       const p = project(point3(object.anchor.world), camera)
       expect(Math.hypot(p.x - object.anchor.pixel[0], p.y - object.anchor.pixel[1])).toBeLessThan(0.2)

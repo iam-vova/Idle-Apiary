@@ -400,7 +400,7 @@ export function farmGeometry(manifest: FarmManifest) {
     departures: [departure(first), departure(second)],
     pickingPoints,
     target: { ...flower, z: flower.z + 0.74 },
-    startRect: widenStart(manifest.views.start.rect_px),
+    startRect: manifest.views.start.rect_px,
     places,
   }
 }
@@ -670,12 +670,6 @@ function withMelter(manifest: FarmManifest, url: (name: string) => string) {
 export { hiveModel } from '../../game/model/look-keys'
 
 /** Frame the starting area without exposing blank margins on tall viewports. */
-/** Стартовый вид шире вправо: правые панели не закрывают клумбы у колодца и доску заказов. */
-export const START_EXTRA_RIGHT = 300
-function widenStart([x, y, w, h]: readonly [number, number, number, number]) {
-  return [x, y, w + START_EXTRA_RIGHT, h] as const
-}
-
 export function farmStartView(
   rect: readonly [number, number, number, number],
   width: number,
