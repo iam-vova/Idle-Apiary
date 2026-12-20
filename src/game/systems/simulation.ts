@@ -150,7 +150,7 @@ function processHive(state: GameState, hive: Hive, dt: number, cfg: Config, yiel
   }
 
   // лавка сама забирает мёд: сначала в активный заказ, остальное — в продажу
-  if (state.shop && hive.honey > 0) collectHoney(state, hive, 'shop', cfg)
+  if (state.shop && hive.honey > 0) collectHoney(state, hive, 'shop', cfg, !state.shop.manual)
 }
 
 /** Выбор ближайшей грядки сорта улья и атомарное резервирование места в улье, слота и нектара грядки. */

@@ -223,6 +223,8 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     wellPrice: wellPrice(cfg, game.wellLevel),
     shopOwned: game.shop !== null,
     shopLevel: game.shop?.level ?? 0,
+    /** Лавка в ручном режиме: мёд собирается нажатием, дороже на 15 %. */
+    shopManual: !!game.shop?.manual,
     shopLevelMax: workshopLevelCap(cfg, 'shop'),
     shopUpgrade: game.shop ? workshopUpgradePrice(cfg, 'shop', game.shop.level) : null,
     shopPriceMultiplier: shopPriceMultiplier(cfg, game.shop?.level ?? 0),

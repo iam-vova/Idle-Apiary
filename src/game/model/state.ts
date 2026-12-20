@@ -20,6 +20,8 @@ export interface GridObject {
 /** Уровень общепасечных построек, которые развиваются после покупки. */
 export interface Workshop extends GridObject {
   level: number
+  /** Лавка: ручная продажа — сама носит мёд только в заказы, остальное игрок собирает нажатием, дороже на 15 %. */
+  manual?: boolean
 }
 
 export interface Hive extends GridObject {

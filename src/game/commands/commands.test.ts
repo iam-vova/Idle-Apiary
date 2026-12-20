@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { beePrice, harvestHive, placeBuilding, purchaseBee, unlockPlot } from './commands'
+import { beePrice, harvestHive, placeBuilding, purchaseBee, setShopManual, unlockPlot } from './commands'
+import { MANUAL_SALE_BONUS } from '../systems/orders'
+import { marketHoneyPrice } from '../model/config'
 import { CONFIG } from '../model/config'
 import { initializeGame } from '../world/init'
 import { allSlots, findSlot, freeSlots } from '../world/slots'
@@ -191,5 +193,24 @@ describe('сбор мёда со всех ульев', () => {
     expect(hive.honey).toBe(0)
     expect(state.stats.coinsEarned).toBe(state.stats.honeyProduced * CONFIG.honeyPrice)
     expect(state.coins).toBe(state.stats.coinsEarned)
+  })
+})
+
+describe('режим лавки: ручная продажа', () => {
+  it('лавка в ручном режиме не продаёт мёд сама, а сбор нажатием — на 15% дороже', () => {
+    const { state, hive } = rich(0)
+    state.shop = { id: 999, x: 0, y: 0, level: 1 }
+    hive.honey = 10
+    expect(setShopManual(state, true)).toEqual({ ok: true })
+    tick(state, 0.1)
+    expect(hive.honey).toBe(10)
+    expect(state.coins).toBe(0)
+    const auto = Math.round(10 * marketHoneyPrice(CONFIG, hive.variety, 1))
+    expect(harvestHive(state, hive.id)).toBe(Math.round(auto * MANUAL_SALE_BONUS))
+    setShopManual(state, false)
+    hive.honey = 10
+    tick(state, 0.1)
+    expect(hive.honey).toBe(0)
+    expect(state.coins).toBe(Math.round(auto * MANUAL_SALE_BONUS) + auto)
   })
 })

@@ -205,6 +205,13 @@ export function harvestHive(state: GameState, hiveId: Id, cfg: Config = CONFIG):
   return collectHoney(state, hive, 'hand', cfg)
 }
 
+/** Режим лавки: ручная продажа (мёд собирается нажатием, дороже на 15 %) или автопродажа. */
+export function setShopManual(state: GameState, manual: boolean): CommandResult {
+  if (!state.shop) return fail('notFound')
+  state.shop.manual = manual
+  return { ok: true }
+}
+
 /**
  * Полив: цветник на waterDuration секунд отдаёт нектар быстрее. Полить можно только сухую грядку —
  * это и есть перезарядка: бесплатный полив не превращается в кликер.

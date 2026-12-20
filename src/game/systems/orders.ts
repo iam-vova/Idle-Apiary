@@ -70,11 +70,32 @@ export const orderReady = (order: Order) => (Object.keys(order.wants) as Good[])
  * Весь готовый мёд улья уходит: сначала в активный заказ, остальное продаётся по цене сорта.
  * by — кто собрал: игрок или лавка. Возвращает выручку от продажи (0 — всё ушло в заказ).
  */
-export function collectHoney(state: GameState, hive: Hive, by: 'hand' | 'shop', cfg: Config = CONFIG): number {
+/** Ручная продажа в лавке (лавка в ручном режиме, мёд собран нажатием): цена выше настолько. */
+export const MANUAL_SALE_BONUS = 1.15
+
+/**
+ * Забрать мёд улья: сначала в принятый заказ, потом доля в банку, остальное — продать.
+ * sell = false — лавка в ручном режиме: несёт только в заказ, остальное остаётся в улье до сбора нажатием.
+ */
+export function collectHoney(
+  state: GameState,
+  hive: Hive,
+  by: 'hand' | 'shop',
+  cfg: Config = CONFIG,
+  sell = true,
+): number {
   const v = hive.variety
   const amount = hive.honey
   const order = state.orders.active
   const toOrder = order ? Math.min(amount, orderNeed(order, v)) : 0
+  if (!sell) {
+    if (toOrder <= 0) return 0
+    order!.got[v] = (order!.got[v] ?? 0) + toOrder
+    hive.honey -= toOrder
+    emit(state, { type: 'honey', hiveId: hive.id, variety: v, toOrder, toJar: 0, coins: 0, by })
+    if (orderReady(order!)) emit(state, { type: 'orderReady' })
+    return 0
+  }
   if (order && toOrder > 0) order.got[v] = (order.got[v] ?? 0) + toOrder
   // «Большая банка»: доля мёда уходит в банку; дробный остаток копится, чтобы 25% от 1 мёда не терялись.
   let toJar = 0
@@ -85,8 +106,9 @@ export function collectHoney(state: GameState, hive: Hive, by: 'hand' | 'shop', 
     state.jar.filled += toJar
     grantJarRewards(state, cfg)
   }
+  const manual = by === 'hand' && state.shop?.manual ? MANUAL_SALE_BONUS : 1
   const coins = Math.round(
-    (amount - toOrder - toJar) * marketHoneyPrice(cfg, v, state.shop?.level ?? 0) * (state.jar?.price ?? 1),
+    (amount - toOrder - toJar) * marketHoneyPrice(cfg, v, state.shop?.level ?? 0) * (state.jar?.price ?? 1) * manual,
   )
   hive.honey = 0
   state.coins += coins

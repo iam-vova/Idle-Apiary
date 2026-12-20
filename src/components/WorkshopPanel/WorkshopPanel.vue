@@ -16,7 +16,7 @@ const props = defineProps<{
   /** Уровень закрыт отметкой цели истории: «Откроется на 25% банки». */
   locked?: string | null
 }>()
-defineEmits<{ close: []; upgrade: [] }>()
+defineEmits<{ close: []; upgrade: []; manual: [on: boolean] }>()
 
 const extractor = computed(() => props.kind === 'extractor')
 const level = computed(() => (extractor.value ? props.farm.extractorLevel : props.farm.shopLevel))
@@ -65,6 +65,31 @@ const pips = computed(() => ({
           </b>
         </div>
       </div>
+      <template v-if="!extractor">
+        <h3 class="game-panel__label">Продажа</h3>
+        <div class="workshop-panel__mode" role="radiogroup" aria-label="Режим продажи">
+          <button
+            class="workshop-panel__option"
+            :class="{ 'workshop-panel__option--on': !farm.shopManual }"
+            role="radio"
+            :aria-checked="!farm.shopManual"
+            @click="$emit('manual', false)"
+          >
+            <b>Автопродажа</b>
+            <small>Лавка продаёт мёд сама</small>
+          </button>
+          <button
+            class="workshop-panel__option"
+            :class="{ 'workshop-panel__option--on': farm.shopManual }"
+            role="radio"
+            :aria-checked="farm.shopManual"
+            @click="$emit('manual', true)"
+          >
+            <b>Вручную · +15%</b>
+            <small>Собирайте мёд с ульев сами</small>
+          </button>
+        </div>
+      </template>
       <h3 v-if="price !== null" class="game-panel__label">Улучшения</h3>
       <RowButton
         v-if="price !== null"

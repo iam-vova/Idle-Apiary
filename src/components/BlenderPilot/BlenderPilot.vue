@@ -1212,6 +1212,16 @@ function confirmBuild() {
   commit()
 }
 
+/** Режим лавки: ручная продажа дороже на 15 %, но мёд с ульев собираете сами. */
+function setShopMode(manual: boolean) {
+  if (!commands.setShopManual(session.game, manual).ok) return
+  sfx.click()
+  say(
+    manual ? 'Ручная продажа: собирайте мёд с ульев сами — на 15% дороже' : 'Автопродажа: лавка снова продаёт мёд сама',
+  )
+  commit()
+}
+
 // --- Действия игрока ---
 function harvest(hiveId = farm.value.hiveId) {
   const game = session.game
@@ -1674,7 +1684,7 @@ onBeforeUnmount(() => {
       <GoldenComb v-if="comb && ready" :point="hivePoint(comb.hiveId)" @collect="takeComb" />
     </Transition>
     <MapMarkers
-      :honey="ready && !farm.shopOwned ? honeyBubbles : []"
+      :honey="ready && (!farm.shopOwned || farm.shopManual) ? honeyBubbles : []"
       :water="mapActive ? waterBubbles : []"
       :water-all="farm.waterAll"
       :alert="
@@ -1896,6 +1906,7 @@ onBeforeUnmount(() => {
           :locked="goalLocks[selected.kind]"
           :ready="ready"
           @upgrade="act({ kind: selected.kind })"
+          @manual="setShopMode"
           @close="closePanel"
         />
         <FestivalPanel

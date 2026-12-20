@@ -3,4 +3,37 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  // режим лавки: две плашки, выбранная — зелёная
+  &__mode {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  &__option {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    color: #6b4a2b;
+    text-align: left;
+    cursor: pointer;
+    background: #f6e6c3;
+    border: 2px solid #c9a36a;
+    border-radius: 14px;
+    b {
+      font-size: 14px;
+      font-weight: 900;
+    }
+    small {
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    &--on {
+      color: #fff;
+      cursor: default;
+      background: #5b8a3a;
+      border-color: #3f6a24;
+    }
+  }
 }
