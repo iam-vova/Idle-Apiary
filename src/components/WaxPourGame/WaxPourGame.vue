@@ -47,6 +47,7 @@ const score = computed(() => waxScore(game))
 const productName = computed(() => (props.product === 'candle' ? 'Свечи' : 'Бруски'))
 /** «+4 восковых бруска», «+1 свеча» — конкретная награда кампании. */
 const goodsText = computed(() => {
+  if (!started.value) return `Награда: ${props.product === 'candle' ? 'свечи' : 'восковые бруски'} на склад`
   const n = amount.value,
     few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14),
     one = n % 10 === 1 && n % 100 !== 11
