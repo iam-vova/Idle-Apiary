@@ -54,7 +54,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   },
   // открываются не правилом, а нажатиями на карте (unlockTapAchievement)
   { id: 'wish-well', group: 'fun', title: 'Колодец желаний', text: 'Нажать на колодец 7 раз подряд' },
-  { id: 'keeper-dance', group: 'fun', title: 'Медовый танец', text: 'Нажать на пасечника 10 раз подряд' },
+  { id: 'keeper-dance', group: 'fun', title: 'Медовый танец', text: 'Нажать на пасечника 5 раз подряд' },
 ]
 /** Достижения за нажатия на карте. */
 export type TapAchievementId = 'wish-well' | 'keeper-dance'

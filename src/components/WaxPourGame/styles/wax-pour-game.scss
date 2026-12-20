@@ -4,6 +4,8 @@
   inset: 0;
   z-index: 4;
   display: grid;
+  // колонка не шире экрана: иначе окно растягивает её по ширине холста
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 12px;
   background: rgba(40, 24, 8, 0.55);
@@ -59,7 +61,11 @@
   &__hint {
     position: relative;
     z-index: 1;
-    min-height: 22px;
+    // всегда под две строки: подсказка, название формы с припиской и вердикт не меняют высоту окна
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 42px;
     pointer-events: none;
     font-size: 15px;
     font-weight: 900;
@@ -77,9 +83,11 @@
     color: #9a7a50;
   }
   // сцена: диорама на холсте — верстак, форма, ковш; зажатие — льётся воск
+  // на узком экране сцена ужимается вместе с окном (холст рисуется в своих координатах, CSS масштабирует)
   &__stage {
     position: relative;
     flex: none;
+    width: min(340px, 100%);
     padding: 0;
     background: radial-gradient(circle at 50% 62%, #fbe9c4, transparent 66%);
     // поднята под подсказку: над столом пусто, пока ковш не наклонён (подсказка короткая — ручка её не задевает)
@@ -93,6 +101,8 @@
   }
   &__scene {
     display: block;
+    width: 100%;
+    height: auto;
     pointer-events: none;
   }
   &__reward {
@@ -114,6 +124,12 @@
       height: 18px;
     }
   }
+  // кнопка в конце занимает место с самого начала — окно не вырастает
+  &__done {
+    &--hidden {
+      visibility: hidden;
+    }
+  }
   &__reward-icon {
     height: 24px;
     margin: -4px 2px -4px 0;
@@ -131,6 +147,48 @@
     translate: -50% -50%;
     filter: drop-shadow(0 3px 3px rgba(80, 40, 10, 0.35));
     animation: wax-pour-game-fly 0.62s cubic-bezier(0.5, -0.3, 0.7, 1) forwards;
+  }
+  // телефон боком: диорама слева, подсказки и награда справа — окно влезает по высоте
+  @media (orientation: landscape) and (max-height: 520px) {
+    &__window {
+      display: grid;
+      grid-template-areas:
+        'head head'
+        'stage steps'
+        'stage hint'
+        'stage reward'
+        'stage done';
+      grid-template-rows: auto 1fr auto auto 1fr;
+      grid-template-columns: auto minmax(180px, 1fr);
+      column-gap: 16px;
+      align-items: center;
+      justify-items: center;
+      width: min(640px, 100%);
+      padding: 10px 18px 12px;
+    }
+    &__head {
+      grid-area: head;
+      justify-self: stretch;
+    }
+    &__steps {
+      grid-area: steps;
+      align-self: end;
+    }
+    &__hint {
+      grid-area: hint;
+    }
+    &__stage {
+      grid-area: stage;
+      width: min(340px, calc((100dvh - 96px) * 340 / 322));
+      margin-top: 0;
+    }
+    &__reward {
+      grid-area: reward;
+    }
+    &__done {
+      grid-area: done;
+      align-self: start;
+    }
   }
 }
 

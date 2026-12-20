@@ -209,7 +209,7 @@ function close() {
         @pointercancel="press(false)"
         @contextmenu.prevent
       >
-        <canvas ref="canvas" :style="{ width: `${W}px`, height: `${H}px` }"></canvas>
+        <canvas ref="canvas" :style="{ width: `${W}px`, aspectRatio: `${W} / ${H}` }"></canvas>
       </button>
       <p class="crank-game__reward" :class="{ 'crank-game__reward--live': inZone || done }">
         Мёд в ведре {{ Math.round(score * 100) }}% · мёда ×2 на {{ crankBoostSec(score) }} с

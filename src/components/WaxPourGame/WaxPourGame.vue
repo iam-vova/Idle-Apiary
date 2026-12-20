@@ -110,15 +110,20 @@ function flyProduct() {
     cv = canvas.value?.getBoundingClientRect(),
     to = chipIcon.value?.getBoundingClientRect()
   if (!win || !cv || !to) return void (shownProducts.value = products.value.length)
-  const x = cv.left - win.left + STAGE_X,
-    y = cv.top - win.top + STAGE_Y - PRODUCT_UP * SCALE
+  // холст может быть ужат CSS (узкий экран)
+  const k = cv.width / STAGE_W
+  // окно прокручивается на низком экране: координаты — от начала его содержимого
+  const sx = windowEl.value!.scrollLeft,
+    sy = windowEl.value!.scrollTop
+  const x = cv.left - win.left + sx + STAGE_X * k,
+    y = cv.top - win.top + sy + (STAGE_Y - PRODUCT_UP * SCALE) * k
   const id = ++flightId
   flights.value.push({
     id,
     x,
     y,
-    dx: to.left - win.left + to.width / 2 - x,
-    dy: to.top - win.top + to.height / 2 - y,
+    dx: to.left - win.left + sx + to.width / 2 - x,
+    dy: to.top - win.top + sy + to.height / 2 - y,
   })
   setTimeout(() => {
     flights.value = flights.value.filter((f) => f.id !== id)
@@ -291,7 +296,7 @@ function close() {
           class="wax-pour-game__scene"
           :width="STAGE_W * dpr"
           :height="STAGE_H * dpr"
-          :style="{ width: `${STAGE_W}px`, height: `${STAGE_H}px` }"
+          :style="{ aspectRatio: `${STAGE_W} / ${STAGE_H}` }"
         ></canvas>
       </button>
 
@@ -322,7 +327,13 @@ function close() {
         alt=""
         :style="{ left: `${f.x}px`, top: `${f.y}px`, '--dx': `${f.dx}px`, '--dy': `${f.dy}px` }"
       />
-      <button v-if="done" class="game-button game-button--build game-button--wide" @click="emit('finish', score)">
+      <button
+        class="game-button game-button--build game-button--wide wax-pour-game__done"
+        :class="{ 'wax-pour-game__done--hidden': !done }"
+        :disabled="!done"
+        :aria-hidden="!done"
+        @click="emit('finish', score)"
+      >
         {{ amount <= 0 ? 'Закрыть' : reward === 'coins' ? 'Продать свечи' : 'Забрать на склад' }}
       </button>
     </section>

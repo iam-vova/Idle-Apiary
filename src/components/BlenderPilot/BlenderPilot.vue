@@ -876,7 +876,7 @@ function easterEggs(kind: string) {
     say('Буль! Монетка на дне — желание загадано')
     tapAchievement('wish-well')
     commit()
-  } else if (kind === 'keeper' && n >= 10) {
+  } else if (kind === 'keeper' && n >= 5) {
     if (!scene?.keeperDance(3)) return
     tapCount = 0
     sfx.festival()
