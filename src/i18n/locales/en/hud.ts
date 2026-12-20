@@ -30,7 +30,7 @@ export const hud: Messages['hud'] = {
     close: 'Close panel',
   },
   loading: {
-    alt: 'Apiary',
+    alt: 'Buzzwood Valley',
     text: 'Loading…',
     aria: 'Loading the apiary',
   },

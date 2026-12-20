@@ -29,7 +29,7 @@ export const hud = {
     close: 'Закрыть панель',
   },
   loading: {
-    alt: 'Пасека',
+    alt: 'Buzzwood Valley',
     text: 'Загрузка…',
     aria: 'Загрузка пасеки',
   },
