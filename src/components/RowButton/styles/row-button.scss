@@ -4,7 +4,8 @@
   min-height: 60px;
   justify-content: flex-start;
   gap: 9px;
-  padding: 8px 9px;
+  // Многострочные улучшения («было → станет») растут в высоту — отступы держат воздух сверху и снизу.
+  padding: 12px 10px;
   text-align: left;
   background: #fff8e6;
   border: 2px solid #8a6238;

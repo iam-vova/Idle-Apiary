@@ -118,6 +118,11 @@
       background: #6f9a45;
       border-color: #2f4a1c;
       box-shadow: 0 3px 0 #2f4a1c;
+      // Галочка по размеру круга, иначе на маленьком бейдже она вылезает и смещается.
+      .game-icon {
+        width: 70%;
+        height: 70%;
+      }
     }
   }
   &__best {
@@ -201,8 +206,8 @@
       align-self: center;
     }
     &__badge {
-      top: -4px;
-      right: -4px;
+      top: 0;
+      right: 0;
       width: 24px;
       height: 24px;
       background-size: 16px;
@@ -210,6 +215,7 @@
       box-shadow: 0 2px 0 #5a3a1e;
       &--done {
         font-size: 13px;
+        box-shadow: 0 2px 0 #2f4a1c;
       }
     }
   }

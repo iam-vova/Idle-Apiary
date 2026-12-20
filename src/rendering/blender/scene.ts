@@ -2393,6 +2393,9 @@ export async function createBlenderScene(
     }
     g.restore()
   }
+  // Время, накопленное между отрисовками актёров: при ограничении частоты кадров пропущенные кадры
+  // не должны теряться, иначе пасечник и гости идут медленнее.
+  let actorSeconds = 0
   function paint(now: number) {
     if (disposed) return
     raf = requestAnimationFrame(paint)
@@ -2403,7 +2406,10 @@ export async function createBlenderScene(
     const cpuStarted = performance.now()
     const dt = previous === null ? 0 : Math.max(0, (now - previous) / 1000)
     previous = now
-    if (options.playing && !document.hidden) seconds += dt
+    if (options.playing && !document.hidden) {
+      seconds += dt
+      actorSeconds += dt
+    }
     const blend = 1 - Math.exp(-dt * 12)
     let cameraMoving = false
     for (const key of ['x', 'y', 'scale'] as const) {
@@ -2432,6 +2438,8 @@ export async function createBlenderScene(
       metrics(now)
       return
     }
+    const actorDt = actorSeconds
+    actorSeconds = 0
     const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
     ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
     // Only clear pixels painted by the preceding actors frame, including antialiased edges.
@@ -2495,9 +2503,9 @@ export async function createBlenderScene(
     drawBeds()
     drawShop()
     const keeperAnim = keeper?.pose().anim
-    syncKeeper(options.playing && !document.hidden ? dt : 0)
+    syncKeeper(options.playing && !document.hidden ? actorDt : 0)
     if (keeper && keeperAnim !== 'sit' && keeper.pose().anim === 'sit') initial.onSound?.('bench')
-    syncVisitors(options.playing && !document.hidden ? dt : 0)
+    syncVisitors(options.playing && !document.hidden ? actorDt : 0)
     drawKeeperSelection()
     // дальние фигуры первыми: ближняя закрывает дальнюю
     const actors = [
@@ -2509,7 +2517,7 @@ export async function createBlenderScene(
       ...spineJobs.map((j) => ({ ...j, again: j.draw })),
     ].sort((a, b) => a.y - b.y)
     for (const a of actors) a.draw()
-    drawConfetti(dt)
+    drawConfetti(options.playing ? actorDt : dt)
     if (production) syncBeeVisualRoutes(production, beeRoutes)
     const poses = production
       ? production.bees.flatMap((bee) => {
@@ -2601,7 +2609,7 @@ export async function createBlenderScene(
       const board = projectPoint(farm.board).y
       for (const a of actors) if (a.y > board) a.again()
     }
-    drawCat(options.playing && !document.hidden ? dt : 0)
+    drawCat(options.playing && !document.hidden ? actorDt : 0)
     metricCpu += performance.now() - cpuStarted
     metricFrames++
     paintedFrames++
