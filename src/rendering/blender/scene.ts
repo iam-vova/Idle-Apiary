@@ -1778,6 +1778,7 @@ export async function createBlenderScene(
    */
   // пчела у медогонки (wingFar, beeBody, wingNear) не рисуется
   const extractorSkip = new Set([...(pack?.lookSpine.extractor?.skip ?? []), 'wingFar', 'beeBody', 'wingNear'])
+  let extractorCycle: number | null = null
   let extractorLevel: number | null = null,
     extractorUpgraded = -Infinity
   function drawExtractor() {
@@ -1793,10 +1794,16 @@ export async function createBlenderScene(
     if (!data || !image) return
     const upgrade = data.animations.Upgrade
     const working = production!.hives.some((h) => h.processingProgress !== null)
+    // отжим крутится в своём темпе, не по скорости медогонки: начатый оборот доигрываем, новый — пока есть работа
+    const cycle = data.animations.Cycle
+    if (extractorCycle !== null && (!cycle || seconds - extractorCycle >= cycle.duration)) extractorCycle = null
+    if (extractorCycle === null && working && cycle) extractorCycle = seconds
     const [name, time] =
       upgrade && seconds - extractorUpgraded < upgrade.duration
         ? ['Upgrade', seconds - extractorUpgraded]
-        : [working ? 'Cycle' : 'Idle', seconds % (data.animations[working ? 'Cycle' : 'Idle']?.duration ?? 4)]
+        : extractorCycle !== null
+          ? ['Cycle', seconds - extractorCycle]
+          : ['Idle', seconds % (data.animations.Idle?.duration ?? 4)]
     drawSpine(
       'extractor',
       data,
