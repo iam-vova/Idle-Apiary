@@ -7,7 +7,7 @@
   &--party &__steps::before {
     display: block;
     height: 18px;
-    margin-bottom: 2px;
+    margin: -2px 0 2px;
     content: '';
     background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='88' height='18'><path d='M0 2 Q44 7 88 2' stroke='%238a5a1c' stroke-width='1.5' fill='none'/><path d='M3 3 L19 4 L11 16Z' fill='%23e9824a'/><path d='M25 4.5 L41 5 L33 17Z' fill='%23f2b04a'/><path d='M47 5 L63 4.5 L55 17Z' fill='%238fb85a'/><path d='M69 4 L85 3 L77 16Z' fill='%236fa6d6'/></svg>")
       repeat-x left top;
@@ -86,8 +86,10 @@
     grid-template-columns: 1fr auto;
     gap: 4px 8px;
     align-items: center;
+    // полосы на 20% тоньше обычных: ресурсов несколько, панель компактнее
     .game-bar {
       grid-column: 1 / -1;
+      height: 18px;
     }
   }
   &__name {

@@ -7,6 +7,7 @@ import { FESTIVAL, type FestivalStage } from '../../game/slice/homestead'
 import { WAX_GOODS } from '../../game/slice/melter'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import { GOODS_ICONS } from '../../services/goods-icons'
+import { BUILDING_ICONS } from '../../services/building-icons'
 
 const props = defineProps<{
   stage: FestivalStage
@@ -45,7 +46,7 @@ const sub = computed(() =>
 <template>
   <div class="festival-panel" :class="{ 'festival-panel--party': stage !== 'done' }">
     <PanelHead :help="BUILDING_HELP.festival" title="Медовый фестиваль" :sub="sub" @close="$emit('close')">
-      <i class="game-icon game-icon--star" aria-hidden="true"></i>
+      <img :src="BUILDING_ICONS.festival" alt="" />
     </PanelHead>
     <div class="game-panel__scroll">
       <template v-if="stage === 'done'">
@@ -109,7 +110,7 @@ const sub = computed(() =>
               <span class="game-bar__fill" :style="{ width: `${(row.have / row.need) * 100}%` }"></span>
             </div>
             <span v-if="!got && row.stock" class="festival-panel__stock">
-              {{ row.good === 'candle' || row.good === 'bar' ? 'на складе' : 'в ульях' }} {{ row.stock }}
+              {{ row.good === 'candle' || row.good === 'bar' ? 'На складе' : 'В ульях' }}: {{ row.stock }}
             </span>
           </li>
         </ul>
@@ -119,7 +120,7 @@ const sub = computed(() =>
             :disabled="!ready || busy"
             @click="$emit('start')"
           >
-            Начать: {{ current.title.toLowerCase() }}
+            Начать сбор
           </button>
           <p v-if="busy" class="game-panel__warning">Сначала завершите текущий заказ</p>
         </template>
