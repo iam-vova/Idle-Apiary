@@ -33,6 +33,8 @@ export interface StatuePartView {
   bars: number
   coins: number
   state: 'done' | 'craft' | 'ready' | 'locked'
+  /** Закрыта уровнем воскоплавки или порядком сборки (не просто не хватает брусков или монет). */
+  gated?: boolean
   note: string
 }
 
@@ -51,6 +53,7 @@ export function statueView(game: GameState) {
       id: p.id,
       title: p.title,
       state: block ? 'locked' : 'ready',
+      gated: block === 'workshop' || block === 'parts' || block === 'pedestal',
       note: block ? BLOCK_TEXT[block]({ ...need, have }) : 'Можно начать',
     }
   })
@@ -65,6 +68,8 @@ export function statueView(game: GameState) {
     workshopNext: WORKSHOP_TITLES[s.workshop] ?? null,
     /** Отлитые бруски — из них лепятся детали. */
     bars: s.bars ?? 0,
+    /** Сколько брусков в минуту отливается при нынешнем приходе сот; null — воскоплавки нет или сот нет. */
+    barsPerMin: barsPerMin(game),
     parts,
     done: s.parts.length,
     total: STATUE_PARTS.length,
@@ -78,6 +83,19 @@ export function statueView(game: GameState) {
 export type StatueView = NonNullable<ReturnType<typeof statueView>>
 
 const fixed = (n: number) => String(n).replace('.', ',')
+/** Воска в минуту: приход сот с мёда, но не быстрее, чем плавит воскоплавка. */
+function waxPerMin(game: GameState) {
+  const s = game.statue!
+  if (!s.workshop) return 0
+  const comb = game.hives.reduce((n, h) => n + hiveThroughput(game, h).honeyPerMin * combPerHoney(h), 0)
+  return Math.min(STATUE_RULES.melt[s.workshop - 1]! * 60, comb)
+}
+function barsPerMin(game: GameState) {
+  const s = game.statue!
+  if (!s.workshop) return null
+  const n = Math.min(waxPerMin(game) / BAR_WAX, 60 / barTime(s.workshop))
+  return n > 0 ? fixed(Math.round(n * 10) / 10) : null
+}
 /**
  * Воскоплавка «Воскового шедевра» в стандартной панели: соты → воск → восковые бруски (свечей нет).
  * null — ещё не построена.
@@ -87,8 +105,7 @@ export function statueMelterView(game: GameState): MelterView | null {
   if (!s || !s.workshop) return null
   const level = s.workshop
   const wax = s.wax + s.raw
-  const combPerMin = game.hives.reduce((n, h) => n + hiveThroughput(game, h).honeyPerMin * combPerHoney(h), 0)
-  const waxPerMin = Math.min(STATUE_RULES.melt[level - 1]! * 60, combPerMin)
+  const wpm = waxPerMin(game)
   const time = barTime(level)
   const price = workshopPrice(s)
   const melt = (l: number) => `${Math.round(STATUE_RULES.melt[l - 1]! * 60)} в мин`
@@ -97,7 +114,7 @@ export function statueMelterView(game: GameState): MelterView | null {
     maxLevel: STATUE_RULES.workshop.length,
     title: WORKSHOP_TITLES[level - 1]!,
     wax: fixed(Math.floor(wax * 10) / 10),
-    income: waxPerMin > 0 ? `+${fixed(Math.round(waxPerMin * 10) / 10)} в мин` : null,
+    income: wpm > 0 ? `+${fixed(Math.round(wpm * 10) / 10)} в мин` : null,
     help: `Соты приходят с мёда: чем больше пчёл и выше уровень улья, тем их больше. ${
       level >= STATUE_RULES.autoWax
         ? 'Воскоплавка сама забирает их из ульев'

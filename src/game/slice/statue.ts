@@ -19,7 +19,7 @@ export interface StatuePart {
 }
 
 /**
- * Детали статуи — без названий (Деталь 1…5): что получится, игрок узнаёт, только сняв покрывало.
+ * Детали статуи — заготовки, по которым не угадать целое: что получится, игрок узнаёт, только сняв покрывало.
  * Финальная сборка — последней, когда готово всё остальное.
  */
 /** Воска на один брусок и секунды его отливки на 1-м уровне воскоплавки. */
@@ -27,11 +27,11 @@ export const BAR_WAX = 4
 const BAR_TIME = 4
 const part = (p: Omit<StatuePart, 'wax'>): StatuePart => ({ ...p, wax: p.bars * BAR_WAX })
 export const STATUE_PARTS: readonly StatuePart[] = [
-  part({ id: 'base', title: 'Деталь 1', bars: 25, time: 20, workshop: 1 }),
-  part({ id: 'body', title: 'Деталь 2', bars: 50, time: 30, workshop: 1 }),
-  part({ id: 'head', title: 'Деталь 3', bars: 38, time: 25, workshop: 2 }),
-  part({ id: 'wings', title: 'Деталь 4', bars: 62, time: 35, workshop: 3 }),
-  part({ id: 'decor', title: 'Деталь 5', bars: 25, time: 25, workshop: 3 }),
+  part({ id: 'base', title: 'Большая заготовка', bars: 25, time: 20, workshop: 1 }),
+  part({ id: 'body', title: 'Округлая заготовка', bars: 50, time: 30, workshop: 1 }),
+  part({ id: 'head', title: 'Малая заготовка', bars: 38, time: 25, workshop: 2 }),
+  part({ id: 'wings', title: 'Тонкие пластины', bars: 62, time: 35, workshop: 3 }),
+  part({ id: 'decor', title: 'Мелкие узоры', bars: 25, time: 25, workshop: 3 }),
   part({ id: 'final', title: 'Финальная сборка', bars: 38, time: 40, workshop: 5, coins: 500 }),
 ]
 /** Весь воск статуи: прогресс сценария (и отметки открытий) считается от него. */

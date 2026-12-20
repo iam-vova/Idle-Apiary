@@ -1,4 +1,4 @@
-// Карточка «Воскового шедевра»: запас воска, мастерская, текущая деталь и список деталей.
+// Карточка «Воскового шедевра»: бруски, текущая деталь и список заготовок.
 .statue-panel {
   display: flex;
   flex-direction: column;
@@ -15,6 +15,29 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  &__part-icon {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+  }
+  // готовая — одной низкой строкой; закрытая — пунктир и блёклая картинка, как в магазине
+  &__part--done {
+    min-height: 0;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    .statue-panel__part-icon {
+      width: 24px;
+      height: 24px;
+    }
+  }
+  &__part--locked {
+    border-style: dashed;
+    .statue-panel__part-icon {
+      opacity: 0.55;
+      filter: saturate(0.4);
+    }
   }
   &__part-text {
     display: flex;

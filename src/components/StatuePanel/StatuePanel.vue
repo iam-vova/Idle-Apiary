@@ -3,6 +3,7 @@ import { BUILDING_HELP } from '../../services/building-help'
 import type { StatuePartId } from '../../game/model/state'
 import type { StatueView } from '../../view-models/statue-view'
 import { BUILDING_ICONS } from '../../services/building-icons'
+import { GOODS_ICONS } from '../../services/goods-icons'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
 
@@ -53,15 +54,16 @@ defineEmits<{
       </RowButton>
 
       <template v-if="statue.pedestal && !statue.ready && !statue.revealed">
-        <div class="game-panel__stats">
-          <div class="is-accent">
-            <small>Восковых брусков</small>
+        <div class="game-panel__chips" title="Бруски отливает воскоплавка из сот, которые приносят ульи">
+          <div>
+            <img :src="GOODS_ICONS.bar" alt="" />
             <b>{{ statue.bars }}</b>
+            <small>брусков</small>
+            <small class="is-trend">{{ statue.barsPerMin ? `+${statue.barsPerMin} в мин` : 'нет сот' }}</small>
           </div>
         </div>
-        <p class="game-panel__text">
-          <template v-if="statue.workshop">Бруски отливает воскоплавка из сот, которые приносят ульи.</template>
-          <template v-else>Соты копятся в ульях — постройте воскоплавку, она отольёт из них бруски.</template>
+        <p v-if="!statue.workshop" class="game-panel__text">
+          Соты копятся в ульях — постройте воскоплавку, она отольёт из них бруски.
         </p>
         <RowButton
           v-if="!statue.workshop && statue.workshopPrice !== null"
@@ -90,8 +92,15 @@ defineEmits<{
             :class="{
               'game-panel__card--done': part.state === 'done',
               'game-panel__card--active': part.state === 'craft',
+              'statue-panel__part--done': part.state === 'done',
+              'statue-panel__part--locked': part.gated,
             }"
           >
+            <img
+              :src="part.id === 'final' ? BUILDING_ICONS.veil : GOODS_ICONS.bar"
+              alt=""
+              class="statue-panel__part-icon"
+            />
             <span
               class="statue-panel__part-text"
               :class="{
@@ -99,7 +108,7 @@ defineEmits<{
               }"
             >
               <b>{{ part.title }}</b>
-              <small>
+              <small v-if="part.state !== 'done'">
                 {{ part.bars }} брусков
                 <template v-if="part.coins">· {{ part.coins }} монет</template>
                 · {{ part.note }}
