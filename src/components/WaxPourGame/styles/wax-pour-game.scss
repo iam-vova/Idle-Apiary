@@ -124,10 +124,16 @@
       height: 18px;
     }
   }
-  // кнопка в конце занимает место с самого начала — окно не вырастает
+  // кнопка в конце: окно вырастает под неё
   &__done {
-    &--hidden {
-      visibility: hidden;
+    animation: wax-pour-game-done 0.3s ease-out;
+  }
+  &__reward-item {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    & + & {
+      margin-left: 10px;
     }
   }
   &__reward-icon {
@@ -205,5 +211,12 @@
 @keyframes wax-pour-game-bump {
   50% {
     scale: 1.35;
+  }
+}
+
+@keyframes wax-pour-game-done {
+  from {
+    opacity: 0;
+    translate: 0 8px;
   }
 }

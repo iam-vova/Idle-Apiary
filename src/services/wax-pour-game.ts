@@ -1,9 +1,8 @@
 /**
  * Мини-игра «Отливка воска» («Восковой шедевр»): три формы подряд — круглая, брусок, сота, в случайном порядке.
  * Зажал — воск льётся, отпустил — струя стихает (чуть доливается по инерции). Цель — остановиться в отмеченной зоне.
- * Перелил через край — форма испорчена. Награда зависит от истории:
- * кампания — готовые свечи или бруски на склад воскоплавки (для заказов, waxGoods);
- * «Восковой шедевр» — свечи сразу продаются за монеты (waxCoins): бонус к брускам бот признал бесполезным,
+ * Перелил через край — форма испорчена. Из круглой формы и соты выходят свечи, из бруска — брусок (waxItems).
+ * Кампания — изделия на склад воскоплавки (для заказов); «Восковой шедевр» — сразу продаются за монеты (waxCoins): бонус к брускам бот признал бесполезным,
  * статую держат монеты на мастерскую, а не воск.
  */
 export type WaxMold = 'round' | 'bar' | 'hex'
@@ -116,6 +115,13 @@ const allMissed = (score: number) => !(score > 0)
 export const waxCoins = (score: number, incomePerMin: number) =>
   allMissed(score) ? 0 : Math.max(20, Math.round(incomePerMin * (0.25 + 1.25 * Math.min(1, score / WAX_PERFECT))))
 
-/** Изделия на склад (кампания): 0 — всё мимо, 4 — от 90 % точности. */
-export const waxGoods = (score: number) =>
-  allMissed(score) ? 0 : Math.max(1, Math.round(4 * Math.min(1, score / WAX_PERFECT)))
+/** Что выходит из формы: круглая и сота — свечи, брусок — брусок. */
+export type WaxItem = 'candle' | 'bar'
+export const WAX_ITEM: Record<WaxMold, WaxItem> = { round: 'candle', hex: 'candle', bar: 'bar' }
+/** Изделия за готовые формы: годная — одно изделие своего вида, от 90 % точности — два; брак — ничего. */
+export function waxItems(s: WaxPourState): Record<WaxItem, number> {
+  const out = { candle: 0, bar: 0 }
+  for (const p of s.pours)
+    if (p.result !== null && p.result >= GOOD_POUR) out[WAX_ITEM[p.mold]] += p.result >= WAX_PERFECT ? 2 : 1
+  return out
+}

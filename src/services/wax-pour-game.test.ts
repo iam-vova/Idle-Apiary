@@ -6,7 +6,7 @@ import {
   stepWaxPour,
   waxCoins,
   waxDone,
-  waxGoods,
+  waxItems,
   waxScore,
 } from './wax-pour-game'
 
@@ -43,10 +43,14 @@ describe('мини-игра «Отливка воска»', () => {
     expect(waxCoins(1, 100)).toBe(150)
     expect(waxCoins(0.01, 10)).toBe(20)
   })
-  it('изделия на склад в кампании: 0 — всё мимо, 4 — от 90 %', () => {
-    expect(waxGoods(0)).toBe(0)
-    expect(waxGoods(0.05)).toBe(1)
-    expect(waxGoods(0.45)).toBe(2)
-    expect(waxGoods(0.9)).toBe(4)
+  it('изделия: свечи из круглой формы и соты, брусок из бруска; точно — по два, брак — ничего', () => {
+    const s = createWaxPour(() => 0.37)
+    const set = (mold: string, result: number) => (s.pours.find((p) => p.mold === mold)!.result = result)
+    set('round', 1)
+    set('hex', 0.7)
+    set('bar', 0.3)
+    expect(waxItems(s)).toEqual({ candle: 3, bar: 0 })
+    set('bar', 0.95)
+    expect(waxItems(s)).toEqual({ candle: 3, bar: 2 })
   })
 })

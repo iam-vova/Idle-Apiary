@@ -13,12 +13,14 @@ import {
 } from '../../rendering/spine/wax-casting'
 import {
   GOOD_POUR,
+  WAX_ITEM,
   WAX_PERFECT,
   createWaxPour,
   currentPour,
   stepWaxPour,
   waxCoins,
-  waxGoods,
+  waxItems,
+  type WaxItem,
   waxDone,
   waxScore,
   waxStarted,
@@ -34,12 +36,10 @@ import {
  */
 const props = defineProps<{
   reward: 'coins' | 'goods'
-  /** Что получится — для экрана результата: свечи или бруски. */
-  product: 'candle' | 'bar'
   /** Доход пасеки в минуту: от него цена свечей. */
   incomePerMin: number
 }>()
-const emit = defineEmits<{ finish: [score: number]; close: [] }>()
+const emit = defineEmits<{ finish: [score: number, items: Record<WaxItem, number>]; close: [] }>()
 
 const game = reactive(createWaxPour())
 const hold = ref(false)
@@ -47,10 +47,12 @@ const done = computed(() => waxDone(game))
 const started = computed(() => waxStarted(game))
 const pour = computed(() => currentPour(game))
 const score = computed(() => waxScore(game))
-const productName = computed(() => (props.product === 'candle' ? 'Свечи' : 'Бруски'))
-/** Награда за уже готовые формы — растёт на глазах. */
+/** Изделия за уже готовые формы: свечи и бруски. */
+const items = computed(() => waxItems(game))
+const itemsTotal = computed(() => items.value.candle + items.value.bar)
+/** Награда — растёт на глазах: монеты за проданные изделия или их число на склад. */
 const amount = computed(() =>
-  !started.value ? 0 : props.reward === 'coins' ? waxCoins(score.value, props.incomePerMin) : waxGoods(score.value),
+  itemsTotal.value <= 0 ? 0 : props.reward === 'coins' ? waxCoins(score.value, props.incomePerMin) : itemsTotal.value,
 )
 
 // --- диорама (Spine): верстак, форма по скину, ковш со струёй; после трёх форм — набор изделий на столе ---
@@ -67,18 +69,20 @@ const SCALE = 0.255
 const STAGE_X = 166
 const STAGE_Y = 254
 const dpr = window.devicePixelRatio || 1
-const productIcon = computed(() => (props.product === 'bar' ? barIcon : candleIcon))
-const CANDLES: readonly CastProduct[] = ['Pillar', 'CellCandle', 'Votive']
-/** Что встанет на стол в конце: бруски или свечи по награде; у статуи — по свече за каждую годную форму. */
-const products = computed((): CastProduct[] => {
-  const n =
-    amount.value <= 0
-      ? 0
-      : props.reward === 'coins'
-        ? game.pours.filter((p) => (p.result ?? 0) >= GOOD_POUR).length
-        : Math.min(6, amount.value)
-  return Array.from({ length: n }, (_, i) => (props.product === 'bar' ? 'Ingot' : CANDLES[i % CANDLES.length]!))
-})
+const ICONS: Record<WaxItem, string> = { candle: candleIcon, bar: barIcon }
+/** Что даёт каждая форма на столе в конце (второе — за точную отливку). */
+const MADE: Record<WaxMold, [CastProduct, CastProduct]> = {
+  round: ['Pillar', 'Votive'],
+  hex: ['CellCandle', 'CellCandle'],
+  bar: ['Ingot', 'Ingot'],
+}
+/** Набор на столе: изделия годных форм (не больше шести). */
+const products = computed((): CastProduct[] =>
+  game.pours
+    .filter((p) => (p.result ?? 0) >= GOOD_POUR)
+    .flatMap((p) => MADE[p.mold].slice(0, p.result! >= WAX_PERFECT ? 2 : 1))
+    .slice(0, 6),
+)
 
 // клипы: idle → pour_start → pour_loop, отпустил — pour_stop; форма готова — success или overflow; в конце finish
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -97,19 +101,20 @@ const play = (next: CastClip) => {
 
 // готовое изделие улетает в счётчик; счётчик прибавляет, когда оно долетело
 const windowEl = ref<HTMLElement | null>(null)
-const chipIcon = ref<HTMLImageElement | null>(null)
-const flights = ref<{ id: number; x: number; y: number; dx: number; dy: number }[]>([])
-const shownProducts = ref(0)
+const chipIcons = reactive<Partial<Record<WaxItem, HTMLImageElement | null>>>({})
+const flights = ref<{ id: number; x: number; y: number; dx: number; dy: number; icon: string }[]>([])
+const shown = reactive<Record<WaxItem, number>>({ candle: 0, bar: 0 })
+const catchUp = () => Object.assign(shown, items.value)
 let flightId = 0
 let flownFor = -1
 /** Высота изделия над началом скелета (ед.): готовое стоит на месте формы. */
 const PRODUCT_UP = 420
 const FLIGHT_MS = 620
-function flyProduct() {
+function flyProduct(item: WaxItem) {
   const win = windowEl.value?.getBoundingClientRect(),
     cv = canvas.value?.getBoundingClientRect(),
-    to = chipIcon.value?.getBoundingClientRect()
-  if (!win || !cv || !to) return void (shownProducts.value = products.value.length)
+    to = chipIcons[item]?.getBoundingClientRect()
+  if (!win || !cv || !to) return catchUp()
   // холст может быть ужат CSS (узкий экран)
   const k = cv.width / STAGE_W
   // окно прокручивается на низком экране: координаты — от начала его содержимого
@@ -124,14 +129,15 @@ function flyProduct() {
     y,
     dx: to.left - win.left + sx + to.width / 2 - x,
     dy: to.top - win.top + sy + to.height / 2 - y,
+    icon: ICONS[item],
   })
   setTimeout(() => {
     flights.value = flights.value.filter((f) => f.id !== id)
-    shownProducts.value = products.value.length
+    catchUp()
   }, FLIGHT_MS)
 }
-// брак и финал — без полёта: счётчик просто догоняет
-watch(done, (end) => end && setTimeout(() => (shownProducts.value = products.value.length), FLIGHT_MS))
+// финал — без полёта: счётчик просто догоняет
+watch(done, (end) => end && setTimeout(catchUp, FLIGHT_MS))
 function nextClip() {
   const p = pour.value
   if (done.value) return clip !== 'finish' && play('finish')
@@ -167,7 +173,7 @@ function draw(dt: number) {
   else clipTime = Math.min(clipTime, duration) // success, overflow, finish — замирают на последнем кадре
   if (clip === 'success' && clipTime >= duration && flownFor !== game.index) {
     flownFor = game.index
-    flyProduct()
+    flyProduct(WAX_ITEM[pour.value.mold])
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, STAGE_W, STAGE_H)
@@ -238,7 +244,7 @@ onBeforeUnmount(() => {
 })
 /** Закрыть посреди игры — засчитать готовые формы; до начала — просто закрыть. */
 function close() {
-  if (started.value) emit('finish', score.value)
+  if (started.value) emit('finish', score.value, items.value)
   else emit('close')
 }
 </script>
@@ -271,10 +277,10 @@ function close() {
             ? amount <= 0
               ? 'Все формы мимо метки'
               : score >= WAX_PERFECT
-                ? `${productName} — загляденье!`
+                ? 'Отливка — загляденье!'
                 : score >= 0.5
-                  ? `Хорошие ${productName.toLowerCase()}!`
-                  : `${productName} получились`
+                  ? 'Хорошая отливка!'
+                  : 'Изделия готовы'
             : verdict || (started ? mold.name : 'Зажми, чтобы лить. Отпусти у зелёной отметки')
         }}
         <small v-if="started && !verdict && !done" class="wax-pour-game__subhint">Отпусти у отметки</small>
@@ -302,18 +308,20 @@ function close() {
 
       <p
         class="wax-pour-game__reward"
-        :class="{ 'wax-pour-game__reward--live': shownProducts > 0 }"
-        :aria-label="`${productName}: ${shownProducts}`"
+        :class="{ 'wax-pour-game__reward--live': shown.candle + shown.bar > 0 }"
+        :aria-label="`Свечи: ${shown.candle}, бруски: ${shown.bar}`"
       >
-        <img
-          ref="chipIcon"
-          :key="shownProducts"
-          class="wax-pour-game__reward-icon"
-          :class="{ 'wax-pour-game__reward-icon--bump': shownProducts > 0 }"
-          :src="productIcon"
-          alt=""
-        />
-        × {{ shownProducts }}
+        <span v-for="item in ['candle', 'bar'] as const" :key="item" class="wax-pour-game__reward-item">
+          <img
+            :ref="(el) => (chipIcons[item] = el as HTMLImageElement | null)"
+            :key="`${item}${shown[item]}`"
+            class="wax-pour-game__reward-icon"
+            :class="{ 'wax-pour-game__reward-icon--bump': shown[item] > 0 }"
+            :src="ICONS[item]"
+            alt=""
+          />
+          × {{ shown[item] }}
+        </span>
         <template v-if="reward === 'coins'">
           · {{ amount }}
           <i class="game-icon game-icon--coin" aria-hidden="true"></i>
@@ -323,18 +331,16 @@ function close() {
         v-for="f in flights"
         :key="f.id"
         class="wax-pour-game__fly"
-        :src="productIcon"
+        :src="f.icon"
         alt=""
         :style="{ left: `${f.x}px`, top: `${f.y}px`, '--dx': `${f.dx}px`, '--dy': `${f.dy}px` }"
       />
       <button
+        v-if="done"
         class="game-button game-button--build game-button--wide wax-pour-game__done"
-        :class="{ 'wax-pour-game__done--hidden': !done }"
-        :disabled="!done"
-        :aria-hidden="!done"
-        @click="emit('finish', score)"
+        @click="emit('finish', score, items)"
       >
-        {{ amount <= 0 ? 'Закрыть' : reward === 'coins' ? 'Продать свечи' : 'Забрать на склад' }}
+        {{ amount <= 0 ? 'Закрыть' : reward === 'coins' ? 'Продать изделия' : 'Забрать на склад' }}
       </button>
     </section>
   </div>
