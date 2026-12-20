@@ -1313,14 +1313,15 @@ function trackMarkers() {
 }
 /** Состояние доски и заказа одной строкой: по её смене видно, что пора сохраниться. */
 function checkpoint() {
-  const { board, phase, receipts, festival } = session.homestead
-  return `${board}:${boardPending(session.homestead)}:${phase}:${receipts[0]?.id ?? ''}:${festival}`
+  const { board, phase, receipts, festival, festivalStep } = session.homestead
+  return `${board}:${boardPending(session.homestead)}:${phase}:${receipts[0]?.id ?? ''}:${festival}:${festivalStep}`
 }
 function step(now: number) {
   if (disposed) return
   const before = checkpoint()
   const hadBoard = session.homestead.board
   const festivalBefore = session.homestead.festival
+  const festivalStepBefore = session.homestead.festivalStep
   const receiptId = session.homestead.receipts[0]?.id
   const jarWasDone = JAR && jar.value.done
   // игра стоит, пока карта грузится (и если загрузка не удалась), пока открыто меню историй или достижения и вкладка скрыта
@@ -1376,6 +1377,14 @@ function step(now: number) {
       records.value = recordFinish('apiary', session.elapsedMs)
       checkAchievements()
       festivalShow.value = true
+    } else if (session.homestead.festivalStep > festivalStepBefore) {
+      // этап подготовки готов: салют над площадкой, пасечник радуется, и что дальше
+      const done = FESTIVAL.steps[festivalStepBefore]!,
+        next = FESTIVAL.steps[session.homestead.festivalStep]!
+      sfx.expand()
+      scene?.focusPlace('festival', 1.4)
+      scene?.celebrate('festival')
+      say(`${done.title} — готово! Дальше: ${next.title.toLowerCase()}`)
     }
     if (receipt && receipt.id !== receiptId && !isFestivalOrder(receipt)) {
       if (VALLEY_PLAYTEST && isValleyOrder(receipt.id)) {
