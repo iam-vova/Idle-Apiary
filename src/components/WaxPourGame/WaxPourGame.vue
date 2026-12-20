@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import candleIcon from '../../assets/wax-casting/candle.webp'
 import barIcon from '../../assets/wax-casting/bar.webp'
 import { drawSkeleton, type SkeletonData } from '../../rendering/spine/skeleton'
+import { useLocale } from '../../composables/useLocale'
 import {
   castPose,
   loadWaxCasting,
@@ -40,6 +41,7 @@ const props = defineProps<{
   incomePerMin: number
 }>()
 const emit = defineEmits<{ finish: [score: number, items: Record<WaxItem, number>]; close: [] }>()
+const { t } = useLocale()
 
 const game = reactive(createWaxPour())
 const hold = ref(false)
@@ -56,12 +58,14 @@ const amount = computed(() =>
 )
 
 // --- диорама (Spine): верстак, форма по скину, ковш со струёй; после трёх форм — набор изделий на столе ---
-const FORMS: Record<WaxMold, { skin: CastForm; name: string }> = {
-  round: { skin: 'Round', name: 'Круглая форма' },
-  bar: { skin: 'Bar', name: 'Форма-брусок' },
-  hex: { skin: 'Hex', name: 'Форма-сота' },
+/** Названия форм — в словаре misc.waxPour.molds по ключу формы. */
+const FORMS: Record<WaxMold, { skin: CastForm }> = {
+  round: { skin: 'Round' },
+  bar: { skin: 'Bar' },
+  hex: { skin: 'Hex' },
 }
 const mold = computed(() => FORMS[pour.value.mold])
+const moldName = computed(() => t(`misc.waxPour.molds.${pour.value.mold}`))
 /** Сцена 340×322: диорама в масштабе 0,255, начало скелета (центр площадки) — в (STAGE_X, STAGE_Y). */
 const STAGE_W = 340
 const STAGE_H = 322
@@ -204,10 +208,10 @@ function draw(dt: number) {
 const verdict = computed(() => {
   const p = pour.value
   if (p.result === null) return ''
-  if (p.spilled) return 'Перелил!'
-  if (p.result >= 0.95) return 'Точно в метку!'
-  if (p.result >= 0.6) return p.level < p.lo ? 'Чуть не долил' : 'Чуть перелил'
-  return p.level < p.lo ? 'Маловато' : 'Многовато'
+  if (p.spilled) return t('misc.waxPour.verdict.spilled')
+  if (p.result >= 0.95) return t('misc.waxPour.verdict.perfect')
+  if (p.result >= 0.6) return p.level < p.lo ? t('misc.waxPour.verdict.bitLow') : t('misc.waxPour.verdict.bitHigh')
+  return p.level < p.lo ? t('misc.waxPour.verdict.low') : t('misc.waxPour.verdict.high')
 })
 
 let frame = 0
@@ -251,15 +255,21 @@ function close() {
 
 <template>
   <div class="wax-pour-game" @click.self="close">
-    <section ref="windowEl" class="wax-pour-game__window" role="dialog" aria-modal="true" aria-label="Отливка воска">
+    <section
+      ref="windowEl"
+      class="wax-pour-game__window"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="t('misc.waxPour.title')"
+    >
       <header class="wax-pour-game__head">
-        <h2 class="game-panel__title">Отливка воска</h2>
-        <button class="game-button game-button--close" aria-label="Закрыть" @click="close">
+        <h2 class="game-panel__title">{{ t('misc.waxPour.title') }}</h2>
+        <button class="game-button game-button--close" :aria-label="t('common.close')" @click="close">
           <i class="game-icon game-icon--close" aria-hidden="true"></i>
         </button>
       </header>
 
-      <div class="wax-pour-game__steps" aria-label="Формы">
+      <div class="wax-pour-game__steps" :aria-label="t('misc.waxPour.steps')">
         <span
           v-for="(p, i) in game.pours"
           :key="i"
@@ -275,22 +285,24 @@ function close() {
         {{
           done
             ? amount <= 0
-              ? 'Все формы мимо метки'
+              ? t('misc.waxPour.result.none')
               : score >= WAX_PERFECT
-                ? 'Отливка — загляденье!'
+                ? t('misc.waxPour.result.perfect')
                 : score >= 0.5
-                  ? 'Хорошая отливка!'
-                  : 'Изделия готовы'
-            : verdict || (started ? mold.name : 'Зажми, чтобы лить. Отпусти у зелёной отметки')
+                  ? t('misc.waxPour.result.good')
+                  : t('misc.waxPour.result.done')
+            : verdict || (started ? moldName : t('misc.waxPour.intro'))
         }}
-        <small v-if="started && !verdict && !done" class="wax-pour-game__subhint">Отпусти у отметки</small>
+        <small v-if="started && !verdict && !done" class="wax-pour-game__subhint">
+          {{ t('misc.waxPour.subhint') }}
+        </small>
       </p>
 
       <button
         class="wax-pour-game__stage"
         :class="{ 'wax-pour-game__stage--done': done }"
         :disabled="done"
-        aria-label="Лить воск"
+        :aria-label="t('misc.waxPour.pour')"
         @pointerdown.prevent="press(true)"
         @pointerup="press(false)"
         @pointerleave="press(false)"
@@ -309,7 +321,7 @@ function close() {
       <p
         class="wax-pour-game__reward"
         :class="{ 'wax-pour-game__reward--live': shown.candle + shown.bar > 0 }"
-        :aria-label="`Свечи: ${shown.candle}, бруски: ${shown.bar}`"
+        :aria-label="t('misc.waxPour.rewardLabel', { candle: shown.candle, bar: shown.bar })"
       >
         <span v-for="item in ['candle', 'bar'] as const" :key="item" class="wax-pour-game__reward-item">
           <img
@@ -340,7 +352,7 @@ function close() {
         class="game-button game-button--build game-button--wide wax-pour-game__done"
         @click="emit('finish', score, items)"
       >
-        {{ amount <= 0 ? 'Закрыть' : reward === 'coins' ? 'Продать изделия' : 'Забрать на склад' }}
+        {{ amount <= 0 ? t('common.close') : reward === 'coins' ? t('misc.waxPour.sell') : t('misc.waxPour.store') }}
       </button>
     </section>
   </div>

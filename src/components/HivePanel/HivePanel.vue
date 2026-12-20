@@ -9,6 +9,7 @@ import type { TutorialHint } from '../../view-models/blender-hint'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
 import { hiveUpgradeStats } from '../../view-models/upgrade-offers'
+import { useLocale } from '../../composables/useLocale'
 
 const props = withDefaults(
   defineProps<{
@@ -29,25 +30,28 @@ defineEmits<{
   flower: []
   close: []
 }>()
+const { t } = useLocale()
 const pips = computed(() => ({
   level: props.farm.level,
   max: props.farm.levelMax,
-  label: 'Уровень',
-  hint: 'Новый уровень добавляет места для пчёл и ускоряет переработку',
+  label: t('hive.level'),
+  hint: t('hive.panel.levelHint'),
 }))
 const full = computed(() => props.farm.crew >= props.farm.crewMax)
 /** Улей на максимуме и полон: улучшать нечего — раздел скрыт. */
 const done = computed(() => full.value && props.farm.hiveUpgrade === null)
-const nectarText = computed(() => `Нектар ${props.farm.nectar}/${props.farm.nectarMax}`)
+const nectarText = computed(() =>
+  t('hive.panel.nectarValue', { value: String(props.farm.nectar), max: String(props.farm.nectarMax) }),
+)
 const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
 </script>
 
 <template>
   <div class="hive-panel">
     <PanelHead
-      :title="`Улей ${farm.hiveNumber}`"
+      :title="t('hive.panel.title', { n: String(farm.hiveNumber) })"
       :help="BUILDING_HELP.hive"
-      :sub="farm.honeyName"
+      :sub="t(`hive.varieties.${farm.hiveVariety}.honey`)"
       :pips="pips"
       :closable="closable"
       @close="$emit('close')"
@@ -59,20 +63,20 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
     </PanelHead>
     <div class="game-panel__scroll">
       <div class="game-panel__chips">
-        <div title="Пчёл в улье и сколько поместится">
+        <div :title="t('hive.panel.beesTitle')">
           <i class="game-icon game-icon--bee" aria-hidden="true"></i>
           <b>{{ farm.crew }}</b>
-          <small>/ {{ farm.crewMax }} пчёл</small>
+          <small>{{ t('hive.panel.beesOf', { max: String(farm.crewMax) }) }}</small>
         </div>
-        <div v-if="farm.crew && farm.shopOwned" title="Мёда в минуту — по самому узкому месту улья">
+        <div v-if="farm.crew && farm.shopOwned" :title="t('hive.panel.rateTitle')">
           <i class="game-icon game-icon--jar" aria-hidden="true"></i>
           <b>{{ perMinute(farm.honeyPerMin) }}</b>
-          <small>мёда в мин</small>
+          <small>{{ t('hive.panel.rateUnit') }}</small>
         </div>
-        <div v-if="!farm.shopOwned" title="Мёда в улье и сколько поместится">
+        <div v-if="!farm.shopOwned" :title="t('hive.panel.honeyTitle')">
           <i class="game-icon game-icon--jar" aria-hidden="true"></i>
           <b>{{ farm.honey }}</b>
-          <small>/ {{ farm.honeyMax }} мёда</small>
+          <small>{{ t('hive.panel.honeyOf', { max: String(farm.honeyMax) }) }}</small>
         </div>
       </div>
 
@@ -82,7 +86,7 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
           <div
             class="game-bar game-bar--nectar"
             role="progressbar"
-            aria-label="Нектар"
+            :aria-label="t('hive.panel.nectar')"
             :aria-valuenow="farm.nectar"
             :aria-valuemax="farm.nectarMax"
             aria-valuemin="0"
@@ -90,7 +94,9 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
             <span class="game-bar__fill" :style="{ width: `${(farm.nectar / farm.nectarMax) * 100}%` }"></span>
             <span class="game-bar__text">
               {{ nectarText }}
-              <span v-if="farm.reserved" class="hive-panel__more">· ещё {{ farm.reserved }} в пути</span>
+              <span v-if="farm.reserved" class="hive-panel__more">
+                {{ t('hive.panel.nectarOnWay', { n: String(farm.reserved) }) }}
+              </span>
             </span>
           </div>
         </div>
@@ -99,13 +105,15 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
           <div
             class="game-bar game-bar--honey"
             role="progressbar"
-            aria-label="Переработка нектара"
+            :aria-label="t('hive.panel.processingLabel')"
             :aria-valuenow="Math.round((farm.processing ?? 0) * 100)"
             aria-valuemax="100"
             aria-valuemin="0"
           >
             <span class="game-bar__fill" :style="{ width: `${(farm.processing ?? 0) * 100}%` }"></span>
-            <span class="game-bar__text">{{ farm.processing === null ? 'Ждём нектар' : 'Переработка в мёд' }}</span>
+            <span class="game-bar__text">
+              {{ farm.processing === null ? t('hive.panel.waitingNectar') : t('hive.panel.processing') }}
+            </span>
           </div>
         </div>
       </div>
@@ -117,7 +125,7 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
         :disabled="!ready || farm.honey === 0"
         @click="$emit('harvest')"
       >
-        {{ farm.honeyReserved || (farm.jar && !farm.wax) ? 'Собрать мёд' : 'Продать мёд' }}
+        {{ farm.honeyReserved || (farm.jar && !farm.wax) ? t('hive.panel.collect') : t('hive.panel.sell') }}
         <span v-if="farm.honeyValue > 0">
           +{{ farm.honeyValue }}
           <i class="game-icon game-icon--coin" aria-hidden="true"></i>
@@ -127,20 +135,24 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
           <i class="game-icon game-icon--jar" aria-hidden="true"></i>
         </span>
       </button>
-      <p v-if="farm.honeyReserved" class="game-panel__text">В заказ уйдёт: {{ farm.honeyReserved }}</p>
+      <p v-if="farm.honeyReserved" class="game-panel__text">
+        {{ t('hive.panel.toOrder', { n: String(farm.honeyReserved) }) }}
+      </p>
 
       <p v-if="farm.shortAdvice && !farm.jar" class="game-panel__advice" :title="farm.advice">
         {{ farm.shortAdvice }}
         <button v-if="farm.bedLimited" class="hive-panel__link" @click="$emit('flower')">
-          {{ bedBuilt ? 'К цветнику' : 'Построить' }} →
+          {{ bedBuilt ? t('hive.panel.toBed') : t('hive.panel.build') }} →
         </button>
       </p>
 
-      <h3 v-if="!done" class="game-panel__label">Улучшения</h3>
+      <h3 v-if="!done" class="game-panel__label">{{ t('hive.upgrades') }}</h3>
       <RowButton
         v-if="!done"
-        title="Добавить пчелу"
-        :text="full ? 'Улей полон' : `Сборщиц: ${farm.crew} → ${farm.crew + 1}`"
+        :title="t('hive.panel.addBee')"
+        :text="
+          full ? t('hive.panel.full') : t('hive.panel.crew', { from: String(farm.crew), to: String(farm.crew + 1) })
+        "
         :price="farm.beePrice"
         :show-price="!full"
         :hint="hint === 'bee'"
@@ -151,7 +163,7 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
       </RowButton>
       <RowButton
         v-if="farm.hiveUpgrade !== null"
-        :title="`Уровень ${farm.level + 1}`"
+        :title="t('hive.panel.nextLevel', { n: String(farm.level + 1) })"
         :text="locked ?? upgradeText"
         :price="farm.hiveUpgrade"
         :hint="hint === 'upgrade' && !locked"

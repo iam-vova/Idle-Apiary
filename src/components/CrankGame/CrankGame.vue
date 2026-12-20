@@ -16,6 +16,7 @@ import { drawSkeleton, type SkeletonData } from '../../rendering/spine/skeleton'
 import { honeyExtractorPage, loadHoneyExtractor } from '../../rendering/spine/honey-extractor'
 import { mixClips } from '../../rendering/spine/mix'
 import { crankSound } from '../../audio/sfx'
+import { useLocale } from '../../composables/useLocale'
 
 /**
  * Окно мини-игры «Медогонка»: сама медогонка крупно — зажми, и её ручка крутится, соты вращаются; пока стрелка
@@ -24,6 +25,7 @@ import { crankSound } from '../../audio/sfx'
  */
 const props = defineProps<{ /** Уровень медогонки: её вид (скин 1–3). */ level: number }>()
 const emit = defineEmits<{ finish: [score: number]; close: [] }>()
+const { t } = useLocale()
 
 const crank = reactive(createCrank())
 const hold = ref(false)
@@ -141,10 +143,10 @@ function close() {
 
 <template>
   <div class="crank-game" @click.self="close">
-    <section class="crank-game__window" role="dialog" aria-modal="true" aria-label="Медогонка">
+    <section class="crank-game__window" role="dialog" aria-modal="true" :aria-label="t('misc.crank.title')">
       <header class="crank-game__head">
-        <h2 class="game-panel__title">Медогонка</h2>
-        <button class="game-button game-button--close" aria-label="Закрыть" @click="close">
+        <h2 class="game-panel__title">{{ t('misc.crank.title') }}</h2>
+        <button class="game-button game-button--close" :aria-label="t('common.close')" @click="close">
           <i class="game-icon game-icon--close" aria-hidden="true"></i>
         </button>
       </header>
@@ -167,15 +169,15 @@ function close() {
         <path class="crank-game__redline" :d="arc(0.88, 1, 62)" />
         <path class="crank-game__zone" :class="{ 'crank-game__zone--hit': inZone }" :d="zoneArc" />
         <line
-          v-for="t in TICKS"
-          :key="t"
+          v-for="tick in TICKS"
+          :key="tick"
           class="crank-game__tick"
-          :x1="point(t, 74).split(' ')[0]"
-          :y1="point(t, 74).split(' ')[1]"
-          :x2="point(t, t % 0.5 === 0 ? 66 : 69).split(' ')[0]"
-          :y2="point(t, t % 0.5 === 0 ? 66 : 69).split(' ')[1]"
+          :x1="point(tick, 74).split(' ')[0]"
+          :y1="point(tick, 74).split(' ')[1]"
+          :x2="point(tick, tick % 0.5 === 0 ? 66 : 69).split(' ')[0]"
+          :y2="point(tick, tick % 0.5 === 0 ? 66 : 69).split(' ')[1]"
         />
-        <text class="crank-game__label" x="100" y="86">ОБОРОТЫ</text>
+        <text class="crank-game__label" x="100" y="86">{{ t('misc.crank.gauge') }}</text>
         <g :transform="`rotate(${needle} 100 108)`">
           <path class="crank-game__needle" d="M 96.5 108 L 100 40 L 103.5 108 Z" />
         </g>
@@ -187,22 +189,22 @@ function close() {
         {{
           done
             ? score >= CRANK_PERFECT
-              ? 'Полное ведро!'
+              ? t('misc.crank.full')
               : score >= 0.4
-                ? 'Отличные обороты!'
-                : 'Немного мёда'
+                ? t('misc.crank.great')
+                : t('misc.crank.little')
             : started
               ? inZone
-                ? 'Отличные обороты!'
-                : 'Верни стрелку в зелёную зону'
-              : 'Зажми ручку, чтобы раскрутить медогонку'
+                ? t('misc.crank.great')
+                : t('misc.crank.backToZone')
+              : t('misc.crank.intro')
         }}
       </p>
       <button
         class="crank-game__machine"
         :class="{ 'crank-game__machine--hold': hold }"
         :disabled="done"
-        aria-label="Крутить ручку медогонки"
+        :aria-label="t('misc.crank.handle')"
         @pointerdown.prevent="press(true)"
         @pointerup="press(false)"
         @pointerleave="press(false)"
@@ -212,16 +214,16 @@ function close() {
         <canvas ref="canvas" :style="{ width: `${W}px`, aspectRatio: `${W} / ${H}` }"></canvas>
       </button>
       <p class="crank-game__reward" :class="{ 'crank-game__reward--live': inZone || done }">
-        Мёд в ведре {{ Math.round(score * 100) }}% · мёда ×2 на {{ crankBoostSec(score) }} с
+        {{ t('misc.crank.reward', { percent: Math.round(score * 100), seconds: crankBoostSec(score) }) }}
       </p>
-      <div v-if="!done" class="game-bar crank-game__time" role="progressbar" aria-label="Оставшееся время">
+      <div v-if="!done" class="game-bar crank-game__time" role="progressbar" :aria-label="t('misc.crank.timeLeft')">
         <span class="game-bar__fill" :style="{ width: `${(1 - (crank.time ?? 0) / CRANK_SECONDS) * 100}%` }"></span>
         <span class="game-bar__text">
-          {{ started ? `Осталось ${left} с` : `${CRANK_SECONDS} с — с первого нажатия` }}
+          {{ started ? t('misc.crank.left', { seconds: left }) : t('misc.crank.timer', { seconds: CRANK_SECONDS }) }}
         </span>
       </div>
       <button v-else class="game-button game-button--build game-button--wide" @click="emit('finish', score)">
-        Забрать
+        {{ t('misc.crank.take') }}
       </button>
     </section>
   </div>

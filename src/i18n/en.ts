@@ -1,4 +1,10 @@
 import type { Messages } from './ru'
+import { hud } from './locales/en/hud'
+import { quests } from './locales/en/quests'
+import { buildings } from './locales/en/buildings'
+import { hive } from './locales/en/hive'
+import { orders } from './locales/en/orders'
+import { misc } from './locales/en/misc'
 
 export const en: Messages = {
   common: {
@@ -29,4 +35,10 @@ export const en: Messages = {
     enableNamed: 'Turn on: {name}',
     disableNamed: 'Turn off: {name}',
   },
+  hud,
+  quests,
+  buildings,
+  hive,
+  orders,
+  misc,
 }

@@ -48,7 +48,7 @@ import { barsRate, statueMelterView, statueView } from '../../view-models/statue
 import { buildPedestal, partOf, revealStatue, startPart, upgradeWorkshop } from '../../game/slice/statue'
 import JarFinale from '../JarFinale/JarFinale.vue'
 import { farmView, tradeView, coins } from '../../view-models/blender-farm'
-import { BUILD_QUESTS, HINT_TEXT, tutorialHint } from '../../view-models/blender-hint'
+import { BUILD_QUESTS, hintText, tutorialHint } from '../../view-models/blender-hint'
 import { ERROR_TEXT } from '../../view-models/errors'
 import { FESTIVAL_QUESTS, blenderQuest, chapterStart } from '../../view-models/blender-quests'
 import BoardPanel from '../BoardPanel/BoardPanel.vue'
@@ -74,7 +74,17 @@ import { keeperAdvice, type AdviceTarget, type KeeperAdvice } from '../../view-m
 import { bedKindOf } from '../../view-models/hive-status'
 import { houseJournal } from '../../view-models/blender-house'
 import TutorialCoach from '../TutorialCoach/TutorialCoach.vue'
-import { CHAPTER_LINES, INTROS, markSeen, skipTutorial, tutorialSkipped, wasSeen } from '../../services/onboarding'
+import {
+  chapterLine,
+  introOf,
+  markSeen,
+  skipTutorial,
+  tutorialSkipped,
+  wasSeen,
+  type IntroId,
+} from '../../services/onboarding'
+import { useLocale } from '../../composables/useLocale'
+import type { MessageKey } from '../../i18n'
 import JourneyModal from '../JourneyModal/JourneyModal.vue'
 import SettingsModal from '../SettingsModal/SettingsModal.vue'
 import type { ScenarioState } from '../ScenarioMenu/ScenarioMenu.vue'
@@ -130,20 +140,20 @@ const SCENARIO = VALLEY_PLAYTEST ? 'apiary' : currentScenario()
 const JAR = SCENARIO !== 'apiary'
 const GOAL = SCENARIO === 'statue' ? 'statue' : 'jar'
 /** Слова плашки, карточки и подсказок: банка или статуя. */
-const GOAL_TEXT =
+const { t } = useLocale()
+const goalText = () =>
   GOAL === 'statue'
-    ? { of: 'статуи', unlock: 'когда статуя будет готова на' }
-    : { of: 'банки', unlock: 'когда банка наполнится на' }
+    ? { of: t('hud.pilot.goal.statueOf'), unlock: t('hud.pilot.goal.statueUnlock') }
+    : { of: t('hud.pilot.goal.jarOf'), unlock: t('hud.pilot.goal.jarUnlock') }
 /** Правила сценария: места стройки, стройка и покупки. Экономика банки живёт в конфиге её сессии. */
 const RULES = GOAL === 'statue' && JAR ? STATUE_SCENARIO_RULES : JAR ? JAR_SCENARIO_RULES : CAMPAIGN_RULES
 const CAMPAIGN_KEYS = { main: 'idle-apiary.farm.save', backup: 'idle-apiary.farm.save.backup' }
 const SAVE_KEYS = JAR ? { main: `idle-apiary.${GOAL}.save`, backup: `idle-apiary.${GOAL}.save.backup` } : CAMPAIGN_KEYS
-const SAVE_WARNINGS: Record<string, string> = {
-  memory: 'Без сохранения · хранилище недоступно',
-  blocked: 'Сохранение не прочитано · исходная запись защищена',
-  conflict: 'Прогресс изменён в другой вкладке · обновите страницу',
-  error: 'Не удалось сохранить прогресс',
-}
+const SAVE_WARNING_IDS = ['memory', 'blocked', 'conflict', 'error'] as const
+const saveWarning = (status: string) =>
+  (SAVE_WARNING_IDS as readonly string[]).includes(status)
+    ? t(`hud.pilot.save.${status as (typeof SAVE_WARNING_IDS)[number]}`)
+    : ''
 
 // --- Сохранение и состояние игры ---
 const persistence = VALLEY_PLAYTEST
@@ -233,7 +243,9 @@ const goalLocks = computedFromGame(() => {
   const lock = (kind: 'hive' | 'bed' | 'shop' | 'extractor', level: number) => {
     if (!JAR || level < goalCaps(session)[kind]) return null
     const at = jarUnlockAt((c) => c[kind] > level)
-    return at === null ? 'Пока недоступно' : `Откроется на ${Math.round(at * 100)}% ${GOAL_TEXT.of}`
+    return at === null
+      ? t('hud.pilot.unavailable')
+      : t('hud.pilot.unlockAt', { pct: String(Math.round(at * 100)), of: goalText().of })
   }
   const f = farm.value
   return {
@@ -253,7 +265,7 @@ const buildMenuItems = computedFromGame(() => {
   if (!VALLEY_PLAYTEST) return options
   return options.map((option) =>
     option.kind === 'seeds'
-      ? { ...option, title: 'Открыть Лавандовую долину', text: 'Участок под лаванду и улей' }
+      ? { ...option, title: t('hud.pilot.valleyOption.title'), text: t('hud.pilot.valleyOption.text') }
       : option,
   )
 })
@@ -363,7 +375,7 @@ function playScenario(id: ScenarioId) {
     // выбор не сохранился (браузер не дал записать) — меню остаётся, иначе не будет ни меню, ни карты
     if (!switchScenario(id)) {
       takeSkipMenu()
-      say('Не удалось переключить историю')
+      say(t('hud.pilot.storySwitchFailed'))
     }
     return
   }
@@ -418,7 +430,10 @@ const finaleStats = computedFromGame((): FinaleStats => {
   return {
     seconds: g.time,
     honey: g.stats.honeyProduced,
-    honeyByVariety: VARIETIES.map((v) => ({ name: CONFIG.varieties[v].honey, amount: g.stats.honeyByVariety[v] })),
+    honeyByVariety: VARIETIES.map((v) => ({
+      name: t(`hive.varieties.${v}.honey` as MessageKey),
+      amount: g.stats.honeyByVariety[v],
+    })),
     orders: g.stats.ordersShipped,
     coins: g.stats.coinsEarned,
     bees: g.bees.length,
@@ -430,17 +445,23 @@ const finaleStats = computedFromGame((): FinaleStats => {
 const festivalCard = computed(() => {
   if (!festivalGoalsDone.value || festivalStage.value === 'done') return null
   if (festivalStage.value === 'none')
-    return { title: 'Медовый фестиваль', text: 'Постройте площадку', progress: 0, target: 1, actionText: 'К месту' }
+    return {
+      title: t('hud.pilot.festival.title'),
+      text: t('hud.pilot.festival.build'),
+      progress: 0,
+      target: 1,
+      actionText: t('hud.pilot.festival.toSite'),
+    }
   const got = festivalOrder.value,
     step = FESTIVAL.steps[festivalStepIndex.value]!
   const want = Object.values(step.wants).reduce((a, b) => a + b, 0)
   const have = got ? Object.entries(step.wants).reduce((n, [g, need]) => n + Math.min(need, got[g as Good] ?? 0), 0) : 0
   return {
-    title: 'Медовый фестиваль',
+    title: t('hud.pilot.festival.title'),
     text: `${festivalStepIndex.value + 1}/${FESTIVAL.steps.length}: ${step.title}`,
     progress: have,
     target: want,
-    actionText: 'К площадке',
+    actionText: t('hud.pilot.festival.toGround'),
   }
 })
 function festivalAction() {
@@ -449,7 +470,7 @@ function festivalAction() {
   scene?.focusPlace('festival')
 }
 function beginFestival() {
-  if (!startFestival(session.homestead)) return say('Набор можно начать, когда нет другого заказа.')
+  if (!startFestival(session.homestead)) return say(t('hud.pilot.notices.kitBusy'))
   sfx.build()
   commit()
 }
@@ -508,7 +529,7 @@ const mapActive = computed(() => ready.value && !building.value)
 // --- Обучение: приветствие пасечника, подсказки с кольцом и облачком, реплики в начале глав ---
 const root = ref<HTMLElement>()
 /** Приветствие — один раз на историю, в начале новой игры. */
-const intro = ref(!VALLEY_PLAYTEST && !restored && !wasSeen(`intro-${SCENARIO}`) ? INTROS[SCENARIO] : null)
+const intro = ref(!VALLEY_PLAYTEST && !restored && !wasSeen(`intro-${SCENARIO}`) ? (SCENARIO as IntroId) : null)
 function closeIntro(skip = false) {
   markSeen(`intro-${SCENARIO}`)
   if (skip) {
@@ -554,7 +575,7 @@ const coach = computed(() => {
           ? farm.value.bedUpgrade
           : null
   if (price != null && price > farm.value.coins) return null
-  return { text: HINT_TEXT[h], dim: tutorialPhase.value }
+  return { text: hintText(h), dim: tutorialPhase.value }
 })
 /** Цель подсказки за краем экрана (значок над ульем, лейка, доска) — камера подъезжает к ней. */
 function focusHint() {
@@ -581,7 +602,8 @@ function sayKeeper(id: string, text: string) {
   keeperLineTimer = setTimeout(() => (keeperLine.value = ''), 16000)
 }
 watch(chapterIndex, (next, before) => {
-  if (!JAR && next > before && CHAPTER_LINES[next]) sayKeeper(`chapter-${next}`, CHAPTER_LINES[next]!)
+  const line = chapterLine(next)
+  if (!JAR && next > before && line) sayKeeper(`chapter-${next}`, line)
 })
 
 const coinPlate = ref<HTMLElement>()
@@ -637,7 +659,7 @@ function showJarSales(events: GameEvent[], now: number) {
     if (e.type === 'statuePart') {
       sfx.expand()
       scene?.celebrate('festival')
-      say(`Готово: ${partOf(e.part).title}`)
+      say(t('hud.pilot.notices.partDone', { title: partOf(e.part).title }))
     }
   for (const e of events) {
     if (e.type !== 'honey') continue
@@ -801,19 +823,20 @@ function cheat(kind: Cheat) {
   }
   if (kind === 'buyer' || kind === 'party') {
     cheatsOpen.value = false
-    if (kind === 'buyer' && !scene?.cheatBuyer()) say('Покупателей нет: атласы не загружены')
+    if (kind === 'buyer' && !scene?.cheatBuyer()) say(t('hud.pilot.notices.noAtlases'))
     if (kind === 'party') festivalShow.value = true
     return
   }
   if (kind === 'crank' || kind === 'wax') {
     cheatsOpen.value = false
-    if (!miniBuilt(kind)) return say(kind === 'crank' ? 'Сначала постройте медогонку' : 'Сначала постройте воскоплавку')
+    if (!miniBuilt(kind))
+      return say(t(kind === 'crank' ? 'hud.pilot.notices.needExtractor' : 'hud.pilot.notices.needMelter'))
     miniOpen.value = kind
     return
   }
   if (kind === 'cat' || kind === 'swarm' || kind === 'comb') {
     cheatsOpen.value = false
-    if (!launchEvent(kind)) say('Гость уже на карте')
+    if (!launchEvent(kind)) say(t('hud.pilot.notices.guestOnMap'))
     return
   }
   commit()
@@ -821,8 +844,8 @@ function cheat(kind: Cheat) {
 
 /** Чит «Начать главу N»: новое хозяйство в начале главы — постройки и уровни как после прошлых глав. */
 function startChapter(n: number) {
-  if (JAR) return say('В этой истории глав нет')
-  if (!confirm(`Начать с главы ${n}? Текущий прогресс кампании сотрётся.`)) return
+  if (JAR) return say(t('hud.pilot.notices.noChapters'))
+  if (!confirm(t('hud.pilot.notices.chapterConfirm', { n: String(n) }))) return
   const start = chapterStart(n - 1)
   const raw = encodeFarm(chapterPreset(n - 1), {
     questIndex: start,
@@ -836,15 +859,15 @@ function startChapter(n: number) {
     localStorage.setItem(SAVE_KEYS.main, raw)
     localStorage.removeItem(SAVE_KEYS.backup)
   } catch {
-    return say('Хранилище недоступно')
+    return say(t('hud.pilot.notices.storageUnavailable'))
   }
   skipMenuOnce()
   location.reload()
 }
 /** Чит «Следующая глава»: засчитывает цели текущей, хозяйство не трогает (с постройками — «Начать главу»). */
 function skipChapter() {
-  if (JAR) return say('В этой истории глав нет')
-  if (!quests.skipChapter()) say('Это последняя глава')
+  if (JAR) return say(t('hud.pilot.notices.noChapters'))
+  if (!quests.skipChapter()) say(t('hud.pilot.notices.lastChapter'))
 }
 function say(text: string) {
   notice.value = text
@@ -879,32 +902,22 @@ function easterEggs(kind: string) {
     session.game.coins += 1
     sfx.splash()
     flyCoins(scene?.placeScreenPoint('well', 1) ?? { x: 0, y: 0 }, 1)
-    say('Буль! Монетка на дне — желание загадано')
+    say(t('hud.pilot.notices.wish'))
     tapAchievement('wish-well')
     commit()
   } else if (kind === 'keeper' && n >= 5) {
     if (!scene?.keeperDance(3)) return
     tapCount = 0
     sfx.festival()
-    say('Пасечник не удержался — медовый танец!')
+    say(t('hud.pilot.notices.dance'))
     tapAchievement('keeper-dance')
   }
 }
 
 // --- Покупатели: нажал — машет и отвечает; три нажатия подряд — оставляет монетку на чай (не чаще раза в минуту) ---
-const BUYER_LINES = [
-  'Липовый есть?',
-  'Мне для бабушки!',
-  'Пахнет-то как!',
-  'А пчёлки не кусаются?',
-  'Ваш мёд — лучший в долине',
-  'Я с того берега пришёл',
-  'Заверните покрепче',
-  'Соседи хвалили',
-  'Дети без мёда не завтракают',
-  'Вкуснее, чем в городе!',
-]
-const TIP_LINES = ['Держите на чай!', 'Это вам за доброту', 'Сдачи не надо!']
+const BUYER_IDS = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8', 'b9', 'b10'] as const
+const buyerLines = () => BUYER_IDS.map((id) => t(`hud.pilot.buyers.${id}`))
+const tipLines = () => [t('hud.pilot.tips.t1'), t('hud.pilot.tips.t2'), t('hud.pilot.tips.t3')]
 const TIP_COOLDOWN_SEC = 60
 const buyerLine = ref<{ id: number; x: number; y: number; text: string } | null>(null)
 let buyerLineTimer = 0,
@@ -921,7 +934,7 @@ function buyerTap(at: { x: number; y: number }, waved: boolean) {
   const now = performance.now()
   buyerTaps = now - buyerTapAt < 1500 ? buyerTaps + 1 : 1
   buyerTapAt = now
-  let text = pickLine(BUYER_LINES)
+  let text = pickLine(buyerLines())
   if (buyerTaps >= 3 && session.game.time >= tipAt) {
     buyerTaps = 0
     tipAt = session.game.time + TIP_COOLDOWN_SEC
@@ -929,7 +942,7 @@ function buyerTap(at: { x: number; y: number }, waved: boolean) {
     session.game.coins += coins
     session.game.stats.coinsEarned += coins
     flyCoins(at, coins)
-    text = pickLine(TIP_LINES)
+    text = pickLine(tipLines())
     commit()
   }
   if (waved) sfx.greet()
@@ -1024,7 +1037,7 @@ function openBuild(kind?: BuildKind | 'seeds' | 'buckwheatSeeds' | 'melter') {
     const result = kind === 'seeds' ? buyLavenderSeeds(session) : buyBuckwheatSeeds(session)
     if (VALLEY_PLAYTEST && result.ok) {
       scene?.openValley()
-      say('Лавандовая долина открыта. На доске два заказа.')
+      say(t('hud.pilot.valleyOpened'))
     }
     if (!result.ok) say(ERROR_TEXT[result.error])
     else sfx.build()
@@ -1067,16 +1080,19 @@ function noteJarUnlock() {
   sfx.expand()
   scene?.celebrate('festival')
   const text = passed.map((m) => m.text).join(', ')
-  jarUnlocked.value = jar.value.statue ? text[0]!.toUpperCase() + text.slice(1) : `Награда банки: ${text}`
+  jarUnlocked.value = jar.value.statue ? text[0]!.toUpperCase() + text.slice(1) : t('hud.pilot.jarReward', { text })
   clearTimeout(jarUnlockTimer)
   jarUnlockTimer = setTimeout(() => (jarUnlocked.value = ''), 6000)
 }
 /** Сколько ступеней колодца открыто и когда следующая: в кампании — автополив с главы 6, в банке — по отметкам. */
 const wellCap = computed(() => {
-  if (!JAR) return { cap: CONFIG.wellLevels.length - Number(!festivalChapter.value), unlock: 'в главе 6' }
+  if (!JAR) return { cap: CONFIG.wellLevels.length - Number(!festivalChapter.value), unlock: t('hud.pilot.inChapter6') }
   const cap = goalCaps(session).well
   const at = jarUnlockAt((c) => c.well > Math.max(cap, farm.value.wellLevel))
-  return { cap, unlock: at === null ? '' : `на ${Math.round(at * 100)}% ${GOAL_TEXT.of}` }
+  return {
+    cap,
+    unlock: at === null ? '' : t('hud.pilot.unlockOn', { pct: String(Math.round(at * 100)), of: goalText().of }),
+  }
 })
 /** Банка наполнена: рекорд, праздник у банки и итог. Проверяется в игровом цикле. */
 const jarFinale = ref<{ time: string; best: string; record: boolean } | null>(null)
@@ -1157,13 +1173,7 @@ function catchCat(at: { x: number; y: number }) {
     const bars = catStatueBars(barsRate(session.game))
     st.bars = (st.bars ?? 0) + bars
     sfx.cat()
-    const word =
-      bars % 10 === 1 && bars % 100 !== 11
-        ? 'восковой брусок'
-        : bars % 10 >= 2 && bars % 10 <= 4 && (bars % 100 < 12 || bars % 100 > 14)
-          ? 'восковых бруска'
-          : 'восковых брусков'
-    say(`Котик-пчёлка принёс ${bars} ${word}!`)
+    say(t('hud.pilot.catBars', { count: String(bars) }))
     return guestCaught('cat')
   }
   // в «Большой банке» котик несёт мёд к цели — прямо в банку
@@ -1174,7 +1184,7 @@ function catchCat(at: { x: number; y: number }) {
     grantJarRewards(session.game, session.homestead.config)
     sfx.cat()
     flyToJarFrom(at, honey)
-    say(`Котик-пчёлка принёс ${honey} мёда в банку!`)
+    say(t('hud.pilot.catHoney', { honey: String(honey) }))
     return guestCaught('cat')
   }
   const coins = catCoins(farm.value.incomePerMin)
@@ -1182,16 +1192,16 @@ function catchCat(at: { x: number; y: number }) {
   session.game.stats.coinsEarned += coins
   sfx.cat()
   flyCoins(at, coins)
-  say(`Котик-пчёлка принёс ${coins} монет!`)
+  say(t('hud.pilot.catCoins', { coins: String(coins) }))
   guestCaught('cat')
 }
 function catchSwarm(at: { x: number; y: number }) {
   const result = catchSwarmEvent(session.game, farm.value.incomePerMin)
   sfx.swarm()
-  if (result.hiveId !== null) say('Дикий рой поселился в улье: +1 пчела!')
+  if (result.hiveId !== null) say(t('hud.pilot.swarmBee'))
   else {
     flyCoins(at, result.coins)
-    say(`Ульи полны — рой оставил ${result.coins} монет`)
+    say(t('hud.pilot.swarmCoins', { coins: String(result.coins) }))
   }
   guestCaught('swarm')
 }
@@ -1213,10 +1223,14 @@ const miniReady = reactive<Record<MiniGame, boolean>>({ crank: false, wax: false
 const miniOpen = ref<MiniGame | null>(null)
 const miniBuilt = (kind: MiniGame) =>
   kind === 'crank' ? !!session.game.extractor : !!session.game.melter || (session.game.statue?.workshop ?? 0) > 0
-const MINI_LABEL: Record<MiniGame, string> = {
-  crank: 'Покрутить медогонку самому: мёда ×2',
-  wax: SCENARIO === 'statue' ? 'Отлить свечи и бруски самому: на продажу' : 'Отлить свечи и бруски самому: на склад',
-}
+const miniLabel = (kind: MiniGame) =>
+  t(
+    kind === 'crank'
+      ? 'hud.pilot.mini.crank'
+      : SCENARIO === 'statue'
+        ? 'hud.pilot.mini.waxSale'
+        : 'hud.pilot.mini.waxStock',
+  )
 function miniPlayed(kind: MiniGame) {
   miniOpen.value = null
   miniReady[kind] = false
@@ -1225,20 +1239,25 @@ function miniPlayed(kind: MiniGame) {
 /** Отливка воска: у статуи изделия сразу продаются; в кампании свечи и бруски ложатся на склад воскоплавки. */
 function finishWax(score: number, items: Record<WaxItem, number>) {
   miniPlayed('wax')
-  if (!items.candle && !items.bar) say('Воск застыл мимо меток — в этот раз без изделий')
+  if (!items.candle && !items.bar) say(t('hud.pilot.waxMissed'))
   else if (SCENARIO === 'statue') {
     const coins = waxCoins(score, farm.value.incomePerMin)
     session.game.coins += coins
     session.game.stats.coinsEarned += coins
     sfx.coins(coins)
     flyCoins(miniPoint.wax, coins)
-    say(`Изделия проданы: +${coins} монет`)
+    say(t('hud.pilot.waxSold', { coins: String(coins) }))
   } else {
     const candles = items.candle ? (grantWaxGoods(session.game, items.candle, 'candle')?.count ?? 0) : 0,
       bars = items.bar ? (grantWaxGoods(session.game, items.bar, 'bar')?.count ?? 0) : 0
     sfx.goldenComb()
-    const got = [candles && `свечи +${candles}`, bars && `бруски +${bars}`].filter(Boolean).join(', ')
-    say(got ? `На склад воскоплавки: ${got}` : 'Склад воскоплавки полон — изделия некуда положить')
+    const got = [
+      candles && t('hud.pilot.waxCandles', { n: String(candles) }),
+      bars && t('hud.pilot.waxBars', { n: String(bars) }),
+    ]
+      .filter(Boolean)
+      .join(', ')
+    say(got ? t('hud.pilot.waxStored', { got }) : t('hud.pilot.waxFull'))
   }
   commit()
 }
@@ -1247,13 +1266,7 @@ function finishCrank(score: number) {
   miniPlayed('crank')
   collectCrank(session.game, sec)
   sfx.goldenComb()
-  const word =
-    sec % 10 === 1 && sec % 100 !== 11
-      ? 'секунду'
-      : sec % 10 >= 2 && sec % 10 <= 4 && (sec % 100 < 12 || sec % 100 > 14)
-        ? 'секунды'
-        : 'секунд'
-  say(`Мёда вдвое больше на ${sec} ${word}`)
+  say(t('hud.pilot.boost', { count: String(sec) }))
 }
 /** Сота поймана (вспышка) или погасла сама (тихо тает). */
 const combTaken = ref(false)
@@ -1273,7 +1286,7 @@ function takeComb() {
   comb.value = null
   collectComb(session.game)
   sfx.goldenComb()
-  say(`Золотая сота: ${COMB_BOOST_SEC} секунд мёда вдвое больше!`)
+  say(t('hud.pilot.comb', { sec: String(COMB_BOOST_SEC) }))
   guestCaught('comb')
 }
 /** Сколько секунд ещё действует золотая сота — плашка у монет. */
@@ -1359,8 +1372,7 @@ function confirmBuild() {
   const flowersBefore = game.flowers.length,
     hivesBefore = game.hives.length
   const result = RULES.build(session, kind)
-  if (!result.ok)
-    say(kind === 'board' ? 'Не удалось заказать доску. Проверьте свободные монеты.' : ERROR_TEXT[result.error])
+  if (!result.ok) say(kind === 'board' ? t('hud.pilot.boardFailed') : ERROR_TEXT[result.error])
   else {
     if (kind !== 'board') sfx.build()
     if (kind === 'board' || kind === 'festival' || kind === 'well' || kind === 'extractor' || kind === 'shop')
@@ -1375,9 +1387,7 @@ function confirmBuild() {
 function setShopMode(manual: boolean) {
   if (!commands.setShopManual(session.game, manual).ok) return
   sfx.click()
-  say(
-    manual ? 'Ручная продажа: собирайте мёд с ульев сами — на 15% дороже' : 'Автопродажа: лавка снова продаёт мёд сама',
-  )
+  say(manual ? t('hud.pilot.manualSale') : t('hud.pilot.autoSale'))
   commit()
 }
 
@@ -1404,7 +1414,7 @@ function act(action: FarmAction) {
     sfx.error()
     say(
       JAR && result.error === 'maxLevel' && jar.value.next
-        ? `Откроется, ${GOAL_TEXT.unlock} ${jar.value.next.at * 100}%`
+        ? t('hud.pilot.unlockWhen', { unlock: goalText().unlock, pct: String(jar.value.next.at * 100) })
         : ERROR_TEXT[result.error],
     )
   } else if (action.kind === 'water') sfx.splash()
@@ -1594,12 +1604,12 @@ function step(now: number) {
       sfx.expand()
       scene?.focusPlace('festival', 1.4)
       scene?.celebrate('festival')
-      say(`${done.title} — готово! Дальше: ${next.title.toLowerCase()}`)
+      say(t('hud.pilot.stepDone', { done: done.title, next: next.title.toLowerCase() }))
     }
     if (receipt && receipt.id !== receiptId && !isFestivalOrder(receipt)) {
       if (VALLEY_PLAYTEST && isValleyOrder(receipt.id)) {
         valleyCompleted.value = true
-        say('Первый заказ долины выполнен')
+        say(t('hud.pilot.valleyFirstOrder'))
       }
       quests.noteOrder(receipt.amount)
       sfx.coins(receipt.reward)
@@ -1669,7 +1679,7 @@ onMounted(() => {
   document.addEventListener('click', onButtonClick, true)
   saveTimer = setInterval(persist, 15_000)
   persist()
-  if (persistence?.loaded?.source === 'backup') say('Прогресс восстановлен из резервной копии')
+  if (persistence?.loaded?.source === 'backup') say(t('hud.pilot.restored'))
   clock = requestAnimationFrame(step)
   scheduleEvent(EVENT_FIRST_SEC)
 })
@@ -1739,20 +1749,20 @@ onBeforeUnmount(() => {
         ref="coinPlate"
         class="blender-pilot__plate"
         :class="{ 'blender-pilot__plate--pulse': coinPulse }"
-        :aria-label="`Монеты: ${farm.balance}`"
+        :aria-label="t('hud.pilot.coins', { coins: String(farm.balance) })"
       >
         <i class="game-icon game-icon--coin" aria-hidden="true"></i>
         {{ coins(farm.balance) }}
       </span>
-      <span v-if="boost" class="blender-pilot__boost" :aria-label="`Мёда вдвое больше ещё ${boost} с`">
-        Мёд ×2 · {{ boost }} с
+      <span v-if="boost" class="blender-pilot__boost" :aria-label="t('hud.pilot.boostAria', { sec: String(boost) })">
+        {{ t('hud.pilot.boostText', { sec: String(boost) }) }}
       </span>
       <!-- Глава — рядом с монетами: прогресс читается вместе с ресурсами, справа остаются только служебные кнопки. -->
       <button
         v-if="!JAR && !VALLEY_PLAYTEST && journey.label"
         class="game-button game-button--pill"
         :class="{ 'game-button--ready': claimable > 0 }"
-        :aria-label="claimable ? `Открыть путь пасечника: наград ждёт ${claimable}` : 'Открыть путь пасечника'"
+        :aria-label="claimable ? t('hud.pilot.journeyClaim', { n: String(claimable) }) : t('hud.pilot.journey')"
         @click="toggleJourney"
       >
         <i class="game-icon game-icon--star" aria-hidden="true"></i>
@@ -1781,19 +1791,19 @@ onBeforeUnmount(() => {
         <QuestCard
           v-if="VALLEY_PLAYTEST && !guideHidden"
           :number="0"
-          ribbon="Плейтест"
-          title="Лавандовая долина"
+          :ribbon="t('hud.pilot.valley.ribbon')"
+          :title="t('hud.pilot.valley.title')"
           :text="
             valleyCompleted
-              ? 'Первый заказ выполнен'
+              ? t('hud.pilot.valley.done')
               : valleyOpen
-                ? 'Выберите заказ на доске'
-                : 'Откройте долину в магазине'
+                ? t('hud.pilot.valley.pick')
+                : t('hud.pilot.valley.open')
           "
           :progress="valleyCompleted ? 2 : valleyOpen ? 1 : 0"
           :target="2"
           :reward="0"
-          :action-text="valleyOpen ? 'К доске' : 'Открыть магазин'"
+          :action-text="valleyOpen ? t('hud.pilot.valley.toBoard') : t('hud.pilot.valley.openShop')"
           :done="valleyCompleted"
           :ready="ready"
           @hide="guideHidden = true"
@@ -1802,7 +1812,7 @@ onBeforeUnmount(() => {
         <QuestCard
           v-else-if="!VALLEY_PLAYTEST && festivalCard && !guideHidden"
           :number="0"
-          ribbon="Праздник"
+          :ribbon="t('hud.pilot.festival.ribbon')"
           :title="festivalCard.title"
           :text="festivalCard.text"
           :progress="festivalCard.progress"
@@ -1835,7 +1845,9 @@ onBeforeUnmount(() => {
         ref="orderTracker"
         :pulse="honeyPulse"
         :customer="trade.active.customer"
-        :phase-text="trade.phase === 'gathering' && trade.active.waitingWax ? 'Ждём воскоплавку' : trade.phaseText"
+        :phase-text="
+          trade.phase === 'gathering' && trade.active.waitingWax ? t('hud.pilot.waitMelter') : trade.phaseText
+        "
         :step="trade.step"
         :collected="trade.active.collected"
         :amount="trade.active.amount"
@@ -1849,7 +1861,7 @@ onBeforeUnmount(() => {
         v-if="miniReady[kind] && mapActive && !miniOpen"
         :point="miniPoint[kind]"
         :icon="kind === 'crank' ? BUILDING_ICONS.extractor : BUILDING_ICONS.melter"
-        :label="MINI_LABEL[kind]"
+        :label="miniLabel(kind)"
         :wheel="kind === 'crank'"
         @open="miniOpen = kind"
       />
@@ -1958,24 +1970,24 @@ onBeforeUnmount(() => {
         <button
           v-if="valleyOpen"
           class="game-button game-button--round"
-          aria-label="К Лавандовой долине"
-          title="К Лавандовой долине"
+          :aria-label="t('hud.pilot.valley.toValley')"
+          :title="t('hud.pilot.valley.toValley')"
           @click="scene?.focusValley()"
         >
           <i class="game-icon game-icon--flower" aria-hidden="true"></i>
         </button>
         <button
           class="game-button game-button--round"
-          aria-label="Вся пасека"
-          title="Вся пасека"
+          :aria-label="t('hud.pilot.valley.whole')"
+          :title="t('hud.pilot.valley.whole')"
           @click="scene?.resetCamera()"
         >
           <i class="game-icon game-icon--expand" aria-hidden="true"></i>
         </button>
       </template>
     </div>
-    <p v-if="!VALLEY_PLAYTEST && SAVE_WARNINGS[saveStatus]" class="blender-pilot__save" role="status">
-      {{ SAVE_WARNINGS[saveStatus] }}
+    <p v-if="!VALLEY_PLAYTEST && saveWarning(saveStatus)" class="blender-pilot__save" role="status">
+      {{ saveWarning(saveStatus) }}
     </p>
 
     <!-- Правый сайдбар: карточка магазина (кнопки и сам магазин) и под ней — отдельная карточка выбранного объекта. -->
@@ -1993,7 +2005,7 @@ onBeforeUnmount(() => {
           :glow="!!jarUnlocked"
           @open="openShop"
         />
-        <section v-if="shopOpen" class="blender-pilot__shop-body" aria-label="Магазин">
+        <section v-if="shopOpen" class="blender-pilot__shop-body" :aria-label="t('hud.pilot.shop')">
           <BuildPanel
             v-model:tab="shopTab"
             :options="buildMenuItems"
@@ -2004,7 +2016,7 @@ onBeforeUnmount(() => {
             :upgrades="upgradeItems"
             :no-chapters="JAR || (chapterIndex === chapters.length - 1 && festivalGoalsDone)"
             :goal-fill="jar.fill"
-            :goal-of="GOAL_TEXT.of"
+            :goal-of="goalText().of"
             @pick="openBuild"
             @open="openUpgrade"
             @upgrade="act"
@@ -2013,15 +2025,15 @@ onBeforeUnmount(() => {
             @goals="openGoals"
           />
           <p v-if="trade.reservedCoins" class="game-panel__text">
-            На установку отложено: {{ trade.reservedCoins }} монет
+            {{ t('hud.pilot.reserved', { coins: String(trade.reservedCoins) }) }}
           </p>
         </section>
       </div>
-      <aside v-if="objectOpen" class="blender-pilot__panel game-panel" aria-label="Выбранный объект">
+      <aside v-if="objectOpen" class="blender-pilot__panel game-panel" :aria-label="t('hud.pilot.selected')">
         <MelterPanel
           v-if="statueMelter && selected?.kind === 'extractor'"
           :melter="statueMelter"
-          sub="Восковые бруски для статуи"
+          :sub="t('hud.pilot.statueBars')"
           :coins="farm.coins"
           :ready="ready"
           @upgrade="statueAct(upgradeWorkshop(session.game))"
@@ -2120,7 +2132,7 @@ onBeforeUnmount(() => {
           @close="closePanel"
         />
         <p v-if="trade.reservedCoins" class="game-panel__text">
-          На установку отложено: {{ trade.reservedCoins }} монет
+          {{ t('hud.pilot.reserved', { coins: String(trade.reservedCoins) }) }}
         </p>
       </aside>
     </div>
@@ -2152,7 +2164,7 @@ onBeforeUnmount(() => {
     <SettingsModal
       v-if="settings"
       @reset="resetProgress"
-      :story="SCENARIO === 'jar' ? 'Большая банка' : SCENARIO === 'statue' ? 'Восковой шедевр' : 'Маленькая пасека'"
+      :story="t(`hud.pilot.stories.${SCENARIO}`)"
       :scenarios="!VALLEY_PLAYTEST"
       @scenarios="((settings = false), (scenarioMenu = true))"
       @achievements="((settings = false), (achievementsOpen = true))"
@@ -2170,8 +2182,8 @@ onBeforeUnmount(() => {
     <KeeperLine v-if="keeperLine && !intro" :text="keeperLine" @close="keeperLine = ''" />
     <KeeperDialog
       v-if="intro && ready && !scenarioMenu"
-      :title="intro.title"
-      :text="intro.text"
+      :title="introOf(intro).title"
+      :text="introOf(intro).text"
       :skippable="SCENARIO === 'apiary'"
       @start="closeIntro()"
       @skip="closeIntro(true)"

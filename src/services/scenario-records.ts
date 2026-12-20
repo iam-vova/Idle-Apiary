@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 /** Лучшее время прохождения сценариев — отдельно от сохранения фермы, чтобы пережить «Сбросить прогресс». */
 const KEY = 'idle-apiary.scenarios'
 export type ScenarioId = 'apiary' | 'jar' | 'statue'
@@ -28,5 +29,7 @@ export function recordFinish(id: ScenarioId, ms: number): Records {
 export function formatPlayTime(ms: number) {
   const minutes = Math.max(1, Math.round(ms / 60000))
   const h = Math.floor(minutes / 60)
-  return h ? `${h} ч ${String(minutes % 60).padStart(2, '0')} мин` : `${minutes} мин`
+  return h
+    ? t('orders.playTime.hours', { h: String(h), m: String(minutes % 60).padStart(2, '0') })
+    : t('orders.playTime.minutes', { m: String(minutes) })
 }

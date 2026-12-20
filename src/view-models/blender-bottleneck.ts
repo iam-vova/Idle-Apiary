@@ -1,5 +1,6 @@
 import { bedUpgradePrice, CONFIG, honeyCapacity, VARIETIES, type Variety } from '../game/model/config'
 import type { GameState } from '../game/model/state'
+import { t } from '../i18n'
 import { bedFix, type CanPlant, hiveProblem } from './hive-status'
 import type { UpgradeAction } from './upgrade-offers'
 
@@ -20,7 +21,7 @@ export interface KeeperAdvice {
   target: AdviceTarget | null
 }
 
-const varietyName = (v: Variety) => CONFIG.varieties[v].name.toLowerCase()
+const varietyName = (v: Variety) => t(`hive.varieties.${v}.name`).toLowerCase()
 
 /** Самая важная сейчас проблема хозяйства одной фразой и место, где её решить. */
 export function keeperAdvice(
@@ -28,7 +29,7 @@ export function keeperAdvice(
   orderRows: readonly OrderRowLike[] = [],
   canPlant?: CanPlant,
 ): KeeperAdvice {
-  if (state.hives.length === 0) return { text: 'Пасеке нужен первый улей', target: { kind: 'build' } }
+  if (state.hives.length === 0) return { text: t('hud.advice.firstHive'), target: { kind: 'build' } }
   const number = (id: number) => state.hives.findIndex((h) => h.id === id) + 1
   const full = state.hives.filter((h) => h.honey >= honeyCapacity(CONFIG, h))
   if (full.length > 0) {
@@ -36,36 +37,36 @@ export function keeperAdvice(
     return {
       text:
         full.length === 1
-          ? `Улей ${number(first.id)} полон — собери мёд, иначе он встанет`
-          : `Полны ульи: ${full.length} — начни с улья ${number(first.id)}`,
+          ? t('hud.advice.hiveFull', { n: String(number(first.id)) })
+          : t('hud.advice.hivesFull', { count: String(full.length), n: String(number(first.id)) }),
       target: { kind: 'hive', hiveId: first.id },
     }
   }
   for (const hive of state.hives) {
     const name = varietyName(hive.variety),
-      n = number(hive.id)
+      n = String(number(hive.id))
     switch (hiveProblem(state, hive)) {
       case 'noBees':
-        return { text: `В улье ${n} нет пчёл — купи пчелу`, target: { kind: 'bee', hiveId: hive.id } }
+        return { text: t('hud.advice.noBees', { n }), target: { kind: 'bee', hiveId: hive.id } }
       case 'nectarFull':
         return {
-          text: `Улей ${n} не успевает перерабатывать нектар — улучши его`,
+          text: t('hud.advice.nectarFull', { n }),
           target: { kind: 'hive', hiveId: hive.id },
         }
       case 'noBeds':
-        return { text: `Пчёлам улья ${n} нечего собирать — посади цветник «${name}»`, target: { kind: 'build' } }
+        return { text: t('hud.advice.noBeds', { n, name }), target: { kind: 'build' } }
       case 'fewBeds':
         // Сажать некуда и уход на максимуме — совет бесполезен, смотрим дальше.
         switch (bedFix(state, hive.variety, canPlant)) {
           case 'plant':
-            return { text: `Пчёлам улья ${n} мало цветов — посади ещё цветник «${name}»`, target: { kind: 'build' } }
+            return { text: t('hud.advice.fewBeds', { n, name }), target: { kind: 'build' } }
           case 'care': {
             const bed = state.flowers.find(
               (f) => f.variety === hive.variety && bedUpgradePrice(CONFIG, f, state.flowers) !== null,
             )
             if (bed)
               return {
-                text: `Пчёлам мало цветов — улучши уход за цветником «${name}»`,
+                text: t('hud.advice.care', { name }),
                 target: { kind: 'bed', bedId: bed.id },
               }
           }
@@ -78,7 +79,7 @@ export function keeperAdvice(
     const variety = VARIETIES.find((v) => v === row.variety)
     if (row.wax || !variety || row.got >= row.want || state.hives.some((h) => h.variety === variety)) continue
     return {
-      text: `Заказу нужен ${row.honey.toLowerCase()}, а улья «${varietyName(variety)}» нет — построй его`,
+      text: t('hud.advice.missingVariety', { honey: row.honey.toLowerCase(), name: varietyName(variety) }),
       target: { kind: 'build' },
     }
   }
@@ -87,13 +88,11 @@ export function keeperAdvice(
     const name = varietyName(dry[0]!.variety)
     return {
       text:
-        dry.length === 1
-          ? `Цветник «${name}» пересох — полей, и пчёлы соберут быстрее`
-          : `Пересохли цветники: ${dry.length} — начни с «${name}»`,
+        dry.length === 1 ? t('hud.advice.dry', { name }) : t('hud.advice.dryMany', { count: String(dry.length), name }),
       target: { kind: 'bed', bedId: dry[0]!.id },
     }
   }
-  return { text: 'Всё идёт своим чередом', target: null }
+  return { text: t('hud.advice.fine'), target: null }
 }
 
 /** Текст совета (для мест, где кнопка не нужна). */

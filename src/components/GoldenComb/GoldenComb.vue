@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import combUrl from '../../assets/map-events/golden-comb.webp'
+import { useLocale } from '../../composables/useLocale'
 
 /**
  * Золотая сота у улья: покачивается и пульсирует, по ней пробегает блик, вокруг вспыхивают искры —
@@ -8,14 +9,15 @@ import combUrl from '../../assets/map-events/golden-comb.webp'
  */
 defineProps<{ point: { x: number; y: number } }>()
 defineEmits<{ collect: [] }>()
+const { t } = useLocale()
 </script>
 
 <template>
   <button
     class="golden-comb"
     :style="{ left: `${point.x}px`, top: `${point.y}px`, '--golden-comb': `url(${combUrl})` }"
-    aria-label="Собрать золотую соту"
-    title="Золотая сота: мёда вдвое больше"
+    :aria-label="t('hive.goldenComb.collect')"
+    :title="t('hive.goldenComb.title')"
     @click="$emit('collect')"
   >
     <span class="golden-comb__body">

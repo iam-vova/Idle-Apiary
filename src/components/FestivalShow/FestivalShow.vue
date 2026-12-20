@@ -3,12 +3,14 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { setMusicTheme } from '../../audio/music'
 import { audioGraph, isMusicOn, musicVolume } from '../../audio/sfx'
 import { createFestivalShow } from '../../rendering/festival/show'
+import { useLocale } from '../../composables/useLocale'
 
 /** Песня громче фоновой темы: она и есть праздник (громкость музыки из настроек сверху). */
 const SONG_GAIN = 0.45
 
 /** Сцена праздника поверх игры: видео постановки с её песней и камерой; по окончании или «Пропустить» — end. */
 const emit = defineEmits<{ end: [] }>()
+const { t } = useLocale()
 const film = ref<HTMLVideoElement>()
 const skip = ref<HTMLButtonElement>()
 const ready = ref(false)
@@ -61,25 +63,25 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="festival-show" role="dialog" aria-modal="true" aria-label="Медовый фестиваль">
+  <div class="festival-show" role="dialog" aria-modal="true" :aria-label="t('misc.festival.title')">
     <video
       ref="film"
       class="festival-show__film"
       :class="{ 'festival-show__film--visible': ready && !fading }"
-      aria-label="Праздник на пасеке"
+      :aria-label="t('misc.festival.show.film')"
       playsinline
       crossorigin="anonymous"
       disablepictureinpicture
       @playing="ready = true"
       @timeupdate="updateFade"
     ></video>
-    <p v-if="!ready" class="festival-show__loading" role="status">Готовим праздник…</p>
+    <p v-if="!ready" class="festival-show__loading" role="status">{{ t('misc.festival.show.loading') }}</p>
     <p v-else class="festival-show__title" :class="{ 'festival-show__title--hidden': !opening }">
       <i class="game-icon game-icon--bee" aria-hidden="true"></i>
-      Медовый фестиваль
+      {{ t('misc.festival.title') }}
     </p>
     <button ref="skip" class="game-button festival-show__skip" @keydown.tab.prevent @click="finish">
-      Пропустить
+      {{ t('misc.festival.show.skip') }}
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <path d="m3 3 7 5-7 5z" fill="currentColor" />
         <path d="M13 3v10" stroke="currentColor" stroke-width="2" stroke-linecap="round" />

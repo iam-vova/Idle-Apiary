@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
+import { useLocale } from '../../composables/useLocale'
 
 withDefaults(
   defineProps<{
@@ -14,6 +15,9 @@ withDefaults(
   { closable: true },
 )
 defineEmits<{ close: [] }>()
+const { t } = useLocale()
+const pipsText = (p: { level: number; max: number; label: string }) =>
+  t('hud.panelHead.pips', { label: p.label, level: String(p.level), max: String(p.max) })
 
 const helpOpen = ref(false)
 // всплывашка закрывается кликом в любом месте
@@ -46,8 +50,8 @@ onBeforeUnmount(() => removeEventListener('pointerdown', closeHelp))
         v-if="pips"
         class="panel-head__pips"
         role="img"
-        :aria-label="`${pips.label} ${pips.level} из ${pips.max}`"
-        :title="`${pips.label} ${pips.level} из ${pips.max}. ${pips.hint}`"
+        :aria-label="pipsText(pips)"
+        :title="`${pipsText(pips)}. ${pips.hint}`"
       >
         <span v-for="n in pips.max" :key="n" :class="{ 'is-on': n <= pips.level }"></span>
       </div>
@@ -57,8 +61,8 @@ onBeforeUnmount(() => removeEventListener('pointerdown', closeHelp))
       class="panel-head__help"
       :class="{ 'panel-head__help--on': helpOpen }"
       type="button"
-      aria-label="Что это за постройка"
-      title="Что это за постройка"
+      :aria-label="t('hud.panelHead.help')"
+      :title="t('hud.panelHead.help')"
       :aria-expanded="helpOpen"
       @pointerdown.stop
       @click="helpOpen = !helpOpen"
@@ -66,7 +70,12 @@ onBeforeUnmount(() => removeEventListener('pointerdown', closeHelp))
       <i class="game-icon game-icon--question" aria-hidden="true"></i>
     </button>
     <p v-if="help && helpOpen" class="panel-head__popup" role="tooltip">{{ help }}</p>
-    <button v-if="closable" class="game-button game-button--close" aria-label="Закрыть панель" @click="$emit('close')">
+    <button
+      v-if="closable"
+      class="game-button game-button--close"
+      :aria-label="t('hud.panelHead.close')"
+      @click="$emit('close')"
+    >
       <i class="game-icon game-icon--close" aria-hidden="true"></i>
     </button>
   </header>

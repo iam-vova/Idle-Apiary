@@ -1,3 +1,5 @@
+import { t, type MessageKey } from '../i18n'
+
 /** Что подсветить игроку: кнопку интерфейса, значок над постройкой или саму постройку на карте. */
 export type TutorialHint =
   | ''
@@ -65,21 +67,23 @@ export function tutorialHint(ctx: HintContext): TutorialHint {
   }
 }
 
-/** Короткая подсказка пасечника рядом с подсвеченным элементом. */
-export const HINT_TEXT: Record<Exclude<TutorialHint, ''>, string> = {
-  build: 'Нажми «Постройки» — тут улей и цветники',
-  'row-hive': 'Выбери улей',
-  'row-flower': 'Выбери цветник',
-  'row-board': 'Выбери доску заказов',
-  site: 'Нажми, чтобы построить здесь',
-  bee: 'Добавь пчелу — больше пчёл, больше нектара',
-  upgrade: 'Улучши улей',
-  'bed-care': 'Улучши цветник — нектара станет больше',
-  accept: 'Прими заказ',
-  alert: 'На доске новые заказы — загляни',
-  water: 'Полей цветник — нектар пойдёт быстрее',
-  harvest: 'Мёд готов! Собери его',
-  'map-hive': 'Нажми на улей',
-  'map-flower': 'Нажми на цветник',
-  'map-board': 'Нажми на доску заказов',
+const HINT_KEYS: Record<Exclude<TutorialHint, ''>, MessageKey> = {
+  build: 'hud.hints.build',
+  'row-hive': 'hud.hints.rowHive',
+  'row-flower': 'hud.hints.rowFlower',
+  'row-board': 'hud.hints.rowBoard',
+  site: 'hud.hints.site',
+  bee: 'hud.hints.bee',
+  upgrade: 'hud.hints.upgrade',
+  'bed-care': 'hud.hints.bedCare',
+  accept: 'hud.hints.accept',
+  alert: 'hud.hints.alert',
+  water: 'hud.hints.water',
+  harvest: 'hud.hints.harvest',
+  'map-hive': 'hud.hints.mapHive',
+  'map-flower': 'hud.hints.mapFlower',
+  'map-board': 'hud.hints.mapBoard',
 }
+
+/** Короткая подсказка пасечника рядом с подсвеченным элементом. */
+export const hintText = (hint: Exclude<TutorialHint, ''>) => t(HINT_KEYS[hint])

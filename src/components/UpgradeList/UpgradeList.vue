@@ -3,15 +3,19 @@ import { lookIcon } from '../../services/look-icons'
 import { computed } from 'vue'
 import { coins as formatCoins } from '../../view-models/blender-farm'
 import { BUILDING_ICONS as ICONS } from '../../services/building-icons'
-import { UPGRADE_GROUPS, type UpgradeAction, type UpgradeCard } from '../../view-models/upgrade-offers'
+import { groupTitle, UPGRADE_GROUPS, type UpgradeAction, type UpgradeCard } from '../../view-models/upgrade-offers'
+import { useLocale } from '../../composables/useLocale'
 
 const props = defineProps<{ cards: UpgradeCard[]; coins: number; ready: boolean }>()
 defineEmits<{ open: [action: UpgradeAction]; buy: [action: UpgradeAction] }>()
+const { t } = useLocale()
 
 const groups = computed(() =>
-  UPGRADE_GROUPS.map((g) => ({ ...g, cards: props.cards.filter((c) => c.group === g.id) })).filter(
-    (g) => g.cards.length,
-  ),
+  UPGRADE_GROUPS.map((g) => ({
+    ...g,
+    title: groupTitle(g.id),
+    cards: props.cards.filter((c) => c.group === g.id),
+  })).filter((g) => g.cards.length),
 )
 </script>
 
@@ -19,16 +23,20 @@ const groups = computed(() =>
   <div class="upgrade-list">
     <div v-if="!groups.length" class="game-panel__empty">
       <span class="game-panel__empty-badge"><i class="game-icon game-icon--star" aria-hidden="true"></i></span>
-      <b>Всё улучшено!</b>
+      <b>{{ t('hud.upgradeList.done') }}</b>
     </div>
     <section v-for="group in groups" :key="group.id" class="upgrade-list__group">
       <h3 class="game-panel__label">{{ group.title }}</h3>
       <article v-for="card in group.cards" :key="card.key" class="upgrade-list__card">
-        <button class="upgrade-list__head" :aria-label="`Показать: ${card.title}`" @click="$emit('open', card.target)">
+        <button
+          class="upgrade-list__head"
+          :aria-label="t('hud.upgradeList.show', { title: card.title })"
+          @click="$emit('open', card.target)"
+        >
           <img :src="(card.look && lookIcon(card.look.kind, card.look.key)) ?? ICONS[card.icon]" alt="" />
           <span class="upgrade-list__name">
             <b>{{ card.title }}</b>
-            <small>Уровень {{ card.level }}</small>
+            <small>{{ t('hud.upgradeList.level', { level: String(card.level) }) }}</small>
           </span>
         </button>
         <div
@@ -43,7 +51,13 @@ const groups = computed(() =>
           </span>
           <button
             class="upgrade-list__buy"
-            :aria-label="`${card.title}: ${row.label || 'улучшить'} за ${row.price} монет`"
+            :aria-label="
+              t('hud.upgradeList.buy', {
+                title: card.title,
+                label: row.label || t('hud.upgradeList.upgrade'),
+                price: String(row.price),
+              })
+            "
             :disabled="!ready || row.price > coins"
             @click="$emit('buy', row.action)"
           >

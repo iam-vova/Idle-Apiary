@@ -4,12 +4,15 @@ import { bedKey } from '../../game/model/look-keys'
 import { BUILDING_HELP } from '../../services/building-help'
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
-import { WATER_EFFECT, type FarmView } from '../../view-models/blender-farm'
+import type { FarmView } from '../../view-models/blender-farm'
 import type { TutorialHint } from '../../view-models/blender-hint'
 import { formatDuration } from '../../view-models/slice-orders'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
 import { bedUpgradeStats } from '../../view-models/upgrade-offers'
+import { fixed } from '../../view-models/melter-view'
+import { CONFIG } from '../../game/model/config'
+import { useLocale } from '../../composables/useLocale'
 
 const props = defineProps<{
   farm: FarmView
@@ -21,13 +24,19 @@ const props = defineProps<{
   locked?: string | null
 }>()
 defineEmits<{ water: []; upgrade: []; close: [] }>()
+const { t } = useLocale()
 
-const effect = WATER_EFFECT.toLowerCase()
+const effect = computed(() =>
+  t('hive.flower.waterEffect', {
+    collect: String(1 / CONFIG.waterCollectFactor),
+    regen: fixed(CONFIG.waterRegenFactor),
+  }),
+)
 const pips = computed(() => ({
   level: props.farm.flowerLevel,
   max: props.farm.flowerLevelMax,
-  label: 'Уход',
-  hint: 'Улучшение даёт больше нектара и мест для сбора',
+  label: t('hive.flower.care'),
+  hint: t('hive.flower.careHint'),
 }))
 const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n'))
 </script>
@@ -36,8 +45,8 @@ const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n'))
   <div class="flower-panel">
     <PanelHead
       :help="BUILDING_HELP.flower"
-      :title="farm.varietyName"
-      sub="Цветник"
+      :title="t(`hive.varieties.${farm.flowerVariety}.name`)"
+      :sub="t('hive.flower.sub')"
       :pips="pips"
       @close="$emit('close')"
     >
@@ -59,25 +68,27 @@ const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n'))
         <div>
           <i class="game-icon game-icon--bee" aria-hidden="true"></i>
           <b>{{ farm.occupied }}</b>
-          <small>/ {{ farm.flowerSlots }} мест</small>
+          <small>{{ t('hive.flower.slotsOf', { max: String(farm.flowerSlots) }) }}</small>
         </div>
       </div>
 
       <div v-if="farm.water > 0 && !farm.autoWater" class="game-panel__card game-panel__card--water">
-        <h3>Полито: {{ effect }}</h3>
+        <h3>{{ t('hive.flower.watered', { effect }) }}</h3>
         <div
           class="game-bar game-bar--water"
           role="progressbar"
-          aria-label="Действие полива"
+          :aria-label="t('hive.flower.waterLabel')"
           :aria-valuenow="Math.ceil(farm.water)"
           :aria-valuemax="waterDuration"
           aria-valuemin="0"
         >
           <span class="game-bar__fill" :style="{ width: `${(farm.water / waterDuration) * 100}%` }"></span>
-          <span class="game-bar__text">Осталось {{ formatDuration(farm.water) }}</span>
+          <span class="game-bar__text">{{ t('hive.flower.left', { time: formatDuration(farm.water) }) }}</span>
         </div>
       </div>
-      <p v-else-if="!farm.autoWater" class="game-panel__text">Полив: {{ effect }} на {{ waterDuration }} с.</p>
+      <p v-else-if="!farm.autoWater" class="game-panel__text">
+        {{ t('hive.flower.waterInfo', { effect, sec: String(waterDuration) }) }}
+      </p>
 
       <button
         v-if="!farm.autoWater"
@@ -86,14 +97,20 @@ const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n'))
         :disabled="!ready || farm.water > 0"
         @click="$emit('water')"
       >
-        {{ farm.water > 0 ? 'Полито' : farm.waterAll ? 'Полить всё' : 'Полить цветник' }}
+        {{
+          farm.water > 0
+            ? t('hive.flower.wateredButton')
+            : farm.waterAll
+              ? t('hive.flower.waterAll')
+              : t('hive.flower.water')
+        }}
         <i v-if="farm.water <= 0" class="game-icon game-icon--water" aria-hidden="true"></i>
       </button>
 
       <template v-if="farm.bedUpgrade !== null">
-        <h3 class="game-panel__label">Улучшения</h3>
+        <h3 class="game-panel__label">{{ t('hive.upgrades') }}</h3>
         <RowButton
-          title="Улучшить цветник"
+          :title="t('hive.flower.upgrade')"
           :text="locked ?? upgradeText"
           :price="farm.bedUpgrade"
           :hint="hint === 'bed-care' && !locked"

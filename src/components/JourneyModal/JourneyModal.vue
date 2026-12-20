@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useLocale } from '../../composables/useLocale'
 import type { ChapterView, JourneyView } from '../../view-models/blender-journey'
 
 const props = defineProps<{
@@ -12,6 +13,7 @@ const props = defineProps<{
   goal: string
 }>()
 defineEmits<{ claim: [button: HTMLElement]; go: []; close: [] }>()
+const { t } = useLocale()
 
 // Главы листаются по одной: сначала открыта та, где ждёт награда, иначе текущая; после финала — последняя.
 // Когда награды забраны или глава пройдена, слайдер сам переходит к новой главе.
@@ -30,33 +32,37 @@ const swipeEnd = (x: number) => {
 }
 
 function note(chapter: ChapterView) {
-  if (chapter.done) return 'Пройдена'
-  if (chapter.current) return `${chapter.doneCount} / ${chapter.quests.length}`
-  return chapter.soon ? 'Скоро' : 'Закрыта'
+  if (chapter.done) return t('quests.journey.done')
+  if (chapter.current) return t('quests.journey.count', { done: chapter.doneCount, total: chapter.quests.length })
+  return t(chapter.soon ? 'quests.journey.soon' : 'quests.journey.locked')
 }
 function label(quest: ChapterView['quests'][number]) {
-  if (quest.unpaid) return `${quest.text} · награда ждёт`
-  return quest.current ? `${quest.text} · ${quest.progress}/${quest.target}` : quest.text
+  if (quest.unpaid) return t('quests.journey.rewardWaits', { text: quest.text })
+  return quest.current
+    ? t('quests.journey.goalProgress', { text: quest.text, progress: quest.progress, target: quest.target })
+    : quest.text
 }
 </script>
 
 <template>
   <div class="journey-modal" @click.self="$emit('close')">
-    <section class="journey-modal__window" role="dialog" aria-modal="true" aria-label="Путь пасечника">
+    <section class="journey-modal__window" role="dialog" aria-modal="true" :aria-label="t('quests.journey.title')">
       <header class="journey-modal__head">
-        <h2 class="game-panel__title">Путь пасечника</h2>
+        <h2 class="game-panel__title">{{ t('quests.journey.title') }}</h2>
         <div
           class="game-bar"
           role="progressbar"
-          aria-label="Пройдено пути"
+          :aria-label="t('quests.journey.progressLabel')"
           :aria-valuenow="Math.round(journey.share * 100)"
           aria-valuemax="100"
           aria-valuemin="0"
         >
           <span class="game-bar__fill" :style="{ width: `${journey.share * 100}%` }"></span>
-          <span class="game-bar__text">Глава {{ journey.chapter }} из {{ journey.total }}</span>
+          <span class="game-bar__text">
+            {{ t('quests.journey.chapterOf', { chapter: journey.chapter, total: journey.total }) }}
+          </span>
         </div>
-        <button class="game-button game-button--close" aria-label="Закрыть" @click="$emit('close')">
+        <button class="game-button game-button--close" :aria-label="t('common.close')" @click="$emit('close')">
           <i class="game-icon game-icon--close" aria-hidden="true"></i>
         </button>
       </header>
@@ -64,7 +70,7 @@ function label(quest: ChapterView['quests'][number]) {
       <div class="journey-modal__slider">
         <button
           class="game-button game-button--round journey-modal__arrow"
-          aria-label="Предыдущая глава"
+          :aria-label="t('quests.journey.prev')"
           :disabled="page === 0"
           @click="go(-1)"
         >
@@ -92,15 +98,17 @@ function label(quest: ChapterView['quests'][number]) {
                   <template v-else>{{ chapter.index + 1 }}</template>
                 </span>
                 <span class="journey-modal__name">
-                  <small>Глава {{ chapter.index + 1 }}</small>
+                  <small>{{ t('quests.journey.chapter', { chapter: chapter.index + 1 }) }}</small>
                   {{ chapter.name }}
                 </span>
                 <span class="journey-modal__note">{{ note(chapter) }}</span>
               </div>
-              <p v-if="chapter.locked" class="journey-modal__hint">Откроется после главы {{ chapter.index }}.</p>
+              <p v-if="chapter.locked" class="journey-modal__hint">
+                {{ t('quests.journey.opensAfter', { chapter: chapter.index }) }}
+              </p>
               <template v-else>
                 <p v-if="chapter.current && chapter.free" class="journey-modal__hint">
-                  Цели можно выполнять в любом порядке.
+                  {{ t('quests.journey.anyOrder') }}
                 </p>
                 <ul class="journey-modal__tasks">
                   <li
@@ -122,7 +130,7 @@ function label(quest: ChapterView['quests'][number]) {
         </div>
         <button
           class="game-button game-button--round journey-modal__arrow journey-modal__arrow--next"
-          aria-label="Следующая глава"
+          :aria-label="t('quests.journey.next')"
           :disabled="page === chapters.length - 1"
           @click="go(1)"
         >
@@ -135,7 +143,7 @@ function label(quest: ChapterView['quests'][number]) {
 
       <footer v-if="claimable" class="journey-modal__foot">
         <button class="game-button game-button--primary" @click="$emit('claim', $event.currentTarget as HTMLElement)">
-          {{ claimable > 1 ? `Забрать награды (${claimable})` : 'Забрать награду' }}
+          {{ claimable > 1 ? t('quests.journey.claimMany', { count: claimable }) : t('quests.journey.claimOne') }}
           <span>
             +{{ claimTotal }}
             <i class="game-icon game-icon--coin" aria-hidden="true"></i>
@@ -143,7 +151,9 @@ function label(quest: ChapterView['quests'][number]) {
         </button>
       </footer>
       <footer v-else-if="goal" class="journey-modal__foot">
-        <button class="game-button game-button--build" @click="$emit('go')">К цели: {{ goal.toLowerCase() }}</button>
+        <button class="game-button game-button--build" @click="$emit('go')">
+          {{ t('quests.journey.toGoal', { goal: goal.toLowerCase() }) }}
+        </button>
       </footer>
     </section>
   </div>

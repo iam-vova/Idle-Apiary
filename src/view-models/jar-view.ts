@@ -3,6 +3,8 @@ import type { GameState } from '../game/model/state'
 import { bedKey, extractorKey, hiveKey, shopKey, type LookKind } from '../game/model/look-keys'
 import { JAR_REWARDS, JAR_UNLOCKS, goalCapsOf, goalRules, jarCaps } from '../game/slice/jar'
 import { hiveThroughput } from './hive-status'
+import { t, type MessageKey } from '../i18n'
+import { orders as ruOrders } from '../i18n/locales/ru/orders'
 
 /** Отметки статуи и что они открывают. У банки отметки — награды (JAR_REWARDS), развитие открыто сразу. */
 export const JAR_MILESTONES = JAR_UNLOCKS.filter((u) => u.at > 0)
@@ -24,10 +26,22 @@ export function jarRewardItems(at: number): JarUnlockItem[] {
   const r = JAR_REWARDS.find((x) => x.at === at)
   if (!r) return []
   const gameIcon = r.coins ? 'coin' : r.bees ? 'bee' : 'star'
-  const text = r.coins ? `+${r.coins} монет` : r.bees ? `+${r.bees} пчелы` : `Мёда ×2 · ${(r.boost ?? 0) / 60} мин`
+  const text = r.coins
+    ? t('orders.jarItems.coins', { n: String(r.coins) })
+    : r.bees
+      ? t('orders.jarItems.bees', { n: String(r.bees) })
+      : t('orders.jarItems.boost', { min: String((r.boost ?? 0) / 60) })
   return [{ icon: 'hive', upgrade: false, gameIcon, text }]
 }
-const BUILDING_NAMES = { extractor: 'Медогонка', shop: 'Лавка', well: 'Колодец' } as const
+const buildingName = (key: 'extractor' | 'shop' | 'well') => t(`orders.jarItems.${key}`)
+
+/** Текст отметки из ядра (JAR_UNLOCKS/JAR_REWARDS, русская строка) — на языке интерфейса. */
+export function jarMilestoneText(text: string): string {
+  const key = (Object.keys(ruOrders.jarMilestones) as (keyof typeof ruOrders.jarMilestones)[]).find(
+    (k) => ruOrders.jarMilestones[k] === text,
+  )
+  return key ? t(`orders.jarMilestones.${key}` as MessageKey) : text
+}
 // в «Большой банке» всё клеверное
 const lookOf = (icon: JarUnlockItem['icon'], level: number): JarUnlockItem['look'] =>
   icon === 'hive'
@@ -46,20 +60,24 @@ export function jarUnlockItems(at: number): JarUnlockItem[] {
   const add = (icon: JarUnlockItem['icon'], level: number, upgrade: boolean, text: string) =>
     items.push({ icon, look: lookOf(icon, level), upgrade, text })
   const more = (key: 'hives' | 'beds') => after[key] - before[key]
-  if (more('hives') > 0) add('hive', 1, false, `+${more('hives')} улей`)
-  if (after.hive > before.hive) add('hive', after.hive, true, `Ульи ур. ${after.hive}`)
-  if (more('beds') > 0) add('clover', 1, false, `+${more('beds')} ${more('beds') > 1 ? 'цветника' : 'цветник'}`)
-  if (after.bed > before.bed) add('clover', after.bed, true, `Цветники ур. ${after.bed}`)
+  if (more('hives') > 0) add('hive', 1, false, t('orders.jarItems.hive', { n: String(more('hives')) }))
+  if (after.hive > before.hive)
+    add('hive', after.hive, true, t('orders.jarItems.hiveLevel', { level: String(after.hive) }))
+  if (more('beds') > 0) add('clover', 1, false, t('orders.jarItems.beds', { count: more('beds') }))
+  if (after.bed > before.bed)
+    add('clover', after.bed, true, t('orders.jarItems.bedLevel', { level: String(after.bed) }))
   for (const key of ['extractor', 'shop', 'well'] as const) {
     if (after[key] <= before[key]) continue
     // постройка появляется сразу со 2-м уровнем: до отметки её не было вовсе
-    if (before[key] === 0) add(key, after[key], false, BUILDING_NAMES[key])
+    if (before[key] === 0) add(key, after[key], false, buildingName(key))
     else
       add(
         key,
         after[key],
         true,
-        key === 'well' && after.well === 5 ? 'Автополив' : `${BUILDING_NAMES[key]} ур. ${after[key]}`,
+        key === 'well' && after.well === 5
+          ? t('orders.jarItems.autoWater')
+          : t('orders.jarItems.buildingLevel', { name: buildingName(key), level: String(after[key]) }),
       )
   }
   return items

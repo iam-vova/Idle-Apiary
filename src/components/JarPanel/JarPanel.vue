@@ -8,12 +8,14 @@ import { milestoneItems, type JarView } from '../../view-models/jar-view'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { lookIcon } from '../../services/look-icons'
 import PanelHead from '../PanelHead/PanelHead.vue'
+import { useLocale } from '../../composables/useLocale'
 
 /**
  * Карточка большой банки: распределение мёда между продажей и банкой — главная развилка сценария.
  * Мёд, отправленный в банку, назад не вернуть.
  */
 const props = defineProps<{ jar: JarView }>()
+const { t } = useLocale()
 defineEmits<{ share: [value: number]; finish: []; close: [] }>()
 const items = (at: number) => milestoneItems(props.jar.statue, at)
 const nextItems = computed(() => (props.jar.next ? items(props.jar.next.at) : []))
@@ -50,15 +52,15 @@ const nextIn = computed(() => {
   if (min === null) return ''
   // темп меняется — точнее минут не обещаем
   const m = Math.round(min)
-  if (m < 1) return 'меньше минуты'
-  if (m < 60) return `~${m} мин`
-  return `~${Math.floor(m / 60)} ч ${m % 60} мин`
+  if (m < 1) return t('orders.jarPanel.lessThanMinute')
+  if (m < 60) return t('orders.jarPanel.minutes', { m: String(m) })
+  return t('orders.jarPanel.hours', { h: String(Math.floor(m / 60)), m: String(m % 60) })
 })
 </script>
 
 <template>
   <div class="jar-panel">
-    <PanelHead :help="BUILDING_HELP.jar" title="Большая банка" @close="$emit('close')">
+    <PanelHead :help="BUILDING_HELP.jar" :title="t('orders.jarPanel.title')" @close="$emit('close')">
       <img :src="BUILDING_ICONS.jar" alt="" />
     </PanelHead>
     <div class="game-panel__scroll">
@@ -70,7 +72,7 @@ const nextIn = computed(() => {
         class="game-bar jar-panel__bar"
         :class="{ 'is-flash': opened }"
         role="progressbar"
-        aria-label="Мёда в банке"
+        :aria-label="t('orders.jarPanel.honeyLabel')"
         :aria-valuenow="jar.filled"
         aria-valuemin="0"
         :aria-valuemax="jar.target"
@@ -104,7 +106,10 @@ const nextIn = computed(() => {
         :class="{ 'is-leaving': opened.leaving }"
       >
         <header>
-          <small>{{ jar.statue ? 'Открыто' : 'Награда получена' }} · {{ Math.round(opened.at * 100) }}%</small>
+          <small>
+            {{ jar.statue ? t('orders.jarPanel.opened') : t('orders.jarPanel.rewardTaken') }} ·
+            {{ Math.round(opened.at * 100) }}%
+          </small>
         </header>
         <ul>
           <li
@@ -119,7 +124,7 @@ const nextIn = computed(() => {
                 :src="(item.look && lookIcon(item.look.kind, item.look.key)) ?? BUILDING_ICONS[item.icon]"
                 alt=""
               />
-              <i v-if="item.upgrade" class="game-icon game-icon--arrow" aria-label="улучшение"></i>
+              <i v-if="item.upgrade" class="game-icon game-icon--arrow" :aria-label="t('orders.jarPanel.upgrade')"></i>
             </span>
             <span>{{ item.text }}</span>
           </li>
@@ -128,7 +133,8 @@ const nextIn = computed(() => {
       <section v-else-if="jar.next && !jar.done" class="game-panel__advice jar-panel__next jar-panel__next--fade">
         <header>
           <small>
-            {{ jar.statue ? 'Следующее открытие' : 'Следующая награда' }} · {{ Math.round(jar.next.at * 100) }}%
+            {{ jar.statue ? t('orders.jarPanel.nextUnlock') : t('orders.jarPanel.nextReward') }} ·
+            {{ Math.round(jar.next.at * 100) }}%
           </small>
           <small v-if="nextIn">{{ nextIn }}</small>
         </header>
@@ -141,7 +147,7 @@ const nextIn = computed(() => {
                 :src="(item.look && lookIcon(item.look.kind, item.look.key)) ?? BUILDING_ICONS[item.icon]"
                 alt=""
               />
-              <i v-if="item.upgrade" class="game-icon game-icon--arrow" aria-label="улучшение"></i>
+              <i v-if="item.upgrade" class="game-icon game-icon--arrow" :aria-label="t('orders.jarPanel.upgrade')"></i>
             </span>
             <span>{{ item.text }}</span>
           </li>
@@ -149,14 +155,14 @@ const nextIn = computed(() => {
       </section>
 
       <template v-if="jar.done">
-        <p class="game-panel__advice">Банка наполнена!</p>
+        <p class="game-panel__advice">{{ t('orders.jarPanel.full') }}</p>
         <button class="game-button game-button--build game-button--wide" @click="$emit('finish')">
-          Завершить сценарий
+          {{ t('orders.jarPanel.finish') }}
         </button>
       </template>
       <template v-else>
-        <h3 class="game-panel__label">Доля мёда в банку</h3>
-        <div class="game-panel__segmented" role="radiogroup" aria-label="Доля мёда в банку">
+        <h3 class="game-panel__label">{{ t('orders.jarPanel.share') }}</h3>
+        <div class="game-panel__segmented" role="radiogroup" :aria-label="t('orders.jarPanel.share')">
           <button
             v-for="value in JAR_RULES.shares"
             :key="value"
@@ -171,19 +177,19 @@ const nextIn = computed(() => {
 
         <div class="game-panel__stats">
           <div>
-            <small>На продажу · {{ (1 - jar.share) * 100 }}%</small>
+            <small>{{ t('orders.jarPanel.forSale') }} · {{ (1 - jar.share) * 100 }}%</small>
             <b>
               +{{ coins(jar.coinsPerMin) }}
               <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-              /мин
+              {{ t('orders.jarPanel.perMin') }}
             </b>
           </div>
           <div class="is-accent">
-            <small>В банку · {{ jar.share * 100 }}%</small>
+            <small>{{ t('orders.jarPanel.toJar') }} · {{ jar.share * 100 }}%</small>
             <b>
               +{{ perMinute(jar.toJarPerMin) }}
               <i class="game-icon game-icon--jar" aria-hidden="true"></i>
-              /мин
+              {{ t('orders.jarPanel.perMin') }}
             </b>
           </div>
         </div>

@@ -1,17 +1,19 @@
-import {
-  combYield,
-  MELTER_RULES,
-  MELTER_TITLES,
-  melterPrice,
-  meltRate,
-  nextWaxGood,
-  WAX_GOODS,
-} from '../game/slice/melter'
+import { combYield, MELTER_RULES, melterPrice, meltRate, nextWaxGood, WAX_GOODS } from '../game/slice/melter'
 import { CONFIG, type Config } from '../game/model/config'
 import { hiveThroughput } from './hive-status'
 import type { GameState, WaxGood } from '../game/model/state'
+import { getLocale, t, type MessageKey } from '../i18n'
 
-const fixed = (n: number) => String(n).replace('.', ',')
+/** Число с одной десятой: в русском — с запятой. */
+export const fixed = (n: number) => (getLocale() === 'ru' ? String(n).replace('.', ',') : String(n))
+
+/** Названия уровней воскоплавки — по порядку MELTER_TITLES ядра. */
+const MELTER_TITLE_KEYS = [
+  'hive.melter.titles.melter',
+  'hive.melter.titles.press',
+  'hive.melter.titles.frames',
+  'hive.melter.titles.medals',
+] as const satisfies readonly MessageKey[]
 
 /** Воскоплавка для панели: сырьё, изделия (с ходом отливки) и улучшение; null — не построена. */
 export function melterView(game: GameState, _cfg: Config = CONFIG) {
@@ -26,18 +28,18 @@ export function melterView(game: GameState, _cfg: Config = CONFIG) {
   return {
     level: m.level,
     maxLevel: MELTER_RULES.price.length,
-    title: MELTER_TITLES[m.level - 1]!,
+    title: t(MELTER_TITLE_KEYS[m.level - 1]!),
     /** Воск с одной десятой: 2,4. */
     wax: fixed(Math.floor(wax * 10) / 10),
     /** Сколько воска приходит в минуту с мёда; null — ульи сейчас не варят мёд. */
-    income: waxPerMin > 0 ? `+${fixed(Math.round(waxPerMin * 10) / 10)} в мин` : null,
+    income: waxPerMin > 0 ? t('hive.income', { value: fixed(Math.round(waxPerMin * 10) / 10) }) : null,
     /** Механика целиком — в подсказку. */
-    help: `С каждой банки мёда — ${fixed(combYield(m))} воска: соты сами уходят в воскоплавку и плавятся. Из воска она сама отливает изделия: сначала то, чего не хватает принятому заказу, потом бруски и свечи по очереди. Готовые изделия сами уходят в заказ.`,
+    help: t('hive.melter.help', { comb: fixed(combYield(m)) }),
     /** Что отливается сейчас (или будет следующим); null — склад полон. */
     casting: next,
     goods: WAX_GOODS.map((g: WaxGood) => ({
       good: g,
-      name: MELTER_RULES.goods[g].name,
+      name: t(`hive.waxGoods.${g}.name`),
       wax: MELTER_RULES.goods[g].wax,
       time: MELTER_RULES.goods[g].time,
       stock: m.stock[g],
@@ -55,12 +57,16 @@ export function melterView(game: GameState, _cfg: Config = CONFIG) {
         ? null
         : {
             price: nextPrice,
-            title: MELTER_TITLES[m.level]!,
+            title: t(MELTER_TITLE_KEYS[m.level]!),
             /** Индекс значка улучшения: 0 — до 2-го уровня. */
             icon: m.level - 1,
             /** Было → станет; новое значение панель выделяет. */
             lines: [
-              { label: 'Воск с банки', from: fixed(combYield(m)), to: fixed(MELTER_RULES.combPerHoney[m.level]!) },
+              {
+                label: t('hive.melter.waxPerJar'),
+                from: fixed(combYield(m)),
+                to: fixed(MELTER_RULES.combPerHoney[m.level]!),
+              },
             ],
           },
   }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { formatNumber } from '../../i18n'
+import { useLocale } from '../../composables/useLocale'
 import {
   ACHIEVEMENTS,
   ACHIEVEMENT_GROUPS,
@@ -20,6 +21,7 @@ const props = defineProps<{
   progress?: Record<string, { now: number; goal: number }>
 }>()
 defineEmits<{ close: [] }>()
+const { t } = useLocale()
 // открытые после прошлого просмотра коллекции светятся, пока окно открыто
 const seenAt = loadAchievementsSeen()
 onMounted(() => saveAchievementsSeen())
@@ -36,7 +38,11 @@ const badges = computed(() =>
       icon: achievementIcon(a, open),
       name: a.title,
       text: `${a.text}.`,
-      status: open ? 'Достижение получено' : p ? `${formatNumber(p.now)} / ${formatNumber(p.goal)}` : '',
+      status: open
+        ? t('orders.achievementsPanel.received')
+        : p
+          ? `${formatNumber(p.now)} / ${formatNumber(p.goal)}`
+          : '',
       share: p && `${(p.now / p.goal) * 100}%`,
     }
   }),
@@ -51,7 +57,7 @@ let column = 1,
 const groups = (Object.keys(ACHIEVEMENT_GROUPS) as AchievementGroup[]).map((group) => {
   const count = ACHIEVEMENTS.filter((a) => a.group === group).length
   if (column + count - 1 > COLUMNS) [column, row] = [1, row + 2]
-  const at = { group, title: ACHIEVEMENT_GROUPS[group], column, row }
+  const at = { group, column, row }
   column += count
   return at
 })
@@ -118,17 +124,17 @@ function unpin() {
       class="achievements-panel__window"
       role="dialog"
       aria-modal="true"
-      aria-label="Достижения"
+      :aria-label="t('orders.achievementsPanel.title')"
       @click.self="unpin"
     >
       <header class="achievements-panel__head">
-        <h2>Достижения</h2>
-        <button class="achievements-panel__close" aria-label="Закрыть" @click="$emit('close')">
+        <h2>{{ t('orders.achievementsPanel.title') }}</h2>
+        <button class="achievements-panel__close" :aria-label="t('common.close')" @click="$emit('close')">
           <i class="game-icon game-icon--close" aria-hidden="true"></i>
         </button>
       </header>
       <div class="achievements-panel__total">
-        <span>Открыто {{ opened }} из {{ badges.length }}</span>
+        <span>{{ t('orders.achievementsPanel.total', { opened, total: badges.length }) }}</span>
         <span
           class="achievements-panel__total-bar"
           role="progressbar"
@@ -142,7 +148,7 @@ function unpin() {
       <div class="achievements-panel__body" @click.self="unpin">
         <section v-for="g in groups" :key="g.group" class="achievements-panel__group">
           <h3 :style="{ gridArea: `${g.row} / ${g.column} / auto / span ${inGroup(g.group).length}` }">
-            {{ g.title }}
+            {{ ACHIEVEMENT_GROUPS[g.group] }}
             <small :class="{ 'achievements-panel__done': openedIn(g.group) === inGroup(g.group).length }">
               {{ openedIn(g.group) }} / {{ inGroup(g.group).length }}
             </small>

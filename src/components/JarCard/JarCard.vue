@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { JarView } from '../../view-models/jar-view'
 import type { StatueView } from '../../view-models/statue-view'
 import { BUILDING_ICONS } from '../../services/building-icons'
+import { useLocale } from '../../composables/useLocale'
 
 /**
  * Плашка цели на экране: сколько мёда в банке (и доля в банку) или этап статуи и готовые детали. Нажатие — карточка.
@@ -10,12 +11,21 @@ import { BUILDING_ICONS } from '../../services/building-icons'
  * unlocked — банка только что прошла отметку: что открылось (несколько секунд).
  */
 const props = defineProps<{ jar: JarView; statue?: StatueView | null; tip?: boolean; unlocked?: string }>()
+const { t } = useLocale()
 /** «Восковой шедевр»: этап и готовые детали — статуя под покрывалом до самого конца. */
-const title = computed(() => (props.statue ? 'Восковой шедевр' : 'Большая банка'))
+const title = computed(() => (props.statue ? t('orders.jarCard.statue') : t('orders.jarCard.jar')))
 const detail = computed(() =>
   props.statue
-    ? `${props.statue.stage} · деталей ${props.statue.done}/${props.statue.total}`
-    : `${props.jar.filled} / ${props.jar.target} · в банку ${props.jar.share * 100}%`,
+    ? t('orders.jarCard.statueDetail', {
+        stage: props.statue.stage,
+        done: String(props.statue.done),
+        total: String(props.statue.total),
+      })
+    : t('orders.jarCard.jarDetail', {
+        filled: String(props.jar.filled),
+        target: String(props.jar.target),
+        share: String(props.jar.share * 100),
+      }),
 )
 defineEmits<{ open: [] }>()
 const percent = computed(() => Math.floor(props.jar.fill * 100))
@@ -33,8 +43,8 @@ const percent = computed(() => Math.floor(props.jar.fill * 100))
       <b>{{ title }}</b>
       <small>{{ detail }}</small>
       <span class="jar-card__bar" aria-hidden="true"><i :style="{ width: `${percent}%` }"></i></span>
-      <em v-if="unlocked" class="jar-card__unlocked">Открыто: {{ unlocked }}</em>
-      <em v-else-if="tip" class="jar-card__tip">Нажмите, чтобы выбрать, сколько мёда лить в банку</em>
+      <em v-if="unlocked" class="jar-card__unlocked">{{ t('orders.jarCard.unlocked', { list: unlocked }) }}</em>
+      <em v-else-if="tip" class="jar-card__tip">{{ t('orders.jarCard.tip') }}</em>
     </span>
   </button>
 </template>

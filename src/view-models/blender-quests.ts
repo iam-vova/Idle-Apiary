@@ -1,6 +1,7 @@
 import type { GameState } from '../game/model/state'
 import { CONFIG, maxWorkshopLevel } from '../game/model/config'
 import { slotOf } from '../game/world/slots'
+import { t, type MessageKey, type Params } from '../i18n'
 
 export type QuestAction =
   'hive' | 'second-hive' | 'weaker-hive' | 'flower' | 'board' | 'build-hive' | 'build-bed' | 'build-board' | 'journey'
@@ -13,6 +14,22 @@ interface Quest {
   action: QuestAction
   progress: (game: GameState, board: boolean, largestOrder: number) => number
 }
+/** Описание задания без текстов: заголовок и описание берутся из словаря по id. */
+type QuestDef = Omit<Quest, 'title' | 'text'> & { params?: Params }
+/** Тексты читаются при обращении — так они следуют за выбранным языком. */
+const withTexts = (defs: readonly QuestDef[]): readonly Quest[] =>
+  defs.map(({ params, ...def }) => {
+    const key = `quests.goals.${def.id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())}`
+    return {
+      ...def,
+      get title() {
+        return t(`${key}.title` as MessageKey)
+      },
+      get text() {
+        return t(`${key}.text` as MessageKey, params)
+      },
+    }
+  })
 const level = (s: GameState) => Math.max(1, ...s.hives.map((h) => h.level))
 const bedLevel = (s: GameState) => Math.max(1, ...s.flowers.map((f) => f.level))
 const family = (s: GameState) => Math.max(0, ...s.hives.map((h) => s.bees.filter((b) => b.hiveId === h.id).length))
@@ -22,12 +39,10 @@ const secondCrew = (s: GameState) => {
 }
 
 /** Goals use only actions available in this chapter. Rewards/prices and the original missionIndex are untouched. */
-const FIRST_QUESTS: readonly Quest[] = [
+const FIRST_QUESTS = withTexts([
   {
     id: 'first-hive',
     reward: 5,
-    title: 'Первый улей',
-    text: 'Постройте улей',
     target: 1,
     action: 'build-hive',
     progress: (s) => s.hives.length,
@@ -35,8 +50,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'bee',
     reward: 5,
-    title: 'Первая жительница',
-    text: 'Поселите пчелу',
     target: 1,
     action: 'hive',
     progress: (s) => s.purchasedBeeCount,
@@ -44,8 +57,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'first-bed',
     reward: 5,
-    title: 'Клеверная грядка',
-    text: 'Разбейте цветник',
     target: 1,
     action: 'build-bed',
     progress: (s) => s.flowers.length,
@@ -53,8 +64,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'water',
     reward: 5,
-    title: 'Живая вода',
-    text: 'Полейте клевер',
     target: 1,
     action: 'flower',
     progress: (s) => s.stats.flowersWatered,
@@ -62,8 +71,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'harvest',
     reward: 5,
-    title: 'Сладкое начало',
-    text: 'Соберите мёд',
     target: 1,
     action: 'hive',
     progress: (s) => s.stats.hivesHarvested,
@@ -71,8 +78,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'honey-five',
     reward: 5,
-    title: 'Первые запасы',
-    text: 'Произведите 5 мёда',
     target: 5,
     action: 'hive',
     progress: (s) => s.stats.honeyProduced,
@@ -80,8 +85,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'bed-care',
     reward: 5,
-    title: 'Цветущий сад',
-    text: 'Улучшите клевер',
     target: 1,
     action: 'flower',
     progress: (s) => bedLevel(s) - 1,
@@ -89,8 +92,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'board',
     reward: 5, // доска дешёвая (15): награда меньше, иначе задания ускоряют главу сильнее трети
-    title: 'Вести из долины',
-    text: 'Постройте доску',
     target: 1,
     action: 'build-board',
     progress: (_s, board) => Number(board),
@@ -98,8 +99,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'accept',
     reward: 5,
-    title: 'Первый клиент',
-    text: 'Возьмите заказ',
     target: 1,
     action: 'board',
     progress: (s) => Number(!!s.orders.active || s.stats.ordersShipped > 0),
@@ -107,8 +106,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'order',
     reward: 15,
-    title: 'Доброе имя',
-    text: 'Выполните заказ',
     target: 1,
     action: 'board',
     progress: (s) => s.stats.ordersShipped,
@@ -116,8 +113,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'upgrade',
     reward: 20,
-    title: 'Этажом выше',
-    text: 'Улучшите улей',
     target: 1,
     action: 'hive',
     progress: (s) => level(s) - 1,
@@ -125,8 +120,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'second-home',
     reward: 15,
-    title: 'Второй домик',
-    text: 'Постройте улей',
     target: 1,
     action: 'build-hive',
     progress: (s) => Math.max(0, s.hives.length - 1),
@@ -134,8 +127,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'second-family',
     reward: 20,
-    title: 'Новая семья',
-    text: 'Заселите 2 пчелы',
     target: 2,
     action: 'second-hive',
     progress: secondCrew,
@@ -143,8 +134,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'garden-three',
     reward: 20,
-    title: 'Пышное цветение',
-    text: 'Клевер: уровень 3',
     target: 3,
     action: 'flower',
     progress: bedLevel,
@@ -152,8 +141,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'full-family',
     reward: 20,
-    title: 'Дружная семья',
-    text: '6 пчёл в одном улье',
     target: 6,
     action: 'hive',
     progress: family,
@@ -161,8 +148,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'regulars',
     reward: 20,
-    title: 'Постоянные клиенты',
-    text: 'Выполните 3 заказа',
     target: 3,
     action: 'board',
     progress: (s) => s.stats.ordersShipped,
@@ -170,8 +155,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'two-upgrades',
     reward: 20,
-    title: 'Два крепких дома',
-    text: 'Улучшите оба улья',
     target: 2,
     action: 'weaker-hive',
     progress: (s) => s.hives.filter((h) => h.level >= 2).length,
@@ -179,8 +162,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'honey-fifty',
     reward: 20,
-    title: 'Медовые кладовые',
-    text: 'Произведите 50 мёда',
     target: 50,
     action: 'hive',
     progress: (s) => s.stats.honeyProduced,
@@ -188,8 +169,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'hive-three',
     reward: 20,
-    title: 'Крепкое хозяйство',
-    text: 'Улей: уровень 3',
     target: 3,
     action: 'hive',
     progress: level,
@@ -197,8 +176,6 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'big-order',
     reward: 20,
-    title: 'Большой заказ',
-    text: 'Заказ на 9 мёда',
     target: 9,
     action: 'board',
     progress: (_s, _board, largestOrder) => largestOrder,
@@ -206,13 +183,11 @@ const FIRST_QUESTS: readonly Quest[] = [
   {
     id: 'extractor',
     reward: 20,
-    title: 'Медогонка',
-    text: 'Постройте медогонку',
     target: 1,
     action: 'journey',
     progress: (s) => Number(s.extractor !== null),
   },
-]
+])
 /**
  * Главы пути пасечника: задания идут подряд. Первые две главы учат механикам — по одному заданию за раз.
  * В свободной главе (free) все цели открыты сразу и выполняются в любом порядке; награда у них одинаковая,
@@ -221,12 +196,10 @@ const FIRST_QUESTS: readonly Quest[] = [
 /**
  * Глава 4 «Цветущий сад»: лаванда, третий улей, лавка и колодец. Цели свободные — в любом порядке, награда одна на всех.
  */
-export const GARDEN_QUESTS: readonly Quest[] = [
+export const GARDEN_QUESTS = withTexts([
   {
     id: 'lavender-seeds',
     reward: 35,
-    title: 'Новый сорт',
-    text: 'Купите семена лаванды',
     target: 1,
     action: 'journey',
     progress: (s) => Number(s.plots.some((p) => p.id === 'g1' && p.unlocked)),
@@ -234,8 +207,6 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   {
     id: 'lavender-bed',
     reward: 35,
-    title: 'Лиловая грядка',
-    text: 'Посадите лаванду',
     target: 1,
     action: 'journey',
     progress: (s) => s.flowers.filter((f) => f.variety === 'lavender').length,
@@ -243,8 +214,6 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   {
     id: 'lavender-hive',
     reward: 35,
-    title: 'Третий дом',
-    text: 'Постройте улей для лаванды',
     target: 1,
     action: 'journey',
     progress: (s) => s.hives.filter((h) => h.variety === 'lavender').length,
@@ -252,8 +221,6 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   {
     id: 'lavender-honey',
     reward: 35,
-    title: 'Лавандовый мёд',
-    text: 'Произведите 6 лавандового мёда',
     target: 6,
     action: 'journey',
     progress: (s) => s.stats.honeyByVariety.lavender,
@@ -261,8 +228,6 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   {
     id: 'lavender-order',
     reward: 35,
-    title: 'Особый заказ',
-    text: 'Улучшите доску и выполните заказ на лавандовый мёд',
     target: 1,
     action: 'journey',
     progress: (s) => s.stats.ordersByVariety.lavender,
@@ -270,8 +235,6 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   {
     id: 'second-bed',
     reward: 35,
-    title: 'Больше клевера',
-    text: 'Разбейте вторую клумбу клевера',
     target: 2,
     action: 'journey',
     progress: (s) => s.flowers.filter((f) => f.variety === 'clover').length,
@@ -279,8 +242,6 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   {
     id: 'shop',
     reward: 35,
-    title: 'Своя лавка',
-    text: 'Откройте лавку',
     target: 1,
     action: 'journey',
     progress: (s) => Number(s.shop !== null),
@@ -288,8 +249,6 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   {
     id: 'well',
     reward: 35,
-    title: 'Своя вода',
-    text: 'Постройте колодец',
     target: 1,
     action: 'journey',
     progress: (s) => s.wellLevel,
@@ -297,8 +256,6 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   {
     id: 'deep-well',
     reward: 35,
-    title: 'Глубокий колодец',
-    text: 'Улучшите колодец',
     target: 2,
     action: 'journey',
     progress: (s) => s.wellLevel,
@@ -306,24 +263,20 @@ export const GARDEN_QUESTS: readonly Quest[] = [
   {
     id: 'shop-five',
     reward: 35,
-    title: 'Бойкая лавка',
-    text: 'Лавка пятого уровня',
     target: 5,
     action: 'journey',
     progress: (s) => s.shop?.level ?? 0,
   },
-]
+])
 
 /**
  * Глава 5 «Восковая мастерская»: воскоплавка во дворе, первые изделия из воска в заказах, прокачка медогонки,
  * лавки и улья. Цели свободные.
  */
-export const WAX_QUESTS: readonly Quest[] = [
+export const WAX_QUESTS = withTexts([
   {
     id: 'melter',
     reward: 60,
-    title: 'Восковая мастерская',
-    text: 'Постройте воскоплавку',
     target: 1,
     action: 'journey',
     progress: (s) => Number(!!s.melter),
@@ -331,8 +284,6 @@ export const WAX_QUESTS: readonly Quest[] = [
   {
     id: 'wax-order',
     reward: 60,
-    title: 'Свечи на заказ',
-    text: 'Доска 3 ур.: отправьте в заказах 6 изделий из воска',
     target: 6,
     action: 'journey',
     progress: (s) => s.stats.waxShipped,
@@ -340,8 +291,6 @@ export const WAX_QUESTS: readonly Quest[] = [
   {
     id: 'melter-press',
     reward: 60,
-    title: 'Пресс для рамок',
-    text: 'Улучшите воскоплавку',
     target: 2,
     action: 'journey',
     progress: (s) => s.melter?.level ?? 0,
@@ -349,8 +298,6 @@ export const WAX_QUESTS: readonly Quest[] = [
   {
     id: 'max-extractor',
     reward: 60,
-    title: 'Быстрая медогонка',
-    text: 'Прокачайте медогонку до максимума',
     target: maxWorkshopLevel(CONFIG, 'extractor'),
     action: 'journey',
     progress: (s) => s.extractor?.level ?? 0,
@@ -358,8 +305,6 @@ export const WAX_QUESTS: readonly Quest[] = [
   {
     id: 'max-hive',
     reward: 60,
-    title: 'Медовая башня',
-    text: 'Улей пятого уровня',
     target: 5,
     action: 'journey',
     progress: (s) => level(s),
@@ -367,13 +312,11 @@ export const WAX_QUESTS: readonly Quest[] = [
   {
     id: 'wax-20',
     reward: 60,
-    title: 'Восковых дел мастер',
-    text: 'Отправьте в заказах 20 изделий из воска',
     target: 20,
     action: 'journey',
     progress: (s) => s.stats.waxShipped,
   },
-]
+])
 
 /** Размер ярмарочного заказа — как FAIR_ORDER.amount в slice/homestead (view-model не тянет слой заказов). */
 export const FAIR_AMOUNT = 16
@@ -384,12 +327,10 @@ export const FAIR_AMOUNT = 16
  * Цели свободные. Когда все выполнены, открывается площадка фестиваля, а с ней — праздничный набор
  * (см. FESTIVAL в slice/homestead). Праздник — конец игры.
  */
-export const FESTIVAL_QUESTS: readonly Quest[] = [
+export const FESTIVAL_QUESTS = withTexts([
   {
     id: 'buckwheat-seeds',
     reward: 80,
-    title: 'Третий сорт',
-    text: 'Купите семена гречихи',
     target: 1,
     action: 'journey',
     progress: (s) => Number(s.plots.some((p) => p.id === 'g2' && p.unlocked)),
@@ -397,8 +338,6 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   {
     id: 'buckwheat-bed',
     reward: 80,
-    title: 'Гречишное поле',
-    text: 'Посадите гречиху',
     target: 1,
     action: 'journey',
     progress: (s) => s.flowers.filter((f) => f.variety === 'buckwheat').length,
@@ -406,8 +345,6 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   {
     id: 'buckwheat-hive',
     reward: 80,
-    title: 'Четвёртый дом',
-    text: 'Постройте улей для гречихи',
     target: 1,
     action: 'journey',
     progress: (s) => s.hives.filter((h) => h.variety === 'buckwheat').length,
@@ -415,8 +352,6 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   {
     id: 'buckwheat-honey',
     reward: 80,
-    title: 'Тёмный мёд',
-    text: 'Произведите 6 гречишного мёда',
     target: 6,
     action: 'journey',
     progress: (s) => s.stats.honeyByVariety.buckwheat,
@@ -424,8 +359,6 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   {
     id: 'auto-water',
     reward: 80,
-    title: 'Сад сам себя польёт',
-    text: 'Улучшите колодец до 5-го уровня — автополив',
     target: CONFIG.wellLevels.length,
     action: 'journey',
     progress: (s) => s.wellLevel,
@@ -433,8 +366,7 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   {
     id: 'fair-order',
     reward: 80,
-    title: 'Ярмарочный заказ',
-    text: `Отправьте ярмарочный заказ: ${FAIR_AMOUNT} банок одного сорта`,
+    params: { count: FAIR_AMOUNT },
     target: FAIR_AMOUNT,
     action: 'journey',
     progress: (s) => s.stats.largestMono,
@@ -442,8 +374,6 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   {
     id: 'melter-medals',
     reward: 80,
-    title: 'Литьё медалей',
-    text: 'Воскоплавка четвёртого уровня',
     target: 4,
     action: 'journey',
     progress: (s) => s.melter?.level ?? 0,
@@ -451,8 +381,6 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   {
     id: 'all-hives',
     reward: 80,
-    title: 'Крепкая пасека',
-    text: 'Все четыре улья третьего уровня',
     target: 4,
     action: 'journey',
     progress: (s) => s.hives.filter((h) => h.level >= 3).length,
@@ -460,8 +388,6 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   {
     id: 'max-beds',
     reward: 80,
-    title: 'Цветущее хозяйство',
-    text: 'Лучший уход за всеми восемью клумбами',
     target: 8,
     action: 'journey',
     progress: (s) => s.flowers.filter((f) => f.level >= 3).length,
@@ -469,24 +395,29 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
   {
     id: 'wax-80',
     reward: 80,
-    title: 'Свечная лавка',
-    text: 'Отправьте в заказах 60 изделий из воска',
     target: 60,
     action: 'journey',
     progress: (s) => s.stats.waxShipped,
   },
-]
+])
 
 /** Все задания по порядку глав. */
 export const BLENDER_QUESTS: readonly Quest[] = [...FIRST_QUESTS, ...GARDEN_QUESTS, ...WAX_QUESTS, ...FESTIVAL_QUESTS]
 
-export const QUEST_CHAPTERS: readonly { name: string; count: number; free?: boolean }[] = [
-  { name: 'Первые пчёлы', count: 7 },
-  { name: 'Первые покупатели', count: 5 },
-  { name: 'Развитое хозяйство', count: 9, free: true },
-  { name: 'Цветущий сад', count: GARDEN_QUESTS.length, free: true },
-  { name: 'Восковая мастерская', count: WAX_QUESTS.length, free: true },
-  { name: 'Медовый фестиваль', count: FESTIVAL_QUESTS.length, free: true },
+const questChapter = (key: string, count: number, free?: boolean) => ({
+  get name() {
+    return t(`quests.chapters.${key}` as MessageKey)
+  },
+  count,
+  ...(free ? { free } : {}),
+})
+export const QUEST_CHAPTERS: readonly { readonly name: string; count: number; free?: boolean }[] = [
+  questChapter('firstBees', 7),
+  questChapter('firstBuyers', 5),
+  questChapter('grownFarm', 9, true),
+  questChapter('bloomingGarden', GARDEN_QUESTS.length, true),
+  questChapter('waxWorkshop', WAX_QUESTS.length, true),
+  questChapter('honeyFestival', FESTIVAL_QUESTS.length, true),
 ]
 /** Где глава начинается в общем списке заданий. */
 export const chapterStart = (chapter: number) => QUEST_CHAPTERS.slice(0, chapter).reduce((n, c) => n + c.count, 0)
@@ -495,15 +426,15 @@ export function blenderQuest(game: GameState, board: boolean, index: number, lar
   if (!quest) return null
   const progress = Math.max(0, Math.min(quest.target, quest.progress(game, board, largestOrder)))
   const actionText: Record<QuestAction, string> = {
-    journey: 'К целям',
-    hive: 'К улью',
-    'second-hive': 'К улью',
-    'weaker-hive': 'К ульям',
-    flower: 'К цветнику',
-    board: 'К доске',
-    'build-board': 'К месту',
-    'build-hive': 'К месту',
-    'build-bed': 'К месту',
+    journey: t('quests.actions.journey'),
+    hive: t('quests.actions.hive'),
+    'second-hive': t('quests.actions.hive'),
+    'weaker-hive': t('quests.actions.hives'),
+    flower: t('quests.actions.flower'),
+    board: t('quests.actions.board'),
+    'build-board': t('quests.actions.place'),
+    'build-hive': t('quests.actions.place'),
+    'build-bed': t('quests.actions.place'),
   }
   return { ...quest, progress, complete: progress >= quest.target, actionText: actionText[quest.action] }
 }
@@ -523,10 +454,10 @@ export function questGuide(game: GameState, board: boolean, index: number, large
     id: `chapter-${chapter}-${rewarded}`,
     reward: goals[0]!.reward,
     title: info.name,
-    text: 'Цели главы',
+    text: t('quests.chapterGoals'),
     target: info.count,
     action: 'journey' as const,
-    actionText: 'К целям',
+    actionText: t('quests.actions.journey'),
     progress: Math.min(info.count, done),
     complete: done > rewarded,
   }

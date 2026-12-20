@@ -1,4 +1,6 @@
 /** Пасечник на карте: ходит по дорожкам, осматривает постройки, носит мёд и бродит без дела. Только картинка — на игру не влияет. */
+import { t as translate } from '../../i18n'
+
 export type KeeperAnim = 'idle' | 'walk' | 'carry' | 'wave' | 'parcel' | 'sit'
 export interface KeeperClip {
   frames: number
@@ -42,7 +44,8 @@ export interface KeeperPlan {
   current: string | null
   queued: string[]
 }
-const taskLabel = (t: KeeperTask) => t.label ?? (t.kind === 'carry' ? 'Отнести ящик' : 'Осмотреть')
+const taskLabel = (t: KeeperTask) =>
+  t.label ?? translate(t.kind === 'carry' ? 'quests.keeper.carryBox' : 'quests.keeper.inspect')
 export interface KeeperPose {
   point: Ground
   anim: KeeperAnim
@@ -626,9 +629,9 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
     /** Текущее дело и очередь подписями: прогулки и лавка — отдых, не дела. */
     get plan(): KeeperPlan {
       let current: string | null = null
-      if (phase === 'sit' || phase === 'settle' || task?.bench) current = 'Отдыхает на лавке'
+      if (phase === 'sit' || phase === 'settle' || task?.bench) current = translate('quests.keeper.resting')
       else if (task && task.kind !== 'visit') current = taskLabel(task)
-      else if (task) current = 'Гуляет'
+      else if (task) current = translate('quests.keeper.strolling')
       return { current, queued: queue.map(taskLabel) }
     },
     /**

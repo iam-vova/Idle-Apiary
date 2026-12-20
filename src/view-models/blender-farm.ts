@@ -1,4 +1,4 @@
-import { formatNumber } from '../i18n'
+import { formatNumber, t, type MessageKey } from '../i18n'
 import { hiveWaxCap } from '../game/slice/statue'
 import { MANUAL_SALE_BONUS } from '../game/systems/orders'
 import * as commands from '../game/commands/commands'
@@ -28,15 +28,14 @@ import {
 import type { FlowerBed, Hive } from '../game/model/state'
 import {
   availableCoins,
-  BOARD_LEVEL_TEXT,
   BOARD_MAX_LEVEL,
   boardPending,
   boardUpgradePrice,
   canQueueOrder,
   offerWaitLeft,
   isFestivalOrder,
-  phaseText,
   reservedInHive,
+  SLICE_RULES,
   type Homestead,
 } from '../game/slice/homestead'
 import { bedFix, type CanPlant, hiveProblem, hiveStatus, hiveThroughput } from './hive-status'
@@ -68,14 +67,17 @@ const NO_BED: FlowerBed = {
 }
 
 /** Совет при нехватке цветов — по тому, что игрок реально может сделать. */
-const BED_ADVICE = {
-  plant: 'Цветник ограничивает сбор. Посадите ещё цветник: он даст больше нектара и мест для пчёл.',
-  care: 'Цветник ограничивает сбор. Улучшите уход за цветником: он даст больше нектара и мест для пчёл.',
-  none: 'Цветники на пределе: новые пчёлы мёда не прибавят.',
-} as const
+const bedAdvice = (fix: 'plant' | 'care' | 'none') => t(`buildings.farm.bed.${fix}`)
 
-/** Действие полива словами: множители берутся из баланса. */
-export const WATER_EFFECT = `Сбор ×${1 / CONFIG.waterCollectFactor}, нектар растёт ×${String(CONFIG.waterRegenFactor).replace('.', ',')}`
+/** Действие полива словами на языке интерфейса: множители берутся из баланса. */
+export const waterEffect = () =>
+  t('buildings.farm.water', { collect: 1 / CONFIG.waterCollectFactor, regen: CONFIG.waterRegenFactor })
+
+/** Что открывает уровень доски (1…BOARD_MAX_LEVEL); вне диапазона — null. */
+const boardLevelText = (level: number) =>
+  level >= 1 && level <= BOARD_MAX_LEVEL
+    ? t(`buildings.board.levels.l${level}` as MessageKey, { count: SLICE_RULES.queueSize })
+    : null
 
 /** Всё, что интерфейс показывает о хозяйстве: счёт, выбранный улей и цветник (или первые), колодец. */
 const round2 = (x: number) => Math.round(x * 100) / 100
@@ -102,50 +104,49 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
   // Переработку ускоряют медогонка (сразу для всех ульев) и уровень улья.
   const extractorUpgradable = !!game.extractor && workshopUpgradePrice(cfg, 'extractor', game.extractor.level) !== null
   const slowProcessing = extractorUpgradable
-    ? 'Не успевает перерабатывать — улучшите медогонку'
+    ? t('buildings.farm.short.slowExtractor')
     : upgrade === null
       ? ''
-      : 'Не успевает перерабатывать — повысьте уровень'
+      : t('buildings.farm.short.slowLevel')
   let shortAdvice =
     flow.limit === 'bees'
       ? roomy
-        ? 'Мало пчёл — добавьте пчелу'
+        ? t('buildings.farm.short.fewBees')
         : upgrade === null
           ? ''
-          : 'Все места заняты — повысьте уровень'
+          : t('buildings.farm.short.noSlots')
       : flow.limit === 'beds'
         ? fix === 'plant'
-          ? 'Посадите цветник'
+          ? t('buildings.farm.short.plantBed')
           : fix === 'care'
-            ? 'Улучшите цветник'
+            ? t('buildings.farm.short.careBed')
             : ''
         : slowProcessing
   // Совет — только когда есть что сделать: цветы на пределе (сажать некуда, уход максимальный) — молчим.
   if (bedLimited)
     shortAdvice = !game.flowers.some((f) => f.variety === hive.variety)
-      ? 'Нужен цветник'
+      ? t('buildings.farm.short.needBed')
       : fix === 'plant'
-        ? 'Мало нектара — посадите ещё цветник'
+        ? t('buildings.farm.short.fewNectarPlant')
         : fix === 'care'
-          ? 'Мало нектара — улучшите цветник'
+          ? t('buildings.farm.short.fewNectarCare')
           : ''
-  else if (problem === 'honeyFull') shortAdvice = 'Улей полон мёда — соберите мёд'
-  else if (problem === 'noBees') shortAdvice = 'Нужны пчёлы'
+  else if (problem === 'honeyFull') shortAdvice = t('buildings.farm.short.honeyFull')
+  else if (problem === 'noBees') shortAdvice = t('buildings.farm.short.noBees')
   else if (problem === 'nectarFull') shortAdvice = slowProcessing
 
   let advice =
     hiveStatus(game, hive, canPlant) ??
     (flow.limit === 'bees'
       ? roomy
-        ? 'Ещё одна пчела увеличит сбор нектара.'
-        : 'Все места для пчёл заняты. Новый уровень улья добавит места.'
+        ? t('buildings.farm.advice.addBee')
+        : t('buildings.farm.advice.noSlots')
       : flow.limit === 'beds'
-        ? BED_ADVICE[fix ?? 'none']
-        : 'Новый уровень улья ускорит переработку нектара.')
-  if (bedLimited) advice = BED_ADVICE[fix ?? 'none']
-  else if (problem === 'honeyFull') advice = 'Склад заполнен. Продайте готовый мёд.'
-  else if (problem === 'nectarFull')
-    advice = 'Улей не успевает перерабатывать нектар. Медогонка и новый уровень улья ускорят производство.'
+        ? bedAdvice(fix ?? 'none')
+        : t('buildings.farm.advice.levelSpeed'))
+  if (bedLimited) advice = bedAdvice(fix ?? 'none')
+  else if (problem === 'honeyFull') advice = t('buildings.farm.advice.honeyFull')
+  else if (problem === 'nectarFull') advice = t('buildings.farm.advice.slow')
 
   // Производство в минуту: мёд — оценка по самому узкому звену улья, нектар цветника — точно.
   const honeyRate = (h: typeof hive) => hiveThroughput(game, h, cfg).honeyPerMin
@@ -163,7 +164,7 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
 
     hiveId: hive.id,
     hiveNumber: game.hives.indexOf(hive) + 1,
-    honeyName: cfg.varieties[hive.variety].honey,
+    honeyName: t(`hive.varieties.${hive.variety}.honey` as MessageKey),
     level: hive.level,
     levelMax: maxHiveLevel(cfg),
     crew,
@@ -269,7 +270,7 @@ export function tradeView(trade: Homestead) {
     pending: boardPending(trade),
     unread: trade.unread,
     phase: trade.phase,
-    phaseText: phaseText[trade.phase],
+    phaseText: t(`buildings.board.phase.${trade.phase}`),
     /** Этап заказа из трёх: сбор, упаковка, передача. */
     step,
     active: orders.active && {
@@ -296,8 +297,8 @@ export function tradeView(trade: Homestead) {
     /** Уровень доски и что даст следующий. */
     level: trade.boardLevel,
     maxLevel: BOARD_MAX_LEVEL,
-    levelText: BOARD_LEVEL_TEXT[trade.boardLevel]!,
-    nextText: BOARD_LEVEL_TEXT[trade.boardLevel + 1] ?? null,
+    levelText: boardLevelText(trade.boardLevel)!,
+    nextText: boardLevelText(trade.boardLevel + 1),
     upgradePrice: boardUpgradePrice(trade),
     canUpgrade:
       boardUpgradePrice(trade) !== null && availableCoins(trade) >= boardUpgradePrice(trade)! && !boardPending(trade),

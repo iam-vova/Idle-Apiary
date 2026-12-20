@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { TutorialHint } from '../../view-models/blender-hint'
+import { useLocale } from '../../composables/useLocale'
 
 interface Point {
   x: number
@@ -22,6 +23,7 @@ const props = defineProps<{
   hint: TutorialHint
 }>()
 defineEmits<{ harvest: [hiveId: number]; water: [bedId: number]; board: []; build: [] }>()
+const { t } = useLocale()
 
 const at = (point: Point) => ({ left: `${point.x}px`, top: `${point.y}px` })
 // Лейка рядом с мёдом соседнего улья сдвигается вбок, чтобы пузырьки не наползали и полив не попадал по мёду.
@@ -48,7 +50,7 @@ const pointerHigh = computed(() => {
       class="map-markers__bubble"
       :class="{ 'map-markers__bubble--hint': hint === 'harvest' }"
       :style="at(bubble.point)"
-      :aria-label="`Собрать мёд: ${bubble.honey}`"
+      :aria-label="t('hud.mapMarkers.harvest', { honey: String(bubble.honey) })"
       @click="$emit('harvest', bubble.id)"
     >
       <i class="game-icon game-icon--jar" aria-hidden="true"></i>
@@ -60,7 +62,7 @@ const pointerHigh = computed(() => {
       class="map-markers__bubble map-markers__bubble--icon"
       :class="{ 'map-markers__bubble--hint': hint === 'water' }"
       :style="waterAt(bed.point)"
-      :aria-label="waterAll ? 'Полить все цветники' : 'Полить цветник'"
+      :aria-label="waterAll ? t('hud.mapMarkers.waterAll') : t('hud.mapMarkers.water')"
       @click="$emit('water', bed.id)"
     >
       <i class="game-icon game-icon--water" aria-hidden="true"></i>
@@ -70,7 +72,7 @@ const pointerHigh = computed(() => {
       class="map-markers__bubble map-markers__bubble--alert"
       :class="{ 'map-markers__bubble--hint': hint === 'alert' }"
       :style="at(alert)"
-      aria-label="Доска объявлений: новые заказы"
+      :aria-label="t('hud.mapMarkers.board')"
       @click="$emit('board')"
     >
       <i class="game-icon game-icon--alert" aria-hidden="true"></i>
@@ -88,11 +90,11 @@ const pointerHigh = computed(() => {
       :class="{ 'game-button--hint': hint === 'site' }"
       :style="at(site.point)"
       :disabled="!site.affordable"
-      :aria-label="`Построить здесь: ${site.name} за ${site.price} монет`"
+      :aria-label="t('hud.mapMarkers.buildAria', { name: site.name, price: String(site.price) })"
       @click="$emit('build')"
     >
       <i class="game-icon game-icon--check" aria-hidden="true"></i>
-      Построить · {{ site.price }}
+      {{ t('hud.mapMarkers.build', { price: String(site.price) }) }}
     </button>
   </div>
 </template>

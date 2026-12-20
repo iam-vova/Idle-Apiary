@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useLocale } from '../../composables/useLocale'
 
 export interface FinaleStats {
   /** Игровое время, секунды. */
@@ -14,20 +15,21 @@ export interface FinaleStats {
 }
 const props = defineProps<{ stats: FinaleStats }>()
 defineEmits<{ close: [] }>()
+const { t } = useLocale()
 
 const time = computed(() => {
   const m = Math.floor(props.stats.seconds / 60),
     h = Math.floor(m / 60)
-  return h ? `${h} ч ${m % 60} мин` : `${m} мин`
+  return h ? t('misc.festival.hoursMinutes', { h, m: m % 60 }) : t('misc.festival.minutes', { m })
 })
 const lines = computed(() => [
-  { label: 'В хозяйстве', value: time.value },
-  { label: 'Мёда собрано', value: props.stats.honey },
+  { label: t('misc.festival.stats.time'), value: time.value },
+  { label: t('misc.festival.stats.honey'), value: props.stats.honey },
   ...props.stats.honeyByVariety.map((v) => ({ label: v.name, value: v.amount })),
-  { label: 'Заказов выполнено', value: props.stats.orders },
-  { label: 'Монет заработано', value: props.stats.coins },
-  { label: 'Ульев и пчёл', value: `${props.stats.hives} · ${props.stats.bees}` },
-  { label: 'Цветников', value: props.stats.beds },
+  { label: t('misc.festival.stats.orders'), value: props.stats.orders },
+  { label: t('misc.festival.stats.coins'), value: props.stats.coins },
+  { label: t('misc.festival.stats.hivesBees'), value: `${props.stats.hives} · ${props.stats.bees}` },
+  { label: t('misc.festival.stats.beds'), value: props.stats.beds },
 ])
 // Конфетти — разные цвета, задержки и места; только картинка.
 const COLORS = ['#ffd45e', '#f2a62b', '#e86a8f', '#9b7fd6', '#7cc46b', '#fff1cf']
@@ -60,10 +62,10 @@ onMounted(() => dialog.value?.focus())
     </div>
     <section ref="dialog" class="festival-finale__card" tabindex="-1">
       <i class="game-icon game-icon--star festival-finale__star" aria-hidden="true"></i>
-      <h2 id="festival-finale-title" class="festival-finale__title">Медовый фестиваль!</h2>
+      <h2 id="festival-finale-title" class="festival-finale__title">{{ t('misc.festival.finaleTitle') }}</h2>
       <template v-if="page === 'stats'">
         <p class="festival-finale__lead">
-          Гости со всей долины пробуют ваш мёд. Пустая поляна стала настоящей пасекой.
+          {{ t('misc.festival.finaleLead') }}
         </p>
         <dl class="festival-finale__stats">
           <div v-for="line in lines" :key="line.label" class="festival-finale__line">
@@ -71,17 +73,19 @@ onMounted(() => dialog.value?.focus())
             <dd>{{ line.value }}</dd>
           </div>
         </dl>
-        <button class="game-button game-button--build game-button--wide" @click="page = 'credits'">Дальше</button>
+        <button class="game-button game-button--build game-button--wide" @click="page = 'credits'">
+          {{ t('misc.festival.next') }}
+        </button>
       </template>
       <template v-else>
         <div class="festival-finale__credits">
-          <p>«Маленькая пасека» пройдена</p>
-          <p>Спасибо, что играли!</p>
+          <p>{{ t('misc.festival.creditsDone') }}</p>
+          <p>{{ t('misc.festival.creditsThanks') }}</p>
         </div>
         <button class="game-button game-button--build game-button--wide" @click="$emit('close')">
-          Вернуться на пасеку
+          {{ t('misc.festival.back') }}
         </button>
-        <p class="festival-finale__note">Пчёлы продолжают работу, заказы — приходить.</p>
+        <p class="festival-finale__note">{{ t('misc.festival.afterNote') }}</p>
       </template>
     </section>
   </div>

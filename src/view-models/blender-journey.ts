@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { chapterStart, QUEST_CHAPTERS, type blenderQuest } from './blender-quests'
 
 type QuestView = NonNullable<ReturnType<typeof blenderQuest>>
@@ -60,9 +61,14 @@ export function journeySummary(chapters: ChapterView[]) {
   const passed = chapters.filter((c) => c.done).length
   const next = current ?? chapters[passed]
   const part = current ? current.doneCount / current.quests.length : 0
-  let label = 'Путь пройден'
-  if (current) label = `Глава ${current.index + 1} · ${current.doneCount}/${current.quests.length}`
-  else if (next) label = `Глава ${next.index + 1}` // следующая ещё закрыта (глава 6 ждёт фестиваля)
+  let label = t('quests.journey.finished')
+  if (current)
+    label = t('quests.journey.chapterProgress', {
+      chapter: current.index + 1,
+      done: current.doneCount,
+      total: current.quests.length,
+    })
+  else if (next) label = t('quests.journey.chapter', { chapter: next.index + 1 }) // следующая ещё закрыта (глава 6 ждёт фестиваля)
   return {
     chapter: next ? next.index + 1 : chapters.length,
     total: chapters.length,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useAudioControls } from '../../composables/useAudioControls'
+import { useLocale } from '../../composables/useLocale'
 
 defineProps<{
   hideCheats?: boolean
@@ -9,6 +10,7 @@ defineEmits<{ settings: []; cheats: [] }>()
 const dev = import.meta.env.DEV
 
 const { musicOn, toggleMusic, soundOn, toggleSound } = useAudioControls()
+const { t } = useLocale()
 </script>
 
 <template>
@@ -16,7 +18,7 @@ const { musicOn, toggleMusic, soundOn, toggleSound } = useAudioControls()
     <button
       class="game-button game-button--round game-tools__audio"
       :class="{ 'game-button--off': !musicOn }"
-      :aria-label="musicOn ? 'Выключить музыку' : 'Включить музыку'"
+      :aria-label="musicOn ? t('hud.gameTools.musicOff') : t('hud.gameTools.musicOn')"
       :aria-pressed="musicOn"
       @click="toggleMusic"
     >
@@ -25,7 +27,7 @@ const { musicOn, toggleMusic, soundOn, toggleSound } = useAudioControls()
     <button
       class="game-button game-button--round game-tools__audio"
       :class="{ 'game-button--off': !soundOn }"
-      :aria-label="soundOn ? 'Выключить звуки' : 'Включить звуки'"
+      :aria-label="soundOn ? t('hud.gameTools.soundOff') : t('hud.gameTools.soundOn')"
       :aria-pressed="soundOn"
       @click="toggleSound"
     >
@@ -34,13 +36,13 @@ const { musicOn, toggleMusic, soundOn, toggleSound } = useAudioControls()
     <button
       v-if="dev && !hideCheats"
       class="game-button game-button--round"
-      aria-label="Читы"
-      title="Читы"
+      :aria-label="t('hud.gameTools.cheats')"
+      :title="t('hud.gameTools.cheats')"
       @click="$emit('cheats')"
     >
       🐞
     </button>
-    <button class="game-button game-button--round" aria-label="Настройки" @click="$emit('settings')">
+    <button class="game-button game-button--round" :aria-label="t('hud.gameTools.settings')" @click="$emit('settings')">
       <i class="game-icon game-icon--gear" aria-hidden="true"></i>
     </button>
   </div>

@@ -8,6 +8,8 @@ import { perMinute, type FarmView } from '../../view-models/blender-farm'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
 import { workshopUpgradeStats } from '../../view-models/upgrade-offers'
+import { formatNumber } from '../../i18n'
+import { useLocale } from '../../composables/useLocale'
 
 const props = defineProps<{
   kind: 'extractor' | 'shop'
@@ -17,6 +19,8 @@ const props = defineProps<{
   locked?: string | null
 }>()
 defineEmits<{ close: []; upgrade: []; manual: [on: boolean] }>()
+
+const { t } = useLocale()
 
 const extractor = computed(() => props.kind === 'extractor')
 const level = computed(() => (extractor.value ? props.farm.extractorLevel : props.farm.shopLevel))
@@ -28,17 +32,17 @@ const nextEffect = computed(() =>
 const pips = computed(() => ({
   level: level.value,
   max: maxLevel.value,
-  label: 'Уровень',
-  hint: extractor.value ? 'Ускоряет переработку во всех ульях' : 'Повышает доход от продажи всего мёда',
+  label: t('buildings.workshop.level'),
+  hint: extractor.value ? t('buildings.workshop.extractorHint') : t('buildings.workshop.shopHint'),
 }))
 </script>
 
 <template>
   <div class="workshop-panel">
     <PanelHead
-      :title="extractor ? 'Медогонка' : 'Лавка'"
+      :title="extractor ? t('buildings.workshop.extractorTitle') : t('buildings.workshop.shopTitle')"
       :help="extractor ? BUILDING_HELP.extractor : BUILDING_HELP.shop"
-      :sub="extractor ? 'Переработка мёда' : 'Продажа мёда'"
+      :sub="extractor ? t('buildings.workshop.extractorSub') : t('buildings.workshop.shopSub')"
       :pips="pips"
       @close="$emit('close')"
     >
@@ -51,11 +55,11 @@ const pips = computed(() => ({
       <!-- что делает постройка — в «?»; здесь только цифры -->
       <div class="game-panel__stats">
         <div>
-          <small>{{ extractor ? 'Переработка' : 'Цена мёда' }}</small>
-          <b>×{{ String(extractor ? farm.extractorSpeed : farm.shopPriceMultiplier).replace('.', ',') }}</b>
+          <small>{{ extractor ? t('buildings.workshop.extractorStat') : t('buildings.workshop.shopStat') }}</small>
+          <b>×{{ formatNumber(extractor ? farm.extractorSpeed : farm.shopPriceMultiplier) }}</b>
         </div>
         <div>
-          <small>{{ extractor ? 'Мёда в минуту' : 'Доход в минуту' }}</small>
+          <small>{{ extractor ? t('buildings.workshop.honeyPerMin') : t('buildings.workshop.incomePerMin') }}</small>
           <b>
             <template v-if="extractor">≈ {{ perMinute(farm.farmHoneyPerMin) }}</template>
             <template v-else>
@@ -66,8 +70,8 @@ const pips = computed(() => ({
         </div>
       </div>
       <template v-if="!extractor">
-        <h3 class="game-panel__label">Режим продажи</h3>
-        <div class="workshop-panel__mode" role="radiogroup" aria-label="Режим продажи">
+        <h3 class="game-panel__label">{{ t('buildings.workshop.saleMode') }}</h3>
+        <div class="workshop-panel__mode" role="radiogroup" :aria-label="t('buildings.workshop.saleMode')">
           <button
             class="workshop-panel__option"
             :class="{ 'workshop-panel__option--on': !farm.shopManual }"
@@ -75,7 +79,7 @@ const pips = computed(() => ({
             :aria-checked="!farm.shopManual"
             @click="$emit('manual', false)"
           >
-            Автопродажа
+            {{ t('buildings.workshop.auto') }}
           </button>
           <button
             class="workshop-panel__option"
@@ -84,21 +88,17 @@ const pips = computed(() => ({
             :aria-checked="farm.shopManual"
             @click="$emit('manual', true)"
           >
-            Вручную +15%
+            {{ t('buildings.workshop.manual') }}
           </button>
         </div>
         <p class="workshop-panel__mode-text">
-          {{
-            farm.shopManual
-              ? 'Собирайте мёд с ульев сами. Выручка на 15% выше.'
-              : 'Лавка сама собирает мёд с ульев и продаёт его.'
-          }}
+          {{ farm.shopManual ? t('buildings.workshop.manualText') : t('buildings.workshop.autoText') }}
         </p>
       </template>
-      <h3 v-if="price !== null" class="game-panel__label">Улучшения</h3>
+      <h3 v-if="price !== null" class="game-panel__label">{{ t('buildings.workshop.upgrades') }}</h3>
       <RowButton
         v-if="price !== null"
-        :title="extractor ? 'Улучшить медогонку' : 'Улучшить лавку'"
+        :title="extractor ? t('buildings.workshop.upgradeExtractor') : t('buildings.workshop.upgradeShop')"
         :text="locked ?? nextEffect"
         :price="price"
         :disabled="!ready || !!locked || farm.coins < price"

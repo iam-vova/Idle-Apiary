@@ -4,6 +4,7 @@ import type { GameState } from '../game/model/state'
 import type { ScenarioId } from './scenario-records'
 import type { MapEvent } from './map-events'
 import trophy from '../assets/game-icons/trophy.webp'
+import { t, type MessageKey } from '../i18n'
 
 /**
  * Достижения — общие для всех медовых историй и переживают «Сбросить прогресс» (свой ключ хранилища).
@@ -19,42 +20,51 @@ export interface Achievement {
   text: string
 }
 
-export const ACHIEVEMENT_GROUPS: Record<AchievementGroup, string> = {
-  farm: 'Хозяйство',
-  stories: 'Медовые истории',
-  cat: 'Гости пасеки',
-  fun: 'Забавы',
+/** Названия групп — на языке интерфейса (геттеры: язык можно сменить на ходу). */
+export const ACHIEVEMENT_GROUPS: Record<AchievementGroup, string> = Object.defineProperties(
+  {} as Record<AchievementGroup, string>,
+  Object.fromEntries(
+    (['farm', 'stories', 'cat', 'fun'] as const).map((g) => [
+      g,
+      { enumerable: true, get: () => t(`orders.achievementGroups.${g}` as MessageKey) },
+    ]),
+  ),
+)
+
+/** Достижение с текстами из словаря: ключ — id в camelCase. */
+const achievement = (id: string, group: AchievementGroup): Achievement => {
+  const key = id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())
+  return {
+    id,
+    group,
+    get title() {
+      return t(`orders.achievements.${key}.title` as MessageKey)
+    },
+    get text() {
+      return t(`orders.achievements.${key}.text` as MessageKey)
+    },
+  }
 }
 
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'first-honey', group: 'farm', title: 'Сладкое начало', text: 'Произвести первый мёд' },
-  { id: 'full-hive', group: 'farm', title: 'Дружная семья', text: 'Полностью заселить улей' },
-  {
-    id: 'flower-paradise',
-    group: 'farm',
-    title: 'Цветущий рай',
-    text: 'Построить и улучшить до предела все цветники на карте',
-  },
-  { id: 'honey-tycoon', group: 'farm', title: 'Медовый магнат', text: 'Заработать 100 000 монет за прохождение' },
-  { id: 'automation', group: 'farm', title: 'Само работает', text: 'Лавка продаёт, колодец поливает сам' },
-  { id: 'apiary-done', group: 'stories', title: 'Праздник всей долины', text: 'Завершить «Маленькую пасеку»' },
-  { id: 'jar-done', group: 'stories', title: 'До последней капли', text: 'Заполнить большую банку' },
-  { id: 'statue-done', group: 'stories', title: 'Восковых дел мастер', text: 'Открыть восковую статую' },
-  { id: 'jar-sprint', group: 'stories', title: 'Медовый спринт', text: 'Пройти «Большую банку» быстрее 50 минут' },
-  { id: 'all-stories', group: 'stories', title: 'Счастливый финал', text: 'Завершить все три медовые истории' },
-  { id: 'cat-first', group: 'cat', title: 'Это точно пчела?', text: 'Поймать летающего котика' },
-  { id: 'cat-ten', group: 'cat', title: 'Котопчеловод', text: 'Поймать летающего котика 10 раз' },
-  { id: 'swarm-first', group: 'cat', title: 'Незваные гости', text: 'Поймать первый дикий рой' },
-  { id: 'comb-first', group: 'cat', title: 'Золотая находка', text: 'Собрать первую золотую соту' },
-  {
-    id: 'lucky-day',
-    group: 'cat',
-    title: 'Удачный денёк',
-    text: 'Поймать котика, рой и соту за одно прохождение',
-  },
+  achievement('first-honey', 'farm'),
+  achievement('full-hive', 'farm'),
+  achievement('flower-paradise', 'farm'),
+  achievement('honey-tycoon', 'farm'),
+  achievement('automation', 'farm'),
+  achievement('apiary-done', 'stories'),
+  achievement('jar-done', 'stories'),
+  achievement('statue-done', 'stories'),
+  achievement('jar-sprint', 'stories'),
+  achievement('all-stories', 'stories'),
+  achievement('cat-first', 'cat'),
+  achievement('cat-ten', 'cat'),
+  achievement('swarm-first', 'cat'),
+  achievement('comb-first', 'cat'),
+  achievement('lucky-day', 'cat'),
   // открываются не правилом, а нажатиями на карте (unlockTapAchievement)
-  { id: 'wish-well', group: 'fun', title: 'Колодец желаний', text: 'Нажать на колодец 7 раз подряд' },
-  { id: 'keeper-dance', group: 'fun', title: 'Медовый танец', text: 'Нажать на пасечника 5 раз подряд' },
+  achievement('wish-well', 'fun'),
+  achievement('keeper-dance', 'fun'),
 ]
 /** Достижения за нажатия на карте. */
 export type TapAchievementId = 'wish-well' | 'keeper-dance'

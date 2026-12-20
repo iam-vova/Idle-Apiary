@@ -2,6 +2,7 @@
 import { lookIcon } from '../../services/look-icons'
 import { computed } from 'vue'
 import { formatNumber } from '../../i18n'
+import { useLocale } from '../../composables/useLocale'
 import { coins as formatCoins } from '../../view-models/blender-farm'
 import type { BuildOption } from '../../services/blender-build'
 import type { TutorialHint } from '../../view-models/blender-hint'
@@ -35,6 +36,8 @@ defineEmits<{
   upgrade: [action: UpgradeAction]
   goals: []
 }>()
+
+const { t } = useLocale()
 
 /** Раздел магазина; переключается кнопками «Постройки» и «Улучшения» над панелью. */
 const tab = defineModel<'build' | 'upgrades'>('tab', { default: 'build' })
@@ -124,7 +127,12 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
         <template v-for="(group, i) in choice ? [] : later" :key="group.at">
           <div class="build-panel__group">
             <p>
-              Доступно при {{ Math.round(group.at * 100) }}% {{ goalOf ?? 'банки' }}
+              {{
+                t('buildings.buildPanel.lockedGroup', {
+                  percent: Math.round(group.at * 100),
+                  goal: goalOf ?? t('buildings.buildPanel.jarGoal'),
+                })
+              }}
               <span v-if="i === 0 && goalFill !== undefined">
                 {{ formatNumber(Math.floor(goalFill * 1000) / 10, { maximumFractionDigits: 1 }) }}% /
                 {{ Math.round(group.at * 100) }}%
@@ -148,28 +156,32 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
         </template>
 
         <template v-if="choice">
-          <p class="game-panel__text">Место показано на карте. Нажмите на него или на кнопку ниже.</p>
+          <p class="game-panel__text">{{ t('buildings.buildPanel.placeHint') }}</p>
           <button
             class="game-button game-button--build game-button--wide"
             :disabled="!ready || choice.price === null || coins < price"
             @click="$emit('confirm')"
           >
-            Построить · {{ formatCoins(price) }}
+            {{ t('buildings.buildPanel.build', { price: formatCoins(price) }) }}
             <i class="game-icon game-icon--coin" aria-hidden="true"></i>
           </button>
         </template>
         <div v-else-if="allBuilt" class="game-panel__empty">
           <span class="game-panel__empty-badge"><i class="game-icon game-icon--star" aria-hidden="true"></i></span>
-          <b v-if="noChapters">Всё построено!</b>
+          <b v-if="noChapters">{{ t('buildings.buildPanel.allBuilt') }}</b>
           <template v-else>
-            <b>Все постройки главы готовы!</b>
-            <p>Выполните задания главы — новые постройки откроются в следующей.</p>
-            <button class="game-button game-button--plain" @click="$emit('goals')">Цели главы</button>
+            <b>{{ t('buildings.buildPanel.chapterBuilt') }}</b>
+            <p>{{ t('buildings.buildPanel.chapterNext') }}</p>
+            <button class="game-button game-button--plain" @click="$emit('goals')">
+              {{ t('buildings.buildPanel.goals') }}
+            </button>
           </template>
         </div>
       </template>
     </div>
-    <button v-if="choice" class="game-button game-button--plain" @click="$emit('close')">Отмена</button>
+    <button v-if="choice" class="game-button game-button--plain" @click="$emit('close')">
+      {{ t('common.cancel') }}
+    </button>
   </div>
 </template>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import keeper from '../../assets/onboarding/keeper.webp'
 import PanelHead from '../PanelHead/PanelHead.vue'
+import { useLocale } from '../../composables/useLocale'
 import type { AdviceTarget, KeeperAdvice } from '../../view-models/blender-bottleneck'
 
 defineProps<{
@@ -8,14 +9,15 @@ defineProps<{
   advice: KeeperAdvice
 }>()
 defineEmits<{ show: [target: AdviceTarget]; close: [] }>()
+const { t } = useLocale()
 </script>
 
 <template>
   <div class="keeper-panel">
     <PanelHead
-      title="Пасечник"
-      sub="Подсказки"
-      help="Пасечник сам делает всю работу: носит мёд, поливает, строит, упаковывает заказы. Он замечает, что сейчас тормозит хозяйство, и подсказывает, что сделать. «Показать» — камера к нужному месту."
+      :title="t('quests.keeper.name')"
+      :sub="t('quests.keeper.hints')"
+      :help="t('quests.keeper.help')"
       @close="$emit('close')"
     >
       <img :src="keeper" alt="" />
@@ -27,7 +29,7 @@ defineEmits<{ show: [target: AdviceTarget]; close: [] }>()
         class="game-button game-button--primary game-button--wide"
         @click="$emit('show', advice.target)"
       >
-        Показать
+        {{ t('quests.keeper.show') }}
       </button>
     </div>
   </div>

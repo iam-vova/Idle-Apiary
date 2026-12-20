@@ -13,6 +13,7 @@ import {
 import { buildSlot, type BuildKind } from '../game/world/build-sites'
 import { centerOf, distance } from '../game/world/grid'
 import type { GameState, Hive } from '../game/model/state'
+import { t } from '../i18n'
 
 // Узкое место улья — первое, что мешает производству (ТЗ 6.3: интерфейс объясняет каждое).
 
@@ -59,26 +60,26 @@ export function bedFix(state: GameState, variety: Variety, canPlant?: CanPlant):
 
 export function hiveStatus(state: GameState, hive: Hive, canPlant?: CanPlant): string | null {
   const problem = hiveProblem(state, hive)
-  const name = CONFIG.varieties[hive.variety].name.toLowerCase()
+  const name = t(`hive.varieties.${hive.variety}.name`).toLowerCase()
   switch (problem) {
     case null:
       return null
     case 'honeyFull':
-      return 'Склад полон. Нажми на улей, чтобы собрать мёд'
+      return t('hive.status.honeyFull')
     case 'noBees':
-      return 'Улей без пчёл. Купи пчелу'
+      return t('hive.status.noBees')
     case 'nectarFull':
-      return 'Склад нектара полон: улей не успевает перерабатывать. Повысь уровень улья или поставь медогонку'
+      return t('hive.status.nectarFull')
     case 'noBeds':
-      return `Нет грядок: ${name}. Посади или смени сорт улья`
+      return t('hive.status.noBeds', { name })
     case 'fewBeds':
       switch (bedFix(state, hive.variety, canPlant)) {
         case 'plant':
-          return `Пчёлам не хватает нектара: ${name}. Посади ещё грядку`
+          return t('hive.status.plantMore', { name })
         case 'care':
-          return `Пчёлам не хватает нектара: ${name}. Улучши уход за цветником`
+          return t('hive.status.careMore', { name })
         case null:
-          return `Цветники «${name}» на пределе: новые пчёлы мёда не прибавят`
+          return t('hive.status.bedsMaxed', { name })
       }
   }
 }

@@ -3,6 +3,7 @@ import { CONFIG, hiveBees, waterDurationOf, wellPrice } from '../game/model/conf
 import { FESTIVAL, SLICE_RULES, boardPending } from '../game/slice/homestead'
 import { melterPrice } from '../game/slice/melter'
 import { buildSlot, type BuildKind } from '../game/world/build-sites'
+import { formatNumber, t } from '../i18n'
 import { BUCKWHEAT_SEEDS, LAVENDER_SEEDS, type BlenderProduction } from './blender-production'
 
 /** Строка меню стройки. price: null — уже построено, строить нечего; locked — почему пока нельзя. */
@@ -36,7 +37,13 @@ export const lavenderOpen = (session: BlenderProduction) => session.game.plots.s
 export const buckwheatOpen = (session: BlenderProduction) => session.game.plots.some((p) => p.id === 'g2' && p.unlocked)
 
 /** Название следующей клумбы клевера по числу уже посаженных. */
-const CLOVER_TITLES = ['Цветник', 'Вторая клумба клевера', 'Третья клумба клевера', 'Четвёртая клумба клевера']
+const cloverTitle = (count: number) =>
+  [
+    t('buildings.build.flower.title'),
+    t('buildings.build.flower.clover2'),
+    t('buildings.build.flower.clover3'),
+    t('buildings.build.flower.clover4'),
+  ][count] ?? t('buildings.build.flower.clover')
 
 /**
  * Меню стройки по главе (индекс с нуля). Главы 1–2 — улей, цветник и доска; с главы 3 — медогонка;
@@ -54,28 +61,32 @@ export function buildOptions(session: BlenderProduction, chapter: number, festiv
     {
       kind: 'hive',
       icon: 'hive',
-      title: game.hives.some((h) => h.variety === 'clover') ? 'Второй улей' : 'Улей',
-      text: free('hive') ? `Дом для пчёл, до ${hiveBees(CONFIG, { level: 1 })} пчёл` : 'Оба улья построены',
+      title: game.hives.some((h) => h.variety === 'clover')
+        ? t('buildings.build.hive.titleSecond')
+        : t('buildings.build.hive.title'),
+      text: free('hive')
+        ? t('buildings.build.hive.text', { count: hiveBees(CONFIG, { level: 1 }) })
+        : t('buildings.build.hive.done'),
       price: free('hive') ? commands.hivePrice(game) : null,
     },
     {
       kind: 'flower',
       icon: 'flower',
-      title: clover && chapter >= 3 ? (CLOVER_TITLES[clover] ?? 'Клумба клевера') : 'Цветник',
+      title: clover && chapter >= 3 ? cloverTitle(clover) : t('buildings.build.flower.title'),
       text:
         !free('flower') || (clover && chapter < 3)
-          ? 'Уже разбит'
+          ? t('buildings.build.flower.done')
           : clover >= 2
-            ? 'Клевер у колодца'
-            : 'Клевер: нектар для пчёл',
+            ? t('buildings.build.flower.nearWell')
+            : t('buildings.build.flower.text'),
       price:
         free('flower') && (!clover || chapter >= 3) ? commands.buildingPrice(game, 'flower', CONFIG, 'clover') : null,
     },
     {
       kind: 'board',
       icon: 'board',
-      title: 'Доска объявлений',
-      text: { none: 'Заказы жителей долины', pending: 'Устанавливается', owned: 'Уже построена' }[board],
+      title: t('buildings.build.board.title'),
+      text: t(`buildings.build.board.${board}`),
       price: board === 'owned' ? null : SLICE_RULES.boardPrice,
     },
   ]
@@ -83,52 +94,52 @@ export function buildOptions(session: BlenderProduction, chapter: number, festiv
   options.push({
     kind: 'extractor',
     icon: 'extractor',
-    title: 'Медогонка',
+    title: t('buildings.build.extractor.title'),
     text: free('extractor')
-      ? `Переработка нектара ×${String(CONFIG.extractorLevels[0]!.speed).replace('.', ',')} быстрее`
-      : 'Уже построена',
+      ? t('buildings.build.extractor.text', { speed: formatNumber(CONFIG.extractorLevels[0]!.speed) })
+      : t('buildings.build.extractor.done'),
     price: free('extractor') ? CONFIG.prices.extractor : null,
   })
   if (chapter < 3) return options
   options.push({
     kind: 'shop',
     icon: 'shop',
-    title: 'Лавка',
-    text: free('shop') ? 'Сама забирает мёд: в заказ, остальное продаёт' : 'Уже открыта',
+    title: t('buildings.build.shop.title'),
+    text: free('shop') ? t('buildings.build.shop.text') : t('buildings.build.shop.done'),
     price: free('shop') ? CONFIG.prices.shop : null,
   })
   if (!seeds)
     options.push({
       kind: 'seeds',
       icon: 'seeds',
-      title: 'Семена лаванды',
-      text: 'Откроют лавандовую грядку и улей',
+      title: t('buildings.build.lavenderSeeds.title'),
+      text: t('buildings.build.lavenderSeeds.text'),
       price: LAVENDER_SEEDS,
     })
   options.push(
     {
       kind: 'lavenderBed',
       icon: 'lavender',
-      title: lavender ? 'Вторая лавандовая грядка' : 'Лавандовая грядка',
-      text: free('lavenderBed') ? 'Нектар для лавандового мёда — он дороже' : 'Обе посажены',
+      title: lavender ? t('buildings.build.lavenderBed.titleSecond') : t('buildings.build.lavenderBed.title'),
+      text: free('lavenderBed') ? t('buildings.build.lavenderBed.text') : t('buildings.build.lavenderBed.done'),
       price: free('lavenderBed') ? commands.buildingPrice(game, 'flower', CONFIG, 'lavender') : null,
-      locked: seeds ? undefined : 'Нужны семена лаванды',
+      locked: seeds ? undefined : t('buildings.build.lavenderBed.locked'),
     },
     {
       kind: 'lavenderHive',
       icon: 'hive',
-      title: 'Улей для лаванды',
-      text: free('lavenderHive') ? 'Его пчёлы летают только к лаванде' : 'Уже построен',
+      title: t('buildings.build.lavenderHive.title'),
+      text: free('lavenderHive') ? t('buildings.build.lavenderHive.text') : t('buildings.build.lavenderHive.done'),
       price: free('lavenderHive') ? commands.hivePrice(game) : null,
-      locked: seeds ? undefined : 'Нужны семена лаванды',
+      locked: seeds ? undefined : t('buildings.build.lavenderBed.locked'),
     },
     {
       kind: 'well',
       icon: 'well',
-      title: 'Колодец',
+      title: t('buildings.build.well.title'),
       text: free('well')
-        ? `Полив держится ${waterDurationOf(CONFIG, 1) / 60} мин. вместо минуты`
-        : 'Построен — улучшается в его панели',
+        ? t('buildings.build.well.text', { minutes: waterDurationOf(CONFIG, 1) / 60 })
+        : t('buildings.build.well.done'),
       price: free('well') ? wellPrice(CONFIG, 0) : null,
     },
   )
@@ -137,48 +148,48 @@ export function buildOptions(session: BlenderProduction, chapter: number, festiv
   options.push({
     kind: 'melter',
     icon: 'melter',
-    title: 'Воскоплавка',
-    text: game.melter ? 'Уже построена — улучшается в её панели' : 'Соты с мёда — в бруски и свечи для заказов',
+    title: t('buildings.build.melter.title'),
+    text: game.melter ? t('buildings.build.melter.done') : t('buildings.build.melter.text'),
     price: game.melter ? null : melterPrice(null),
   })
   if (chapter < 5) return options
   const buckwheat = buckwheatOpen(session),
     beds = game.flowers.filter((f) => f.variety === 'buckwheat').length,
     stage = session.homestead.festival
-  const needSeeds = buckwheat ? undefined : 'Нужны семена гречихи'
+  const needSeeds = buckwheat ? undefined : t('buildings.build.buckwheatBed.locked')
   if (!buckwheat)
     options.push({
       kind: 'buckwheatSeeds',
       icon: 'buckwheatSeeds',
-      title: 'Семена гречихи',
-      text: 'Откроют гречишные грядки и улей',
+      title: t('buildings.build.buckwheatSeeds.title'),
+      text: t('buildings.build.buckwheatSeeds.text'),
       price: BUCKWHEAT_SEEDS,
-      locked: seeds ? undefined : 'Сначала семена лаванды',
+      locked: seeds ? undefined : t('buildings.build.buckwheatSeeds.locked'),
     })
   options.push(
     {
       kind: 'buckwheatBed',
       icon: 'buckwheat',
-      title: beds ? 'Вторая грядка гречихи' : 'Гречишная грядка',
-      text: free('buckwheatBed') ? 'Много нектара, мёд тёмный и пряный' : 'Обе посажены',
+      title: beds ? t('buildings.build.buckwheatBed.titleSecond') : t('buildings.build.buckwheatBed.title'),
+      text: free('buckwheatBed') ? t('buildings.build.buckwheatBed.text') : t('buildings.build.buckwheatBed.done'),
       price: free('buckwheatBed') ? commands.buildingPrice(game, 'flower', CONFIG, 'buckwheat') : null,
       locked: needSeeds,
     },
     {
       kind: 'buckwheatHive',
       icon: 'hive',
-      title: 'Улей для гречихи',
-      text: free('buckwheatHive') ? 'Его пчёлы летают только к гречихе' : 'Уже построен',
+      title: t('buildings.build.buckwheatHive.title'),
+      text: free('buckwheatHive') ? t('buildings.build.buckwheatHive.text') : t('buildings.build.buckwheatHive.done'),
       price: free('buckwheatHive') ? commands.hivePrice(game) : null,
       locked: needSeeds,
     },
     {
       kind: 'festival',
       icon: 'festival',
-      title: 'Площадка фестиваля',
-      text: stage === 'none' ? 'Сцена, столы и флажки для праздника' : 'Уже построена',
+      title: t('buildings.build.festival.title'),
+      text: stage === 'none' ? t('buildings.build.festival.text') : t('buildings.build.festival.done'),
       price: stage === 'none' ? FESTIVAL.price : null,
-      locked: stage === 'none' && !festivalGoalsDone ? 'Сначала выполните цели главы' : undefined,
+      locked: stage === 'none' && !festivalGoalsDone ? t('buildings.build.festival.locked') : undefined,
     },
   )
   return options

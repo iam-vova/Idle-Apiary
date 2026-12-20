@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useLocale } from '../../composables/useLocale'
+import { customerName } from '../../view-models/orders'
 
 const props = defineProps<{
   customer: string
@@ -14,10 +16,12 @@ const props = defineProps<{
   festival?: boolean
 }>()
 defineEmits<{ open: [] }>()
+const { t } = useLocale()
+const name = computed(() => customerName(props.customer))
 
 const status = computed(() =>
   props.festival
-    ? `Собираем набор · ${props.collected}/${props.amount}`
+    ? t('orders.tracker.festival', { collected: String(props.collected), amount: String(props.amount) })
     : props.step === 1
       ? `${props.phaseText} · ${props.collected}/${props.amount}`
       : props.phaseText,
@@ -28,12 +32,12 @@ const status = computed(() =>
   <button
     class="order-tracker"
     :class="{ 'order-tracker--pulse': pulse }"
-    :aria-label="`Заказ: ${customer}. ${phaseText}`"
+    :aria-label="t('orders.tracker.label', { customer: name, phase: phaseText })"
     @click="$emit('open')"
   >
     <i class="game-icon game-icon--board" aria-hidden="true"></i>
     <span class="order-tracker__text">
-      <b>{{ customer }}</b>
+      <b>{{ name }}</b>
       <small>{{ status }}</small>
     </span>
     <span v-if="!festival" class="order-tracker__dots" aria-hidden="true">

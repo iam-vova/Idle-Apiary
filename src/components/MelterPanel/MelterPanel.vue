@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLocale } from '../../composables/useLocale'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { GOODS_ICONS, MELTER_UPGRADE_ICONS, RAW_ICONS } from '../../services/goods-icons'
 import type { MelterView } from '../../view-models/melter-view'
@@ -10,35 +11,34 @@ import RowButton from '../RowButton/RowButton.vue'
  * Панель только показывает: воск и сколько его приходит, строки изделий (склад, ход), что отливается и улучшение.
  * Строки постоянной высоты — панель не прыгает.
  */
-withDefaults(defineProps<{ melter: MelterView; coins: number; ready: boolean; sub?: string }>(), {
-  sub: 'Воск, бруски и свечи',
-})
+defineProps<{ melter: MelterView; coins: number; ready: boolean; sub?: string }>()
 defineEmits<{ close: []; upgrade: [] }>()
+const { t } = useLocale()
 </script>
 
 <template>
   <div class="melter-panel">
     <PanelHead
-      title="Воскоплавка"
+      :title="t('hive.melter.title')"
       :help="melter.help"
-      :sub="sub"
+      :sub="sub ?? t('hive.melter.sub')"
       :pips="{
         level: melter.level,
         max: melter.maxLevel,
-        label: 'Уровень',
-        hint: 'Больше воска с каждой банки мёда',
+        label: t('hive.level'),
+        hint: t('hive.melter.levelHint'),
       }"
       @close="$emit('close')"
     >
       <img :src="BUILDING_ICONS.melter" alt="" />
     </PanelHead>
     <div class="game-panel__scroll">
-      <div class="game-panel__chips" title="Воск приходит с каждой банки мёда">
+      <div class="game-panel__chips" :title="t('hive.melter.waxTitle')">
         <div>
           <img :src="RAW_ICONS.wax" alt="" />
           <b>{{ melter.wax }}</b>
-          <small>воска</small>
-          <small class="is-trend">{{ melter.income ?? 'ульи не варят мёд' }}</small>
+          <small>{{ t('hive.melter.waxUnit') }}</small>
+          <small class="is-trend">{{ melter.income ?? t('hive.melter.idle') }}</small>
         </div>
       </div>
 
@@ -53,9 +53,9 @@ defineEmits<{ close: []; upgrade: [] }>()
           <span class="melter-panel__info">
             <b>{{ g.name }}</b>
             <span class="melter-panel__recipe">
-              <img :src="RAW_ICONS.wax" alt="воск" title="Воска на штуку" />
+              <img :src="RAW_ICONS.wax" :alt="t('hive.melter.wax')" :title="t('hive.melter.waxPerItem')" />
               {{ g.wax }}
-              <span class="melter-panel__time">отливка {{ g.time }} сек</span>
+              <span class="melter-panel__time">{{ t('hive.melter.castTime', { sec: String(g.time) }) }}</span>
             </span>
             <span
               class="game-bar game-bar--thin melter-panel__cast"
@@ -64,14 +64,14 @@ defineEmits<{ close: []; upgrade: [] }>()
               <span class="game-bar__fill" :style="{ width: `${(g.bar?.value ?? 0) * 100}%` }"></span>
             </span>
           </span>
-          <span class="melter-panel__stock" title="На складе">
+          <span class="melter-panel__stock" :title="t('hive.melter.stock')">
             {{ g.stock }}
             <template v-if="isFinite(g.cap)">/ {{ g.cap }}</template>
           </span>
         </div>
       </div>
 
-      <h3 v-if="melter.upgrade" class="game-panel__label">Улучшения</h3>
+      <h3 v-if="melter.upgrade" class="game-panel__label">{{ t('hive.upgrades') }}</h3>
       <RowButton
         v-if="melter.upgrade"
         :title="melter.upgrade.title"

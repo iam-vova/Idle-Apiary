@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useLocale } from '../../composables/useLocale'
+
 defineProps<{
   /** Номер задания с единицы. */
   number: number
@@ -15,12 +17,15 @@ defineProps<{
   ribbon?: string
 }>()
 defineEmits<{ hide: []; go: [] }>()
+const { t } = useLocale()
 </script>
 
 <template>
-  <section class="quest-card" :class="{ 'quest-card--done': done }" aria-label="Текущая цель">
-    <span class="quest-card__ribbon">{{ done ? 'Выполнено' : (ribbon ?? `Задание ${number}`) }}</span>
-    <button class="quest-card__close" aria-label="Скрыть цель" @click="$emit('hide')">
+  <section class="quest-card" :class="{ 'quest-card--done': done }" :aria-label="t('hud.questCard.aria')">
+    <span class="quest-card__ribbon">
+      {{ done ? t('hud.questCard.done') : (ribbon ?? t('hud.questCard.ribbon', { number: String(number) })) }}
+    </span>
+    <button class="quest-card__close" :aria-label="t('hud.questCard.hide')" @click="$emit('hide')">
       <i class="game-icon game-icon--close" aria-hidden="true"></i>
     </button>
     <h2 class="quest-card__title">{{ title }}</h2>
@@ -28,7 +33,7 @@ defineEmits<{ hide: []; go: [] }>()
       <div
         class="game-bar"
         role="progressbar"
-        aria-label="Прогресс цели"
+        :aria-label="t('hud.questCard.progress')"
         :aria-valuenow="progress"
         :aria-valuemax="target"
         aria-valuemin="0"
@@ -36,7 +41,11 @@ defineEmits<{ hide: []; go: [] }>()
         <span class="game-bar__fill" :style="{ width: `${(progress / target) * 100}%` }"></span>
         <span class="game-bar__text">{{ text }} · {{ progress }}/{{ target }}</span>
       </div>
-      <span v-if="reward > 0" class="quest-card__reward" :aria-label="`Награда: ${reward} монет`">
+      <span
+        v-if="reward > 0"
+        class="quest-card__reward"
+        :aria-label="t('hud.questCard.reward', { reward: String(reward) })"
+      >
         +{{ reward }}
         <i class="game-icon game-icon--coin" aria-hidden="true"></i>
       </span>

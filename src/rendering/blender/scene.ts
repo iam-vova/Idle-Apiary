@@ -33,6 +33,7 @@ import { MAP_GRADE, gradeImage } from './color-grade'
 import { layerOf, slotLayer, type FarmInteraction, type SceneSelection } from './farm-layout'
 import { blocked, clearPoint, createKeeper, keeperMeta, pathGraph, route, type Ground, type Obstacle } from './keeper'
 import { buyerSkin, createVisitor, farthestEnd, type BuyerSkin, type Visitor } from './buyers'
+import { onLocaleChange, t } from '../../i18n'
 
 /** Пасечник крупнее масштаба домика: рядом с ульями он должен читаться как человек. */
 const KEEPER_SCALE = 2
@@ -410,10 +411,8 @@ export async function createBlenderScene(
   }
   const projectPoint = (p: Point3) => project(p, frame)
   const canvas = document.createElement('canvas')
-  canvas.setAttribute(
-    'aria-label',
-    'Пчела летает от улья к цветнику и возвращается. Колесо — приближение, перетаскивание — перемещение.',
-  )
+  canvas.setAttribute('aria-label', t('buildings.scene.canvasLabel'))
+  const offLocale = onLocaleChange(() => canvas.setAttribute('aria-label', t('buildings.scene.canvasLabel')))
   canvas.setAttribute('role', 'img')
   const backgroundCanvas = document.createElement('canvas')
   backgroundCanvas.setAttribute('aria-hidden', 'true')
@@ -773,17 +772,18 @@ export async function createBlenderScene(
         made = production.stats.honeyProduced
       if (keeperSeen) {
         for (const key of keys)
-          if (!keeperSeen.keys.has(key)) keeperJob('look', key.split(':')[0]!, 'Осмотреть постройку')
-        if (board && !keeperSeen.board) keeperJob('look', 'board', 'Осмотреть доску')
+          if (!keeperSeen.keys.has(key)) keeperJob('look', key.split(':')[0]!, t('buildings.keeper.inspect'))
+        if (board && !keeperSeen.board) keeperJob('look', 'board', t('buildings.keeper.inspectBoard'))
         for (const hive of production.hives) {
           const before = keeperSeen.honey.get(hive.id),
             id = layerOf(hive)
-          if (before !== undefined && hive.honey < before && id) keeperJob('carry', id, 'Отнести мёд домой')
+          if (before !== undefined && hive.honey < before && id) keeperJob('carry', id, t('buildings.keeper.honeyHome'))
         }
         for (const bed of production.flowers) {
           const before = keeperSeen.water.get(bed.id),
             id = layerOf(bed)
-          if (before !== undefined && before <= 0 && bed.water > 0 && id) keeperJob('look', id, 'Проверить полив')
+          if (before !== undefined && before <= 0 && bed.water > 0 && id)
+            keeperJob('look', id, t('buildings.keeper.checkWater'))
         }
         if (orders > keeperSeen.orders) {
           // Заказ оплачен: покупатель забирает посылку. Без покупателей (праздничный набор, нет атласов) —
@@ -792,7 +792,13 @@ export async function createBlenderScene(
           const boardSpot = spotOf('board')
           if (visit) visit.v.pay()
           else if (boardSpot)
-            keeper.add({ kind: 'carry', at: home, face: home, to: boardSpot.at, label: 'Отнести ящик к доске' })
+            keeper.add({
+              kind: 'carry',
+              at: home,
+              face: home,
+              to: boardSpot.at,
+              label: t('buildings.keeper.crateToBoard'),
+            })
         }
         const shopSpot = production.shop && spotOf('shop')
         if (shopSpot) {
@@ -800,7 +806,7 @@ export async function createBlenderScene(
           const hives = production.hives.map(layerOf).filter((id): id is string => !!id)
           if (shopHoney >= KEEPER_SHOP_BATCH && !keeper.busy && hives.length) {
             shopHoney = 0
-            keeperJob('carry', hives[shopTurn++ % hives.length]!, 'Отнести мёд в лавку', shopSpot.at)
+            keeperJob('carry', hives[shopTurn++ % hives.length]!, t('buildings.keeper.honeyToShop'), shopSpot.at)
           }
         }
       }
@@ -900,7 +906,7 @@ export async function createBlenderScene(
         keeper?.rush({
           kind: 'carry',
           prop: 'parcel',
-          label: 'Отдать посылку покупателю',
+          label: t('buildings.keeper.giveParcel'),
           at: from ?? home,
           face: m.keeper,
           to: m.keeper,
@@ -964,7 +970,7 @@ export async function createBlenderScene(
         keeper?.add({
           kind: 'carry',
           prop: 'parcel',
-          label: 'Отнести посылку',
+          label: t('buildings.keeper.carryParcel'),
           at: home,
           face: home,
           to: x.keeperTo,
@@ -2983,6 +2989,7 @@ export async function createBlenderScene(
     },
     destroy() {
       disposed = true
+      offLocale()
       cancelAnimationFrame(raf)
       observer.disconnect()
       document.removeEventListener('visibilitychange', visibility)

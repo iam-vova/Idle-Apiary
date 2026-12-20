@@ -2,20 +2,23 @@
 import PanelHead from '../PanelHead/PanelHead.vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import type { HouseJournal } from '../../view-models/blender-house'
+import { useLocale } from '../../composables/useLocale'
 
 defineProps<{
   /** Короткие итоги хозяйства. */
   journal: HouseJournal
 }>()
 defineEmits<{ close: [] }>()
+
+const { t } = useLocale()
 </script>
 
 <template>
   <div class="house-panel">
     <PanelHead
-      title="Дом"
-      sub="Итоги хозяйства"
-      help="Дом пасечника. Здесь видно, сколько всего сделано на пасеке."
+      :title="t('buildings.house.title')"
+      :sub="t('buildings.house.sub')"
+      :help="t('buildings.house.help')"
       @close="$emit('close')"
     >
       <img :src="BUILDING_ICONS.house" alt="" />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLocale } from '../../composables/useLocale'
 import { BUILDING_HELP } from '../../services/building-help'
 import type { StatuePartId } from '../../game/model/state'
 import type { StatueView } from '../../view-models/statue-view'
@@ -21,18 +22,19 @@ defineEmits<{
   finish: []
   close: []
 }>()
+const { t } = useLocale()
 </script>
 
 <template>
   <div class="statue-panel">
-    <PanelHead :help="BUILDING_HELP.statue" title="Восковой шедевр" :sub="statue.stage" @close="$emit('close')">
+    <PanelHead :help="BUILDING_HELP.statue" :title="t('hive.statue.title')" :sub="statue.stage" @close="$emit('close')">
       <img :src="statue.revealed ? BUILDING_ICONS.statue : BUILDING_ICONS.veil" alt="" />
     </PanelHead>
     <div class="game-panel__scroll">
       <template v-if="statue.revealed">
-        <p class="game-panel__advice">Статуя открыта!</p>
+        <p class="game-panel__advice">{{ t('hive.statue.revealed') }}</p>
         <button class="game-button game-button--primary game-button--wide" @click="$emit('finish')">
-          Завершить сценарий
+          {{ t('hive.statue.finish') }}
         </button>
       </template>
       <button
@@ -40,12 +42,12 @@ defineEmits<{
         class="game-button game-button--primary game-button--wide"
         @click="$emit('reveal')"
       >
-        Снять покрывало
+        {{ t('hive.statue.reveal') }}
       </button>
       <RowButton
         v-else-if="!statue.pedestal"
-        title="Заложить постамент"
-        text="Основание для статуи у дома"
+        :title="t('hive.statue.pedestal')"
+        :text="t('hive.statue.pedestalText')"
         :price="statue.pedestalPrice"
         :disabled="!ready || coins < statue.pedestalPrice"
         @click="$emit('pedestal')"
@@ -54,20 +56,22 @@ defineEmits<{
       </RowButton>
 
       <template v-if="statue.pedestal && !statue.ready && !statue.revealed">
-        <div class="game-panel__chips" title="Бруски отливает воскоплавка из сот, которые приносят ульи">
+        <div class="game-panel__chips" :title="t('hive.statue.barsTitle')">
           <div>
             <img :src="GOODS_ICONS.bar" alt="" />
             <b>{{ statue.bars }}</b>
-            <small>брусков</small>
-            <small class="is-trend">{{ statue.barsPerMin ? `+${statue.barsPerMin} в мин` : 'нет сот' }}</small>
+            <small>{{ t('hive.statue.barsUnit') }}</small>
+            <small class="is-trend">
+              {{ statue.barsPerMin ? t('hive.income', { value: statue.barsPerMin }) : t('hive.statue.noComb') }}
+            </small>
           </div>
         </div>
         <p v-if="!statue.workshop" class="game-panel__text">
-          Соты копятся в ульях — постройте воскоплавку, она отольёт из них бруски.
+          {{ t('hive.statue.noWorkshop') }}
         </p>
         <RowButton
           v-if="!statue.workshop && statue.workshopPrice !== null"
-          title="Построить воскоплавку"
+          :title="t('hive.statue.buildWorkshop')"
           :text="statue.workshopNext ?? ''"
           :price="statue.workshopPrice"
           :disabled="!ready || coins < statue.workshopPrice"
@@ -77,11 +81,13 @@ defineEmits<{
         </RowButton>
 
         <div class="statue-panel__progress">
-          <h3 class="game-panel__label">Детали · {{ statue.done }} / {{ statue.total }}</h3>
+          <h3 class="game-panel__label">
+            {{ t('hive.statue.parts', { done: String(statue.done), total: String(statue.total) }) }}
+          </h3>
           <span
             class="game-bar game-bar--thin"
             role="progressbar"
-            aria-label="Готово деталей"
+            :aria-label="t('hive.statue.partsLabel')"
             :aria-valuenow="statue.done"
             aria-valuemin="0"
             :aria-valuemax="statue.total"
@@ -112,7 +118,13 @@ defineEmits<{
               <small v-if="part.state === 'craft'">{{ part.note }}</small>
               <small v-else-if="part.state !== 'done'">
                 {{
-                  [`${part.bars} брусков`, part.coins && `${part.coins} монет`, part.note].filter(Boolean).join(' · ')
+                  [
+                    t('hive.statue.bars', { n: String(part.bars) }),
+                    part.coins && t('hive.statue.coins', { n: String(part.coins) }),
+                    part.note,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
                 }}
               </small>
               <span
@@ -129,7 +141,7 @@ defineEmits<{
               :disabled="!ready"
               @click="$emit('part', part.id)"
             >
-              Лепить
+              {{ t('hive.statue.make') }}
             </button>
             <i
               v-else-if="part.state === 'done'"
