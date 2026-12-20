@@ -10,6 +10,13 @@ canvas = np.zeros((H, O + EXT, 3), np.float32); canvas[:, :O] = env[:, W - O:]
 filled = np.zeros((H, O + EXT), bool); filled[:, :O] = True
 # источники: правый лес и левый лес (без фермы посередине)
 regions = [(2250, W), (0, 300)]
+# поляны среди леса (светлая земля, лаванда) повторяются заметно — такие куски выше ручья не берём
+R, G, B = env[..., 0], env[..., 1], env[..., 2]
+bad = (((B > G + 5) & (R > G)) | ((R >= G - 8) & (R > 160) & (G > 140) & (B < R - 20))).astype(np.float32)
+badsum = np.pad(bad.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+def bad_share(sy, sx):
+    return (badsum[sy + P, sx + P] - badsum[sy, sx + P] - badsum[sy + P, sx] + badsum[sy, sx]) / (P * P)
+STREAM = 1120
 def cands(y0, h):
     out = []
     for _ in range(N):
@@ -38,6 +45,7 @@ for x in xs:
         for sy, sx in cands(y, P):
             patch = env[sy:sy+P, sx:sx+P]
             d = ((patch - tgt) ** 2).sum(2)
+            if y + P < STREAM and bad_share(sy, sx) > 0.004: continue
             best.append((float((d * known).sum() / max(1, known.sum())), sy, sx))
         best.sort(); _, sy, sx = best[rng.integers(min(3, len(best)))]
         patch = env[sy:sy+P, sx:sx+P]
