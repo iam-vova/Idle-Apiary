@@ -131,6 +131,8 @@ export interface Homestead {
   departing: { id: number; actor: Actor }[]
   run: OrderRun | null
   receipts: Receipt[]
+  /** Когда (clockMs) придёт новый покупатель вида заказа после взятого: крупные приходят реже. */
+  offerWait: Record<string, number>
 }
 const actor = (p: Point): Actor => ({ point: { ...p }, path: [], moving: false, facing: 1 })
 export const objectPoint = (game: GameState, id: number, world = DEFAULT_HOMESTEAD_MAP): Point | null => {
@@ -166,6 +168,7 @@ export function createHomestead(
     queued: [],
     festival: 'none',
     festivalStep: 0,
+    offerWait: {},
     unread: true,
     keeper: actor(world.landmarks.home),
     buyer: null,
@@ -299,6 +302,18 @@ export const OFFER_KINDS: readonly OfferKind[] = [
   { name: 'Средний', amount: 6, premium: 1.8 },
   { name: 'Крупный', amount: 9, premium: 1.65 },
 ]
+/**
+ * Взял заказ — следующий покупатель того же вида приходит через столько секунд: малые — сразу, крупные — реже.
+ * Пока крупного ждать, выгодно брать малые и средние, а не копить на один дорогой.
+ */
+export const OFFER_WAIT_SEC: Record<string, number> = { Малый: 0, Средний: 60, Крупный: 180 }
+/** Сколько секунд ещё ждать покупателя этого предложения (0 — можно брать). */
+export const offerWaitLeft = (s: Homestead, id: number) =>
+  Math.max(0, ((s.offerWait[offerKind(id).name] ?? 0) - s.clockMs) / 1000)
+const startOfferWait = (s: Homestead, id: number) => {
+  const kind = offerKind(id).name
+  s.offerWait[kind] = s.clockMs + (OFFER_WAIT_SEC[kind] ?? 0) * 1000
+}
 /** Вид заказа по номеру: номера на доске идут так, что все три вида всегда разные. */
 export const offerKind = (id: number) => OFFER_KINDS[(((id - 101) % 3) + 3) % 3]!
 /**
@@ -361,10 +376,11 @@ function renumberFresh(s: Homestead, before: Set<number>, id: number) {
   s.game.orders.seq = next + 1
 }
 export function takeOrder(s: Homestead, id: number) {
-  if (!s.board) return false
+  if (!s.board || offerWaitLeft(s, id) > 0) return false
   if (s.phase !== 'idle' || s.game.orders.active) return queueOrder(s, id)
   const before = new Set(s.game.orders.offers.map((o) => o.id))
   if (!commands.acceptOrder(s.game, id, s.config).ok) return false
+  startOfferWait(s, id)
   renumberFresh(s, before, id)
   refreshOffers(s)
   // Просмотр уже дал информацию; принятое решение заменяет ознакомительный поход.
@@ -384,10 +400,11 @@ export function takeOrder(s: Homestead, id: number) {
 /** Взять заказ в очередь за текущим: ничего не резервирует, оплата и сорта зафиксированы. */
 function queueOrder(s: Homestead, id: number) {
   const index = s.game.orders.offers.findIndex((o) => o.id === id)
-  if (!canQueueOrder(s) || index < 0) return false
+  if (!canQueueOrder(s) || index < 0 || offerWaitLeft(s, id) > 0) return false
   const before = new Set(s.game.orders.offers.map((o) => o.id))
   const [order] = s.game.orders.offers.splice(index, 1)
   s.queued.push(order!)
+  startOfferWait(s, id)
   fillOffers(s.game, s.config)
   renumberFresh(s, before, id)
   refreshOffers(s)

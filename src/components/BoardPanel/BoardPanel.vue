@@ -20,7 +20,7 @@ const sub = computed(() =>
     ? 'Устанавливается'
     : props.trade.active
       ? 'Заказ выполняется'
-      : `Доступно заказов: ${props.trade.offers.length}`,
+      : `Доступно заказов: ${props.trade.offers.filter((o) => o.wait === 0).length}`,
 )
 /** Уровень доски точками в шапке, как у ульев и цехов. */
 const pips = computed(() =>
@@ -33,8 +33,8 @@ const pips = computed(() =>
       }
     : undefined,
 )
-/** Самая высокая надбавка к лавке среди предложений — её подсвечиваем. */
-const bestBonus = computed(() => Math.max(0, ...props.trade.offers.map((o) => o.bonus)))
+/** «1:20» до прихода покупателя. */
+const waitText = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
 /** Предложения видны, когда доска свободна или можно взять заказ в очередь. */
 const showOffers = computed(
   () => props.trade.owned && !props.trade.pending && (!props.trade.active || props.trade.canQueue),
@@ -141,7 +141,12 @@ const showOffers = computed(
 
       <template v-if="showOffers">
         <h3 class="game-panel__label">{{ trade.active ? 'Можно взять в очередь' : 'Заказы' }}</h3>
-        <article v-for="(offer, i) in trade.offers" :key="offer.id" class="board-panel__offer">
+        <article
+          v-for="(offer, i) in trade.offers"
+          :key="offer.id"
+          class="board-panel__offer"
+          :class="{ 'board-panel__offer--waiting': offer.wait > 0 }"
+        >
           <div class="board-panel__offer-body">
             <h3>{{ offer.customer }}</h3>
             <p v-for="row in offer.rows" :key="row.variety" class="board-panel__want">
@@ -157,23 +162,17 @@ const showOffers = computed(
             <p class="board-panel__pay">
               Оплата {{ coins(offer.reward) }}
               <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-              <small
-                v-if="offer.bonus > 0"
-                class="board-panel__bonus"
-                :class="{ 'board-panel__bonus--best': offer.bonus === bestBonus }"
-                title="Насколько дороже, чем продать тот же мёд в лавке"
-              >
-                +{{ offer.bonus }}% к лавке
-              </small>
             </p>
           </div>
           <button
             class="game-button game-button--primary game-button--small"
             :class="{ 'game-button--hint': hintAccept && i === 0 }"
             :aria-label="`Взять заказ: ${offer.customer}`"
+            :disabled="offer.wait > 0"
+            :title="offer.wait > 0 ? 'Покупатель такого заказа ещё в пути: крупные приходят реже' : undefined"
             @click="$emit('accept', offer.id)"
           >
-            {{ trade.active ? 'В очередь' : 'Взять' }}
+            {{ offer.wait > 0 ? `Через ${waitText(offer.wait)}` : trade.active ? 'В очередь' : 'Взять' }}
           </button>
         </article>
       </template>

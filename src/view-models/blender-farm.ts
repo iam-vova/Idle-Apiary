@@ -31,6 +31,7 @@ import {
   boardPending,
   boardUpgradePrice,
   canQueueOrder,
+  offerWaitLeft,
   isFestivalOrder,
   phaseText,
   reservedInHive,
@@ -273,6 +274,8 @@ export function tradeView(trade: Homestead) {
     },
     offers: orders.offers.map((o) => ({
       ...o,
+      /** Покупатель этого вида ещё не пришёл: секунд до прихода (0 — можно брать). */
+      wait: Math.ceil(offerWaitLeft(trade, o.id)),
       ...sliceOrderInfo(
         game,
         game.orders.offers.find((v) => v.id === o.id)!,

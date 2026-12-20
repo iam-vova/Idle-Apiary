@@ -39,6 +39,7 @@ import {
   buildBoard,
   boardPending,
   takeOrder,
+  offerWaitLeft,
   upgradeBoard,
   boardUpgradePrice,
   availableCoins,
@@ -380,8 +381,10 @@ function tendOrders(
 ) {
   const g = s.game
   if (s.homestead.board && !g.orders.active && s.homestead.phase === 'idle' && g.orders.offers.length) {
-    const best = [...g.orders.offers].sort((a, b) => (prefer ? prefer(b) - prefer(a) : 0) || b.reward - a.reward)[0]!
-    takeOrder(s.homestead, best.id)
+    // покупатель взятого вида приходит не сразу: берём из тех, что уже пришли
+    const ready = g.orders.offers.filter((o) => offerWaitLeft(s.homestead, o.id) === 0)
+    const best = [...ready].sort((a, b) => (prefer ? prefer(b) - prefer(a) : 0) || b.reward - a.reward)[0]
+    if (best) takeOrder(s.homestead, best.id)
   }
   // что отливать, воскоплавка решает сама
 }

@@ -25,6 +25,8 @@ import {
   reservedInHive,
   takeOrder,
   upgradeBoard,
+  offerWaitLeft,
+  OFFER_WAIT_SEC,
 } from './homestead'
 import { createMelter } from './melter'
 
@@ -281,6 +283,17 @@ describe('уровни доски и очередь заказов', () => {
     expect(boardUpgradePrice(none)).toBeNull()
     expect(upgradeBoard(none)).toBe(false)
     expect(none.game.coins).toBe(10_000)
+  })
+  it('после крупного заказа следующий крупный покупатель приходит не сразу, малый — сразу', () => {
+    const s = setup()
+    const of = (name: string) => s.game.orders.offers.find((o) => offerKind(o.id).name === name)!
+    expect(takeOrder(s, of('Крупный').id)).toBe(true)
+    declineOrder(s)
+    expect(offerWaitLeft(s, of('Крупный').id)).toBeCloseTo(OFFER_WAIT_SEC.Крупный!)
+    expect(takeOrder(s, of('Крупный').id)).toBe(false)
+    expect(offerWaitLeft(s, of('Малый').id)).toBe(0)
+    advance(s, OFFER_WAIT_SEC.Крупный! + 1)
+    expect(offerWaitLeft(s, of('Крупный').id)).toBe(0)
   })
   it('уровень 1 — только основной сорт; уровень 2 — другие сорта и смешанный крупный заказ', () => {
     const s = rich(setup())

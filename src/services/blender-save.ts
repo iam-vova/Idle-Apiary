@@ -197,8 +197,12 @@ export function decodeFarm(raw: string | null): FarmParse {
       h.boardLevel = game.melter || keys.some((k) => k === 'candle' || k === 'bar') ? 3 : sorts.size > 1 ? 2 : 1
       h.queued = []
     }
+    // пауза покупателей появилась позже: в старых сохранениях её нет — все приходят сразу
+    if (object(h) && h.offerWait === undefined) h.offerWait = {}
     if (
       !object(h) ||
+      !object(h.offerWait) ||
+      !Object.values(h.offerWait).every(number) ||
       typeof h.board !== 'boolean' ||
       !['none', 'built', 'done'].includes(h.festival) ||
       !integer(h.festivalStep) ||
