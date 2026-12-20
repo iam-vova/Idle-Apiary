@@ -11,7 +11,7 @@ defineEmits<{ open: [] }>()
     class="crank-badge"
     :style="{ left: `${point.x}px`, top: `${point.y}px` }"
     aria-label="Покрутить медогонку"
-    title="Покрутить медогонку самому: переработка ×2"
+    title="Покрутить медогонку самому: мёда ×2"
     @click="$emit('open')"
   >
     <img class="crank-badge__machine" :src="BUILDING_ICONS.extractor" alt="" draggable="false" />

@@ -59,12 +59,12 @@ export function catchSwarm(game: GameState, incomePerMin: number, cfg: Config = 
   return { hiveId: null, coins }
 }
 
-/** Собранная золотая сота: переработка ×2 на COMB_BOOST_SEC (повторная — продлевает). */
+/** Собранная золотая сота: мёда ×2 на COMB_BOOST_SEC (повторная — продлевает). */
 export function collectComb(game: GameState) {
   game.boostUntil = Math.max(game.boostUntil ?? 0, game.time) + COMB_BOOST_SEC
 }
 
-/** Мини-игра медогонки: переработка ×2 на sec секунд (продлевает соту, если она ещё действует). */
+/** Мини-игра медогонки: мёда ×2 на sec секунд (продлевает соту, если она ещё действует). */
 export function collectCrank(game: GameState, sec: number) {
   game.boostUntil = Math.max(game.boostUntil ?? 0, game.time) + sec
 }

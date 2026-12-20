@@ -15,7 +15,7 @@ defineEmits<{ collect: [] }>()
     class="golden-comb"
     :style="{ left: `${point.x}px`, top: `${point.y}px`, '--golden-comb': `url(${combUrl})` }"
     aria-label="Собрать золотую соту"
-    title="Золотая сота: мёд варится вдвое быстрее"
+    title="Золотая сота: мёда вдвое больше"
     @click="$emit('collect')"
   >
     <span class="golden-comb__body">

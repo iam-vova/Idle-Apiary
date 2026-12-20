@@ -1075,7 +1075,7 @@ function catchSwarm(at: { x: number; y: number }) {
 }
 /** Золотая сота у случайного улья; лежит COMB_LIFETIME_SEC, потом тихо гаснет. */
 const comb = ref<{ hiveId: number } | null>(null)
-// --- Мини-игра «Медогонка»: значок над медогонкой не чаще раза в 3,5 мин, награда — переработка ×2 ---
+// --- Мини-игра «Медогонка»: значок над медогонкой не чаще раза в 5 мин, награда — мёда ×2 ---
 const extractorPoint = ref<Point>({ x: -999, y: -999 })
 /** Игровое время (с), с которого значок снова появится. Не сохраняется: после загрузки — через минуту. */
 let crankAt = session.game.time + CRANK_FIRST_SEC
@@ -1094,7 +1094,7 @@ function finishCrank(score: number) {
       : sec % 10 >= 2 && sec % 10 <= 4 && (sec % 100 < 12 || sec % 100 > 14)
         ? 'секунды'
         : 'секунд'
-  say(`Переработка мёда ускорена вдвое на ${sec} ${word}`)
+  say(`Мёда вдвое больше на ${sec} ${word}`)
 }
 /** Сота поймана (вспышка) или погасла сама (тихо тает). */
 const combTaken = ref(false)
@@ -1114,7 +1114,7 @@ function takeComb() {
   comb.value = null
   collectComb(session.game)
   sfx.goldenComb()
-  say(`Золотая сота: ${COMB_BOOST_SEC} секунд мёд варится вдвое быстрее!`)
+  say(`Золотая сота: ${COMB_BOOST_SEC} секунд мёда вдвое больше!`)
   guestCaught('comb')
 }
 /** Сколько секунд ещё действует золотая сота — плашка у монет. */
@@ -1569,7 +1569,7 @@ onBeforeUnmount(() => {
         <i class="game-icon game-icon--coin" aria-hidden="true"></i>
         {{ coins(farm.balance) }}
       </span>
-      <span v-if="boost" class="blender-pilot__boost" :aria-label="`Золотая сота: мёд вдвое быстрее ещё ${boost} с`">
+      <span v-if="boost" class="blender-pilot__boost" :aria-label="`Мёда вдвое больше ещё ${boost} с`">
         Мёд ×2 · {{ boost }} с
       </span>
       <!-- Глава — рядом с монетами: прогресс читается вместе с ресурсами, справа остаются только служебные кнопки. -->

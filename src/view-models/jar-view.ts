@@ -24,11 +24,7 @@ export function jarRewardItems(at: number): JarUnlockItem[] {
   const r = JAR_REWARDS.find((x) => x.at === at)
   if (!r) return []
   const gameIcon = r.coins ? 'coin' : r.bees ? 'bee' : 'star'
-  const text = r.coins
-    ? `+${r.coins} монет`
-    : r.bees
-      ? `+${r.bees} пчелы`
-      : `Переработка ×2 · ${(r.boost ?? 0) / 60} мин`
+  const text = r.coins ? `+${r.coins} монет` : r.bees ? `+${r.bees} пчелы` : `Мёда ×2 · ${(r.boost ?? 0) / 60} мин`
   return [{ icon: 'hive', upgrade: false, gameIcon, text }]
 }
 const BUILDING_NAMES = { extractor: 'Медогонка', shop: 'Лавка', well: 'Колодец' } as const

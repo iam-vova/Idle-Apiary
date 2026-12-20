@@ -212,7 +212,7 @@ function close() {
         <canvas ref="canvas" :style="{ width: `${W}px`, height: `${H}px` }"></canvas>
       </button>
       <p class="crank-game__reward" :class="{ 'crank-game__reward--live': inZone || done }">
-        Мёд в ведре {{ Math.round(score * 100) }}% · переработка ×2 на {{ crankBoostSec(score) }} с
+        Мёд в ведре {{ Math.round(score * 100) }}% · мёда ×2 на {{ crankBoostSec(score) }} с
       </p>
       <div v-if="!done" class="game-bar crank-game__time" role="progressbar" aria-label="Оставшееся время">
         <span class="game-bar__fill" :style="{ width: `${(1 - (crank.time ?? 0) / CRANK_SECONDS) * 100}%` }"></span>

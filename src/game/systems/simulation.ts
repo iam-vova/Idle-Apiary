@@ -30,9 +30,10 @@ export function tick(state: GameState, dt = CONFIG.simulationDtMs / 1000, cfg: C
   const flowers = new Map(state.flowers.map((f) => [f.id, f]))
 
   for (const bee of state.bees) advanceBee(state, bee, dt, hives, flowers, cfg)
-  // золотая сота: переработка нектара в мёд ×2, пока действует
+  // золотая сота и мини-игра медогонки: мёда ×2 — из того же нектара вдвое больше и варится вдвое быстрее
+  // (одна скорость бесполезна: переработка почти никогда не узкое место, упираемся в нектар)
   const boost = (state.boostUntil ?? 0) > state.time ? 2 : 1
-  for (const hive of state.hives) processHive(state, hive, dt * boost, cfg)
+  for (const hive of state.hives) processHive(state, hive, dt * boost, cfg, boost)
   for (const flower of state.flowers) {
     const regen = bedRegen(cfg, flower) * (flower.water > 0 ? cfg.waterRegenFactor : 1)
     flower.nectar = Math.min(bedCapacity(cfg, flower), flower.nectar + regen * dt)
@@ -123,14 +124,15 @@ function advanceBee(
  * Улей, простаивавший на начало тика, стартует в конце тика (как ждущая пчела);
  * следующая партия сразу после завершённой стартует без потери остатка.
  */
-function processHive(state: GameState, hive: Hive, dt: number, cfg: Config): void {
+function processHive(state: GameState, hive: Hive, dt: number, cfg: Config, yieldX = 1): void {
+  const cost = cfg.nectarPerHoney / yieldX
   const duration = processDuration(cfg, state.extractor?.level ?? 0, hive)
   let t = hive.processingProgress === null ? 0 : dt
 
   while (true) {
     if (hive.processingProgress === null) {
-      if (hive.nectar < cfg.nectarPerHoney || hive.honey + 1 > honeyCapacity(cfg, hive)) break
-      hive.nectar -= cfg.nectarPerHoney
+      if (hive.nectar < cost || hive.honey + 1 > honeyCapacity(cfg, hive)) break
+      hive.nectar -= cost
       hive.processingProgress = 0
     }
     const need = duration - hive.processingProgress
