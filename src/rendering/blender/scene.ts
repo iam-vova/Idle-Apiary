@@ -53,17 +53,8 @@ const looped = (data: SkeletonData, name: string, time: number) => {
   const d = data.animations[name]?.duration
   return d ? ((time % d) + d) % d : time
 }
-/** Сенсорный экран (телефон, планшет): здесь GPU и CPU слабее, а кадр без того мелкий. */
-const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
-/** Потолок плотности пикселей: на ретине 1,5 почти не отличим от 2, а рисовать вдвое меньше; на телефоне — ещё меньше. */
-const MAX_DPR = COARSE ? 1.25 : 1.5
-/** Качество масштабирования спрайтов: 'high' на телефоне заметно дороже и почти не виден на мелком экране. */
-const SMOOTHING: ImageSmoothingQuality = COARSE ? 'medium' : 'high'
-/**
- * Минимальный интервал между кадрами, где движутся только актёры (пчёлы, пасечник), — около 30 к/с на телефоне.
- * Движение камеры и смена слоёв рисуются в каждом кадре.
- */
-const ACTOR_FRAME_MS = COARSE ? 30 : 0
+/** Потолок плотности пикселей: на ретине 1,5 почти не отличим от 2, а рисовать вдвое меньше. */
+const MAX_DPR = 1.5
 /** Сколько мёда лавка должна собрать, чтобы пасечник отнёс к ней ящик. */
 const KEEPER_SHOP_BATCH = 4
 
@@ -80,6 +71,8 @@ export interface SceneOptions {
   state?: GameState | null
   /** Звуки фигур на карте: покупатель машет, берёт посылку, пасечник садится на лавку (сцена звук не играет сама). */
   onSound?: (sound: SceneSound) => void
+  /** Нажали на покупателя: точка над его головой на экране; waved — помахал в ответ (стоит и ждёт). */
+  onBuyerTap?: (at: { x: number; y: number }, waved: boolean) => void
   /** Ширина правого края холста, закрытого интерфейсом (колонка панели в альбоме телефона): камера центрирует левее. */
   viewInset?: () => number
 }
@@ -1322,7 +1315,7 @@ export async function createBlenderScene(
     catPainted = true
     g.setTransform(dpr * camera.scale, 0, 0, dpr * camera.scale, dpr * camera.x, dpr * camera.y)
     g.imageSmoothingEnabled = true
-    g.imageSmoothingQuality = SMOOTHING
+    g.imageSmoothingQuality = 'high'
     if (cat) {
       cat.t += dt
       if (cat.caught !== null) cat.caught += dt
@@ -1615,7 +1608,7 @@ export async function createBlenderScene(
     context.fillStyle = 'rgba(255,224,138,.24)'
     context.fill()
     context.shadowColor = 'rgba(255,224,138,.9)'
-    context.shadowBlur = COARSE ? 6 : 16
+    context.shadowBlur = 16
     context.strokeStyle = '#ffe08a'
     context.lineWidth = 4
     context.stroke()
@@ -2231,6 +2224,14 @@ export async function createBlenderScene(
         pointer = null
         return
       }
+      const buyer = hitBuyer(x, y)
+      if (buyer && initial.onBuyerTap) {
+        const p = projectPoint({ ...buyer.pose().point, z: 2.1 })
+        initial.onBuyerTap({ x: camera.x + p.x * camera.scale, y: camera.y + p.y * camera.scale }, buyer.poke())
+        invalidation.invalidateActors()
+        pointer = null
+        return
+      }
       if (canBuildHere()) {
         const site = constructionSite()
         const dx = (x - site.x) / ((frame.width / frame.ortho) * 0.8),
@@ -2263,6 +2264,21 @@ export async function createBlenderScene(
       onSelect(hitCottage(x, y) ? { kind: 'house' } : null)
     }
     pointer = null
+  }
+  /** Покупатель под пальцем — такая же рамка, как у пасечника; ближний к камере — первый. */
+  function hitBuyer(x: number, y: number) {
+    const m = frame.width / frame.ortho
+    let best: Visitor | null = null,
+      bestY = -Infinity
+    for (const { v, role } of visitors) {
+      if (role !== 'buyer' || v.done) continue
+      const p = projectPoint({ ...v.pose().point, z: 0 })
+      if (Math.abs(x - p.x) < 0.45 * m && y > p.y - 1.95 * m && y < p.y + 0.2 * m && p.y > bestY) {
+        best = v
+        bestY = p.y
+      }
+    }
+    return best
   }
   /** Фигура пасечника — прямоугольник от ног до макушки (≈1,8 м), чуть шире плеч. */
   function hitKeeper(x: number, y: number) {
@@ -2370,7 +2386,6 @@ export async function createBlenderScene(
     }
     g.restore()
   }
-  let actorsPaintedAt = -Infinity
   function paint(now: number) {
     if (disposed) return
     raf = requestAnimationFrame(paint)
@@ -2405,12 +2420,11 @@ export async function createBlenderScene(
     const jarKey = goalArt ? goalArt.paint() : ''
     const jarChanged = jarKey !== jarComposed
     if (jarChanged) invalidation.invalidateView()
-    const plan = invalidation.plan(staticKey, cameraMoving, options.playing, now - actorsPaintedAt < ACTOR_FRAME_MS)
+    const plan = invalidation.plan(staticKey, cameraMoving, options.playing)
     if (!plan.actors) {
       metrics(now)
       return
     }
-    actorsPaintedAt = now
     const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
     ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
     // Only clear pixels painted by the preceding actors frame, including antialiased edges.
@@ -2419,7 +2433,7 @@ export async function createBlenderScene(
     ctx!.translate(camera.x, camera.y)
     ctx!.scale(camera.scale, camera.scale)
     ctx!.imageSmoothingEnabled = true
-    ctx!.imageSmoothingQuality = SMOOTHING
+    ctx!.imageSmoothingQuality = 'high'
     if (plan.rebuildStatic) {
       composeStatic(scene)
       staticBuilds++
@@ -2431,7 +2445,7 @@ export async function createBlenderScene(
       backgroundCtx.translate(camera.x, camera.y)
       backgroundCtx.scale(camera.scale, camera.scale)
       backgroundCtx.imageSmoothingEnabled = true
-      backgroundCtx.imageSmoothingQuality = SMOOTHING
+      backgroundCtx.imageSmoothingQuality = 'high'
       backgroundCtx.drawImage(staticCanvas, 0, 0)
       backgroundPaints++
     }
@@ -2722,13 +2736,13 @@ export async function createBlenderScene(
       invalidation.invalidateActors()
       return true
     },
-    /** Чит: покупатель приходит за уже оплаченной посылкой. false — атласов покупателей нет. */
     /** Пасхалка «Медовый танец»: пасечник кружится и машет. */
     keeperDance(seconds = 3) {
       const ok = keeper?.dance(seconds) ?? false
       if (ok) invalidation.invalidateActors()
       return ok
     },
+    /** Чит: покупатель приходит за уже оплаченной посылкой. false — атласов покупателей нет. */
     cheatBuyer() {
       if (!buyerPack) return false
       const m = meeting(),

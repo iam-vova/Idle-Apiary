@@ -64,6 +64,19 @@ describe('покупатели на карте', () => {
     expect(v.done).toBe(true)
   })
 
+  it('нажали на ждущего покупателя — машет в ответ и снова ждёт; идущий не отвлекается', () => {
+    const spot = { at: { x: 2, y: 0 }, face: { x: 1, y: 0 } }
+    const v = createVisitor({ graph, skin, rows: ROWS, exit: { x: 10, y: 0 }, spot, kind: 'buyer' })
+    expect(v.poke()).toBe(false) // ещё идёт
+    run(v, 12)
+    expect(v.poke()).toBe(true)
+    expect(v.pose().anim).toBe('greet')
+    expect(v.poke()).toBe(false) // уже машет
+    run(v, 5)
+    expect(v.pose().anim).toBe('idle')
+    expect(v.waiting).toBe(true)
+  })
+
   it('заказ отменили — уходит без посылки; пасечник задержался — забирает сам', () => {
     const spot = { at: { x: 2, y: 0 }, face: { x: 1, y: 0 } }
     const a = createVisitor({ graph, skin, rows: ROWS, exit: { x: 10, y: 0 }, spot, kind: 'buyer' })

@@ -187,6 +187,39 @@
       0 8px 14px rgba(40, 24, 8, 0.35);
   }
 
+  // Реплика покупателя — облачко над головой, само пропадает
+  &__buyer-line {
+    position: absolute;
+    z-index: 3;
+    max-width: 200px;
+    margin: 0;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.25;
+    color: #4a2f17;
+    text-align: center;
+    pointer-events: none;
+    background: #fffaf0;
+    border: 3px solid #5a3a1e;
+    border-radius: 16px;
+    box-shadow: 0 4px 10px rgba(40, 24, 8, 0.3);
+    translate: -50% -100%;
+    animation: blender-pilot-buyer-line 2.2s ease-out forwards;
+    &::after {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      content: '';
+      background: #fffaf0;
+      border-right: 3px solid #5a3a1e;
+      border-bottom: 3px solid #5a3a1e;
+      transform: translate(-50%, -6px) rotate(45deg);
+    }
+  }
+
   // Заработанные монеты: число всплывает на месте, монетки летят к счёту.
   &__gain {
     position: absolute;
@@ -441,5 +474,25 @@
   // сверху выехало достижение — сообщение встаёт под ним, а не под него (после мобильных правил, чтобы перебить top)
   &__notice--low {
     top: 182px;
+  }
+}
+
+@keyframes blender-pilot-buyer-line {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  12% {
+    opacity: 1;
+    scale: 1.05;
+  }
+  20% {
+    scale: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }

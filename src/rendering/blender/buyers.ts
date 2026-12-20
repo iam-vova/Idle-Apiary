@@ -150,6 +150,8 @@ export function createVisitor(o: VisitorOptions) {
     animTime = 0,
     direction = 2,
     waited = 0,
+    /** Машет в ответ на нажатие игрока (пока ждёт у лавки). */
+    waving = false,
     paid = false,
     handed = false,
     /** Сколько секунд до прихода по часам игры; null — идёт своим шагом. */
@@ -238,8 +240,10 @@ export function createVisitor(o: VisitorOptions) {
       }
       if (step === 'wait') {
         waited += dt
-        play('idle')
+        if (waving && ended()) waving = false
+        if (!waving) play('idle')
         if (paid && waited >= BUYER_RULES.settle && (handed || waited >= BUYER_RULES.handTimeout)) {
+          waving = false
           step = 'take'
           face(o.spot.face)
           play('take')
@@ -295,6 +299,14 @@ export function createVisitor(o: VisitorOptions) {
     cancel() {
       if (paid || step === 'leave' || step === 'gone') return
       leave()
+    },
+    /** Игрок нажал на покупателя: стоит и ждёт — машет в ответ. false — идёт или занят посылкой. */
+    poke() {
+      if (step !== 'wait' || waving) return false
+      waving = true
+      face(o.spot.face)
+      play('greet')
+      return true
     },
     /** Стоит у лавки и ждёт (пора нести посылку). */
     get waiting() {

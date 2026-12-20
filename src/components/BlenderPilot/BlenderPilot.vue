@@ -163,10 +163,6 @@ const valleyCompleted = ref(false)
 if (restored && !JAR) refreshOffers(session.homestead)
 /** Состояние игры не реактивно: счётчик говорит Vue, что оно изменилось. */
 const revision = ref(0)
-/** Как часто ход симуляции обновляет панель (мс); действия игрока обновляют её сразу. */
-const REVISION_MS = 250
-let productionDirty = false
-let revisionAt = -Infinity
 /** Вычисление по состоянию игры: пересчитывается при каждом его изменении. */
 /** Вычисление по состоянию игры: пересчитывается, когда игра сообщает об изменении (revision). */
 const computedFromGame = <T,>(read: () => T) => computed(() => (void revision.value, read()))
@@ -889,6 +885,53 @@ function easterEggs(kind: string) {
   }
 }
 
+// --- Покупатели: нажал — машет и отвечает; три нажатия подряд — оставляет монетку на чай (не чаще раза в минуту) ---
+const BUYER_LINES = [
+  'Липовый есть?',
+  'Мне для бабушки!',
+  'Пахнет-то как!',
+  'А пчёлки не кусаются?',
+  'Ваш мёд — лучший в долине',
+  'Я с того берега пришёл',
+  'Заверните покрепче',
+  'Соседи хвалили',
+  'Дети без мёда не завтракают',
+  'Вкуснее, чем в городе!',
+]
+const TIP_LINES = ['Держите на чай!', 'Это вам за доброту', 'Сдачи не надо!']
+const TIP_COOLDOWN_SEC = 60
+const buyerLine = ref<{ id: number; x: number; y: number; text: string } | null>(null)
+let buyerLineTimer = 0,
+  buyerLineId = 0,
+  buyerTaps = 0,
+  buyerTapAt = 0,
+  tipAt = -Infinity,
+  lastLine = ''
+const pickLine = (lines: readonly string[]) => {
+  const rest = lines.filter((l) => l !== lastLine)
+  return (lastLine = rest[Math.floor(Math.random() * rest.length)]!)
+}
+function buyerTap(at: { x: number; y: number }, waved: boolean) {
+  const now = performance.now()
+  buyerTaps = now - buyerTapAt < 1500 ? buyerTaps + 1 : 1
+  buyerTapAt = now
+  let text = pickLine(BUYER_LINES)
+  if (buyerTaps >= 3 && session.game.time >= tipAt) {
+    buyerTaps = 0
+    tipAt = session.game.time + TIP_COOLDOWN_SEC
+    const coins = 1 + Math.floor(Math.random() * 2)
+    session.game.coins += coins
+    session.game.stats.coinsEarned += coins
+    flyCoins(at, coins)
+    text = pickLine(TIP_LINES)
+    commit()
+  }
+  if (waved) sfx.greet()
+  buyerLine.value = { id: ++buyerLineId, x: at.x, y: at.y, text }
+  clearTimeout(buyerLineTimer)
+  buyerLineTimer = window.setTimeout(() => (buyerLine.value = null), 2200)
+}
+
 function select(value: SceneSelection | null) {
   questLog.value = false
   if (!value) return closePanel()
@@ -1481,13 +1524,7 @@ function step(now: number) {
   ) {
     const order = orderSnapshot()
     const events: GameEvent[] = []
-    if (advanceBlenderProduction(session, (now - previous) * speed.value, events)) productionDirty = true
-    // Панель и подсказки пересчитываются не чаще 4 раз в секунду: на телефоне частые пересчёты Vue заметно грузят кадр.
-    if (productionDirty && now - revisionAt >= REVISION_MS) {
-      productionDirty = false
-      revisionAt = now
-      revision.value++
-    }
+    if (advanceBlenderProduction(session, (now - previous) * speed.value, events)) revision.value++
     flyOrderHoney(order)
     if (JAR) showJarSales(events, now)
     else showShopSales(events, now)
@@ -1585,6 +1622,7 @@ async function mountScene() {
       state: session.game,
       valleyGround,
       onSound: (sound: SceneSound) => sfx[sound](),
+      onBuyerTap: buyerTap,
       viewInset: sidebarInset,
     }
     const next = await createBlenderScene(host.value!, options, select, (share) => {
@@ -1880,6 +1918,15 @@ onBeforeUnmount(() => {
       aria-hidden="true"
       @animationend="landJar(drop.id)"
     ></i>
+    <p
+      v-if="buyerLine"
+      :key="buyerLine.id"
+      class="blender-pilot__buyer-line"
+      :style="{ left: `${buyerLine.x}px`, top: `${buyerLine.y}px` }"
+      aria-live="polite"
+    >
+      {{ buyerLine.text }}
+    </p>
     <p
       v-if="notice"
       class="blender-pilot__notice"
