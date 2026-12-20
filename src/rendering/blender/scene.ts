@@ -1244,17 +1244,6 @@ export async function createBlenderScene(
     size: number
   }
   let sparks: Spark[] = []
-  /**
-   * Пасхалка «Не будите кота»: изредка на крыше дома дремлет котик-пчёлка (ZZZ). Разбудили (5 нажатий на дом) —
-   * подпрыгивает, рассыпает сердечки и улетает. Не разбудили — через пару минут улетает сам.
-   */
-  type RoofCat = { t: number; life: number; wake: number | null }
-  let roofCat: RoofCat | null = null
-  /** Секунды игры до следующего появления: первый раз через 3 минуты, потом раз в 6. */
-  let roofCatIn = 180
-  const ROOF_CAT_LIFE = 120,
-    ROOF_CAT_EVERY = 360
-  const roofPoint = () => (farm.places.has('cottage') ? projectPoint({ ...anchorOf('cottage'), z: 1.9 }) : null)
   const catSize = () => {
     const m = frame.width / frame.ortho
     return { w: CAT_LENGTH * m, h: CAT_HEIGHT * m }
@@ -1306,23 +1295,12 @@ export async function createBlenderScene(
       p.x += (p.vx ?? 0) * dt
     }
     sparks = sparks.filter((p) => p.life > 0)
-    // котик на крыше: появляется по расписанию, спит, просыпается от нажатий
-    if (!roofCat && farm.places.has('cottage') && dt > 0 && (roofCatIn -= dt) <= 0)
-      roofCat = { t: 0, life: ROOF_CAT_LIFE, wake: null }
-    if (roofCat) {
-      roofCat.t += dt
-      if (roofCat.wake !== null) roofCat.wake += dt
-      if (roofCat.wake === null ? roofCat.t > roofCat.life : roofCat.wake > CAUGHT_SEC) {
-        roofCat = null
-        roofCatIn = ROOF_CAT_EVERY
-      }
-    }
     const g = catCtx
     const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
     g.setTransform(1, 0, 0, 1, 0, 0)
     if (catPainted) g.clearRect(0, 0, catCanvas.width, catCanvas.height)
     catPainted = false
-    if (!cat && !swarm && !sparks.length && !roofCat) return
+    if (!cat && !swarm && !sparks.length) return
     catPainted = true
     g.setTransform(dpr * camera.scale, 0, 0, dpr * camera.scale, dpr * camera.x, dpr * camera.y)
     g.imageSmoothingEnabled = true
@@ -1418,65 +1396,12 @@ export async function createBlenderScene(
       g.restore()
     }
     if (swarm) drawSwarm(g, dt, m)
-    if (roofCat) drawRoofCat(g, catData, catPage, m)
     for (const p of sparks) {
       g.globalAlpha = Math.min(1, p.life)
       drawSpark(p.x, p.y, p.size, p.kind)
     }
     g.globalAlpha = 1
     invalidation.invalidateActors()
-  }
-  function drawRoofCat(g: CanvasRenderingContext2D, data: SkeletonData, page: CanvasImageSource, m: number) {
-    const rc = roofCat!,
-      at = roofPoint()
-    if (!at) return
-    const awake = rc.wake !== null
-    // проснулся: подскок, потом улетает вверх и тает
-    const away = awake ? Math.max(0, rc.wake! - HOP_SEC) : 0
-    const x = at.x + away * away * 1.6 * m,
-      y =
-        at.y -
-        away * away * 2.4 * m -
-        (awake ? Math.abs(Math.sin(Math.min(rc.wake! / HOP_SEC, 1) * Math.PI * 2)) * 0.3 * m : 0)
-    const appear = Math.min(1, rc.t / 0.6),
-      fade = awake
-        ? Math.max(0, (rc.wake! / CAUGHT_SEC - 0.7) / 0.3)
-        : rc.wake === null && rc.t > rc.life - 1
-          ? rc.t - (rc.life - 1)
-          : 0
-    g.save()
-    g.globalAlpha = appear * (1 - Math.min(1, fade))
-    g.translate(x, y)
-    // спит: крылья сложены (первый кадр полёта), чуть «дышит»
-    if (!awake) g.scale(1, 1 + Math.sin(rc.t * 2) * 0.025)
-    drawSkeleton(
-      g,
-      data,
-      page,
-      awake ? 'caught-W' : 'fly-W',
-      awake ? Math.min(rc.wake!, HOP_SEC) : 0,
-      { x: 0, y: 0, scale: m / 520 },
-      noSlots,
-      'W',
-    )
-    g.restore()
-    if (!awake) {
-      // Z z z — всплывают над котиком
-      g.save()
-      g.fillStyle = '#fff6d6'
-      g.strokeStyle = 'rgba(74, 47, 23, 0.6)'
-      g.lineWidth = 0.04 * m
-      for (let i = 0; i < 3; i++) {
-        const k = (rc.t * 0.5 + i / 3) % 1
-        g.globalAlpha = appear * Math.sin(k * Math.PI)
-        g.font = `900 ${(0.32 + k * 0.25) * m}px Nunito, sans-serif`
-        const zx = x + (0.5 + k * 0.6) * m,
-          zy = y - (0.6 + k * 1.2) * m
-        g.strokeText('z', zx, zy)
-        g.fillText('z', zx, zy)
-      }
-      g.restore()
-    }
   }
   const swarmRadius = () => (frame.width / frame.ortho) * 0.9
   function drawSwarm(g: CanvasRenderingContext2D, dt: number, m: number) {
@@ -2777,32 +2702,6 @@ export async function createBlenderScene(
       return true
     },
     /** Чит: покупатель приходит за уже оплаченной посылкой. false — атласов покупателей нет. */
-    /** Пасхалка: разбудить котика на крыше. false — его там нет или уже проснулся. Возвращает точку на экране. */
-    wakeRoofCat(): { x: number; y: number } | null {
-      if (!roofCat || roofCat.wake !== null) return null
-      roofCat.wake = 0
-      const at = roofPoint()!
-      const m = frame.width / frame.ortho
-      for (let i = 0; i < 14; i++)
-        sparks.push({
-          x: at.x + (Math.random() - 0.5) * m,
-          y: at.y - Math.random() * 0.6 * m,
-          vx: (Math.random() - 0.5) * 0.8 * m,
-          vy: -(0.4 + Math.random() * 0.6) * m,
-          life: 1.2 + Math.random() * 0.6,
-          kind: 'heart',
-          size: (0.12 + Math.random() * 0.08) * m,
-        })
-      invalidation.invalidateActors()
-      return { x: camera.x + at.x * camera.scale, y: camera.y + at.y * camera.scale }
-    },
-    /** Чит: котик сразу на крыше. */
-    cheatRoofCat() {
-      if (!farm.places.has('cottage')) return false
-      roofCat = { t: 0, life: ROOF_CAT_LIFE, wake: null }
-      invalidation.invalidateActors()
-      return true
-    },
     /** Пасхалка «Медовый танец»: пасечник кружится и машет. */
     keeperDance(seconds = 3) {
       const ok = keeper?.dance(seconds) ?? false

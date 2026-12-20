@@ -11,7 +11,7 @@ import trophy from '../assets/game-icons/trophy.webp'
  */
 const KEY = 'idle-apiary.achievements'
 
-export type AchievementGroup = 'farm' | 'stories' | 'cat' | 'secret'
+export type AchievementGroup = 'farm' | 'stories' | 'cat' | 'fun'
 export interface Achievement {
   id: string
   group: AchievementGroup
@@ -23,7 +23,7 @@ export const ACHIEVEMENT_GROUPS: Record<AchievementGroup, string> = {
   farm: 'Хозяйство',
   stories: 'Медовые истории',
   cat: 'Гости пасеки',
-  secret: 'Секреты',
+  fun: 'Забавы',
 }
 
 export const ACHIEVEMENTS: readonly Achievement[] = [
@@ -52,13 +52,12 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
     title: 'Удачный денёк',
     text: 'Поймать котика, рой и соту за одно прохождение',
   },
-  // пасхалки: пока не найдены — «???», открываются не правилом, а находкой на карте (unlockSecret)
-  { id: 'roof-cat', group: 'secret', title: 'Не будите кота', text: 'Разбудить котика, дремлющего на крыше дома' },
-  { id: 'wish-well', group: 'secret', title: 'Колодец желаний', text: 'Бросить монетку в колодец' },
-  { id: 'keeper-dance', group: 'secret', title: 'Медовый танец', text: 'Уговорить пасечника станцевать' },
+  // открываются не правилом, а нажатиями на карте (unlockTapAchievement)
+  { id: 'wish-well', group: 'fun', title: 'Колодец желаний', text: 'Нажать на колодец 7 раз подряд' },
+  { id: 'keeper-dance', group: 'fun', title: 'Медовый танец', text: 'Нажать на пасечника 10 раз подряд' },
 ]
-/** Пасхалки, найденные на карте. */
-export type SecretId = 'roof-cat' | 'wish-well' | 'keeper-dance'
+/** Достижения за нажатия на карте. */
+export type TapAchievementId = 'wish-well' | 'keeper-dance'
 
 const ICONS = import.meta.glob<string>('../assets/achievements/*.webp', { eager: true, import: 'default' })
 const icon = (name: string) => ICONS[`../assets/achievements/${name}.webp`]
@@ -157,8 +156,7 @@ const RULES: Record<string, (c: AchievementContext) => boolean> = {
   'swarm-first': ({ swarms = 0 }) => swarms >= 1,
   'comb-first': ({ combs = 0 }) => combs >= 1,
   'lucky-day': ({ run = [] }) => (['cat', 'swarm', 'comb'] as const).every((e) => run.includes(e)),
-  // пасхалки открываются находкой (unlockSecret), не проверкой состояния
-  'roof-cat': () => false,
+  // открываются нажатиями (unlockTapAchievement), не проверкой состояния
   'wish-well': () => false,
   'keeper-dance': () => false,
 }
@@ -185,8 +183,8 @@ export function unlockAchievements(store: AchievementStore, context: Achievement
   return fresh
 }
 
-/** Пасхалка найдена: открыть секретное достижение (сохранять — вызывающему). null — уже было. */
-export function unlockSecret(store: AchievementStore, id: SecretId): Achievement | null {
+/** Открыть достижение за нажатия (сохранять — вызывающему). null — уже было. */
+export function unlockTapAchievement(store: AchievementStore, id: TapAchievementId): Achievement | null {
   if (store.unlocked[id]) return null
   store.unlocked[id] = Date.now()
   return ACHIEVEMENTS.find((a) => a.id === id)!
