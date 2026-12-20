@@ -1065,10 +1065,13 @@ function catchSwarm(at: { x: number; y: number }) {
 }
 /** Золотая сота у случайного улья; лежит COMB_LIFETIME_SEC, потом тихо гаснет. */
 const comb = ref<{ hiveId: number } | null>(null)
+/** Сота поймана (вспышка) или погасла сама (тихо тает). */
+const combTaken = ref(false)
 let combTimer: ReturnType<typeof setTimeout> | undefined
 function showComb() {
   const hives = session.game.hives
   if (comb.value || !hives.length) return false
+  combTaken.value = false
   comb.value = { hiveId: hives[Math.floor(Math.random() * hives.length)]!.id }
   clearTimeout(combTimer)
   combTimer = setTimeout(() => (comb.value = null), COMB_LIFETIME_SEC * 1000)
@@ -1076,6 +1079,7 @@ function showComb() {
 }
 function takeComb() {
   clearTimeout(combTimer)
+  combTaken.value = true
   comb.value = null
   collectComb(session.game)
   sfx.goldenComb()
@@ -1619,7 +1623,9 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <GoldenComb v-if="comb && ready" :point="hivePoint(comb.hiveId)" @collect="takeComb" />
+    <Transition :name="combTaken ? 'golden-comb--take' : 'golden-comb--fade'">
+      <GoldenComb v-if="comb && ready" :point="hivePoint(comb.hiveId)" @collect="takeComb" />
+    </Transition>
     <MapMarkers
       :honey="ready && !farm.shopOwned ? honeyBubbles : []"
       :water="mapActive ? waterBubbles : []"
