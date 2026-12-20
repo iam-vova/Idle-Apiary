@@ -654,14 +654,14 @@ function showJarSales(events: GameEvent[], now: number) {
   }
   jarSales.clear()
 }
-/** Кампания: лавка продала мёд — монеты летят от лавки к счётчику, раз в 1,5 с суммой за это время. */
+/** Кампания: лавка продала мёд — монеты летят от лавки к счётчику, раз в 1,5 с суммой за это время, без звона. */
 let shopSales = 0
 let shopSalesAt = 0
 function showShopSales(events: GameEvent[], now: number) {
   for (const e of events) if (e.type === 'honey' && e.by === 'shop') shopSales += e.coins
   if (shopSales <= 0 || now - shopSalesAt < 1500 || !scene) return
   shopSalesAt = now
-  flyCoins(scene.placeScreenPoint('shop', 1.6), shopSales)
+  flyCoins(scene.placeScreenPoint('shop', 1.6), shopSales, true)
   shopSales = 0
 }
 /** Видимое наполнение банки: плавно догоняет долетевший мёд. */

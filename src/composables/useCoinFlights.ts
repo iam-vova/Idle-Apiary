@@ -9,6 +9,8 @@ export interface CoinFlight extends Point {
   dx: number
   dy: number
   delay: number
+  /** Без звука при прилёте: фоновые доходы (лавка продаёт сама) не звенят. */
+  quiet?: boolean
 }
 export interface CoinGain extends Point {
   id: number
@@ -34,7 +36,7 @@ export function useCoinFlights(
   let nextId = 0
   let pulseTimer: ReturnType<typeof setTimeout> | undefined
 
-  function fly(from: Point, amount: number) {
+  function fly(from: Point, amount: number, quiet = false) {
     if (amount <= 0) return
     const gain = ++nextId
     gains.value = [...gains.value, { id: gain, ...from, amount }]
@@ -55,7 +57,7 @@ export function useCoinFlights(
     const coins = Array.from({ length: count }, (_, i) => {
       const x = from.x + ((i % 3) - 1) * 14
       const y = from.y - Math.floor(i / 3) * 10
-      return { id: ++nextId, x, y, dx: to.x - x, dy: to.y - y, delay: i * 60 }
+      return { id: ++nextId, x, y, dx: to.x - x, dy: to.y - y, delay: i * 60, quiet }
     })
     flights.value = [...flights.value, ...coins]
 
@@ -74,8 +76,9 @@ export function useCoinFlights(
   }
 
   const land = (id: number) => {
+    const quiet = flights.value.find((c) => c.id === id)?.quiet
     flights.value = flights.value.filter((c) => c.id !== id)
-    onLand?.()
+    if (!quiet) onLand?.()
   }
 
   onBeforeUnmount(() => clearTimeout(pulseTimer))
