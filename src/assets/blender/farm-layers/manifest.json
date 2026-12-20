@@ -1929,46 +1929,6 @@
       806,
       874
     ],
-    "statue-prop-1-302bcf54cf87.webp": [
-      1700,
-      642
-    ],
-    "statue-prop-1-shadow-236a782dbfd9.webp": [
-      1680,
-      682
-    ],
-    "statue-prop-2-85f59d543f6c.webp": [
-      1931,
-      701
-    ],
-    "statue-prop-2-shadow-a4df00e6ca58.webp": [
-      1933,
-      709
-    ],
-    "statue-prop-3-974d3022f146.webp": [
-      1614,
-      459
-    ],
-    "statue-prop-3-shadow-bb8d60cbf648.webp": [
-      1617,
-      478
-    ],
-    "statue-prop-4-21c982aad9d2.webp": [
-      2082,
-      609
-    ],
-    "statue-prop-4-shadow-9aea4d41fb84.webp": [
-      2072,
-      578
-    ],
-    "statue-prop-5-3ad22e716af5.webp": [
-      1818,
-      682
-    ],
-    "statue-prop-5-shadow-f44ba6c02f25.webp": [
-      1819,
-      699
-    ],
     "cover-well-a4f8e5457c0b.webp": [
       1839,
       688
@@ -2755,28 +2715,7 @@
   "statue": {
     "workshop": "wax-melter-050fdb27db42.webp",
     "workshopShadow": "wax-melter-shadow-1b40ae565010.webp",
-    "props": [
-      {
-        "image": "statue-prop-1-302bcf54cf87.webp",
-        "shadow": "statue-prop-1-shadow-236a782dbfd9.webp"
-      },
-      {
-        "image": "statue-prop-2-85f59d543f6c.webp",
-        "shadow": "statue-prop-2-shadow-a4df00e6ca58.webp"
-      },
-      {
-        "image": "statue-prop-3-974d3022f146.webp",
-        "shadow": "statue-prop-3-shadow-bb8d60cbf648.webp"
-      },
-      {
-        "image": "statue-prop-4-21c982aad9d2.webp",
-        "shadow": "statue-prop-4-shadow-9aea4d41fb84.webp"
-      },
-      {
-        "image": "statue-prop-5-3ad22e716af5.webp",
-        "shadow": "statue-prop-5-shadow-f44ba6c02f25.webp"
-      }
-    ]
+    "props": []
   },
   "solids": [
     [
