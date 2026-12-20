@@ -44,13 +44,14 @@ function onlyDependsOn(dir: string, allowed: string[]) {
 
 describe('границы слоёв', () => {
   it('game — только game', () => onlyDependsOn('game', ['game']))
-  it('rendering — только game', () => onlyDependsOn('rendering', ['game', 'rendering', 'assets']))
-  it('view-models — game, без Vue и Pixi', () => onlyDependsOn('view-models', ['game', 'view-models']))
+  it('rendering — только game', () => onlyDependsOn('rendering', ['game', 'rendering', 'assets', 'i18n']))
+  it('view-models — game, без Vue и Pixi', () => onlyDependsOn('view-models', ['game', 'view-models', 'i18n']))
   it('audio самостоятелен', () => onlyDependsOn('audio', ['audio']))
   it('services не знают о компонентах', () =>
-    onlyDependsOn('services', ['game', 'rendering', 'view-models', 'audio', 'assets', 'services']))
+    onlyDependsOn('services', ['game', 'rendering', 'view-models', 'audio', 'assets', 'services', 'i18n']))
   it('composables не знают о компонентах', () =>
-    onlyDependsOn('composables', ['game', 'view-models', 'audio', 'services', 'composables', 'vue']))
+    onlyDependsOn('composables', ['game', 'view-models', 'audio', 'services', 'composables', 'vue', 'i18n']))
+  it('i18n самостоятелен', () => onlyDependsOn('i18n', ['i18n']))
 
   it('game детерминирован: нет часов, случайности и браузера', () => {
     for (const f of layer('game')) {

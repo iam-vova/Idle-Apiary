@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { formatNumber } from '../../i18n'
 import {
   ACHIEVEMENTS,
   ACHIEVEMENT_GROUPS,
@@ -19,7 +20,6 @@ const props = defineProps<{
   progress?: Record<string, { now: number; goal: number }>
 }>()
 defineEmits<{ close: [] }>()
-const number = new Intl.NumberFormat('ru-RU')
 // открытые после прошлого просмотра коллекции светятся, пока окно открыто
 const seenAt = loadAchievementsSeen()
 onMounted(() => saveAchievementsSeen())
@@ -36,7 +36,7 @@ const badges = computed(() =>
       icon: achievementIcon(a, open),
       name: a.title,
       text: `${a.text}.`,
-      status: open ? 'Достижение получено' : p ? `${number.format(p.now)} / ${number.format(p.goal)}` : '',
+      status: open ? 'Достижение получено' : p ? `${formatNumber(p.now)} / ${formatNumber(p.goal)}` : '',
       share: p && `${(p.now / p.goal) * 100}%`,
     }
   }),

@@ -14,5 +14,8 @@ import './styles/game-button.scss'
 import './styles/game-panel.scss'
 import { createApp } from 'vue'
 import BlenderPilot from './components/BlenderPilot/BlenderPilot.vue'
+import { initLocale } from './services/locale'
+
+initLocale()
 
 createApp(BlenderPilot).mount('#app')

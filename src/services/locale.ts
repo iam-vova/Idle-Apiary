@@ -1,0 +1,54 @@
+import { isLocale, resolveLocale, setLocale, type Locale } from '../i18n'
+import { safeStorage } from './storage'
+
+const LANG_KEY = 'idle-apiary.lang'
+
+interface CrazyGamesWindow {
+  CrazyGames?: { SDK?: { user?: { systemInfo?: { locale?: unknown } } } }
+}
+
+function savedLocale(): Locale | null {
+  try {
+    const value = safeStorage().getItem(LANG_KEY)
+    return value && isLocale(value) ? value : null
+  } catch {
+    return null
+  }
+}
+
+function platformLocales(): string[] {
+  const result: string[] = []
+  try {
+    const sdkLocale = (window as unknown as CrazyGamesWindow).CrazyGames?.SDK?.user?.systemInfo?.locale
+    if (typeof sdkLocale === 'string') result.push(sdkLocale)
+  } catch {
+    // SDK недоступен
+  }
+  if (typeof navigator !== 'undefined') {
+    if (Array.isArray(navigator.languages)) result.push(...navigator.languages)
+    if (navigator.language) result.push(navigator.language)
+  }
+  return result
+}
+
+function applyLocale(locale: Locale) {
+  setLocale(locale)
+  if (typeof document !== 'undefined') document.documentElement.lang = locale
+}
+
+/** Выбирает язык при запуске: сохранённый выбор → язык платформы → браузер. */
+export function initLocale(): Locale {
+  const locale = savedLocale() ?? resolveLocale(platformLocales())
+  applyLocale(locale)
+  return locale
+}
+
+/** Явный выбор игрока: запоминается между запусками. */
+export function chooseLocale(locale: Locale) {
+  try {
+    safeStorage().setItem(LANG_KEY, locale)
+  } catch {
+    // хранилище недоступно — язык всё равно сменится до перезагрузки
+  }
+  applyLocale(locale)
+}

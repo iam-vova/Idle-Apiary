@@ -57,6 +57,17 @@
       align-items: center;
     }
   }
+  // выбор языка — активный язык подсвечен
+  &__langs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-end;
+  }
+  &__lang--active {
+    background: #f6c453;
+    box-shadow: inset 0 0 0 2px #5a3a1e;
+  }
   // переходы — две кнопки одной ширины
   &__nav {
     display: grid;

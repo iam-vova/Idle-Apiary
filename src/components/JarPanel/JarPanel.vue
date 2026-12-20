@@ -3,6 +3,7 @@ import { BUILDING_HELP } from '../../services/building-help'
 import { JAR_RULES } from '../../game/slice/jar'
 import { coins, perMinute } from '../../view-models/blender-farm'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { formatNumber } from '../../i18n'
 import { milestoneItems, type JarView } from '../../view-models/jar-view'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { lookIcon } from '../../services/look-icons'
@@ -17,8 +18,7 @@ defineEmits<{ share: [value: number]; finish: []; close: [] }>()
 const items = (at: number) => milestoneItems(props.jar.statue, at)
 const nextItems = computed(() => (props.jar.next ? items(props.jar.next.at) : []))
 // с десятыми и вниз: «24,9%» не обещает отметку 25%, пока её не прошли
-const percentFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 })
-const percent = computed(() => percentFormat.format(Math.floor(props.jar.fill * 1000) / 10))
+const percent = computed(() => formatNumber(Math.floor(props.jar.fill * 1000) / 10, { maximumFractionDigits: 1 }))
 /**
  * Отметка пройдена при открытой панели (звук, праздник у банки и подсветка магазина — в BlenderPilot):
  * 0–250 мс вспышка шкалы, 250–850 мс плитки открытого по очереди, до 3 с — на золотистом фоне,

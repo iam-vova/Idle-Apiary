@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { lookIcon } from '../../services/look-icons'
 import { computed } from 'vue'
+import { formatNumber } from '../../i18n'
 import { coins as formatCoins } from '../../view-models/blender-farm'
 import type { BuildOption } from '../../services/blender-build'
 import type { TutorialHint } from '../../view-models/blender-hint'
@@ -55,7 +56,6 @@ const later = computed(() =>
     .slice(0, 2)
     .map((at) => ({ at, options: visible.value.filter((o) => o.lockedAt === at) })),
 )
-const percent = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 })
 /** Сколько монет не хватает; 0 — хватает. Пока не хватает, постройку не выбрать. */
 const short = (o: BuildOption) => Math.max(0, (o.price ?? 0) - props.coins)
 /** Постройки — миниатюрами своих моделей, как в шапках панелей. */
@@ -126,7 +126,8 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
             <p>
               Доступно при {{ Math.round(group.at * 100) }}% {{ goalOf ?? 'банки' }}
               <span v-if="i === 0 && goalFill !== undefined">
-                {{ percent.format(Math.floor(goalFill * 1000) / 10) }}% / {{ Math.round(group.at * 100) }}%
+                {{ formatNumber(Math.floor(goalFill * 1000) / 10, { maximumFractionDigits: 1 }) }}% /
+                {{ Math.round(group.at * 100) }}%
               </span>
             </p>
             <span v-if="i === 0 && goalFill !== undefined" class="build-panel__group-bar">

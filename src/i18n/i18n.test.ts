@@ -1,0 +1,69 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { formatNumber, getLocale, messageKeys, onLocaleChange, resolveLocale, setLocale, setReadTracker, t } from '.'
+
+afterEach(() => {
+  setLocale('ru')
+  setReadTracker(undefined)
+})
+
+describe('i18n', () => {
+  it('переводит ключи и подставляет параметры', () => {
+    expect(t('settings.title')).toBe('Настройки')
+    expect(t('settings.restartConfirm', { story: 'Луг' })).toContain('«Луг»')
+    setLocale('en')
+    expect(t('settings.title')).toBe('Settings')
+    expect(t('settings.enableNamed', { name: 'Music' })).toBe('Turn on: Music')
+  })
+
+  it('склоняет по-русски', () => {
+    expect(t('units.jars', { count: 1 })).toBe('1 банка')
+    expect(t('units.jars', { count: 2 })).toBe('2 банки')
+    expect(t('units.jars', { count: 5 })).toBe('5 банок')
+    expect(t('units.jars', { count: 11 })).toBe('11 банок')
+    expect(t('units.jars', { count: 21 })).toBe('21 банка')
+    expect(t('units.jars', { count: 1.5 })).toBe('1,5 банки')
+  })
+
+  it('склоняет по-английски', () => {
+    setLocale('en')
+    expect(t('units.jars', { count: 1 })).toBe('1 jar')
+    expect(t('units.jars', { count: 0 })).toBe('0 jars')
+    expect(t('units.jars', { count: 1200 })).toBe('1,200 jars')
+  })
+
+  it('форматирует числа по языку', () => {
+    expect(formatNumber(12345.6, { maximumFractionDigits: 1 }).replace(/\s/g, ' ')).toBe('12 345,6')
+    setLocale('en')
+    expect(formatNumber(12345.6, { maximumFractionDigits: 1 })).toBe('12,345.6')
+  })
+
+  it('выбирает язык из кандидатов', () => {
+    expect(resolveLocale(['ru-RU', 'en'])).toBe('ru')
+    expect(resolveLocale(['de-DE', 'en_GB'])).toBe('en')
+    expect(resolveLocale(['de', 'fr'])).toBe('en')
+    expect(resolveLocale([undefined, null, ' RU '])).toBe('ru')
+    expect(resolveLocale([])).toBe('en')
+  })
+
+  it('возвращает ключ для неизвестного сообщения', () => {
+    expect(t('nope.missing' as never)).toBe('nope.missing')
+  })
+
+  it('оповещает о смене языка и отмечает чтение', () => {
+    const seen: string[] = []
+    let reads = 0
+    const off = onLocaleChange((locale) => seen.push(locale))
+    setReadTracker(() => reads++)
+    setLocale('en')
+    setLocale('en')
+    off()
+    setLocale('ru')
+    expect(seen).toEqual(['en'])
+    getLocale()
+    expect(reads).toBeGreaterThan(0)
+  })
+
+  it('словари содержат одинаковые ключи', () => {
+    expect(messageKeys('en')).toEqual(messageKeys('ru'))
+  })
+})

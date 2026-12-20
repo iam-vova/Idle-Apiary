@@ -1,3 +1,4 @@
+import { formatNumber } from '../i18n'
 import { hiveWaxCap } from '../game/slice/statue'
 import { MANUAL_SALE_BONUS } from '../game/systems/orders'
 import * as commands from '../game/commands/commands'
@@ -308,7 +309,7 @@ export function tradeView(trade: Homestead) {
 export type TradeView = ReturnType<typeof tradeView>
 
 /** Монеты с разделителем тысяч: 27 743. */
-export const coins = (n: number) => new Intl.NumberFormat('ru-RU').format(Math.round(n))
+export const coins = (n: number) => formatNumber(Math.round(n))
 
 /** Темп в минуту: до десятых, с запятой. */
-export const perMinute = (n: number) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(n)
+export const perMinute = (n: number) => formatNumber(n, { maximumFractionDigits: 1 })
