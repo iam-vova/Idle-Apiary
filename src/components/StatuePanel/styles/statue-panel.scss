@@ -39,6 +39,15 @@
       filter: saturate(0.4);
     }
   }
+  // «Лепить» — низкая кнопка: карточка доступной детали той же высоты, что и остальные
+  &__make {
+    flex: none;
+    min-height: 32px;
+    padding: 0 14px;
+    font-size: 14px;
+    border-width: 2px;
+    border-radius: 11px;
+  }
   &__part-text {
     display: flex;
     flex: 1;

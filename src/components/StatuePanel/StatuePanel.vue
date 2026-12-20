@@ -109,14 +109,14 @@ defineEmits<{
             >
               <b>{{ part.title }}</b>
               <small v-if="part.state !== 'done'">
-                {{ part.bars }} брусков
-                <template v-if="part.coins">· {{ part.coins }} монет</template>
-                · {{ part.note }}
+                {{
+                  [`${part.bars} брусков`, part.coins && `${part.coins} монет`, part.note].filter(Boolean).join(' · ')
+                }}
               </small>
             </span>
             <button
               v-if="part.state === 'ready'"
-              class="game-button game-button--primary game-button--small"
+              class="game-button game-button--primary game-button--small statue-panel__make"
               :disabled="!ready"
               @click="$emit('part', part.id)"
             >

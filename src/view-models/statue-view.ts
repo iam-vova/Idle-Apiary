@@ -21,7 +21,7 @@ const BLOCK_TEXT: Record<
 > = {
   pedestal: () => 'Сначала постамент',
   busy: () => 'Лепится другая',
-  workshop: (n) => `Воскоплавка ур. ${n.workshop}`,
+  workshop: (n) => `Требуется воскоплавка ур. ${n.workshop}`,
   parts: () => 'Сначала все детали',
   wax: (n) => `Не хватает ${n.bars - n.have}`,
   coins: (n) => `Нужно ${n.coins} монет`,
@@ -54,7 +54,8 @@ export function statueView(game: GameState) {
       title: p.title,
       state: block ? 'locked' : 'ready',
       gated: block === 'workshop' || block === 'parts' || block === 'pedestal',
-      note: block ? BLOCK_TEXT[block]({ ...need, have }) : 'Можно начать',
+      // доступная — без подписи: есть кнопка «Лепить»
+      note: block ? BLOCK_TEXT[block]({ ...need, have }) : '',
     }
   })
   const craft = s.craft ? STATUE_PARTS.find((p) => p.id === s.craft!.part)! : null

@@ -285,7 +285,19 @@
     margin: 0 -14px -14px;
     padding: 0 14px 14px;
     overflow-y: auto;
+    // полоса прокрутки — тонкая, медовая на прозрачном, в тон рамкам панели
     scrollbar-width: thin;
+    scrollbar-color: rgba(138, 98, 56, 0.45) transparent;
     border-radius: 0 0 20px 20px;
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: rgba(138, 98, 56, 0.45);
+      border-radius: 3px;
+    }
   }
 }
