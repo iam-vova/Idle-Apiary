@@ -105,6 +105,7 @@ import {
   availableEvents,
   boostLeft,
   catCoins,
+  catJarHoney,
   catchSwarm as catchSwarmEvent,
   collectComb,
   eventDelay,
@@ -611,8 +612,12 @@ let jarHeld = 0,
   jarShown: number | null = null
 const JAR_FLIGHT_MS = 900
 function flyToJar(hiveId: number, amount: number) {
+  flyToJarFrom(hivePoint(hiveId), amount)
+}
+/** Мёд летит в банку из точки на экране; банка показывает его, когда долетит. */
+function flyToJarFrom(from: { x: number; y: number }, amount: number) {
   if (amount <= 0) return
-  flyJar(hivePoint(hiveId), amount)
+  flyJar(from, amount)
   jarHeld += amount
   setTimeout(() => (jarHeld = Math.max(0, jarHeld - amount)), JAR_FLIGHT_MS)
 }
@@ -1015,6 +1020,16 @@ function guestCaught(kind: MapEvent) {
   persist()
 }
 function catchCat(at: { x: number; y: number }) {
+  // в «Большой банке» котик несёт мёд к цели — прямо в банку (у статуи — монеты, как в кампании)
+  const pot = GOAL === 'jar' ? session.game.jar : undefined
+  if (JAR && pot) {
+    const honey = Math.min(catJarHoney(jar.value.honeyPerMin), Math.max(0, jar.value.target - pot.filled))
+    pot.filled += honey
+    sfx.cat()
+    flyToJarFrom(at, honey)
+    say(`Котик-пчёлка принёс ${honey} мёда в банку!`)
+    return guestCaught('cat')
+  }
   const coins = catCoins(farm.value.incomePerMin)
   session.game.coins += coins
   session.game.stats.coinsEarned += coins
