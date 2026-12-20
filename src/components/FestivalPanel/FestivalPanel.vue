@@ -6,6 +6,7 @@ import type { Good } from '../../game/model/state'
 import { FESTIVAL, type FestivalStage } from '../../game/slice/homestead'
 import { WAX_GOODS } from '../../game/slice/melter'
 import PanelHead from '../PanelHead/PanelHead.vue'
+import { GOODS_ICONS } from '../../services/goods-icons'
 
 const props = defineProps<{
   stage: FestivalStage
@@ -42,7 +43,7 @@ const sub = computed(() =>
 </script>
 
 <template>
-  <div class="festival-panel">
+  <div class="festival-panel" :class="{ 'festival-panel--party': stage !== 'done' }">
     <PanelHead :help="BUILDING_HELP.festival" title="Медовый фестиваль" :sub="sub" @close="$emit('close')">
       <i class="game-icon game-icon--star" aria-hidden="true"></i>
     </PanelHead>
@@ -55,21 +56,48 @@ const sub = computed(() =>
       </template>
 
       <template v-else>
-        <!-- этапы подготовки: пройденные — галочкой, текущий — с описанием -->
+        <!-- этапы подготовки: пройденный — зелёная галочка, текущий — золотой маркер, будущий — приглушённый -->
         <ol class="festival-panel__steps">
           <li
             v-for="(s, i) in FESTIVAL.steps"
             :key="s.title"
-            :class="{ 'is-done': i < step, 'is-current': i === step }"
+            class="festival-panel__step"
+            :class="{ 'festival-panel__step--done': i < step, 'festival-panel__step--current': i === step }"
           >
-            {{ i < step ? '✓' : `${i + 1}.` }} {{ s.title }}
+            <span class="festival-panel__marker" aria-hidden="true">
+              <i v-if="i < step" class="festival-panel__check"></i>
+              <template v-else>{{ i + 1 }}</template>
+            </span>
+            {{ s.title }}
           </li>
         </ol>
-        <p class="game-panel__text">{{ current.text }} Собирается, как заказ.</p>
+        <p class="game-panel__text">{{ current.text }}</p>
         <ul class="festival-panel__list">
-          <li v-for="row in rows" :key="row.good" class="festival-panel__row">
-            <span class="festival-panel__name">{{ row.name }}</span>
-            <span class="festival-panel__count">{{ row.have }} / {{ row.need }}</span>
+          <li
+            v-for="row in rows"
+            :key="row.good"
+            class="festival-panel__row"
+            :class="{ 'festival-panel__row--full': row.have >= row.need }"
+          >
+            <span class="festival-panel__name">
+              <img
+                v-if="row.good === 'candle' || row.good === 'bar'"
+                class="festival-panel__good"
+                :src="GOODS_ICONS[row.good]"
+                alt=""
+              />
+              <i
+                v-else
+                class="game-icon game-icon--jar"
+                :class="`festival-panel__jar--${row.good}`"
+                aria-hidden="true"
+              ></i>
+              {{ row.name }}
+            </span>
+            <span class="festival-panel__count">
+              <i v-if="row.have >= row.need" class="festival-panel__check" aria-label="готово"></i>
+              {{ row.have }} / {{ row.need }}
+            </span>
             <div
               class="game-bar"
               role="progressbar"

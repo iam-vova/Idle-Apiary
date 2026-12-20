@@ -1,25 +1,77 @@
-// Панель площадки фестиваля: праздничный набор мёда трёх сортов.
+// Панель площадки фестиваля: три этапа подготовки (мёд, свечи и бруски, праздничный набор) — финал кампании.
 .festival-panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  // этапы подготовки: пройденные — зелёные с галочкой, текущий — жирный
+  // финальная глава — праздничнее: гирлянда флажков над этапами
+  &--party &__steps::before {
+    display: block;
+    height: 18px;
+    margin-bottom: 2px;
+    content: '';
+    background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='88' height='18'><path d='M0 2 Q44 7 88 2' stroke='%238a5a1c' stroke-width='1.5' fill='none'/><path d='M3 3 L19 4 L11 16Z' fill='%23e9824a'/><path d='M25 4.5 L41 5 L33 17Z' fill='%23f2b04a'/><path d='M47 5 L63 4.5 L55 17Z' fill='%238fb85a'/><path d='M69 4 L85 3 L77 16Z' fill='%236fa6d6'/></svg>")
+      repeat-x left top;
+  }
+  // этапы подготовки: пройденный — зелёная галочка, текущий — золотой маркер, будущий — приглушённый
   &__steps {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 6px;
     margin: 0;
     padding: 0;
-    font-size: 13px;
-    font-weight: 700;
-    color: #8a6a44;
     list-style: none;
-    .is-done {
-      color: #5b8a3a;
+  }
+  &__step {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 800;
+    color: #a88d6a;
+    &--done {
+      color: #4f7a2a;
     }
-    .is-current {
+    &--current {
       font-weight: 900;
       color: #3f2812;
+    }
+  }
+  &__marker {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+    font-weight: 900;
+    color: #a88d6a;
+    background: #f3e6c8;
+    border: 2px solid #d6c09a;
+    border-radius: 50%;
+    .festival-panel__step--done & {
+      background: #5b8a3a;
+      border-color: #3f6a24;
+    }
+    .festival-panel__step--current & {
+      color: #4a2f17;
+      background: #f6b93b;
+      border-color: #8a5a1c;
+      box-shadow: 0 0 0 3px rgba(246, 185, 59, 0.35);
+    }
+  }
+  // белая галочка (маска значка) — в маркере пройденного этапа и у готового ресурса
+  &__check {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    vertical-align: -1px;
+    background: #fff;
+    mask: url('../../../assets/game-icons/check.webp') center / contain no-repeat;
+    .festival-panel__count & {
+      width: 16px;
+      height: 16px;
+      margin-right: 2px;
+      background: #4f7a2a;
     }
   }
   &__list {
@@ -39,7 +91,34 @@
     }
   }
   &__name {
+    display: flex;
+    gap: 6px;
+    align-items: center;
     font-weight: 800;
+    .game-icon {
+      width: 22px;
+      height: 22px;
+    }
+  }
+  &__good {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+  &__jar--lavender {
+    filter: hue-rotate(230deg) saturate(1.2);
+  }
+  &__jar--buckwheat {
+    filter: brightness(0.7) saturate(1.3) hue-rotate(-15deg);
+  }
+  // ресурс собран полностью — зелёная полоса и галочка
+  &__row--full {
+    .game-bar__fill {
+      background: #6fa344;
+    }
+    .festival-panel__count {
+      color: #4f7a2a;
+    }
   }
   &__count {
     font-weight: 800;

@@ -45,6 +45,15 @@
     .panel-head__title--longer {
       font-size: 17px;
     }
+    // длинное название («Медовый фестиваль») — в две строки целиком, а не с многоточием
+    .panel-head__title--wrap {
+      display: -webkit-box;
+      font-size: 20px;
+      line-height: 1.05;
+      white-space: normal;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
   }
   // «?» и крестик — одинаковые круглые кнопки
   .game-button--close {

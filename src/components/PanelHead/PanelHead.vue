@@ -32,7 +32,11 @@ onBeforeUnmount(() => removeEventListener('pointerdown', closeHelp))
     <div class="panel-head__body" :class="{ 'panel-head__body--single': !sub && !pips }">
       <h2
         class="game-panel__title"
-        :class="{ 'panel-head__title--long': title.length > 12, 'panel-head__title--longer': title.length > 14 }"
+        :class="{
+          'panel-head__title--long': title.length > 12,
+          'panel-head__title--longer': title.length > 14,
+          'panel-head__title--wrap': title.length > 16,
+        }"
         :title="title"
       >
         {{ title }}
