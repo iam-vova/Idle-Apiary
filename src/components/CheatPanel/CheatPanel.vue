@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Читы для локальной разработки: монеты, мёд, полив, переход к следующей главе, котик и скорость игрового времени.
+// Читы для локальной разработки: монеты, мёд, полив, переход к следующей главе, начало любой главы с прокачанным
+// хозяйством, котик и скорость игрового времени.
 // Отдельное окошко под кнопкой с жуком в верхнем углу; в сборку не попадает.
 export type Cheat =
   | 'coins100'
@@ -8,6 +9,10 @@ export type Cheat =
   | 'water'
   | 'chapter'
   | 'chapter2'
+  | 'chapter3'
+  | 'chapter4'
+  | 'chapter5'
+  | 'chapter6'
   | 'cat'
   | 'swarm'
   | 'comb'
@@ -18,6 +23,8 @@ export type Cheat =
 defineEmits<{ cheat: [kind: Cheat]; close: [] }>()
 const speed = defineModel<number>('speed', { required: true })
 const SPEEDS = [1, 5, 20]
+/** Начать главу с нуля: хозяйство — как у игрока, прошедшего прошлые главы. */
+const STARTS = [2, 3, 4, 5, 6] as const
 </script>
 
 <template>
@@ -34,7 +41,6 @@ const SPEEDS = [1, 5, 20]
       <button class="game-button game-button--plain" @click="$emit('cheat', 'honey')">Ульи полны мёда</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'water')">Полить всё</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'chapter')">Следующая глава</button>
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'chapter2')">Глава 2 с нуля</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'cat')">Запустить котика</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'swarm')">Дикий рой</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'comb')">Золотая сота</button>
@@ -42,6 +48,18 @@ const SPEEDS = [1, 5, 20]
       <button class="game-button game-button--plain" @click="$emit('cheat', 'party')">Фестиваль</button>
       <button class="game-button game-button--plain game-button--danger" @click="$emit('cheat', 'wipe')">
         Полный сброс (с нуля)
+      </button>
+    </div>
+    <div class="cheat-panel__row" role="group" aria-label="Начать главу с прокачанным хозяйством">
+      <span class="cheat-panel__caption">Начать главу</span>
+      <button
+        v-for="n in STARTS"
+        :key="n"
+        class="game-button game-button--plain"
+        :title="`Глава ${n}: постройки и уровни — как после прошлых глав`"
+        @click="$emit('cheat', `chapter${n}`)"
+      >
+        {{ n }}
       </button>
     </div>
     <div class="cheat-panel__row" role="group" aria-label="Скорость времени">

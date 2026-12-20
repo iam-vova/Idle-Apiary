@@ -30,6 +30,7 @@ import {
   buyBuckwheatSeeds,
 } from '../../services/blender-production'
 import { upgradeCards, upgradeRows, type FarmAction, type UpgradeAction } from '../../view-models/upgrade-offers'
+import { chapterPreset } from '../../services/chapter-preset'
 import { CAMPAIGN_RULES, JAR_SCENARIO_RULES, STATUE_SCENARIO_RULES } from '../../services/scenario-rules'
 import { buildOptions, lavenderOpen } from '../../services/blender-build'
 import { createLavenderPlaytest, isValleyOrder, offerValleyOrders } from '../../services/lavender-playtest'
@@ -761,7 +762,8 @@ function cheat(kind: Cheat) {
   if (kind === 'honey') for (const hive of game.hives) hive.honey = honeyCapacity(CONFIG, hive)
   if (kind === 'water') for (const bed of game.flowers) bed.water = waterDurationOf(CONFIG, game.wellLevel)
   if (kind === 'chapter') skipChapter()
-  if (kind === 'chapter2') return startChapterTwo()
+  const start = /^chapter(\d)$/.exec(kind)
+  if (start) return startChapter(Number(start[1]))
   if (kind === 'wipe') {
     // полный сброс: все сохранения, рекорды, достижения, обучение и настройки игры — как при первом запуске
     resetting = true
@@ -782,31 +784,15 @@ function cheat(kind: Cheat) {
   commit()
 }
 
-/** Итог первой главы: улей с пчелой и цветник клевера 2-го уровня. Монеты остаются прежними. */
-function finishFirstChapter(target: typeof session) {
-  const game = target.game,
-    coins = game.coins
-  game.coins = 1_000_000
-  if (!game.hives.length) CAMPAIGN_RULES.build(target, 'hive')
-  const hive = game.hives[0]
-  if (hive && !game.bees.some((b) => b.hiveId === hive.id)) CAMPAIGN_RULES.act(target, { kind: 'bee', hiveId: hive.id })
-  if (!game.flowers.length) CAMPAIGN_RULES.build(target, 'flower')
-  const bed = game.flowers[0]
-  if (bed && bed.level < 2) CAMPAIGN_RULES.act(target, { kind: 'bed', bedId: bed.id })
-  game.coins = coins
-  drainEvents(game)
-}
-/** Чит «Глава 2 с нуля»: новое хозяйство в начале второй главы вместо текущего сохранения. */
-function startChapterTwo() {
+/** Чит «Начать главу N»: новое хозяйство в начале главы — постройки и уровни как после прошлых глав. */
+function startChapter(n: number) {
   if (JAR) return say('В этой истории глав нет')
-  if (!confirm('Начать со второй главы? Текущий прогресс кампании сотрётся.')) return
-  const fresh = createBlenderProduction(true)
-  finishFirstChapter(fresh)
-  const start = chapterStart(1)
-  const raw = encodeFarm(fresh, {
+  if (!confirm(`Начать с главы ${n}? Текущий прогресс кампании сотрётся.`)) return
+  const start = chapterStart(n - 1)
+  const raw = encodeFarm(chapterPreset(n - 1), {
     questIndex: start,
     rewardsClaimed: start,
-    largestOrder: 0,
+    largestOrder: 9,
     guideHidden: false,
     playing: true,
   })
@@ -820,13 +806,9 @@ function startChapterTwo() {
   skipMenuOnce()
   location.reload()
 }
-/**
- * Чит «Следующая глава». Из первой главы хозяйство доводится до её итога (улей с пчелой, цветник 2-го уровня),
- * чтобы цели второй главы было на чём проверять; монеты остаются прежними.
- */
+/** Чит «Следующая глава»: засчитывает цели текущей, хозяйство не трогает (с постройками — «Начать главу»). */
 function skipChapter() {
   if (JAR) return say('В этой истории глав нет')
-  if (chapterIndex.value === 0) finishFirstChapter(session)
   if (!quests.skipChapter()) say('Это последняя глава')
 }
 function say(text: string) {
