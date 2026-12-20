@@ -95,7 +95,7 @@ import MiniGameBadge from '../MiniGameBadge/MiniGameBadge.vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import WaxPourGame from '../WaxPourGame/WaxPourGame.vue'
 import { waxCoins, waxGoods } from '../../services/wax-pour-game'
-import { grantWaxGoods } from '../../game/slice/melter'
+import { grantWaxGoods, nextWaxGood } from '../../game/slice/melter'
 import CrankGame from '../CrankGame/CrankGame.vue'
 import { CRANK_COOLDOWN_SEC, CRANK_FIRST_SEC, crankBoostSec } from '../../services/crank-game'
 import {
@@ -2024,6 +2024,7 @@ onBeforeUnmount(() => {
     <WaxPourGame
       v-if="miniOpen === 'wax'"
       :reward="SCENARIO === 'statue' ? 'coins' : 'goods'"
+      :product="SCENARIO === 'statue' ? 'candle' : (nextWaxGood(session.game) ?? 'candle')"
       :income-per-min="farm.incomePerMin"
       @finish="finishWax"
       @close="miniOpen = null"

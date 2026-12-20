@@ -1,5 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import ladle from '../../assets/wax-pour/ladle.webp'
+import stream from '../../assets/wax-pour/stream.webp'
+import candles from '../../assets/wax-pour/candles.webp'
+import bars from '../../assets/wax-pour/bars.webp'
+import moldRound from '../../assets/wax-pour/mold-round.webp'
+import moldRoundCavity from '../../assets/wax-pour/mold-round-cavity.png'
+import moldBar from '../../assets/wax-pour/mold-bar.webp'
+import moldBarCavity from '../../assets/wax-pour/mold-bar-cavity.png'
+import moldHex from '../../assets/wax-pour/mold-hex.webp'
+import moldHexCavity from '../../assets/wax-pour/mold-hex-cavity.png'
 import {
   WAX_PERFECT,
   createWaxPour,
@@ -21,6 +31,8 @@ import {
  */
 const props = defineProps<{
   reward: 'coins' | 'goods'
+  /** Что получится — для экрана результата: свечи или бруски. */
+  product: 'candle' | 'bar'
   /** Доход пасеки в минуту: от него цена свечей. */
   incomePerMin: number
 }>()
@@ -37,14 +49,42 @@ const amount = computed(() =>
   !started.value ? 0 : props.reward === 'coins' ? waxCoins(score.value, props.incomePerMin) : waxGoods(score.value),
 )
 
-// форма в координатах SVG 200×170: верх и низ полости — уровень воска считается между ними
-const MOLDS: Record<WaxMold, { path: string; top: number; bottom: number; name: string }> = {
-  round: { path: 'M 52 72 Q 52 158 100 158 Q 148 158 148 72 Z', top: 72, bottom: 158, name: 'Круглая форма' },
-  bar: { path: 'M 38 96 L 162 96 L 156 158 L 44 158 Z', top: 96, bottom: 158, name: 'Форма-брусок' },
-  hex: { path: 'M 100 62 L 146 86 L 146 136 L 100 160 L 54 136 L 54 86 Z', top: 62, bottom: 160, name: 'Форма-сота' },
+// формы — спрайты в разрезе; полость (маска) между top и bottom — доли высоты картинки; w — ширина на сцене
+const MOLDS: Record<
+  WaxMold,
+  { img: string; cavity: string; w: number; ratio: number; top: number; bottom: number; name: string }
+> = {
+  round: {
+    img: moldRound,
+    cavity: moldRoundCavity,
+    w: 220,
+    ratio: 376 / 420,
+    top: 0.093,
+    bottom: 0.907,
+    name: 'Круглая форма',
+  },
+  bar: {
+    img: moldBar,
+    cavity: moldBarCavity,
+    w: 280,
+    ratio: 177 / 420,
+    top: 0.169,
+    bottom: 0.87,
+    name: 'Форма-брусок',
+  },
+  hex: { img: moldHex, cavity: moldHexCavity, w: 230, ratio: 358 / 420, top: 0.087, bottom: 0.911, name: 'Форма-сота' },
 }
+/** Сцена 320×300: ковш сверху, носик — в центре; форма стоит внизу. */
+const STAGE_H = 300
+const SPOUT = { x: 160, y: 38 }
 const mold = computed(() => MOLDS[pour.value.mold])
-const y = (level: number) => mold.value.bottom - level * (mold.value.bottom - mold.value.top)
+const moldH = computed(() => mold.value.w * mold.value.ratio)
+const moldTop = computed(() => STAGE_H - 8 - moldH.value)
+/** Уровень (0…1 полости) → доля высоты картинки формы. */
+const frac = (level: number) => mold.value.bottom - level * (mold.value.bottom - mold.value.top)
+const pct = (level: number) => `${frac(level) * 100}%`
+/** Где струя касается воска (или дна) — в координатах сцены. */
+const streamEnd = computed(() => moldTop.value + frac(pour.value.level) * moldH.value)
 const verdict = computed(() => {
   const p = pour.value
   if (p.result === null) return ''
@@ -122,9 +162,15 @@ function close() {
         }}
       </p>
 
+      <img
+        v-if="done"
+        class="wax-pour-game__product"
+        :src="product === 'candle' ? candles : bars"
+        :alt="product === 'candle' ? 'Свечи' : 'Восковые бруски'"
+      />
       <button
+        v-else
         class="wax-pour-game__stage"
-        :disabled="done"
         aria-label="Лить воск"
         @pointerdown.prevent="press(true)"
         @pointerup="press(false)"
@@ -132,40 +178,37 @@ function close() {
         @pointercancel="press(false)"
         @contextmenu.prevent
       >
-        <svg viewBox="0 0 200 170" aria-hidden="true">
-          <defs>
-            <clipPath id="wax-mold">
-              <path :d="mold.path" />
-            </clipPath>
-            <linearGradient id="wax-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#ffe9a3" />
-              <stop offset="1" stop-color="#f0b941" />
-            </linearGradient>
-          </defs>
-          <!-- ковш: наклоняется, пока льётся -->
-          <g class="wax-pour-game__ladle" :style="{ rotate: `${hold && pour.result === null ? -16 : 0}deg` }">
-            <path d="M 70 18 L 130 18 L 124 44 Q 100 54 76 44 Z" />
-            <rect x="128" y="22" width="44" height="7" rx="3" />
-          </g>
-          <rect
-            v-if="pour.flow > 0.01 && !done"
-            class="wax-pour-game__stream"
-            :x="100 - 1.5 - pour.flow * 9"
-            y="40"
-            :width="3 + pour.flow * 18"
-            :height="Math.max(0, y(pour.level) - 40)"
-            rx="2"
-          />
-          <path class="wax-pour-game__mold" :d="mold.path" />
-          <g clip-path="url(#wax-mold)">
-            <rect class="wax-pour-game__wax" x="0" :y="y(pour.level)" width="200" height="170" />
-            <rect class="wax-pour-game__shine" x="0" :y="y(pour.level)" width="200" height="3" />
-            <rect class="wax-pour-game__band" x="0" :y="y(pour.hi)" width="200" :height="y(pour.lo) - y(pour.hi)" />
-          </g>
-          <line class="wax-pour-game__mark" x1="30" :y1="y(pour.hi)" x2="170" :y2="y(pour.hi)" />
-          <line class="wax-pour-game__mark" x1="30" :y1="y(pour.lo)" x2="170" :y2="y(pour.lo)" />
-          <path class="wax-pour-game__mold-rim" :d="mold.path" />
-        </svg>
+        <img
+          v-if="pour.flow > 0.01"
+          class="wax-pour-game__stream"
+          :src="stream"
+          alt=""
+          :style="{
+            left: `${SPOUT.x}px`,
+            top: `${SPOUT.y}px`,
+            height: `${Math.max(0, streamEnd - SPOUT.y)}px`,
+            width: `${6 + pour.flow * 40}px`,
+          }"
+        />
+        <div class="wax-pour-game__mold" :style="{ width: `${mold.w}px`, height: `${moldH}px`, top: `${moldTop}px` }">
+          <img class="wax-pour-game__mold-img" :src="mold.img" alt="" draggable="false" />
+          <div class="wax-pour-game__cavity" :style="{ maskImage: `url(${mold.cavity})` }">
+            <div
+              class="wax-pour-game__band"
+              :style="{ top: pct(pour.hi), height: `${(frac(pour.lo) - frac(pour.hi)) * 100}%` }"
+            ></div>
+            <div class="wax-pour-game__wax" :style="{ top: pct(pour.level) }"></div>
+          </div>
+          <i class="wax-pour-game__mark" :style="{ top: pct(pour.hi) }"></i>
+          <i class="wax-pour-game__mark" :style="{ top: pct(pour.lo) }"></i>
+        </div>
+        <img
+          class="wax-pour-game__ladle"
+          :class="{ 'wax-pour-game__ladle--pour': hold && pour.result === null }"
+          :src="ladle"
+          alt=""
+          draggable="false"
+        />
       </button>
 
       <p class="wax-pour-game__reward" :class="{ 'wax-pour-game__reward--live': started }">
