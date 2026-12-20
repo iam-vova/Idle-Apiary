@@ -169,6 +169,40 @@ function noise(dur: number, vol = 0.15, band = 1800) {
   s.start()
 }
 
+/**
+ * Звук мини-игры медогонки: низкий гул механизма и щелчки храповика — оба быстрее с оборотами (speed 0…1).
+ * set — каждый кадр; stop — при закрытии окна.
+ */
+export function crankSound() {
+  if (!ctx || !sfxBus) return { set: (_speed: number) => undefined, stop: () => undefined }
+  const audio = ctx
+  const osc = audio.createOscillator()
+  const filter = audio.createBiquadFilter()
+  const gain = audio.createGain()
+  osc.type = 'sawtooth'
+  filter.type = 'lowpass'
+  filter.frequency.value = 380
+  gain.gain.value = 0
+  osc.connect(filter).connect(gain).connect(sfxBus)
+  osc.start()
+  let nextClick = 0
+  return {
+    set(speed: number) {
+      const t = audio.currentTime
+      osc.frequency.setTargetAtTime(48 + 110 * speed, t, 0.06)
+      gain.gain.setTargetAtTime(enabled && speed > 0.03 ? 0.04 + 0.07 * speed : 0, t, 0.08)
+      if (speed > 0.05 && t >= nextClick) {
+        noise(0.025, 0.04 + 0.07 * speed, 2200 + 1200 * speed)
+        nextClick = t + 1 / (3 + 17 * speed)
+      }
+    },
+    stop() {
+      gain.gain.setTargetAtTime(0, audio.currentTime, 0.05)
+      osc.stop(audio.currentTime + 0.3)
+    },
+  }
+}
+
 /** Не чаще раза в minMs: 18 пчёл не превращают сдачу мёда в пулемёт. */
 function limited(minMs: number, play: () => void) {
   let last = 0

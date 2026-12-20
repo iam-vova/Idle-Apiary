@@ -1088,7 +1088,13 @@ function finishCrank(score: number) {
   crankAt = session.game.time + CRANK_COOLDOWN_SEC
   collectCrank(session.game, sec)
   sfx.goldenComb()
-  say(`Медогонка раскручена: ${sec} секунд мёд варится вдвое быстрее!`)
+  const word =
+    sec % 10 === 1 && sec % 100 !== 11
+      ? 'секунду'
+      : sec % 10 >= 2 && sec % 10 <= 4 && (sec % 100 < 12 || sec % 100 > 14)
+        ? 'секунды'
+        : 'секунд'
+  say(`Переработка мёда ускорена вдвое на ${sec} ${word}`)
 }
 /** Сота поймана (вспышка) или погасла сама (тихо тает). */
 const combTaken = ref(false)

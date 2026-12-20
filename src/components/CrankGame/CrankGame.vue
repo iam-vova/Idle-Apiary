@@ -14,6 +14,7 @@ import {
 import { drawSkeleton, type SkeletonData } from '../../rendering/spine/skeleton'
 import { honeyExtractorPage, loadHoneyExtractor } from '../../rendering/spine/honey-extractor'
 import { mixClips } from '../../rendering/spine/mix'
+import { crankSound } from '../../audio/sfx'
 
 /**
  * Окно мини-игры «Медогонка»: сама медогонка крупно — зажми, и её ручка крутится, соты вращаются; пока стрелка
@@ -93,10 +94,12 @@ function drawMachine(dt: number) {
 
 let frame = 0
 let last = 0
+const sound = crankSound()
 function loop(now: number) {
   const dt = last ? Math.min(0.05, (now - last) / 1000) : 0
   last = now
   if (!done.value) stepCrank(crank, dt, hold.value)
+  sound.set(done.value ? 0 : crank.speed)
   drawMachine(dt)
   frame = requestAnimationFrame(loop)
 }
@@ -124,6 +127,7 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
+  sound.stop()
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('keyup', onKey)
 })
@@ -184,13 +188,13 @@ function close() {
             ? score >= 0.75
               ? 'Полное ведро!'
               : score >= 0.4
-                ? 'Хороший отжим!'
+                ? 'Отличные обороты!'
                 : 'Немного мёда'
             : started
               ? inZone
-                ? 'Мёд пошёл — держи так!'
+                ? 'Отличные обороты!'
                 : 'Верни стрелку в зелёную зону'
-              : 'Зажми и крути ручку'
+              : 'Зажми ручку, чтобы раскрутить медогонку'
         }}
       </p>
       <button
