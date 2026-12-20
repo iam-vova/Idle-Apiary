@@ -1742,6 +1742,7 @@ onBeforeUnmount(() => {
             :upgrades="upgradeItems"
             :no-chapters="JAR || (chapterIndex === chapters.length - 1 && festivalGoalsDone)"
             :goal-fill="jar.fill"
+            :goal-of="GOAL_TEXT.of"
             @pick="openBuild"
             @open="openUpgrade"
             @upgrade="act"

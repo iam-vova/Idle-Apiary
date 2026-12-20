@@ -23,6 +23,8 @@ const props = defineProps<{
   noChapters?: boolean
   /** Насколько готова цель истории (0…1): прогресс до ближайшей группы закрытых построек. */
   goalFill?: number
+  /** Чего цель — в подписи групп: «Доступно при 50% банки». */
+  goalOf?: string
 }>()
 defineEmits<{
   pick: [kind: BuildOption['kind']]
@@ -119,14 +121,13 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
           <i v-else class="game-icon game-icon--flower" :class="SEEDS[option.icon]" aria-hidden="true"></i>
         </RowButton>
 
-        <!-- три состояния: доступно; не хватает монет — подпись «Не хватает»; не открыто — замок и отметка -->
+        <!-- три состояния: доступно; не хватает монет — подпись «Не хватает»; не открыто — пунктир, блёклая картинка и отметка -->
         <template v-for="(group, i) in choice ? [] : later" :key="group.at">
           <div class="build-panel__group">
             <p>
-              <i class="game-icon game-icon--lock" aria-hidden="true"></i>
-              Откроется на {{ Math.round(group.at * 100) }}%
+              Доступно при {{ Math.round(group.at * 100) }}% {{ goalOf ?? 'банки' }}
               <span v-if="i === 0 && goalFill !== undefined">
-                {{ percent.format(Math.floor(goalFill * 1000) / 10) }} / {{ Math.round(group.at * 100) }}%
+                {{ percent.format(Math.floor(goalFill * 1000) / 10) }}% / {{ Math.round(group.at * 100) }}%
               </span>
             </p>
             <span v-if="i === 0 && goalFill !== undefined" class="build-panel__group-bar">
