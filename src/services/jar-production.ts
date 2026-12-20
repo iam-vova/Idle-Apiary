@@ -195,8 +195,10 @@ export function jarBuildOptions(session: BlenderProduction): BuildOption[] {
       ? {
           kind: 'extractor',
           icon: 'workshop',
-          title: 'Восковая мастерская',
-          text: game.statue.workshop ? 'Построена — улучшается в её панели' : 'Переплавляет соты в воск и лепит детали',
+          title: 'Воскоплавка',
+          text: game.statue.workshop
+            ? 'Построена — улучшается в её панели'
+            : 'Переплавляет соты в воск и отливает бруски',
           price: game.statue.workshop ? null : STATUE_RULES.workshop[0]!,
         }
       : {

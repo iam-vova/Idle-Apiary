@@ -44,8 +44,8 @@ import { grantJarRewards } from '../../game/slice/jar'
 import JarCard from '../JarCard/JarCard.vue'
 import JarPanel from '../JarPanel/JarPanel.vue'
 import StatuePanel from '../StatuePanel/StatuePanel.vue'
-import { statueView } from '../../view-models/statue-view'
-import { buildPedestal, partOf, revealStatue, setHiveSpec, startPart, upgradeWorkshop } from '../../game/slice/statue'
+import { statueMelterView, statueView } from '../../view-models/statue-view'
+import { buildPedestal, partOf, revealStatue, startPart, upgradeWorkshop } from '../../game/slice/statue'
 import JarFinale from '../JarFinale/JarFinale.vue'
 import { farmView, tradeView, coins } from '../../view-models/blender-farm'
 import { BUILD_QUESTS, HINT_TEXT, tutorialHint } from '../../view-models/blender-hint'
@@ -250,6 +250,7 @@ const buildMenuItems = computedFromGame(() => {
 const jar = computedFromGame(() => jarView(session.game, session.homestead.config))
 /** «Восковой шедевр»: этап, воск, мастерская и детали; в других историях — null. */
 const statue = computedFromGame(() => statueView(session.game))
+const statueMelter = computedFromGame(() => statueMelterView(session.game))
 /** Воскоплавка акта 2; не построена — null. */
 const melter = computedFromGame(() => melterView(session.game, session.homestead.config))
 const jarOpen = ref(false)
@@ -1102,7 +1103,7 @@ function showNextAchievement() {
     showNextAchievement()
   }, 4000)
 }
-/** Действия «Воскового шедевра»: постамент, мастерская, деталь, направление улья, снятие покрывала. */
+/** Действия «Воскового шедевра»: постамент, воскоплавка, деталь, снятие покрывала. */
 function statueAct(result: commands.CommandResult, sound: () => void = sfx.build) {
   if (!result.ok) {
     sfx.error()
@@ -1753,8 +1754,17 @@ onBeforeUnmount(() => {
         </section>
       </div>
       <aside v-if="objectOpen" class="blender-pilot__panel game-panel" aria-label="Выбранный объект">
+        <MelterPanel
+          v-if="statueMelter && selected?.kind === 'extractor'"
+          :melter="statueMelter"
+          sub="Восковые бруски для статуи"
+          :coins="farm.coins"
+          :ready="ready"
+          @upgrade="statueAct(upgradeWorkshop(session.game))"
+          @close="closePanel"
+        />
         <StatuePanel
-          v-if="statue && (jarOpen || selected?.kind === 'extractor')"
+          v-else-if="statue && (jarOpen || selected?.kind === 'extractor')"
           :statue="statue"
           :coins="farm.coins"
           :ready="ready"
@@ -1834,7 +1844,6 @@ onBeforeUnmount(() => {
         <HivePanel
           v-else-if="selected?.kind === 'hive'"
           :farm="farm"
-          @spec="(spec) => statueAct(setHiveSpec(session.game, farm.hiveId, spec), sfx.bee)"
           :bed-built="bedBuilt"
           :locked="goalLocks.hive"
           :ready="ready"

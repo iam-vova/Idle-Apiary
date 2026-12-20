@@ -7,7 +7,8 @@ import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
 
 /**
- * Карточка «Воскового шедевра»: этап, воск в мастерской, её уровень и детали статуи на выбор.
+ * Карточка «Воскового шедевра»: этап, бруски из воскоплавки и детали статуи на выбор (улучшения — в панели
+ * воскоплавки).
  * Статуя под покрывалом до самого конца; когда готовы все детали — «Снять покрывало».
  */
 defineProps<{ statue: StatueView; coins: number; ready: boolean }>()
@@ -53,30 +54,24 @@ defineEmits<{
 
       <template v-if="statue.pedestal && !statue.ready && !statue.revealed">
         <div class="game-panel__stats">
-          <div>
-            <small>Соты в мастерской</small>
-            <b>{{ statue.raw }}</b>
-          </div>
           <div class="is-accent">
-            <small>Чистый воск</small>
-            <b>{{ statue.wax }}</b>
+            <small>Восковых брусков</small>
+            <b>{{ statue.bars }}</b>
           </div>
         </div>
         <p class="game-panel__text">
-          <template v-if="statue.workshop">
-            Мастерская ур. {{ statue.workshop }} плавит до {{ statue.meltPerMin }} воска в минуту
-          </template>
-          <template v-else>Соты копятся в ульях и при сборе мёда идут в мастерскую — постройте её.</template>
+          <template v-if="statue.workshop">Бруски отливает воскоплавка из сот, которые приносят ульи.</template>
+          <template v-else>Соты копятся в ульях — постройте воскоплавку, она отольёт из них бруски.</template>
         </p>
         <RowButton
-          v-if="statue.workshopPrice !== null"
-          :title="statue.workshop ? `Мастерская ур. ${statue.workshop + 1}` : 'Построить мастерскую'"
+          v-if="!statue.workshop && statue.workshopPrice !== null"
+          title="Построить воскоплавку"
           :text="statue.workshopNext ?? ''"
           :price="statue.workshopPrice"
           :disabled="!ready || coins < statue.workshopPrice"
           @click="$emit('workshop')"
         >
-          <img :src="BUILDING_ICONS.workshop" alt="" class="statue-panel__icon" />
+          <img :src="BUILDING_ICONS.melter" alt="" class="statue-panel__icon" />
         </RowButton>
 
         <div v-if="statue.craft" class="game-panel__card game-panel__card--active">
@@ -105,7 +100,7 @@ defineEmits<{
             >
               <b>{{ part.title }}</b>
               <small>
-                {{ part.wax }} воска
+                {{ part.bars }} брусков
                 <template v-if="part.coins">· {{ part.coins }} монет</template>
                 · {{ part.note }}
               </small>

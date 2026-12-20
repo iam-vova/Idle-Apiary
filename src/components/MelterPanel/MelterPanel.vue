@@ -10,7 +10,9 @@ import RowButton from '../RowButton/RowButton.vue'
  * Панель только показывает: воск и сколько его приходит, строки изделий (склад, ход), что отливается и улучшение.
  * Строки постоянной высоты — панель не прыгает.
  */
-defineProps<{ melter: MelterView; coins: number; ready: boolean }>()
+withDefaults(defineProps<{ melter: MelterView; coins: number; ready: boolean; sub?: string }>(), {
+  sub: 'Воск, бруски и свечи',
+})
 defineEmits<{ close: []; upgrade: [] }>()
 </script>
 
@@ -19,7 +21,7 @@ defineEmits<{ close: []; upgrade: [] }>()
     <PanelHead
       title="Воскоплавка"
       :help="melter.help"
-      sub="Воск, бруски и свечи"
+      :sub="sub"
       :pips="{
         level: melter.level,
         max: melter.maxLevel,
@@ -62,7 +64,10 @@ defineEmits<{ close: []; upgrade: [] }>()
               <span class="game-bar__fill" :style="{ width: `${(g.bar?.value ?? 0) * 100}%` }"></span>
             </span>
           </span>
-          <span class="melter-panel__stock" title="На складе">{{ g.stock }} / {{ g.cap }}</span>
+          <span class="melter-panel__stock" title="На складе">
+            {{ g.stock }}
+            <template v-if="isFinite(g.cap)">/ {{ g.cap }}</template>
+          </span>
         </div>
       </div>
 

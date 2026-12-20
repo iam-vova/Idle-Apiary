@@ -8,7 +8,6 @@ import {
   STATUE_PARTS,
   STATUE_RULES,
   buildPedestal,
-  setHiveSpec,
   startPart,
   upgradeWorkshop,
   workshopPrice,
@@ -214,13 +213,11 @@ describe('Сценарий «Большая банка»: темп', () => {
   })
 })
 
-type SpecPolicy = (s: BlenderProduction, i: number) => 'honey' | 'wax' | null
 /**
- * Бот «Воскового шедевра»: собирает мёд до лавки, сразу закладывает постамент и мастерскую, поднимает мастерскую,
- * когда следующей детали нужен уровень выше, лепит детали по мере воска, остальное тратит как бот банки.
- * Специализацию ульев задаёт политика.
+ * Бот «Воскового шедевра»: собирает мёд до лавки, сразу закладывает постамент и воскоплавку, поднимает её,
+ * когда следующей детали нужен уровень выше, лепит детали по мере брусков, остальное тратит как бот банки.
  */
-function runStatue(spec: SpecPolicy) {
+function runStatue() {
   const s = createJarProduction('statue')
   const g = s.game,
     st = g.statue!
@@ -229,7 +226,6 @@ function runStatue(spec: SpecPolicy) {
     if (t % 20 === 0 && !(s.homestead.config.wellLevels[g.wellLevel - 1]?.auto ?? false))
       for (const f of g.flowers) if (f.water <= 0) jarUpgrade(s, { kind: 'water', bedId: f.id })
     if (t % 10 === 0) {
-      g.hives.forEach((h, i) => setHiveSpec(g, h.id, spec(s, i)))
       if (!g.shop) for (const h of g.hives) harvestHive(g, h.id, s.homestead.config)
       if (!g.shop && g.coins >= s.homestead.config.prices.shop) jarUpgrade(s, { kind: 'shop' })
       if (!st.pedestal) buildPedestal(g)
@@ -248,20 +244,9 @@ function runStatue(spec: SpecPolicy) {
 }
 
 describe('Сценарий «Восковой шедевр»: темп', () => {
-  it('статуя за 30–50 минут; ульи только на мёд или только на воск — заметно медленнее', { timeout: 600_000 }, () => {
-    const none = runStatue(() => null)
-    // по нужде: воска на следующую деталь хватает — ульи на мёд (монеты на мастерскую), не хватает — на воск
-    const adaptive = runStatue((x) => {
-      const st = x.game.statue!
-      const next = STATUE_PARTS.find((p) => !st.parts.includes(p.id) && st.craft?.part !== p.id)
-      return next && st.wax + st.raw >= next.wax ? 'honey' : 'wax'
-    })
-    const wax = runStatue(() => 'wax')
-    const honey = runStatue(() => 'honey')
-    expect(adaptive).toBeGreaterThan(30)
-    expect(adaptive).toBeLessThan(50)
-    // настройка по нужде не хуже, чем без неё (в пределах 5%: отметки открытий у статуи общие с банкой)
-    expect(adaptive).toBeLessThanOrEqual(none * 1.05)
-    expect(Math.min(wax, honey)).toBeGreaterThan(adaptive * 1.3)
+  it('статуя за 30–50 минут', { timeout: 600_000 }, () => {
+    const minutes = runStatue()
+    expect(minutes).toBeGreaterThan(30)
+    expect(minutes).toBeLessThan(50)
   })
 })

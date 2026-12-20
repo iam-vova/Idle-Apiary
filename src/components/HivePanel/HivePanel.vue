@@ -6,7 +6,6 @@ import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { perMinute, type FarmView } from '../../view-models/blender-farm'
 import type { TutorialHint } from '../../view-models/blender-hint'
-import type { HiveSpec } from '../../game/model/state'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
 import { hiveUpgradeStats } from '../../view-models/upgrade-offers'
@@ -28,16 +27,8 @@ defineEmits<{
   bee: []
   upgrade: []
   flower: []
-  spec: [spec: HiveSpec | null]
   close: []
 }>()
-/** «Восковой шедевр»: направление улья — выбор между монетами и материалом для статуи. */
-const SPECS: { id: HiveSpec | null; title: string; text: string }[] = [
-  { id: 'honey', title: 'Мёд', text: 'дороже мёд, мало сот' },
-  { id: null, title: 'Поровну', text: 'мёд и соты' },
-  { id: 'wax', title: 'Воск', text: 'много сот, мёд дешевле' },
-]
-
 const pips = computed(() => ({
   level: props.farm.level,
   max: props.farm.levelMax,
@@ -92,22 +83,6 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
           <small>/ {{ farm.combMax }} сот</small>
         </div>
       </div>
-      <template v-if="farm.combMax">
-        <h3 class="game-panel__label">Направление улья</h3>
-        <div class="game-panel__segmented" role="radiogroup" aria-label="Направление улья">
-          <button
-            v-for="s in SPECS"
-            :key="s.title"
-            :class="{ 'is-on': farm.spec === s.id }"
-            role="radio"
-            :aria-checked="farm.spec === s.id"
-            @click="$emit('spec', s.id)"
-          >
-            <b>{{ s.title }}</b>
-            <small>{{ s.text }}</small>
-          </button>
-        </div>
-      </template>
 
       <div class="game-panel__meter">
         <i class="game-icon game-icon--drop" aria-hidden="true"></i>

@@ -177,7 +177,6 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     wax: !!game.jar?.wax,
     comb: Math.floor(hive.wax ?? 0),
     combMax: game.statue ? hiveWaxCap(hive) : 0,
-    spec: hive.spec ?? null,
     nectar: hive.nectar,
     nectarMax: nectarCapacity(cfg, hive),
     reserved: hive.reservedNectar,

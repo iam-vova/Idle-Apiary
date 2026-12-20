@@ -44,6 +44,8 @@ function validStatue(game: GameState) {
     s.workshop <= STATUE_RULES.workshop.length &&
     amount(s.raw) &&
     amount(s.wax) &&
+    (s.bars === undefined || (Number.isInteger(s.bars) && s.bars >= 0)) &&
+    (s.cast == null || amount(s.cast)) &&
     Array.isArray(s.parts) &&
     s.parts.every((p) => ids.includes(p)) &&
     new Set(s.parts).size === s.parts.length &&
@@ -81,6 +83,12 @@ export function decodeJar(raw: string | null, scenario: GoalScenario = 'jar'): J
       return { ok: false, reason: 'bad jar' }
     if (scenario === 'statue' ? !validStatue(game) : game.statue !== undefined)
       return { ok: false, reason: 'bad statue' }
+    // Направлений ульев больше нет; брусков в старых сохранениях не было — воск остаётся и отольётся сам.
+    for (const h of game.hives) delete h.spec
+    if (game.statue) {
+      game.statue.bars ??= 0
+      game.statue.cast ??= null
+    }
     // Цена и объём банки — правила сценария, а не прогресс: сохранения прежних версий (другая цена, лишние поля,
     // банка больше нынешней) загружаются по нынешним правилам, налитое сверх объёма — полная банка.
     const rules = goalRules(jar)

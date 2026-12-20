@@ -1,30 +1,36 @@
 import type { GameState, StatuePartId } from '../game/model/state'
 import {
+  BAR_WAX,
   STATUE_PARTS,
   STATUE_RULES,
   WORKSHOP_TITLES,
+  barTime,
+  combPerHoney,
   partBlock,
   workshopPrice,
   type PartBlock,
 } from '../game/slice/statue'
+import { MELTER_RULES } from '../game/slice/melter'
+import { hiveThroughput } from './hive-status'
+import type { MelterView } from './melter-view'
 
 /** Почему деталь не начать — коротко, для строки детали. */
 const BLOCK_TEXT: Record<
   Exclude<PartBlock, null>,
-  (need: { wax: number; workshop: number; coins: number }) => string
+  (need: { bars: number; have: number; workshop: number; coins: number }) => string
 > = {
   pedestal: () => 'Сначала постамент',
-  busy: () => 'Мастерская занята',
-  workshop: (n) => `Мастерская ур. ${n.workshop}`,
+  busy: () => 'Лепится другая',
+  workshop: (n) => `Воскоплавка ур. ${n.workshop}`,
   parts: () => 'Сначала все детали',
-  wax: (n) => `Нужно ${n.wax} воска`,
+  wax: (n) => `Не хватает ${n.bars - n.have}`,
   coins: (n) => `Нужно ${n.coins} монет`,
 }
 
 export interface StatuePartView {
   id: StatuePartId
   title: string
-  wax: number
+  bars: number
   coins: number
   state: 'done' | 'craft' | 'ready' | 'locked'
   note: string
@@ -35,7 +41,8 @@ export function statueView(game: GameState) {
   const s = game.statue
   if (!s) return null
   const parts: StatuePartView[] = STATUE_PARTS.map((p) => {
-    const need = { wax: p.wax, workshop: p.workshop, coins: p.coins ?? 0 }
+    const need = { bars: p.bars, workshop: p.workshop, coins: p.coins ?? 0 }
+    const have = s.bars ?? 0
     if (s.parts.includes(p.id)) return { ...need, id: p.id, title: p.title, state: 'done', note: 'Готово' }
     if (s.craft?.part === p.id) return { ...need, id: p.id, title: p.title, state: 'craft', note: 'Лепится…' }
     const block = partBlock(game, p)
@@ -44,7 +51,7 @@ export function statueView(game: GameState) {
       id: p.id,
       title: p.title,
       state: block ? 'locked' : 'ready',
-      note: block ? BLOCK_TEXT[block](need) : 'Можно начать',
+      note: block ? BLOCK_TEXT[block]({ ...need, have }) : 'Можно начать',
     }
   })
   const craft = s.craft ? STATUE_PARTS.find((p) => p.id === s.craft!.part)! : null
@@ -56,9 +63,8 @@ export function statueView(game: GameState) {
     workshopPrice: workshopPrice(s),
     /** Что даёт следующий уровень мастерской. */
     workshopNext: WORKSHOP_TITLES[s.workshop] ?? null,
-    raw: Math.floor(s.raw),
-    wax: Math.floor(s.wax),
-    meltPerMin: s.workshop ? Math.round(STATUE_RULES.melt[s.workshop - 1]! * 60) : 0,
+    /** Отлитые бруски — из них лепятся детали. */
+    bars: s.bars ?? 0,
     parts,
     done: s.parts.length,
     total: STATUE_PARTS.length,
@@ -70,3 +76,56 @@ export function statueView(game: GameState) {
   }
 }
 export type StatueView = NonNullable<ReturnType<typeof statueView>>
+
+const fixed = (n: number) => String(n).replace('.', ',')
+/**
+ * Воскоплавка «Воскового шедевра» в стандартной панели: соты → воск → восковые бруски (свечей нет).
+ * null — ещё не построена.
+ */
+export function statueMelterView(game: GameState): MelterView | null {
+  const s = game.statue
+  if (!s || !s.workshop) return null
+  const level = s.workshop
+  const wax = s.wax + s.raw
+  const combPerMin = game.hives.reduce((n, h) => n + hiveThroughput(game, h).honeyPerMin * combPerHoney(h), 0)
+  const waxPerMin = Math.min(STATUE_RULES.melt[level - 1]! * 60, combPerMin)
+  const time = barTime(level)
+  const price = workshopPrice(s)
+  const melt = (l: number) => `${Math.round(STATUE_RULES.melt[l - 1]! * 60)} в мин`
+  return {
+    level,
+    maxLevel: STATUE_RULES.workshop.length,
+    title: WORKSHOP_TITLES[level - 1]!,
+    wax: fixed(Math.floor(wax * 10) / 10),
+    income: waxPerMin > 0 ? `+${fixed(Math.round(waxPerMin * 10) / 10)} в мин` : null,
+    help: `Соты приходят с мёда: чем больше пчёл и выше уровень улья, тем их больше. ${
+      level >= STATUE_RULES.autoWax
+        ? 'Воскоплавка сама забирает их из ульев'
+        : 'В воскоплавку они уходят при сборе мёда'
+    }, плавятся в воск, а из воска она сама отливает бруски — по ${BAR_WAX} воска на брусок. Из брусков лепятся детали статуи.`,
+    casting: 'bar',
+    goods: [
+      {
+        good: 'bar',
+        name: MELTER_RULES.goods.bar.name,
+        wax: BAR_WAX,
+        time: Math.max(1, Math.round(time)),
+        stock: s.bars ?? 0,
+        cap: Infinity,
+        bar:
+          s.cast != null
+            ? { kind: 'cast', value: s.cast / time }
+            : { kind: 'wax', value: Math.min(1, s.wax / BAR_WAX) },
+      },
+    ],
+    upgrade:
+      price === null
+        ? null
+        : {
+            price,
+            title: WORKSHOP_TITLES[level]!,
+            icon: Math.min(2, level - 1),
+            lines: [{ label: 'Плавка воска', from: melt(level), to: melt(level + 1) }],
+          },
+  }
+}

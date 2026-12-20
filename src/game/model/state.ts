@@ -35,6 +35,7 @@ export interface Hive extends GridObject {
   processingProgress: number | null
   /** «Восковой шедевр»: соты в улье (уходят в мастерскую при сборе мёда) и направление улья. */
   wax?: number
+  /** Устарело: направления ульев убраны; поле встречается только в старых сохранениях статуи. */
   spec?: HiveSpec
 }
 
@@ -185,6 +186,10 @@ export interface StatueState {
   workshop: number
   raw: number
   wax: number
+  /** Отлитые восковые бруски: из них лепятся детали. */
+  bars?: number
+  /** Секунды отливки текущего бруска; null или нет — не льёт. */
+  cast?: number | null
   parts: StatuePartId[]
   craft: { part: StatuePartId; progress: number } | null
   revealed: boolean

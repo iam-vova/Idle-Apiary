@@ -1,13 +1,15 @@
-// «Восковой шедевр»: ульи дают мёд и соты, мастерская переплавляет соты в воск и лепит детали статуи под покрывалом.
-// Главная развилка — специализация ульев: мёд приносит монеты на развитие, воск — материал для статуи.
-import type { GameState, Hive, HiveSpec, StatuePartId, StatueState } from '../model/state'
+// «Восковой шедевр»: ульи дают мёд и соты (больше пчёл и выше уровень — больше сот), воскоплавка переплавляет соты
+// в воск и отливает из него бруски, из брусков лепятся детали статуи под покрывалом.
+import type { GameState, Hive, StatuePartId, StatueState } from '../model/state'
 import { emit } from '../commands/events'
 import type { CommandResult } from '../commands/commands'
 
 export interface StatuePart {
   id: StatuePartId
   title: string
-  /** Чистого воска на деталь. */
+  /** Восковых брусков на деталь. */
+  bars: number
+  /** Воска в детали (бруски × воск бруска): прогресс сценария. */
   wax: number
   /** Секунды работы мастерской. */
   time: number
@@ -16,14 +18,21 @@ export interface StatuePart {
   coins?: number
 }
 
-/** Детали статуи. Финальная сборка — последней, когда готово всё остальное. */
+/**
+ * Детали статуи — без названий (Деталь 1…5): что получится, игрок узнаёт, только сняв покрывало.
+ * Финальная сборка — последней, когда готово всё остальное.
+ */
+/** Воска на один брусок и секунды его отливки на 1-м уровне воскоплавки. */
+export const BAR_WAX = 4
+const BAR_TIME = 4
+const part = (p: Omit<StatuePart, 'wax'>): StatuePart => ({ ...p, wax: p.bars * BAR_WAX })
 export const STATUE_PARTS: readonly StatuePart[] = [
-  { id: 'base', title: 'Основание', wax: 100, time: 20, workshop: 1 },
-  { id: 'body', title: 'Туловище', wax: 200, time: 30, workshop: 1 },
-  { id: 'head', title: 'Голова', wax: 150, time: 25, workshop: 2 },
-  { id: 'wings', title: 'Крылья', wax: 250, time: 35, workshop: 3 },
-  { id: 'decor', title: 'Декоративные детали', wax: 100, time: 25, workshop: 3 },
-  { id: 'final', title: 'Финальная сборка', wax: 150, time: 40, workshop: 5, coins: 500 },
+  part({ id: 'base', title: 'Деталь 1', bars: 25, time: 20, workshop: 1 }),
+  part({ id: 'body', title: 'Деталь 2', bars: 50, time: 30, workshop: 1 }),
+  part({ id: 'head', title: 'Деталь 3', bars: 38, time: 25, workshop: 2 }),
+  part({ id: 'wings', title: 'Деталь 4', bars: 62, time: 35, workshop: 3 }),
+  part({ id: 'decor', title: 'Деталь 5', bars: 25, time: 25, workshop: 3 }),
+  part({ id: 'final', title: 'Финальная сборка', bars: 38, time: 40, workshop: 5, coins: 500 }),
 ]
 /** Весь воск статуи: прогресс сценария (и отметки открытий) считается от него. */
 export const STATUE_WAX = STATUE_PARTS.reduce((sum, p) => sum + p.wax, 0)
@@ -37,12 +46,9 @@ export const STATUE_RULES = {
   melt: [1, 1.4, 1.8, 2.5, 3],
   /** С какого уровня мастерская сама забирает соты из ульев — без сбора мёда. */
   autoWax: 4,
-  /** Сот с одной сваренной порции мёда и множитель цены мёда по специализации улья. */
-  spec: {
-    none: { wax: 1, honey: 1 },
-    honey: { wax: 0.25, honey: 1.8 },
-    wax: { wax: 2.6, honey: 0.4 },
-  } satisfies Record<HiveSpec | 'none', { wax: number; honey: number }>,
+  /** Сот с одной сваренной порции мёда: база и прибавка за каждый уровень улья после первого. */
+  combPerHoney: 0.8,
+  combPerLevel: 0.2,
   /** Сот в улье — не больше, чем мёда: полный улей ждёт сбора. */
   waxPerLevel: 15,
   /** Мёд продаётся дороже кампании: на него живёт хозяйство. */
@@ -57,14 +63,17 @@ export const WORKSHOP_TITLES = [
   'Финальная сборка и полировка',
 ]
 
-export const specOf = (hive: Hive) => STATUE_RULES.spec[hive.spec ?? 'none']
+/** Сот с одной порции мёда: чем выше уровень улья, тем больше (пчёлы — тем, что варят больше мёда). */
+export const combPerHoney = (hive: Hive) => STATUE_RULES.combPerHoney + STATUE_RULES.combPerLevel * (hive.level - 1)
+/** Секунды отливки бруска на уровне воскоплавки: быстрее с каждым уровнем, как плавка. */
+export const barTime = (level: number) => BAR_TIME / (STATUE_RULES.melt[level - 1] ?? 1)
 export const hiveWaxCap = (hive: Hive) => STATUE_RULES.waxPerLevel * hive.level
 export const partOf = (id: StatuePartId) => STATUE_PARTS.find((p) => p.id === id)!
 /** Цена мастерской на следующий уровень; null — уже пятый. */
 export const workshopPrice = (s: StatueState) => STATUE_RULES.workshop[s.workshop] ?? null
 
 export function createStatue(): StatueState {
-  return { pedestal: false, workshop: 0, raw: 0, wax: 0, parts: [], craft: null, revealed: false }
+  return { pedestal: false, workshop: 0, raw: 0, wax: 0, bars: 0, cast: null, parts: [], craft: null, revealed: false }
 }
 
 export type PartBlock = 'pedestal' | 'busy' | 'workshop' | 'wax' | 'coins' | 'parts' | null
@@ -75,7 +84,7 @@ export function partBlock(state: GameState, part: StatuePart): PartBlock {
   if (s.craft) return 'busy'
   if (s.workshop < part.workshop) return 'workshop'
   if (part.id === 'final' && s.parts.length < STATUE_PARTS.length - 1) return 'parts'
-  if (s.wax < part.wax) return 'wax'
+  if ((s.bars ?? 0) < part.bars) return 'wax'
   if (state.coins < (part.coins ?? 0)) return 'coins'
   return null
 }
@@ -108,23 +117,15 @@ export function startPart(state: GameState, id: StatuePartId): CommandResult {
   const block = partBlock(state, part)
   if (block === 'coins') return { ok: false, error: 'notEnoughCoins' }
   if (block) return { ok: false, error: 'notReady' }
-  s.wax -= part.wax
+  s.bars = (s.bars ?? 0) - part.bars
   state.coins -= part.coins ?? 0
   s.craft = { part: id, progress: 0 }
   return { ok: true }
 }
 
-export function setHiveSpec(state: GameState, hiveId: number, spec: HiveSpec | null): CommandResult {
-  const hive = state.hives.find((h) => h.id === hiveId)
-  if (!state.statue || !hive) return { ok: false, error: 'notFound' }
-  if (spec) hive.spec = spec
-  else delete hive.spec
-  return { ok: true }
-}
-
 /** Сваренная порция мёда: соты в улей (до вместимости). */
 export function addComb(hive: Hive) {
-  hive.wax = Math.min(hiveWaxCap(hive), (hive.wax ?? 0) + specOf(hive).wax)
+  hive.wax = Math.min(hiveWaxCap(hive), (hive.wax ?? 0) + combPerHoney(hive))
 }
 
 /** Сбор мёда: целые соты уходят в мастерскую. */
@@ -137,7 +138,10 @@ export function takeComb(state: GameState, hive: Hive): number {
   return comb
 }
 
-/** Шаг мастерской: сама забирает соты (с 4-го уровня), переплавляет их в воск и работает над деталью. */
+/**
+ * Шаг воскоплавки: сама забирает соты (с 4-го уровня), переплавляет их в воск, отливает из воска бруски
+ * и лепит деталь статуи.
+ */
 export function stepStatue(state: GameState, dt: number) {
   const s = state.statue
   if (!s || s.workshop === 0) return
@@ -145,6 +149,23 @@ export function stepStatue(state: GameState, dt: number) {
   const melted = Math.min(s.raw, STATUE_RULES.melt[s.workshop - 1]! * dt)
   s.raw -= melted
   s.wax += melted
+  // отливка: брусок начинается, когда набрался воск на него; дробный остаток времени переходит на следующий
+  let t = dt
+  while (t > 0) {
+    if (s.cast == null) {
+      if (s.wax + 1e-9 < BAR_WAX) break
+      s.wax -= BAR_WAX
+      s.cast = 0
+    }
+    const need = barTime(s.workshop) - s.cast
+    if (t < need) {
+      s.cast += t
+      break
+    }
+    t -= need
+    s.cast = null
+    s.bars = (s.bars ?? 0) + 1
+  }
   if (!s.craft) return
   s.craft.progress += dt
   const part = partOf(s.craft.part)
