@@ -90,6 +90,29 @@
       margin-left: auto;
       color: #4f7a2a;
     }
+    // три плашки в ряд: значение сверху, подпись под ним — ничего не обрезается в узкой плашке
+    &--stack > div {
+      display: grid;
+      grid-template: 'icon value' auto 'icon label' auto / auto 1fr;
+      align-content: center;
+      column-gap: 6px;
+      padding: 0 8px;
+      .game-icon,
+      > img {
+        grid-area: icon;
+        margin-top: 0;
+      }
+      b {
+        grid-area: value;
+        font-size: 18px;
+        line-height: 1.1;
+      }
+      small {
+        grid-area: label;
+        font-size: 11px;
+        line-height: 1.15;
+      }
+    }
   }
   // Пустое состояние списка: «Всё построено!», «Всё улучшено!» — звезда, заголовок, при необходимости текст и кнопка.
   &__empty {
