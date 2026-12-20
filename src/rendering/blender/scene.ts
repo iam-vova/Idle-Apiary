@@ -64,8 +64,17 @@ const looped = (data: SkeletonData, name: string, time: number) => {
   const d = data.animations[name]?.duration
   return d ? ((time % d) + d) % d : time
 }
-/** Потолок плотности пикселей: на ретине 1,5 почти не отличим от 2, а рисовать вдвое меньше. */
-const MAX_DPR = 1.5
+/** Сенсорный экран (телефон, планшет): здесь GPU и CPU слабее, а кадр без того мелкий. */
+const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+/** Потолок плотности пикселей: на ретине 1,5 почти не отличим от 2, а рисовать вдвое меньше; на телефоне — ещё меньше. */
+const MAX_DPR = COARSE ? 1.25 : 1.5
+/** Качество масштабирования спрайтов: 'high' на телефоне заметно дороже и почти не виден на мелком экране. */
+const SMOOTHING: ImageSmoothingQuality = COARSE ? 'medium' : 'high'
+/**
+ * Минимальный интервал между кадрами, где движутся только актёры (пчёлы, пасечник), — около 30 к/с на телефоне.
+ * Движение камеры и смена слоёв рисуются в каждом кадре.
+ */
+const ACTOR_FRAME_MS = COARSE ? 30 : 0
 /** Сколько мёда лавка должна собрать, чтобы пасечник отнёс к ней ящик. */
 const KEEPER_SHOP_BATCH = 4
 
@@ -1456,7 +1465,7 @@ export async function createBlenderScene(
     catPainted = true
     g.setTransform(dpr * camera.scale, 0, 0, dpr * camera.scale, dpr * camera.x, dpr * camera.y)
     g.imageSmoothingEnabled = true
-    g.imageSmoothingQuality = 'high'
+    g.imageSmoothingQuality = SMOOTHING
     drawAmbient(g, dt)
     if (cat) {
       cat.t += dt
@@ -1750,7 +1759,7 @@ export async function createBlenderScene(
     context.fillStyle = 'rgba(255,224,138,.24)'
     context.fill()
     context.shadowColor = 'rgba(255,224,138,.9)'
-    context.shadowBlur = 16
+    context.shadowBlur = COARSE ? 6 : 16
     context.strokeStyle = '#ffe08a'
     context.lineWidth = 4
     context.stroke()
@@ -1867,10 +1876,14 @@ export async function createBlenderScene(
    */
   let statueStage: number | null = null,
     pedestalSeen: boolean | null = null,
-    statueClip: { name: string; at: number; skin: string } | null = null
+    statueClip: { name: string; at: number; skin: string } | null = null,
+    revealedFrom: number | null = null
+  // блик по воску (wax-light) открытой статуи проходит дважды и больше не бегает; пчёлы летают дальше
+  const STATUE_SHINES = 2
   function statuePose(s: NonNullable<GameState['statue']>): [string, number, string] | null {
     if (!s.pedestal) {
       pedestalSeen = false
+      revealedFrom = null
       return null
     }
     const stage = s.revealed ? 7 : Math.min(6, s.parts.length)
@@ -1885,11 +1898,19 @@ export async function createBlenderScene(
     const d = waxStatueMeta.animations
     if (statueClip && seconds - statueClip.at < d[statueClip.name as keyof typeof d].duration)
       return [statueClip.name, seconds - statueClip.at, statueClip.skin]
-    return stage === 7
-      ? ['RevealedIdle', seconds % d.RevealedIdle.duration, 'Revealed']
-      : ['Idle', seconds % d.Idle.duration, statueSkin(stage)]
+    if (stage !== 7) {
+      revealedFrom = null
+      return ['Idle', seconds % d.Idle.duration, statueSkin(stage)]
+    }
+    revealedFrom ??= seconds
+    return ['RevealedIdle', (seconds - revealedFrom) % d.RevealedIdle.duration, 'Revealed']
   }
   const goalSkip = new Set(['shadow'])
+  const statueShineSkip = new Set(['shadow', 'wax-light'])
+  function statueSkip() {
+    const shown = revealedFrom === null ? 0 : seconds - revealedFrom
+    return shown >= STATUE_SHINES * waxStatueMeta.animations.RevealedIdle.duration ? statueShineSkip : goalSkip
+  }
   // блик стекла банки (glass-sheen) всё время бегает белой полосой — не рисуется
   const jarSkip = new Set(['shadow', 'glass-sheen'])
   // стекло банки полупрозрачное: за ним немного видно траву и подставку
@@ -1918,12 +1939,23 @@ export async function createBlenderScene(
     const pose = s && statuePose(s)
     if (!s || !pose) return
     const props = statueProps.slice(0, Math.min(statueProps.length, s.parts.length))
-    drawSpine('festival', goalSpine.data, goalSpine.page, pose[0], pose[1], at, goalSkip, pose[2], undefined, () => {
-      for (const p of props) {
-        const place = placement.get(p.image)!
-        ctx!.drawImage(p.image, place.x, place.y)
-      }
-    })
+    drawSpine(
+      'festival',
+      goalSpine.data,
+      goalSpine.page,
+      pose[0],
+      pose[1],
+      at,
+      statueSkip(),
+      pose[2],
+      undefined,
+      () => {
+        for (const p of props) {
+          const place = placement.get(p.image)!
+          ctx!.drawImage(p.image, place.x, place.y)
+        }
+      },
+    )
   }
   /**
    * Медогонка: скин — уровень. Новый уровень — звёзды (Upgrade); пока ульи перерабатывают нектар — полный цикл
@@ -2564,6 +2596,10 @@ export async function createBlenderScene(
     }
     g.restore()
   }
+  // Время, накопленное между отрисовками актёров: при ограничении частоты кадров пропущенные кадры
+  // не должны теряться, иначе пасечник и гости идут медленнее.
+  let actorSeconds = 0
+  let actorsPaintedAt = -Infinity
   function paint(now: number) {
     if (disposed) return
     raf = requestAnimationFrame(paint)
@@ -2574,7 +2610,10 @@ export async function createBlenderScene(
     const cpuStarted = performance.now()
     const dt = previous === null ? 0 : Math.max(0, (now - previous) / 1000)
     previous = now
-    if (options.playing && !document.hidden) seconds += dt
+    if (options.playing && !document.hidden) {
+      seconds += dt
+      actorSeconds += dt
+    }
     const blend = 1 - Math.exp(-dt * 12)
     let cameraMoving = false
     for (const key of ['x', 'y', 'scale'] as const) {
@@ -2598,11 +2637,14 @@ export async function createBlenderScene(
     const jarKey = goalArt ? goalArt.paint() : ''
     const jarChanged = jarKey !== jarComposed
     if (jarChanged) invalidation.invalidateView()
-    const plan = invalidation.plan(staticKey, cameraMoving, options.playing)
+    const plan = invalidation.plan(staticKey, cameraMoving, options.playing, now - actorsPaintedAt < ACTOR_FRAME_MS)
     if (!plan.actors) {
       metrics(now)
       return
     }
+    actorsPaintedAt = now
+    const actorDt = actorSeconds
+    actorSeconds = 0
     const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
     ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
     // Only clear pixels painted by the preceding actors frame, including antialiased edges.
@@ -2611,7 +2653,7 @@ export async function createBlenderScene(
     ctx!.translate(camera.x, camera.y)
     ctx!.scale(camera.scale, camera.scale)
     ctx!.imageSmoothingEnabled = true
-    ctx!.imageSmoothingQuality = 'high'
+    ctx!.imageSmoothingQuality = SMOOTHING
     if (plan.rebuildStatic) {
       composeStatic(scene)
       staticBuilds++
@@ -2623,7 +2665,7 @@ export async function createBlenderScene(
       backgroundCtx.translate(camera.x, camera.y)
       backgroundCtx.scale(camera.scale, camera.scale)
       backgroundCtx.imageSmoothingEnabled = true
-      backgroundCtx.imageSmoothingQuality = 'high'
+      backgroundCtx.imageSmoothingQuality = SMOOTHING
       backgroundCtx.drawImage(staticCanvas, 0, 0)
       backgroundPaints++
     }
@@ -2667,9 +2709,9 @@ export async function createBlenderScene(
     drawBeds()
     drawShop()
     const keeperAnim = keeper?.pose().anim
-    syncKeeper(options.playing && !document.hidden ? dt : 0)
+    syncKeeper(options.playing && !document.hidden ? actorDt : 0)
     if (keeper && keeperAnim !== 'sit' && keeper.pose().anim === 'sit') initial.onSound?.('bench')
-    syncVisitors(options.playing && !document.hidden ? dt : 0)
+    syncVisitors(options.playing && !document.hidden ? actorDt : 0)
     drawKeeperSelection()
     // дальние фигуры первыми: ближняя закрывает дальнюю
     const actors = [
@@ -2681,7 +2723,7 @@ export async function createBlenderScene(
       ...spineJobs.map((j) => ({ ...j, again: j.draw })),
     ].sort((a, b) => a.y - b.y)
     for (const a of actors) a.draw()
-    drawConfetti(dt)
+    drawConfetti(options.playing ? actorDt : dt)
     if (production) syncBeeVisualRoutes(production, beeRoutes)
     const poses = production
       ? production.bees.flatMap((bee) => {
@@ -2773,7 +2815,7 @@ export async function createBlenderScene(
       const board = projectPoint(farm.board).y
       for (const a of actors) if (a.y > board) a.again()
     }
-    drawCat(options.playing && !document.hidden ? dt : 0)
+    drawCat(options.playing && !document.hidden ? actorDt : 0)
     metricCpu += performance.now() - cpuStarted
     metricFrames++
     paintedFrames++
