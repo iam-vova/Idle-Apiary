@@ -6,6 +6,7 @@ import { useQuestJourney } from '../../composables/useQuestJourney'
 import * as commands from '../../game/commands/commands'
 import { drainEvents, type GameEvent } from '../../game/commands/events'
 import { CONFIG, VARIETIES, honeyCapacity, waterDurationOf, type Variety } from '../../game/model/config'
+import type { Good } from '../../game/model/state'
 import {
   boardPending,
   buyerEta,
@@ -384,12 +385,14 @@ const festivalGoalsDone = computedFromGame(() =>
 
 // --- Фестиваль ---
 const festivalStage = computedFromGame(() => session.homestead.festival)
+const festivalStepIndex = computedFromGame(() => session.homestead.festivalStep)
 const festivalOrder = computedFromGame(() => {
   const order = session.game.orders.active
   return isFestivalOrder(order) ? { ...order!.got } : null
 })
+/** Готовый мёд в ульях и изделия на складе воскоплавки — подсказка в панели фестиваля. */
 const honeyStock = computedFromGame(() => {
-  const stock: Partial<Record<Variety, number>> = {}
+  const stock: Partial<Record<Good, number>> = { ...session.game.melter?.stock }
   for (const hive of session.game.hives) stock[hive.variety] = (stock[hive.variety] ?? 0) + hive.honey
   return stock
 })
@@ -418,12 +421,13 @@ const festivalCard = computed(() => {
   if (!festivalGoalsDone.value || festivalStage.value === 'done') return null
   if (festivalStage.value === 'none')
     return { title: 'Медовый фестиваль', text: 'Постройте площадку', progress: 0, target: 1, actionText: 'К месту' }
-  const got = festivalOrder.value
-  const want = Object.values(FESTIVAL.wants).reduce((a, b) => a + b, 0)
-  const have = got ? VARIETIES.reduce((n, v) => n + Math.min(FESTIVAL.wants[v] ?? 0, got[v] ?? 0), 0) : 0
+  const got = festivalOrder.value,
+    step = FESTIVAL.steps[festivalStepIndex.value]!
+  const want = Object.values(step.wants).reduce((a, b) => a + b, 0)
+  const have = got ? Object.entries(step.wants).reduce((n, [g, need]) => n + Math.min(need, got[g as Good] ?? 0), 0) : 0
   return {
     title: 'Медовый фестиваль',
-    text: 'Праздничный набор',
+    text: `${festivalStepIndex.value + 1}/${FESTIVAL.steps.length}: ${step.title}`,
     progress: have,
     target: want,
     actionText: 'К площадке',
@@ -1823,6 +1827,7 @@ onBeforeUnmount(() => {
         <FestivalPanel
           v-else-if="selected?.kind === 'festival'"
           :stage="festivalStage"
+          :step="festivalStepIndex"
           :got="festivalOrder"
           :stock="honeyStock"
           :busy="!festivalOrder && (!!session.game.orders.active || trade.phase !== 'idle')"

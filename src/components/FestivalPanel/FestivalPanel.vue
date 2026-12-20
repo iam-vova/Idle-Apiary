@@ -2,30 +2,42 @@
 import { BUILDING_HELP } from '../../services/building-help'
 import { computed } from 'vue'
 import { CONFIG, VARIETIES, type Variety } from '../../game/model/config'
+import type { Good } from '../../game/model/state'
 import { FESTIVAL, type FestivalStage } from '../../game/slice/homestead'
+import { WAX_GOODS } from '../../game/slice/melter'
 import PanelHead from '../PanelHead/PanelHead.vue'
 
 const props = defineProps<{
   stage: FestivalStage
-  /** Собрано для праздничного набора; null — набор ещё не начат. */
-  got: Partial<Record<Variety, number>> | null
-  /** Готовый мёд в ульях по сортам — подсказка, сколько ещё ждать. */
-  stock: Partial<Record<Variety, number>>
+  /** Этап подготовки (FESTIVAL.steps): проба мёда, свечи, праздничный набор. */
+  step: number
+  /** Собрано для текущего этапа; null — этап ещё не начат. */
+  got: Partial<Record<Good, number>> | null
+  /** Готовый мёд в ульях по сортам и изделия на складе воскоплавки — подсказка, сколько ещё ждать. */
+  stock: Partial<Record<Good, number>>
   /** Идёт другой заказ: набор начнётся после него. */
   busy: boolean
   ready: boolean
 }>()
 defineEmits<{ start: []; finale: []; close: [] }>()
 
+const current = computed(() => FESTIVAL.steps[props.step] ?? FESTIVAL.steps.at(-1)!)
+const NAMES: Record<Good, string> = {
+  ...(Object.fromEntries(VARIETIES.map((v) => [v, CONFIG.varieties[v].honey])) as Record<Variety, string>),
+  candle: 'Свечи',
+  bar: 'Бруски воска',
+}
 const rows = computed(() =>
-  VARIETIES.filter((v) => FESTIVAL.wants[v]).map((v) => {
-    const need = FESTIVAL.wants[v]!,
-      have = Math.min(need, props.got?.[v] ?? 0)
-    return { variety: v, name: CONFIG.varieties[v].honey, need, have, stock: props.stock[v] ?? 0 }
-  }),
+  ([...VARIETIES, ...WAX_GOODS] as Good[])
+    .filter((g) => current.value.wants[g])
+    .map((g) => {
+      const need = current.value.wants[g]!,
+        have = Math.min(need, props.got?.[g] ?? 0)
+      return { good: g, name: NAMES[g], need, have, stock: props.stock[g] ?? 0 }
+    }),
 )
 const sub = computed(() =>
-  props.stage === 'done' ? 'Праздник состоялся' : props.got ? 'Собираем набор' : 'Площадка готова',
+  props.stage === 'done' ? 'Праздник состоялся' : `Этап ${props.step + 1} из ${FESTIVAL.steps.length}`,
 )
 </script>
 
@@ -43,12 +55,19 @@ const sub = computed(() =>
       </template>
 
       <template v-else>
-        <p class="game-panel__text">
-          Для праздника нужен набор мёда всех трёх сортов. Мёд из ульев собирается в него, как в заказ. Как только набор
-          будет готов, фестиваль начнётся.
-        </p>
+        <!-- этапы подготовки: пройденные — галочкой, текущий — с описанием -->
+        <ol class="festival-panel__steps">
+          <li
+            v-for="(s, i) in FESTIVAL.steps"
+            :key="s.title"
+            :class="{ 'is-done': i < step, 'is-current': i === step }"
+          >
+            {{ i < step ? '✓' : `${i + 1}.` }} {{ s.title }}
+          </li>
+        </ol>
+        <p class="game-panel__text">{{ current.text }} Собирается, как заказ.</p>
         <ul class="festival-panel__list">
-          <li v-for="row in rows" :key="row.variety" class="festival-panel__row">
+          <li v-for="row in rows" :key="row.good" class="festival-panel__row">
             <span class="festival-panel__name">{{ row.name }}</span>
             <span class="festival-panel__count">{{ row.have }} / {{ row.need }}</span>
             <div
@@ -61,7 +80,9 @@ const sub = computed(() =>
             >
               <span class="game-bar__fill" :style="{ width: `${(row.have / row.need) * 100}%` }"></span>
             </div>
-            <span v-if="!got && row.stock" class="festival-panel__stock">в ульях {{ row.stock }}</span>
+            <span v-if="!got && row.stock" class="festival-panel__stock">
+              {{ row.good === 'candle' || row.good === 'bar' ? 'на складе' : 'в ульях' }} {{ row.stock }}
+            </span>
           </li>
         </ul>
         <template v-if="!got">
@@ -70,7 +91,7 @@ const sub = computed(() =>
             :disabled="!ready || busy"
             @click="$emit('start')"
           >
-            Собрать праздничный набор
+            Начать: {{ current.title.toLowerCase() }}
           </button>
           <p v-if="busy" class="game-panel__warning">Сначала завершите текущий заказ</p>
         </template>

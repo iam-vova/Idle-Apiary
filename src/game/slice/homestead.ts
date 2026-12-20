@@ -1,4 +1,4 @@
-import type { BuildingType, GameState, Order, Point, WaxGood } from '../model/state'
+import type { BuildingType, GameState, Good, Order, Point, WaxGood } from '../model/state'
 import { CONFIG, VARIETIES, type Config, type Variety } from '../model/config'
 import * as commands from '../commands/commands'
 import { freeSlots, slotOf } from '../world/slots'
@@ -35,11 +35,36 @@ export const BOARD_LEVEL_TEXT: Record<number, string> = {
  * Медовый фестиваль — финал. Площадка строится, затем праздничный набор собирается как особый заказ:
  * мёд всех трёх сортов идёт в него так же, как в обычный заказ, гости приходят за ним по дороге.
  */
+/** Этап подготовки фестиваля: особый заказ без награды. Собран — следующий этап; последний — праздник. */
+export interface FestivalStep {
+  title: string
+  text: string
+  wants: Partial<Record<Good, number>>
+}
+const FESTIVAL_STEPS: readonly FestivalStep[] = [
+  {
+    title: 'Ярмарочная проба',
+    text: 'Гости пробуют мёд всех трёх сортов — по нему решат, ехать ли на праздник.',
+    wants: { clover: 25, lavender: 15, buckwheat: 15 },
+  },
+  {
+    title: 'Праздничные свечи',
+    text: 'Площадку украсят свечами и восковыми брусками из воскоплавки.',
+    wants: { candle: 20, bar: 16 },
+  },
+  {
+    title: 'Праздничный набор',
+    text: 'Главный набор мёда для праздника. Как только он будет собран, фестиваль начнётся.',
+    wants: { clover: 50, lavender: 30, buckwheat: 30 },
+  },
+]
 export const FESTIVAL = {
-  price: 15000,
+  price: 7000,
   orderId: 1,
   customer: 'Медовый фестиваль',
-  wants: { clover: 40, lavender: 25, buckwheat: 25 } as Partial<Record<Variety, number>>,
+  steps: FESTIVAL_STEPS,
+  /** Последний этап — праздничный набор. */
+  wants: FESTIVAL_STEPS.at(-1)!.wants,
 }
 export type FestivalStage = 'none' | 'built' | 'done'
 export type TaskKind = 'visit' | 'harvest' | 'water' | 'build' | 'board' | 'pack' | 'handover' | 'rest'
@@ -89,6 +114,8 @@ export interface Homestead {
   queued: Order[]
   /** Площадка фестиваля: не построена, построена, праздник состоялся. */
   festival: FestivalStage
+  /** Какой этап подготовки фестиваля идёт (FESTIVAL.steps); пройденные этапы — меньше этого. */
+  festivalStep: number
   unread: boolean
   keeper: Actor
   buyer: Actor | null
@@ -138,6 +165,7 @@ export function createHomestead(
     boardLevel: 1,
     queued: [],
     festival: 'none',
+    festivalStep: 0,
     unread: true,
     keeper: actor(world.landmarks.home),
     buyer: null,
@@ -394,21 +422,23 @@ export function buildFestival(s: Homestead) {
   return true
 }
 export const isFestivalOrder = (order: { id: number } | null | undefined) => order?.id === FESTIVAL.orderId
-/** Начать сбор праздничного набора: особый заказ без награды, мёд трёх сортов. */
+export const festivalStep = (s: Homestead) => FESTIVAL.steps[Math.min(s.festivalStep, FESTIVAL.steps.length - 1)]!
+/** Начать текущий этап подготовки фестиваля: особый заказ без награды (мёд сортов или изделия из воска). */
 export function startFestival(s: Homestead) {
   if (s.festival !== 'built' || s.phase !== 'idle' || s.game.orders.active || s.queued.length) return false
   s.game.orders.active = {
     id: FESTIVAL.orderId,
     customer: FESTIVAL.customer,
-    wants: { ...FESTIVAL.wants },
+    wants: { ...festivalStep(s).wants },
     got: {},
     reward: 0,
   }
+  fillOrderGoods(s.game)
   s.queue = s.queue.filter((t) => t.kind !== 'visit')
   s.phase = 'gathering'
   s.deliveryPoint = null
   s.run = { acceptedAt: s.clockMs, phaseStartedAt: s.clockMs, producedAt: s.game.stats.honeyProduced, durations: {} }
-  log(s, 'Собираем праздничный набор.')
+  log(s, `Фестиваль: ${festivalStep(s).title.toLowerCase()}.`)
   return true
 }
 export function declineOrder(s: Homestead) {
@@ -522,8 +552,14 @@ function step(s: Homestead, at: number) {
         phaseTo(s, 'idle')
         s.run = null
         s.queue = s.queue.filter((task) => task.orderId !== orderId)
-        s.festival = 'done'
-        log(s, 'Праздничный набор собран. Фестиваль начинается!')
+        // не последний этап — площадка ждёт следующего; последний — праздник
+        if (s.festivalStep < FESTIVAL.steps.length - 1) {
+          log(s, `${festivalStep(s).title}: готово!`)
+          s.festivalStep++
+        } else {
+          s.festival = 'done'
+          log(s, 'Праздничный набор собран. Фестиваль начинается!')
+        }
         promoteQueued(s)
       }
     } else if (orderReady(s.game.orders.active)) {

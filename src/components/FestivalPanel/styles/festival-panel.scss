@@ -3,6 +3,25 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  // этапы подготовки: пройденные — зелёные с галочкой, текущий — жирный
+  &__steps {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: #8a6a44;
+    list-style: none;
+    .is-done {
+      color: #5b8a3a;
+    }
+    .is-current {
+      font-weight: 900;
+      color: #3f2812;
+    }
+  }
   &__list {
     display: grid;
     gap: 10px;

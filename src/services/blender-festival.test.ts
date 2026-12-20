@@ -1,3 +1,4 @@
+import { createMelter } from '../game/slice/melter'
 import { describe, expect, it } from 'vitest'
 import { purchaseBee } from '../game/commands/commands'
 import { CONFIG } from '../game/model/config'
@@ -68,22 +69,43 @@ describe('глава 6 «Медовый фестиваль»', () => {
     expect(s.game.coins).toBe(coins - FESTIVAL.price)
     expect(festival(true).price).toBeNull()
     expect(startFestival(s.homestead)).toBe(true)
-    expect(s.game.orders.active).toMatchObject({ id: FESTIVAL.orderId, wants: FESTIVAL.wants, reward: 0 })
+    expect(s.game.orders.active).toMatchObject({ id: FESTIVAL.orderId, wants: FESTIVAL.steps[0]!.wants, reward: 0 })
     // Сохранение посреди сбора набора читается обратно.
     advanceBlenderProduction(s, 60_000)
     const mid = decodeFarm(encodeFarm(s, progress))
     expect(mid).toMatchObject({ ok: true })
     if (mid.ok) expect(mid.data.session.homestead.festival).toBe('built')
-    // Лавка сама кладёт мёд в набор; гости приходят и забирают его.
-    for (let i = 0; i < 60 && s.homestead.festival !== 'done'; i++) {
+    // Лавка сама кладёт мёд в этап; собран — следующий этап (свечи — со склада воскоплавки), последний — праздник.
+    const steps: number[] = []
+    for (let i = 0; i < 200 && s.homestead.festival !== 'done'; i++) {
       for (const bed of s.game.flowers) bed.water = CONFIG.waterDuration
+      if (!s.game.orders.active) {
+        s.game.melter ??= createMelter()
+        s.game.melter.stock = { bar: 20, candle: 20 }
+        steps.push(s.homestead.festivalStep)
+        expect(startFestival(s.homestead)).toBe(true)
+      }
       advanceBlenderProduction(s, 30_000)
     }
+    expect(steps).toEqual([1, 2])
     expect(s.homestead.festival).toBe('done')
     expect(s.game.orders.active).toBeNull()
     const done = decodeFarm(encodeFarm(s, progress))
     expect(done).toMatchObject({ ok: true })
     if (done.ok) expect(done.data.session.homestead.festival).toBe('done')
+  })
+  it('старое сохранение посреди праздничного набора продолжает его последним этапом', () => {
+    const s = chapterFive()
+    buyBuckwheatSeeds(s)
+    s.game.coins = FESTIVAL.price
+    buildFestival(s.homestead)
+    s.homestead.festivalStep = FESTIVAL.steps.length - 1
+    startFestival(s.homestead)
+    const raw = JSON.parse(encodeFarm(s, progress))
+    delete raw.homestead.festivalStep
+    const restored = decodeFarm(JSON.stringify(raw))
+    expect(restored).toMatchObject({ ok: true })
+    if (restored.ok) expect(restored.data.session.homestead.festivalStep).toBe(FESTIVAL.steps.length - 1)
   })
   it('старое сохранение без площадки читается: фестиваля ещё нет', () => {
     const s = chapterFive()

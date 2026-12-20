@@ -179,6 +179,10 @@ export function decodeFarm(raw: string | null): FarmParse {
       return { ok: false, reason: 'bad quest progress' }
     // До главы 5 площадки фестиваля в сохранении нет.
     if (object(h) && h.festival === undefined) h.festival = 'none'
+    // Этапы подготовки фестиваля появились позже: в старом сохранении шёл сразу праздничный набор (последний этап).
+    if (object(h) && h.festivalStep === undefined)
+      h.festivalStep =
+        h.festival === 'built' && game.orders.active?.id === FESTIVAL.orderId ? FESTIVAL.steps.length - 1 : 0
     // v7 → v8: уровни доски и очередь заказов. Уровень выводится из того, что уже видно на доске:
     // изделия из воска — 3, второй сорт в ульях или заказах — 2, иначе 1. Очереди раньше не было.
     if (v.version < 8 && object(h)) {
@@ -192,6 +196,9 @@ export function decodeFarm(raw: string | null): FarmParse {
       !object(h) ||
       typeof h.board !== 'boolean' ||
       !['none', 'built', 'done'].includes(h.festival) ||
+      !integer(h.festivalStep) ||
+      h.festivalStep < 0 ||
+      h.festivalStep >= FESTIVAL.steps.length ||
       typeof h.unread !== 'boolean' ||
       !actor(h.keeper) ||
       !(h.buyer === null || actor(h.buyer)) ||
@@ -209,8 +216,8 @@ export function decodeFarm(raw: string | null): FarmParse {
       o.id === FESTIVAL.orderId &&
       o.reward === 0 &&
       o.customer === FESTIVAL.customer &&
-      Object.entries(o.wants).length === Object.entries(FESTIVAL.wants).length &&
-      Object.entries(FESTIVAL.wants).every(([k, n]) => o.wants[k as Variety] === n) &&
+      Object.entries(o.wants).length === Object.entries(FESTIVAL.steps[h.festivalStep]!.wants).length &&
+      Object.entries(FESTIVAL.steps[h.festivalStep]!.wants).every(([k, n]) => o.wants[k as Variety] === n) &&
       Object.entries(o.got).every(([k, n]) => integer(n) && n <= (o.wants[k as Variety] ?? 0))
     const festivalActive = festivalOrder(active) && h.festival === 'built'
     // Заказ доски — 3, 6 или 9 мёда одного сорта или крупный на два сорта (5 + 4). В сезон ярмарок (открыта гречиха)
