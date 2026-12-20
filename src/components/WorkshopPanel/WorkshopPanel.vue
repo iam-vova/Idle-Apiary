@@ -55,7 +55,7 @@ const pips = computed(() => ({
           <b>×{{ String(extractor ? farm.extractorSpeed : farm.shopPriceMultiplier).replace('.', ',') }}</b>
         </div>
         <div>
-          <small>{{ extractor ? 'Мёда в минуту' : 'Доход в минуту' }}</small>
+          <small>{{ extractor ? 'Мёда в минуту' : farm.shopManual ? 'Потенциальный доход' : 'Доход в минуту' }}</small>
           <b>
             <template v-if="extractor">≈ {{ perMinute(farm.farmHoneyPerMin) }}</template>
             <template v-else>
@@ -76,7 +76,7 @@ const pips = computed(() => ({
             @click="$emit('manual', false)"
           >
             <b>Автопродажа</b>
-            <small>Лавка продаёт мёд сама</small>
+            <small>Лавка собирает и продаёт мёд сама</small>
           </button>
           <button
             class="workshop-panel__option"
@@ -86,7 +86,7 @@ const pips = computed(() => ({
             @click="$emit('manual', true)"
           >
             <b>Вручную · +15%</b>
-            <small>Мёд с ульев — и для заказов — собираете сами</small>
+            <small>Собирайте мёд с ульев самостоятельно</small>
           </button>
         </div>
       </template>

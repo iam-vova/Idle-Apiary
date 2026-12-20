@@ -1,4 +1,5 @@
 import { hiveWaxCap } from '../game/slice/statue'
+import { MANUAL_SALE_BONUS } from '../game/systems/orders'
 import * as commands from '../game/commands/commands'
 import {
   bedCapacity,
@@ -76,6 +77,8 @@ const BED_ADVICE = {
 export const WATER_EFFECT = `Сбор ×${1 / CONFIG.waterCollectFactor}, нектар растёт ×${String(CONFIG.waterRegenFactor).replace('.', ',')}`
 
 /** Всё, что интерфейс показывает о хозяйстве: счёт, выбранный улей и цветник (или первые), колодец. */
+const round2 = (x: number) => Math.round(x * 100) / 100
+
 export function farmView(trade: Homestead, hiveId: number | null, flowerId: number | null = null, canPlant?: CanPlant) {
   const game = trade.game,
     cfg = trade.config
@@ -146,6 +149,8 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
   // Производство в минуту: мёд — оценка по самому узкому звену улья, нектар цветника — точно.
   const honeyRate = (h: typeof hive) => hiveThroughput(game, h, cfg).honeyPerMin
   const shopLevel = game.shop?.level ?? 0
+  /** Ручная продажа в лавке дороже: цена и доход в карточке — с бонусом. */
+  const manualBonus = game.shop?.manual ? MANUAL_SALE_BONUS : 1
 
   const jarPart = game.jar
     ? Math.min(hive.honey - reserved, Math.floor((hive.honey - reserved) * game.jar.share + game.jar.carry + 1e-9))
@@ -199,7 +204,8 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     // в «Большой банке» продаётся только доля мёда не в банку — по цене сценария
     incomePerMin:
       game.hives.reduce((n, h) => n + honeyRate(h) * marketHoneyPrice(cfg, h.variety, shopLevel), 0) *
-      (game.jar ? (1 - game.jar.share) * game.jar.price : 1),
+      (game.jar ? (1 - game.jar.share) * game.jar.price : 1) *
+      manualBonus,
     /** Сколько нектара цветник восстанавливает за минуту сейчас, с поливом. */
     flowerPerMin: Math.round(bedRegen(cfg, flower) * (flower.water > 0 ? cfg.waterRegenFactor : 1) * 60),
 
@@ -227,8 +233,9 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     shopManual: !!game.shop?.manual,
     shopLevelMax: workshopLevelCap(cfg, 'shop'),
     shopUpgrade: game.shop ? workshopUpgradePrice(cfg, 'shop', game.shop.level) : null,
-    shopPriceMultiplier: shopPriceMultiplier(cfg, game.shop?.level ?? 0),
-    shopNextPriceMultiplier: game.shop ? shopPriceMultiplier(cfg, game.shop.level + 1) : null,
+    // в ручном режиме цена — с бонусом ручной продажи: видно, что он действует
+    shopPriceMultiplier: round2(shopPriceMultiplier(cfg, game.shop?.level ?? 0) * manualBonus),
+    shopNextPriceMultiplier: game.shop ? round2(shopPriceMultiplier(cfg, game.shop.level + 1) * manualBonus) : null,
     extractorLevel: game.extractor?.level ?? 0,
     extractorLevelMax: maxWorkshopLevel(cfg, 'extractor'),
     extractorUpgrade: game.extractor ? workshopUpgradePrice(cfg, 'extractor', game.extractor.level) : null,
