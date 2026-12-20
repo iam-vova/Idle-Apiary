@@ -14,4 +14,51 @@
     border: 0;
     cursor: pointer;
   }
+  &__meters {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  // Телефон: шапка, счётчики и полосы плотнее — в шторке видны улучшения
+  @media (max-width: 760px), (max-height: 500px) {
+    &,
+    .game-panel__scroll {
+      gap: 8px;
+    }
+    .game-panel__chips > div {
+      height: 38px;
+      padding-top: 7px;
+    }
+    // нектар и переработка — в одну строку
+    &__meters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .game-panel__meter {
+      gap: 4px;
+      min-width: 0;
+      .game-icon {
+        width: 22px;
+        height: 22px;
+      }
+      .game-bar {
+        flex: 1;
+        min-width: 0;
+      }
+      .game-bar__text {
+        font-size: 11px;
+      }
+    }
+    .game-button--primary {
+      min-height: 44px;
+    }
+    // «ещё N в пути» не влезает в полполосы
+    &__more {
+      display: none;
+    }
+    .game-panel__advice {
+      padding: 6px 10px;
+    }
+  }
 }

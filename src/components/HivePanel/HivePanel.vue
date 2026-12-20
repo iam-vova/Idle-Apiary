@@ -38,10 +38,7 @@ const pips = computed(() => ({
 const full = computed(() => props.farm.crew >= props.farm.crewMax)
 /** Улей на максимуме и полон: улучшать нечего — раздел скрыт. */
 const done = computed(() => full.value && props.farm.hiveUpgrade === null)
-const nectarText = computed(() => {
-  const text = `Нектар ${props.farm.nectar}/${props.farm.nectarMax}`
-  return props.farm.reserved ? `${text} · ещё ${props.farm.reserved} в пути` : text
-})
+const nectarText = computed(() => `Нектар ${props.farm.nectar}/${props.farm.nectarMax}`)
 const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
 </script>
 
@@ -79,32 +76,37 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
         </div>
       </div>
 
-      <div class="game-panel__meter">
-        <i class="game-icon game-icon--drop" aria-hidden="true"></i>
-        <div
-          class="game-bar game-bar--nectar"
-          role="progressbar"
-          aria-label="Нектар"
-          :aria-valuenow="farm.nectar"
-          :aria-valuemax="farm.nectarMax"
-          aria-valuemin="0"
-        >
-          <span class="game-bar__fill" :style="{ width: `${(farm.nectar / farm.nectarMax) * 100}%` }"></span>
-          <span class="game-bar__text">{{ nectarText }}</span>
+      <div class="hive-panel__meters">
+        <div class="game-panel__meter">
+          <i class="game-icon game-icon--drop" aria-hidden="true"></i>
+          <div
+            class="game-bar game-bar--nectar"
+            role="progressbar"
+            aria-label="Нектар"
+            :aria-valuenow="farm.nectar"
+            :aria-valuemax="farm.nectarMax"
+            aria-valuemin="0"
+          >
+            <span class="game-bar__fill" :style="{ width: `${(farm.nectar / farm.nectarMax) * 100}%` }"></span>
+            <span class="game-bar__text">
+              {{ nectarText }}
+              <span v-if="farm.reserved" class="hive-panel__more">· ещё {{ farm.reserved }} в пути</span>
+            </span>
+          </div>
         </div>
-      </div>
-      <div class="game-panel__meter">
-        <i class="game-icon game-icon--jar" aria-hidden="true"></i>
-        <div
-          class="game-bar game-bar--honey"
-          role="progressbar"
-          aria-label="Переработка нектара"
-          :aria-valuenow="Math.round((farm.processing ?? 0) * 100)"
-          aria-valuemax="100"
-          aria-valuemin="0"
-        >
-          <span class="game-bar__fill" :style="{ width: `${(farm.processing ?? 0) * 100}%` }"></span>
-          <span class="game-bar__text">{{ farm.processing === null ? 'Ждём нектар' : 'Переработка в мёд' }}</span>
+        <div class="game-panel__meter">
+          <i class="game-icon game-icon--jar" aria-hidden="true"></i>
+          <div
+            class="game-bar game-bar--honey"
+            role="progressbar"
+            aria-label="Переработка нектара"
+            :aria-valuenow="Math.round((farm.processing ?? 0) * 100)"
+            aria-valuemax="100"
+            aria-valuemin="0"
+          >
+            <span class="game-bar__fill" :style="{ width: `${(farm.processing ?? 0) * 100}%` }"></span>
+            <span class="game-bar__text">{{ farm.processing === null ? 'Ждём нектар' : 'Переработка в мёд' }}</span>
+          </div>
         </div>
       </div>
 
