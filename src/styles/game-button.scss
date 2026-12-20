@@ -94,11 +94,22 @@
       inset 0 -3px 0 #ecd3a2,
       0 4px 8px rgba(40, 24, 8, 0.25);
   }
+  // выключено: серая иконка и перечёркивание, как у значков в настройках
   &--off {
+    position: relative;
     background: #e2d6c0;
     .game-icon {
       opacity: 0.7;
       filter: grayscale(1);
+    }
+    &::after {
+      position: absolute;
+      width: 30px;
+      height: 3px;
+      content: '';
+      background: #8a3a22;
+      border-radius: 2px;
+      rotate: -45deg;
     }
   }
   &--pill {
