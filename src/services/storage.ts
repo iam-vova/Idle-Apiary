@@ -47,6 +47,12 @@ export function createSnapshotPersistence<T>(
         ? { source: 'backup' as const, data: reserve.data }
         : null
   if (future || (!loaded && (seen !== null || backup !== null))) status = 'blocked'
+  // причина в консоли: без неё «Сохранение не прочитано» не разобрать
+  if (status === 'blocked')
+    console.warn('Сохранение не прочитано:', keys.main, {
+      main: main.ok ? 'ok' : main.reason,
+      backup: reserve.ok ? 'ok' : reserve.reason,
+    })
   function persist(raw: string): boolean {
     if (['blocked', 'conflict'].includes(status)) return false
     // Never rotate an invalid snapshot over a recoverable backup.
