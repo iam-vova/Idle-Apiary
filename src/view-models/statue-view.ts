@@ -17,12 +17,12 @@ import type { MelterView } from './melter-view'
 /** Почему деталь не начать — коротко, для строки детали. */
 const BLOCK_TEXT: Record<
   Exclude<PartBlock, null>,
-  (need: { bars: number; have: number; eta: string; workshop: number; coins: number }) => string
+  (need: { bars: number; have: number; eta: string; workshop: number; coins: number; left: number }) => string
 > = {
   pedestal: () => 'Сначала постамент',
   busy: () => 'Мастер занят',
   workshop: (n) => `Требуется воскоплавка ур. ${n.workshop}`,
-  parts: () => 'Сначала все детали',
+  parts: (n) => `Сначала остальные детали: ещё ${n.left}`,
   wax: (n) => `Не хватает ${n.bars - n.have}${n.eta ? ` · ${n.eta}` : ''}`,
   coins: (n) => `Нужно ${n.coins} монет`,
 }
@@ -48,16 +48,22 @@ export function statueView(game: GameState) {
   const parts: StatuePartView[] = STATUE_PARTS.map((p) => {
     const need = { bars: p.bars, workshop: p.workshop, coins: p.coins ?? 0 }
     const have = s.bars ?? 0
+    const left = STATUE_PARTS.length - 1 - s.parts.filter((id) => id !== 'final').length
     const eta = etaText(Math.max(0, p.bars - have), rate)
     if (s.parts.includes(p.id)) return { ...need, id: p.id, title: p.title, state: 'done', note: 'Готово' }
     if (s.craft?.part === p.id) {
-      const left = Math.max(0, Math.ceil(p.time - s.craft.progress))
+      const sec = Math.max(0, Math.ceil(p.time - s.craft.progress))
       const progress = Math.min(1, s.craft.progress / p.time)
-      return { ...need, id: p.id, title: p.title, state: 'craft', note: `Осталось ${left} сек.`, progress }
+      return { ...need, id: p.id, title: p.title, state: 'craft', note: `Осталось ${sec} сек.`, progress }
     }
-    // пока лепится другая — показываем обычные требования; «Мастер занят» — только если брусков уже хватает
+    // пока лепится другая — показываем обычные требования; «Мастер занят» — только если остальное уже есть
     let block = partBlock(game, p)
-    if (block === 'busy' && have < p.bars) block = 'wax'
+    // финальной сборке главное условие — остальные детали, его и показываем первым
+    if (block && block !== 'pedestal' && p.id === 'final' && left > 0) block = 'parts'
+    else if (block === 'busy') {
+      if (p.workshop > s.workshop) block = 'workshop'
+      else if (have < p.bars) block = 'wax'
+    }
     return {
       ...need,
       id: p.id,
@@ -65,7 +71,7 @@ export function statueView(game: GameState) {
       state: block ? 'locked' : 'ready',
       gated: block === 'workshop' || block === 'parts' || block === 'pedestal',
       // доступная — без подписи: есть кнопка «Лепить»
-      note: block ? BLOCK_TEXT[block]({ ...need, have, eta }) : '',
+      note: block ? BLOCK_TEXT[block]({ ...need, have, eta, left }) : '',
     }
   })
   const done = s.parts.length === STATUE_PARTS.length
@@ -100,7 +106,7 @@ function waxPerMin(game: GameState) {
   return Math.min(STATUE_RULES.melt[s.workshop - 1]! * 60, comb)
 }
 /** Брусков в минуту при нынешнем приходе сот (0 — воскоплавки нет или сот нет). */
-function barsRate(game: GameState) {
+export function barsRate(game: GameState) {
   const s = game.statue!
   return s.workshop ? Math.min(waxPerMin(game) / BAR_WAX, 60 / barTime(s.workshop)) : 0
 }
@@ -108,13 +114,10 @@ function barsPerMin(game: GameState) {
   const n = barsRate(game)
   return n > 0 ? fixed(Math.round(n * 10) / 10) : null
 }
-/** «~1 мин 35 с» до недостающих брусков; пусто — бруски не отливаются. */
+/** «~4 мин» до недостающих брусков (вверх до минут, неразрывно); пусто — бруски не отливаются. */
 function etaText(missing: number, perMin: number) {
   if (missing <= 0 || perMin <= 0) return ''
-  const sec = Math.ceil((missing / perMin) * 60)
-  if (sec < 60) return `~${sec} с`
-  const m = Math.floor(sec / 60)
-  return m >= 10 || sec % 60 === 0 ? `~${m} мин` : `~${m} мин ${sec % 60} с`
+  return `~${Math.max(1, Math.ceil(missing / perMin))}\u00a0мин`
 }
 /**
  * Воскоплавка «Воскового шедевра» в стандартной панели: соты → воск → восковые бруски (свечей нет).
