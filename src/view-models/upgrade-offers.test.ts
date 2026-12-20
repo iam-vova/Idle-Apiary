@@ -53,3 +53,19 @@ describe('вкладка «Улучшения»', () => {
     expect(before - s.game.coins).toBe(offer.price)
   })
 })
+
+describe('вкладка «Улучшения» в «Восковом шедевре»', () => {
+  it('есть воскоплавка, и покупка поднимает её уровень', async () => {
+    const { createJarProduction, jarUpgrade } = await import('../services/jar-production')
+    const { buildPedestal, upgradeWorkshop } = await import('../game/slice/statue')
+    const s = createJarProduction('statue')
+    s.game.coins = 10_000
+    expect(upgradeCards(s.homestead, false).some((c) => c.key === 'statueMelter')).toBe(false)
+    buildPedestal(s.game)
+    upgradeWorkshop(s.game)
+    const card = upgradeCards(s.homestead, false).find((c) => c.key === 'statueMelter')!
+    expect(card.level).toBe(1)
+    expect(jarUpgrade(s, card.rows[0]!.action).ok).toBe(true)
+    expect(s.game.statue!.workshop).toBe(2)
+  })
+})

@@ -2,6 +2,7 @@ import { CONFIG, type Variety } from '../game/model/config'
 import { bedKey, extractorKey, hiveKey, shopKey, type LookKind } from '../game/model/look-keys'
 import type { Homestead } from '../game/slice/homestead'
 import { farmView, type FarmView } from './blender-farm'
+import { statueMelterView } from './statue-view'
 
 const times = (v: number | null) => `×${String(v).replace('.', ',')}`
 
@@ -56,7 +57,11 @@ export function wellUpgrade(level: number, duration: number, all: boolean) {
 }
 
 export type UpgradeAction =
-  { kind: 'hive' | 'bee'; hiveId: number } | { kind: 'bed'; bedId: number } | { kind: 'well' | 'extractor' | 'shop' }
+  | { kind: 'hive' | 'bee'; hiveId: number }
+  | { kind: 'bed'; bedId: number }
+  | { kind: 'well' | 'extractor' | 'shop' }
+  /** Воскоплавка «Воскового шедевра» (стоит на месте медогонки). */
+  | { kind: 'statueMelter' }
 /** Действие игрока над хозяйством: улучшения и полив — каждое со своей целью (улей или клумба). */
 export type FarmAction = UpgradeAction | { kind: 'water'; bedId: number }
 /** Одна покупка внутри карточки: что меняется (было → станет) и цена. */
@@ -74,7 +79,7 @@ export interface UpgradeCard {
   key: string
   group: 'hives' | 'flowers' | 'automation'
   /** Миниатюра игровой модели постройки. */
-  icon: 'hive' | Variety | 'well' | 'extractor' | 'shop'
+  icon: 'hive' | Variety | 'well' | 'extractor' | 'shop' | 'melter'
   /** Вид постройки сейчас (по сорту и уровню) — для значка; нет — общий значок icon. */
   look?: { kind: LookKind; key: string }
   title: string
@@ -210,6 +215,25 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
           stats: workshopUpgradeStats(farm, 'shop'),
           price: farm.shopUpgrade,
           action: { kind: 'shop' },
+        },
+      ],
+    })
+  const melter = statueMelterView(game)
+  if (melter?.upgrade)
+    cards.push({
+      key: 'statueMelter',
+      group: 'automation',
+      icon: 'melter',
+      title: 'Воскоплавка',
+      level: melter.level,
+      target: { kind: 'statueMelter' },
+      rows: [
+        {
+          key: 'statueMelter',
+          label: melter.upgrade.title,
+          stats: melter.upgrade.lines.map((l) => change(l.label, l.from, l.to)),
+          price: melter.upgrade.price,
+          action: { kind: 'statueMelter' },
         },
       ],
     })

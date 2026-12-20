@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { createSliceSession } from './slice-session'
-import { availableEvents, boostLeft, catJarHoney, catchSwarm, collectComb, pickEvent } from './map-events'
+import {
+  availableEvents,
+  boostLeft,
+  catJarHoney,
+  catStatueBars,
+  catchSwarm,
+  collectComb,
+  pickEvent,
+} from './map-events'
 import { CONFIG, hiveBees } from '../game/model/config'
 import { tick } from '../game/systems/simulation'
 
@@ -34,7 +42,9 @@ describe('события на карте', () => {
     expect(boostLeft(game)).toBe(0)
   })
   it('котик в «Большой банке» — мёд за ~20 секунд работы пасеки, не меньше 5', () => {
-    expect(catJarHoney(0)).toBe(5)
-    expect(catJarHoney(90)).toBe(30)
+    expect(catJarHoney(0)).toBe(3)
+    expect(catJarHoney(90)).toBe(15)
+    expect(catStatueBars(0)).toBe(2)
+    expect(catStatueBars(12)).toBe(3)
   })
 })

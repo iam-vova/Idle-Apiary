@@ -14,7 +14,7 @@ import type { BuildOption } from './blender-build'
 import { CONFIG, hiveBees, wellPrice, type Config } from '../game/model/config'
 import type { FarmAction } from '../view-models/upgrade-offers'
 import { JAR_RULES, goalCapsOf, goalRules, jarUnlockAt, type JarCaps } from '../game/slice/jar'
-import { STATUE_RULES, createStatue } from '../game/slice/statue'
+import { STATUE_RULES, createStatue, upgradeWorkshop } from '../game/slice/statue'
 
 export { JAR_RULES, goalRules, jarUnlockAt }
 
@@ -140,6 +140,8 @@ export function jarUpgrade(session: BlenderProduction, action: FarmAction): Comm
       return purchaseBlenderUpgrade(session, action)
     case 'well':
       return game.wellLevel >= caps.well ? capped : upgradeBlenderWell(session)
+    case 'statueMelter':
+      return upgradeWorkshop(game)
     case 'shop':
     case 'extractor': {
       const level = game[action.kind]?.level ?? 0

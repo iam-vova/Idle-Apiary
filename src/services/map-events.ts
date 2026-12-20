@@ -33,8 +33,10 @@ export const eventDelay = ([min, max]: readonly [number, number], random = Math.
 
 /** Котик: монеты примерно за 20 секунд дохода, не меньше 10. */
 export const catCoins = (incomePerMin: number) => Math.max(10, Math.round(incomePerMin / 3))
-/** «Большая банка»: котик приносит мёд прямо в банку — примерно за 20 секунд работы пасеки, не меньше 5 банок. */
-export const catJarHoney = (honeyPerMin: number) => Math.max(5, Math.round(honeyPerMin / 3))
+/** «Большая банка»: котик приносит немного мёда прямо в банку — примерно за 10 секунд работы пасеки, не меньше 3. */
+export const catJarHoney = (honeyPerMin: number) => Math.max(3, Math.round(honeyPerMin / 6))
+/** «Восковой шедевр»: котик приносит пару восковых брусков — примерно за 15 секунд отливки, не меньше 2. */
+export const catStatueBars = (barsPerMin: number) => Math.max(2, Math.round(barsPerMin / 4))
 
 /**
  * Пойманный рой: пчела в улей, где больше всего свободных мест; если все полны — монеты, как за котика.

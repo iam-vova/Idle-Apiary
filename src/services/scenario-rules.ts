@@ -52,6 +52,8 @@ export const CAMPAIGN_RULES: ScenarioRules = {
       case 'extractor':
       case 'shop':
         return upgradeBlenderWorkshop(session, action.kind)
+      case 'statueMelter':
+        return { ok: false, error: 'notFound' }
       default:
         return purchaseBlenderUpgrade(session, action)
     }

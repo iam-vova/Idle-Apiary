@@ -44,7 +44,7 @@ import { grantJarRewards } from '../../game/slice/jar'
 import JarCard from '../JarCard/JarCard.vue'
 import JarPanel from '../JarPanel/JarPanel.vue'
 import StatuePanel from '../StatuePanel/StatuePanel.vue'
-import { statueMelterView, statueView } from '../../view-models/statue-view'
+import { barsRate, statueMelterView, statueView } from '../../view-models/statue-view'
 import { buildPedestal, partOf, revealStatue, startPart, upgradeWorkshop } from '../../game/slice/statue'
 import JarFinale from '../JarFinale/JarFinale.vue'
 import { farmView, tradeView, coins } from '../../view-models/blender-farm'
@@ -100,6 +100,7 @@ import {
   boostLeft,
   catCoins,
   catJarHoney,
+  catStatueBars,
   catchSwarm as catchSwarmEvent,
   collectComb,
   eventDelay,
@@ -297,8 +298,10 @@ function openUpgrade(action: UpgradeAction) {
     if (layer) scene?.focusPlace(layer)
     select({ kind: 'flower', id: action.bedId })
   } else {
-    scene?.focusPlace(action.kind)
-    select({ kind: action.kind })
+    // воскоплавка статуи стоит на месте медогонки
+    const kind = action.kind === 'statueMelter' ? 'extractor' : action.kind
+    scene?.focusPlace(kind)
+    select({ kind })
   }
 }
 const buildChoice = computed(() => buildMenuItems.value.find((o) => o.kind === buildKind.value))
@@ -1016,7 +1019,22 @@ function guestCaught(kind: MapEvent) {
   persist()
 }
 function catchCat(at: { x: number; y: number }) {
-  // в «Большой банке» котик несёт мёд к цели — прямо в банку (у статуи — монеты, как в кампании)
+  // у статуи котик несёт восковые бруски — то, из чего лепят детали
+  const st = GOAL === 'statue' ? session.game.statue : undefined
+  if (st) {
+    const bars = catStatueBars(barsRate(session.game))
+    st.bars = (st.bars ?? 0) + bars
+    sfx.cat()
+    const word =
+      bars % 10 === 1 && bars % 100 !== 11
+        ? 'восковой брусок'
+        : bars % 10 >= 2 && bars % 10 <= 4 && (bars % 100 < 12 || bars % 100 > 14)
+          ? 'восковых бруска'
+          : 'восковых брусков'
+    say(`Котик-пчёлка принёс ${bars} ${word}!`)
+    return guestCaught('cat')
+  }
+  // в «Большой банке» котик несёт мёд к цели — прямо в банку
   const pot = GOAL === 'jar' ? session.game.jar : undefined
   if (JAR && pot) {
     const honey = Math.min(catJarHoney(jar.value.honeyPerMin), Math.max(0, jar.value.target - pot.filled))
