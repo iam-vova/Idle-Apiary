@@ -8,6 +8,7 @@
   padding: 12px;
   background: rgba(40, 24, 8, 0.55);
   &__window {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -69,6 +70,12 @@
       color: #4a2f17;
     }
   }
+  &__subhint {
+    display: block;
+    font-size: 12px;
+    font-weight: 800;
+    color: #9a7a50;
+  }
   // сцена: диорама на холсте — верстак, форма, ковш; зажатие — льётся воск
   &__stage {
     position: relative;
@@ -92,8 +99,8 @@
     display: flex;
     gap: 4px;
     align-items: center;
-    padding: 4px 12px;
-    font-size: 13px;
+    padding: 8px 16px;
+    font-size: 14px;
     font-weight: 900;
     color: #7a5a2a;
     background: #f3e0b5;
@@ -109,7 +116,36 @@
   }
   &__reward-icon {
     height: 24px;
-    margin: -4px 2px;
+    margin: -4px 2px -4px 0;
     filter: drop-shadow(0 1px 1px rgba(80, 40, 10, 0.35));
+    &--bump {
+      animation: wax-pour-game-bump 0.3s ease-out;
+    }
+  }
+  // готовое изделие летит со стола в счётчик
+  &__fly {
+    position: absolute;
+    z-index: 2;
+    height: 40px;
+    pointer-events: none;
+    translate: -50% -50%;
+    filter: drop-shadow(0 3px 3px rgba(80, 40, 10, 0.35));
+    animation: wax-pour-game-fly 0.62s cubic-bezier(0.5, -0.3, 0.7, 1) forwards;
+  }
+}
+
+@keyframes wax-pour-game-fly {
+  60% {
+    scale: 1.15;
+  }
+  to {
+    transform: translate(var(--dx), var(--dy));
+    scale: 0.6;
+  }
+}
+
+@keyframes wax-pour-game-bump {
+  50% {
+    scale: 1.35;
   }
 }

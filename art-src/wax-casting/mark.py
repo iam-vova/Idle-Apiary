@@ -10,11 +10,11 @@ for (x,y,w,h) in [(1207,3,380,410),(1593,3,440,385),(3124,701,452,302)]:
     mu=Image.fromarray((m*255).astype(np.uint8))
     outer=np.asarray(mu.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(1))).astype(np.float32)/255*(A>10)
     mm=np.asarray(mu.filter(ImageFilter.GaussianBlur(0.8))).astype(np.float32)/255*(A>10)
-    dark=np.array([40,105,20],np.float32)
+    dark=np.array([50,104,34],np.float32)
     r[...,:3]=r[...,:3]*(1-outer[...,None])+dark*outer[...,None]
     lum=(0.3*R+0.59*G+0.11*B)/255
     shade=np.clip(0.35+0.75*lum/ max(1e-3, float(np.percentile(lum[m>0],80))),0.6,1.25)[...,None]
-    lime=np.array([150,235,60],np.float32)
+    lime=np.array([128,200,76],np.float32)
     new=np.clip(lime*shade,0,255)
     r[...,:3]=r[...,:3]*(1-mm[...,None])+new*mm[...,None]
     a[y:y+h,x:x+w]=r

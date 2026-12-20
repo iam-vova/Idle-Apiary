@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import candleIcon from '../../assets/wax-casting/candle.webp'
 import barIcon from '../../assets/wax-casting/bar.webp'
 import { drawSkeleton, type SkeletonData } from '../../rendering/spine/skeleton'
@@ -67,14 +67,15 @@ const SCALE = 0.255
 const STAGE_X = 166
 const STAGE_Y = 254
 const dpr = window.devicePixelRatio || 1
+const productIcon = computed(() => (props.product === 'bar' ? barIcon : candleIcon))
 const CANDLES: readonly CastProduct[] = ['Pillar', 'CellCandle', 'Votive']
-/** Что встанет на стол в конце: бруски или свечи, столько, сколько награда (монеты — 2…6 свечей по точности). */
+/** Что встанет на стол в конце: бруски или свечи по награде; у статуи — по свече за каждую годную форму. */
 const products = computed((): CastProduct[] => {
   const n =
     amount.value <= 0
       ? 0
       : props.reward === 'coins'
-        ? 1 + Math.round(5 * Math.min(1, score.value / WAX_PERFECT))
+        ? game.pours.filter((p) => (p.result ?? 0) >= GOOD_POUR).length
         : Math.min(6, amount.value)
   return Array.from({ length: n }, (_, i) => (props.product === 'bar' ? 'Ingot' : CANDLES[i % CANDLES.length]!))
 })
@@ -86,15 +87,52 @@ let page: HTMLImageElement | null = null
 let clip: CastClip = 'idle'
 let clipTime = 0
 let shownIndex = 0
+/** Секунд с появления текущей формы: новая форма вырастает на столе. */
+let appearTime = 0
+const APPEAR_SEC = 0.38
 const play = (next: CastClip) => {
   clip = next
   clipTime = 0
 }
+
+// готовое изделие улетает в счётчик; счётчик прибавляет, когда оно долетело
+const windowEl = ref<HTMLElement | null>(null)
+const chipIcon = ref<HTMLImageElement | null>(null)
+const flights = ref<{ id: number; x: number; y: number; dx: number; dy: number }[]>([])
+const shownProducts = ref(0)
+let flightId = 0
+let flownFor = -1
+/** Высота изделия над началом скелета (ед.): готовое стоит на месте формы. */
+const PRODUCT_UP = 420
+const FLIGHT_MS = 620
+function flyProduct() {
+  const win = windowEl.value?.getBoundingClientRect(),
+    cv = canvas.value?.getBoundingClientRect(),
+    to = chipIcon.value?.getBoundingClientRect()
+  if (!win || !cv || !to) return void (shownProducts.value = products.value.length)
+  const x = cv.left - win.left + STAGE_X,
+    y = cv.top - win.top + STAGE_Y - PRODUCT_UP * SCALE
+  const id = ++flightId
+  flights.value.push({
+    id,
+    x,
+    y,
+    dx: to.left - win.left + to.width / 2 - x,
+    dy: to.top - win.top + to.height / 2 - y,
+  })
+  setTimeout(() => {
+    flights.value = flights.value.filter((f) => f.id !== id)
+    shownProducts.value = products.value.length
+  }, FLIGHT_MS)
+}
+// брак и финал — без полёта: счётчик просто догоняет
+watch(done, (end) => end && setTimeout(() => (shownProducts.value = products.value.length), FLIGHT_MS))
 function nextClip() {
   const p = pour.value
   if (done.value) return clip !== 'finish' && play('finish')
   if (game.index !== shownIndex) {
     shownIndex = game.index
+    appearTime = 0
     return play('idle')
   }
   if (p.result !== null) {
@@ -115,12 +153,17 @@ function draw(dt: number) {
   if (!ctx || !skeleton || !page) return
   nextClip()
   clipTime += dt
+  appearTime += dt
   const duration = skeleton.animations[clip]?.duration ?? 1
   if (clip === 'pour_start' && clipTime >= duration) [clip, clipTime] = ['pour_loop', clipTime - duration]
   else if (clip === 'pour_stop' && clipTime >= duration)
     [clip, clipTime] = [(pour.value.result ?? 0) >= GOOD_POUR && !done.value ? 'success' : 'idle', 0]
   else if (clip === 'idle' || clip === 'pour_loop') clipTime %= duration
   else clipTime = Math.min(clipTime, duration) // success, overflow, finish — замирают на последнем кадре
+  if (clip === 'success' && clipTime >= duration && flownFor !== game.index) {
+    flownFor = game.index
+    flyProduct()
+  }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, STAGE_W, STAGE_H)
   const skin = mold.value.skin
@@ -134,7 +177,14 @@ function draw(dt: number) {
     new Set(),
     skin,
     castPose(
-      { form: skin, level: pour.value.level, products: products.value, waiting: !pour.value.started },
+      {
+        form: skin,
+        level: pour.value.level,
+        products: products.value,
+        waiting: !pour.value.started,
+        appear: Math.min(1, appearTime / APPEAR_SEC),
+        flown: clip === 'success' && flownFor === game.index,
+      },
       clip,
       clipTime,
     ),
@@ -190,7 +240,7 @@ function close() {
 
 <template>
   <div class="wax-pour-game" @click.self="close">
-    <section class="wax-pour-game__window" role="dialog" aria-modal="true" aria-label="Отливка воска">
+    <section ref="windowEl" class="wax-pour-game__window" role="dialog" aria-modal="true" aria-label="Отливка воска">
       <header class="wax-pour-game__head">
         <h2 class="game-panel__title">Отливка воска</h2>
         <button class="game-button game-button--close" aria-label="Закрыть" @click="close">
@@ -222,6 +272,7 @@ function close() {
                   : `${productName} получились`
             : verdict || (started ? mold.name : 'Зажми, чтобы лить. Отпусти у зелёной отметки')
         }}
+        <small v-if="started && !verdict && !done" class="wax-pour-game__subhint">Отпусти у отметки</small>
       </p>
 
       <button
@@ -246,16 +297,31 @@ function close() {
 
       <p
         class="wax-pour-game__reward"
-        :class="{ 'wax-pour-game__reward--live': products.length > 0 }"
-        :aria-label="`${productName}: ${products.length}`"
+        :class="{ 'wax-pour-game__reward--live': shownProducts > 0 }"
+        :aria-label="`${productName}: ${shownProducts}`"
       >
-        <img class="wax-pour-game__reward-icon" :src="product === 'bar' ? barIcon : candleIcon" alt="" />
-        × {{ products.length }}
+        <img
+          ref="chipIcon"
+          :key="shownProducts"
+          class="wax-pour-game__reward-icon"
+          :class="{ 'wax-pour-game__reward-icon--bump': shownProducts > 0 }"
+          :src="productIcon"
+          alt=""
+        />
+        × {{ shownProducts }}
         <template v-if="reward === 'coins'">
           · {{ amount }}
           <i class="game-icon game-icon--coin" aria-hidden="true"></i>
         </template>
       </p>
+      <img
+        v-for="f in flights"
+        :key="f.id"
+        class="wax-pour-game__fly"
+        :src="productIcon"
+        alt=""
+        :style="{ left: `${f.x}px`, top: `${f.y}px`, '--dx': `${f.dx}px`, '--dy': `${f.dy}px` }"
+      />
       <button v-if="done" class="game-button game-button--build game-button--wide" @click="emit('finish', score)">
         {{ amount <= 0 ? 'Закрыть' : reward === 'coins' ? 'Продать свечи' : 'Забрать на склад' }}
       </button>

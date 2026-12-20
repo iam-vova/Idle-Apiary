@@ -62,7 +62,17 @@ const POURING: readonly CastClip[] = ['pour_start', 'pour_loop', 'pour_stop', 'o
 
 /** Поправки позы: уровень воска, струя до поверхности, набор наград (до шести изделий) в клипе finish. */
 export function castPose(
-  state: { form: CastForm; level: number; products: readonly CastProduct[]; waiting?: boolean },
+  state: {
+    form: CastForm
+    level: number
+    products: readonly CastProduct[]
+    /** Игрок ещё не начал лить в эту форму — ковш покачивается. */
+    waiting?: boolean
+    /** Появление новой формы 0…1: вырастает с лёгким перехлёстом. */
+    appear?: number
+    /** Готовое изделие уже улетело в счётчик — со стола убрать. */
+    flown?: boolean
+  },
   clip: CastClip,
   t: number,
 ): Pose {
@@ -80,6 +90,18 @@ export function castPose(
         spill.scaleX *= FORM_SCALE
         spill.scaleY *= FORM_SCALE
         rig.bone('hit').scaleX *= FORM_SCALE
+        const k = state.appear ?? 1
+        if (k < 1) {
+          const c = 1.7,
+            e = 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2) // back-out
+          form.scaleX *= 0.55 + 0.45 * e
+          form.scaleY *= 0.55 + 0.45 * e
+          for (const slot of ['mould', 'wax', 'formShadow']) rig.alpha(slot, clamp(k * 2))
+        }
+        if (state.flown) {
+          rig.show('result', null)
+          rig.show('resultShadow', null)
+        }
         const ladle = rig.bone('ladle')
         ladle.y += LADLE_LIFT
         // ждёт игрока: ковш покачивается — его можно наклонить
