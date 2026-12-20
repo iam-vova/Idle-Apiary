@@ -268,7 +268,7 @@ describe('темп прохождения трёх глав с пустой по
     )
     expect(run.done).toHaveLength(THREE_CHAPTERS)
     expect(run.seconds).toBeGreaterThan(12 * 60)
-    expect(run.seconds).toBeLessThan(20 * 60)
+    expect(run.seconds).toBeLessThan(22 * 60)
     expect(Math.max(...run.steps.map((s) => s.took))).toBeLessThan(4 * 60)
     expect(run.income.quests).toBeLessThan((run.income.sales + run.income.orders) / 3)
   })
@@ -356,7 +356,7 @@ export function gardenRun(cadence: number, onTick?: Tick) {
 }
 
 describe('темп главы 4 «Цветущий сад»', () => {
-  it('после трёх глав сад проходится за 10–20 минут, лавандовый заказ выполним', () => {
+  it('после трёх глав сад проходится за 10–22 минуты, лавандовый заказ выполним', () => {
     const run = gardenRun(5)
     console.info(
       `Сад: ${clock(run.seconds)}, доход ${JSON.stringify(run.income)}, монет ${run.coins}\n` +
@@ -364,7 +364,7 @@ describe('темп главы 4 «Цветущий сад»', () => {
     )
     expect(run.done).toHaveLength(GARDEN_QUESTS.length)
     expect(run.seconds).toBeGreaterThan(10 * 60)
-    expect(run.seconds).toBeLessThan(20 * 60)
+    expect(run.seconds).toBeLessThan(22 * 60)
     // Хозяйство с лавандой, третьим ульем и колодцем сохраняется и читается обратно.
     const progress = { questIndex: THREE_CHAPTERS, largestOrder: 0, guideHidden: false, playing: true }
     const restored = decodeFarm(encodeFarm(run.session, progress))

@@ -44,15 +44,15 @@ export const CONFIG = {
    */
   bedLevels: [
     { capacity: 1, regen: 1, slots: 3 },
-    { capacity: 1.6, regen: 1.7, slots: 4 },
-    { capacity: 2.3, regen: 2.6, slots: 5 },
+    { capacity: 1.5, regen: 1.2, slots: 4 },
+    { capacity: 2, regen: 1.45, slots: 5 },
   ] as readonly { capacity: number; regen: number; slots: number }[],
   nectarPerHoney: 10,
   processTime: 6, // сек на 1 мёд
   /** Медогонка: скорость партии для каждого уровня. Первый уровень — уже построенная медогонка. */
   extractorLevels: [
-    { speed: 1.5, upgradePrice: 800 },
-    { speed: 2, upgradePrice: 2000 },
+    { speed: 1.5, upgradePrice: 600 },
+    { speed: 2, upgradePrice: 1500 },
     { speed: 2.5, upgradePrice: null },
   ],
   /**
@@ -61,18 +61,20 @@ export const CONFIG = {
    * так же быстро (замер — blender-pacing.test.ts).
    */
   shopLevels: [
-    { priceMultiplier: 1, upgradePrice: 300 },
-    { priceMultiplier: 1.2, upgradePrice: 650 },
-    { priceMultiplier: 1.4, upgradePrice: 1200 },
-    { priceMultiplier: 1.65, upgradePrice: 2000 },
-    { priceMultiplier: 1.95, upgradePrice: 3500 },
+    { priceMultiplier: 1, upgradePrice: 250 },
+    { priceMultiplier: 1.2, upgradePrice: 500 },
+    { priceMultiplier: 1.4, upgradePrice: 900 },
+    { priceMultiplier: 1.65, upgradePrice: 1500 },
+    { priceMultiplier: 1.95, upgradePrice: 3000 },
     { priceMultiplier: 2.3, upgradePrice: 5500, afterFestival: true },
     { priceMultiplier: 2.7, upgradePrice: 9000, afterFestival: true },
     { priceMultiplier: 3.2, upgradePrice: null, afterFestival: true },
   ] as readonly { priceMultiplier: number; upgradePrice: number | null; afterFestival?: true }[],
 
   flowerCapacity: 36,
-  flowerRegen: 1.1, // нектара/сек: меньше, чем уносят пчёлы полного улья, — клумба заметно пустеет
+  // нектара/сек: заметно меньше, чем уносят пчёлы двух ульев, — клумба пустеет, полив и уход за ней окупаются
+  // (было 1,1 и уход ×1,4/×1,8: клумбы почти всегда стояли полными)
+  flowerRegen: 1,
 
   honeyPrice: 5, // базовая цена: помогает накопить на первые покупки; лавка умножает её дальше
   honeyPerFrame: 5, // рамка в улье — визуальная единица мёда; склад 25 = 5 рамок
@@ -104,7 +106,7 @@ export const CONFIG = {
     flower: 35,
     extractor: 100,
     shop: 300,
-    hiveUpgrade: [50, 150, 400, 800, 1800, 2500, 4000], // надставки: на 2–8-й уровень, 6–8-й — в последней главе
+    hiveUpgrade: [50, 150, 350, 700, 1500, 2500, 4000], // надставки: на 2–8-й уровень, 6–8-й — в последней главе
     extraBed: [4, 7], // 3-я и 4-я клумба одного сорта (клевер у колодца) — во столько раз дороже первых
     bedUpgrade: [1.5, 4], // уход за грядкой: цена — во столько раз дороже самой грядки сорта (2-й и 3-й уровень)
   },
