@@ -46,10 +46,14 @@ export function useAudioControls() {
   }
   const onVisibility = () => suspendAudio(document.visibilityState === 'hidden')
 
-  window.addEventListener('pointerdown', start, { once: true })
+  // На iOS звук после прерывания (звонок, другое приложение) возобновляется только внутри жеста игрока:
+  // каждое касание будит приостановленный звук, а не только первое.
+  window.addEventListener('pointerdown', start)
+  window.addEventListener('touchend', start)
   document.addEventListener('visibilitychange', onVisibility)
   onBeforeUnmount(() => {
     window.removeEventListener('pointerdown', start)
+    window.removeEventListener('touchend', start)
     document.removeEventListener('visibilitychange', onVisibility)
   })
   return { soundOn, musicOn, soundVolume, musicVolume, toggleMusic, toggleSound, changeVolume }

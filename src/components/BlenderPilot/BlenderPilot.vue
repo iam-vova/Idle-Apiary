@@ -62,6 +62,7 @@ import WorkshopPanel from '../WorkshopPanel/WorkshopPanel.vue'
 import MelterPanel from '../MelterPanel/MelterPanel.vue'
 import { melterView } from '../../view-models/melter-view'
 import { upgradeBlenderMelter } from '../../services/blender-production'
+import { crazyGameplay, crazyLoading } from '../../services/crazygames'
 import ShopBar from '../ShopBar/ShopBar.vue'
 import FestivalFinale, { type FinaleStats } from '../FestivalFinale/FestivalFinale.vue'
 import FestivalShow from '../FestivalShow/FestivalShow.vue'
@@ -355,6 +356,17 @@ const menuFirst = import.meta.env.DEV && !VALLEY_PLAYTEST && !skipMenu
 const scenarioMenu = ref(menuFirst)
 /** Карта начала грузиться: до этого на экране только меню историй. */
 const sceneStarted = ref(!menuFirst)
+// CrazyGames: загрузка закончилась — игра началась; настройки и меню историй — пауза
+watch(
+  () => !loadingShown.value,
+  (done) => done && crazyLoading(false),
+  { immediate: true },
+)
+watch(
+  () => sceneStarted.value && !loadingShown.value && !settings.value && !scenarioMenu.value,
+  (on) => crazyGameplay(on),
+  { immediate: true },
+)
 const records = ref(loadRecords())
 const scenarioBest = computed(() =>
   Object.fromEntries(Object.entries(records.value).map(([id, r]) => [id, formatPlayTime(r!.bestMs)])),

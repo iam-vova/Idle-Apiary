@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useAudioControls } from '../../composables/useAudioControls'
 import { useLocale } from '../../composables/useLocale'
 
@@ -32,16 +32,7 @@ const sliders = computed(
 )
 const percent = (v: number) => `${Math.round(v * 100)}%`
 
-// Полный экран — где браузер его умеет (на iPhone его нет, строку не показываем).
-const canFullscreen = typeof document.documentElement.requestFullscreen === 'function'
-const fullscreen = ref(!!document.fullscreenElement)
-const onFullscreen = () => (fullscreen.value = !!document.fullscreenElement)
-document.addEventListener('fullscreenchange', onFullscreen)
-onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscreen))
-function toggleFullscreen() {
-  if (document.fullscreenElement) void document.exitFullscreen()
-  else void document.documentElement.requestFullscreen().catch(() => undefined)
-}
+// Своей кнопки полного экрана нет: порталы (CrazyGames) дают его сами и запрещают кнопку в игре.
 /** Сброс — в два шага: сначала кнопка, потом подтверждение прямо в окне. */
 const confirming = ref(false)
 </script>
@@ -103,13 +94,6 @@ const confirming = ref(false)
               {{ names[l] }}
             </button>
           </div>
-        </div>
-        <div v-if="canFullscreen" class="settings-modal__line">
-          <span>{{ t('settings.fullscreen') }}</span>
-          <button class="game-button game-button--plain" @click="toggleFullscreen">
-            <i class="game-icon game-icon--expand" aria-hidden="true"></i>
-            {{ fullscreen ? t('settings.exitFullscreen') : t('common.enable') }}
-          </button>
         </div>
       </section>
 

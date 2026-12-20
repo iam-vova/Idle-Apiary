@@ -14,8 +14,12 @@ import './styles/game-button.scss'
 import './styles/game-panel.scss'
 import { createApp } from 'vue'
 import BlenderPilot from './components/BlenderPilot/BlenderPilot.vue'
-import { initLocale } from './services/locale'
+import { initLocale, refreshPlatformLocale } from './services/locale'
+import { crazyLoading, initCrazyGames } from './services/crazygames'
 
 initLocale()
+crazyLoading(true)
+// Язык CrazyGames известен после загрузки SDK: если игрок не выбирал язык сам — берём его
+void initCrazyGames().then((sdk) => sdk && refreshPlatformLocale())
 
 createApp(BlenderPilot).mount('#app')

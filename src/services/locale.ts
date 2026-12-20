@@ -43,6 +43,11 @@ export function initLocale(): Locale {
   return locale
 }
 
+/** Язык платформы стал известен позже (SDK CrazyGames): применяется, если игрок не выбирал язык сам. */
+export function refreshPlatformLocale() {
+  if (!savedLocale()) applyLocale(resolveLocale(platformLocales()))
+}
+
 /** Явный выбор игрока: запоминается между запусками. */
 export function chooseLocale(locale: Locale) {
   try {
