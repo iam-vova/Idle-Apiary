@@ -114,14 +114,13 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
           :hint="hint === `row-${option.kind}`"
           :aria-pressed="picked === option.kind"
           :disabled="option.price === null || !!option.locked || short(option) > 0"
-          :warning="!option.locked && short(option) > 0 ? `Не хватает ${formatCoins(short(option))}` : undefined"
           @click="$emit('pick', option.kind)"
         >
           <img v-if="modelIcon(option)" :src="modelIcon(option)" alt="" />
           <i v-else class="game-icon game-icon--flower" :class="SEEDS[option.icon]" aria-hidden="true"></i>
         </RowButton>
 
-        <!-- три состояния: доступно; не хватает монет — подпись «Не хватает»; не открыто — пунктир, блёклая картинка и отметка -->
+        <!-- три состояния: доступно; не хватает монет — кнопка серая; не открыто — пунктир, блёклая картинка и отметка -->
         <template v-for="(group, i) in choice ? [] : later" :key="group.at">
           <div class="build-panel__group">
             <p>
