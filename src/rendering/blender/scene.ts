@@ -2,8 +2,6 @@ import cottageUrl from '../../assets/blender/cottage/cottage.webp'
 import { project, type Point3 } from './flight'
 import type { GameState } from '../../game/model/state'
 import { centerOf } from '../../game/world/grid'
-import { MELTER_RULES } from '../../game/slice/melter'
-import { barTime } from '../../game/slice/statue'
 import { honeyJarMeta, honeyJarPage, honeyPose, loadHoneyJar } from '../spine/honey-jar'
 import { loadWaxStatue, statueSkin, waxStatueMeta, waxStatuePage } from '../spine/wax-statue'
 import type { LookKind } from './farm'
@@ -1919,14 +1917,15 @@ export async function createBlenderScene(
    */
   let meltSeen = -Infinity
   const melterSkip = new Set(pack?.melterSpine?.skip ?? [])
+  let castCycle: { name: string; start: number } | null = null
   function drawMelter() {
     const spine = pack?.melterSpine,
       st = production?.statue
-    // в «Восковом шедевре» воскоплавка своя: соты, отливка брусков (её время — по уровню)
-    const m: { comb: number; progress: number | null; mode: 'bar' | 'candle'; time: number } | null = production?.melter
-      ? { ...production.melter, time: MELTER_RULES.goods[production.melter.mode].time }
+    // в «Восковом шедевре» воскоплавка своя: соты и отливка брусков
+    const m: { comb: number; progress: number | null; mode: 'bar' | 'candle' } | null = production?.melter
+      ? production.melter
       : st?.workshop
-        ? { comb: st.raw, progress: st.cast ?? null, mode: 'bar', time: barTime(st.workshop) }
+        ? { comb: st.raw, progress: st.cast ?? null, mode: 'bar' }
         : null
     if (!spine || !m) return
     const waxMelter = skeleton('melter', loadWaxMelter),
@@ -1934,11 +1933,15 @@ export async function createBlenderScene(
     if (!waxMelter || !image) return
     // соты приходят понемногу и тут же плавятся: плавку держим ещё 3 с после последней
     if (m.comb > 0.01) meltSeen = seconds
-    const casting = m.progress !== null
-    const name = casting ? (m.mode === 'bar' ? 'CastBar' : 'CastCandle') : seconds - meltSeen < 3 ? 'Melt' : 'Idle'
+    // отливка идёт в своём темпе, не по скорости производства: начатый цикл доигрываем, новый — пока отливают
+    const castAnim = castCycle ? waxMelter.animations[castCycle.name] : undefined
+    if (castCycle && (!castAnim || seconds - castCycle.start >= castAnim.duration)) castCycle = null
+    if (!castCycle && m.progress !== null)
+      castCycle = { name: m.mode === 'bar' ? 'CastBar' : 'CastCandle', start: seconds }
+    const name = castCycle ? castCycle.name : seconds - meltSeen < 3 ? 'Melt' : 'Idle'
     const anim = waxMelter.animations[name]
     if (!anim) return
-    const time = casting ? Math.min(1, m.progress! / m.time) * anim.duration : seconds % anim.duration
+    const time = castCycle ? Math.min(anim.duration, seconds - castCycle.start) : seconds % anim.duration
     const [ox, oy] = spine.origin
     drawSpine('melter', waxMelter, image, name, time, { x: ox, y: oy, scale: spine.scale }, melterSkip)
   }
