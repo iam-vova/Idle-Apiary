@@ -61,14 +61,11 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
       />
     </PanelHead>
     <div class="game-panel__scroll">
-      <div class="game-panel__chips" :class="{ 'game-panel__chips--stack': farm.combMax }">
+      <div class="game-panel__chips">
         <div title="Пчёл в улье и сколько поместится">
           <i class="game-icon game-icon--bee" aria-hidden="true"></i>
-          <b>
-            {{ farm.crew }}
-            <small>/ {{ farm.crewMax }}</small>
-          </b>
-          <small>пчёл</small>
+          <b>{{ farm.crew }}</b>
+          <small>/ {{ farm.crewMax }} пчёл</small>
         </div>
         <div v-if="farm.crew && farm.shopOwned" title="Мёда в минуту — по самому узкому месту улья">
           <i class="game-icon game-icon--jar" aria-hidden="true"></i>
@@ -77,19 +74,8 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
         </div>
         <div v-if="!farm.shopOwned" title="Мёда в улье и сколько поместится">
           <i class="game-icon game-icon--jar" aria-hidden="true"></i>
-          <b>
-            {{ farm.honey }}
-            <small>/ {{ farm.honeyMax }}</small>
-          </b>
-          <small>мёда</small>
-        </div>
-        <div v-if="farm.combMax" title="Сот в улье и сколько поместится: соты уходят в воскоплавку при сборе мёда">
-          <i class="game-icon game-icon--box" aria-hidden="true"></i>
-          <b>
-            {{ farm.comb }}
-            <small>/ {{ farm.combMax }}</small>
-          </b>
-          <small>сот</small>
+          <b>{{ farm.honey }}</b>
+          <small>/ {{ farm.honeyMax }} мёда</small>
         </div>
       </div>
 
