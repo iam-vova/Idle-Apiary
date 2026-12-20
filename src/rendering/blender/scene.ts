@@ -17,6 +17,8 @@ import { FrameInvalidation } from './frame-cache'
 import { createWalkWorld } from './walk'
 import benchUrl from '../../assets/blender/bench/bench.webp'
 import benchRig from '../../assets/blender/bench/bench.json'
+import mapRightUrl from '../../assets/blender/map-right/right.webp'
+import mapRightJarUrl from '../../assets/blender/map-right/right-jar.webp'
 import { MAP_GRADE, gradeImage } from './color-grade'
 import { layerOf, slotLayer, type FarmInteraction, type SceneSelection } from './farm-layout'
 import { blocked, clearPoint, createKeeper, keeperMeta, pathGraph, route, type Ground, type Obstacle } from './keeper'
@@ -119,10 +121,14 @@ export async function createBlenderScene(
   /** layer — слой карты: без записи о месте он должен быть во весь кадр. */
   // Цветокоррекция карты: все слои проходят её при загрузке. Фон «Большой банки» уже скорректирован вручную —
   // его не трогаем (он же фон «Воскового шедевра»).
-  const graded = initial.jar || initial.statue ? pack.ground : null
+  const handGraded = initial.jar || initial.statue
+  // Полоса леса справа от рендера (догенерирована из его же леса, art-src/map-right): карту можно сдвинуть
+  // дальше вправо, чтобы панели не закрывали правый край. Первые RIGHT_OVERLAP столбцов лежат поверх рендера.
+  const rightUrl = handGraded ? mapRightJarUrl : mapRightUrl
+  const ungraded = new Set(handGraded ? [pack.ground, rightUrl] : [])
   const fetchImage = (url: string, layer = true): Promise<Picture> =>
     load(url).then((loaded) => {
-      const image = url === graded ? loaded : gradeImage(loaded, MAP_GRADE)
+      const image = ungraded.has(url) ? loaded : gradeImage(loaded, MAP_GRADE)
       const at = pack.offsets.get(url)
       if (at) placement.set(image, { x: at[0], y: at[1] })
       else if (layer && !sprites.has(url) && (image.width !== frame.width || image.height !== frame.height))
@@ -245,7 +251,7 @@ export async function createBlenderScene(
   const first = startUrls(initial.state)
   // Доля для загрузочного экрана: сколько картинок карты уже пришло из ожидаемых.
   const expected =
-    2 +
+    3 +
     pack.water.length +
     pack.lanterns.length +
     first.length +
@@ -259,12 +265,13 @@ export async function createBlenderScene(
       onProgress?.(Math.min(1, loaded / expected))
       return image
     })
-  const [ground, water, lanterns, , pilotValley] = await Promise.all([
+  const [ground, water, lanterns, , pilotValley, mapRight] = await Promise.all([
     counted(firstGround),
     Promise.all(pack.water.map((url) => counted(url))),
     Promise.all(pack.lanterns.map(async (l) => ({ ...l, image: await counted(l.image, false) }))),
     Promise.all(first.map(async (url) => art.set(url, await counted(url)))),
     initial.valleyGround ? counted(initial.valleyGround, false) : null,
+    counted(rightUrl, false),
   ])
   // Цель сценария на Spine: скелет и атлас грузятся до показа карты. Предметы работы над статуей — картинки.
   const goalSpine = initial.jar
@@ -409,6 +416,8 @@ export async function createBlenderScene(
   const catCtx = catCanvas.getContext('2d')!
   let catPainted = false
   let mapHeight = frame.height
+  const RIGHT_OVERLAP = 64
+  const mapWidth = frame.width - RIGHT_OVERLAP + mapRight.width
   /**
    * Пробная сцена лавандовой долины: готовая картинка ровно под кадром.
    */
@@ -416,7 +425,7 @@ export async function createBlenderScene(
     valleyTop = frame.height,
     valleyShown = false
   const staticCanvas = document.createElement('canvas')
-  staticCanvas.width = frame.width
+  staticCanvas.width = mapWidth
   staticCanvas.height = frame.height
   const staticCtx = staticCanvas.getContext('2d')!
   const invalidation = new FrameInvalidation()
@@ -2066,9 +2075,9 @@ export async function createBlenderScene(
   let pointer: { x: number; y: number; startX: number; startY: number; moved: boolean } | null = null
   function clampCamera() {
     target.x =
-      frame.width * target.scale <= width
-        ? (width - frame.width * target.scale) / 2
-        : Math.min(0, Math.max(width - frame.width * target.scale, target.x))
+      mapWidth * target.scale <= width
+        ? (width - mapWidth * target.scale) / 2
+        : Math.min(0, Math.max(width - mapWidth * target.scale, target.x))
     target.y =
       mapHeight * target.scale <= height
         ? (height - mapHeight * target.scale) / 2
@@ -2077,7 +2086,7 @@ export async function createBlenderScene(
   function resetCamera() {
     startView = false
     zoom = 1
-    target = { scale: fit, x: (width - frame.width * fit) / 2, y: (height - mapHeight * fit) / 2 }
+    target = { scale: fit, x: (width - mapWidth * fit) / 2, y: (height - mapHeight * fit) / 2 }
   }
   function startCamera() {
     startView = true
@@ -2098,7 +2107,7 @@ export async function createBlenderScene(
     paintedBounds = null
     invalidation.invalidateView()
     // «Вся пасека» заполняет экран целиком: без пустых полос по краям на широких и высоких окнах.
-    fit = Math.max(width / frame.width, height / mapHeight)
+    fit = Math.max(width / mapWidth, height / mapHeight)
     if (startView) startCamera()
     else resetCamera()
     camera = { ...target }
@@ -2321,10 +2330,11 @@ export async function createBlenderScene(
       g.rect(rect.x, rect.y, rect.width, rect.height)
       g.clip()
       g.clearRect(rect.x, rect.y, rect.width, rect.height)
-    } else g.clearRect(0, 0, frame.width, mapHeight)
+    } else g.clearRect(0, 0, mapWidth, mapHeight)
     const put = (image: Picture) =>
       rect ? blitPart(g, image, rect.x, rect.y, rect.width, rect.height) : blitLayer(g, image)
     put(layers.ground)
+    g.drawImage(mapRight, frame.width - RIGHT_OVERLAP, 0)
     for (const image of water) put(image)
     if (valleyGround && valleyShown) g.drawImage(valleyGround, 0, valleyTop)
     drawSelection(g)
@@ -2744,7 +2754,7 @@ export async function createBlenderScene(
       valleyShown = true
       mapHeight = valleyTop + valleyGround.height
       staticCanvas.height = mapHeight
-      fit = Math.max(width / frame.width, height / mapHeight)
+      fit = Math.max(width / mapWidth, height / mapHeight)
       invalidation.invalidateView()
       if (focus) focusValley()
       else clampCamera()
