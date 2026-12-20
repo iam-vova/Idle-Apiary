@@ -166,6 +166,11 @@ export function decodeFarm(raw: string | null): FarmParse {
       v.elapsedMs - game.lastUpdatedAt >= CONFIG.simulationDtMs + 50
     )
       return { ok: false, reason: 'bad production clock' }
+    // До сокращения главы 6 заданий было на одно больше: такой номер (и награды) — на конец нынешнего списка
+    if (object(p) && p.questIndex === BLENDER_QUESTS.length + 1) {
+      p.questIndex = BLENDER_QUESTS.length
+      if (integer(p.rewardsClaimed)) p.rewardsClaimed = Math.min(p.rewardsClaimed, p.questIndex)
+    }
     if (
       !object(p) ||
       !integer(p.questIndex) ||

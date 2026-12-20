@@ -15,7 +15,7 @@ import {
 } from './blender-save'
 import { buildBoard, takeOrder, declineOrder, SLICE_RULES, upgradeBoard } from '../game/slice/homestead'
 import { createSnapshotPersistence, safeStorage } from './storage'
-import { chapterStart } from '../view-models/blender-quests'
+import { BLENDER_QUESTS, chapterStart } from '../view-models/blender-quests'
 import { checkInvariants } from '../game/systems/invariants'
 import { harvestHive } from '../game/commands/commands'
 
@@ -45,6 +45,14 @@ const SAVE_KEY = 'idle-apiary.save',
   BACKUP_KEY = 'idle-apiary.save.backup'
 
 describe('farm save and restore', () => {
+  it('reads a save made when the quest list was longer: quest and rewards stop at the end of the list', () => {
+    const length = BLENDER_QUESTS.length
+    const result = decodeFarm(
+      encodeFarm(createBlenderProduction(), { ...progress, questIndex: length + 1, rewardsClaimed: length + 1 }),
+    )
+    expect(result).toMatchObject({ ok: true, data: { progress: { questIndex: length, rewardsClaimed: length } } })
+  })
+
   it('preserves buildings, crew, upgrades, water, active flights, fractional clocks and quests without advancing closed time', () => {
     const s = createBlenderProduction()
     s.game.coins = 1000
