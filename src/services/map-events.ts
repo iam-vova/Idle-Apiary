@@ -64,5 +64,10 @@ export function collectComb(game: GameState) {
   game.boostUntil = Math.max(game.boostUntil ?? 0, game.time) + COMB_BOOST_SEC
 }
 
+/** Мини-игра медогонки: переработка ×2 на sec секунд (продлевает соту, если она ещё действует). */
+export function collectCrank(game: GameState, sec: number) {
+  game.boostUntil = Math.max(game.boostUntil ?? 0, game.time) + sec
+}
+
 /** Сколько секунд ещё действует сота (0 — не действует). */
 export const boostLeft = (game: GameState) => Math.max(0, (game.boostUntil ?? 0) - game.time)

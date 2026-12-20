@@ -91,6 +91,9 @@ import AchievementsPanel from '../AchievementsPanel/AchievementsPanel.vue'
 import type { Cheat } from '../CheatPanel/CheatPanel.vue'
 import MapMarkers from '../MapMarkers/MapMarkers.vue'
 import GoldenComb from '../GoldenComb/GoldenComb.vue'
+import CrankBadge from '../CrankBadge/CrankBadge.vue'
+import CrankGame from '../CrankGame/CrankGame.vue'
+import { CRANK_COOLDOWN_SEC, CRANK_FIRST_SEC, crankBoostSec } from '../../services/crank-game'
 import {
   COMB_BOOST_SEC,
   COMB_LIFETIME_SEC,
@@ -103,6 +106,7 @@ import {
   catStatueBars,
   catchSwarm as catchSwarmEvent,
   collectComb,
+  collectCrank,
   eventDelay,
   pickEvent,
   type MapEvent,
@@ -1065,6 +1069,21 @@ function catchSwarm(at: { x: number; y: number }) {
 }
 /** Золотая сота у случайного улья; лежит COMB_LIFETIME_SEC, потом тихо гаснет. */
 const comb = ref<{ hiveId: number } | null>(null)
+// --- Мини-игра «Медогонка»: значок над медогонкой не чаще раза в 3,5 мин, награда — переработка ×2 ---
+const extractorPoint = ref<Point>({ x: -999, y: -999 })
+/** Игровое время (с), с которого значок снова появится. Не сохраняется: после загрузки — через минуту. */
+let crankAt = session.game.time + CRANK_FIRST_SEC
+const crankReady = ref(false)
+const crankOpen = ref(false)
+function finishCrank(score: number) {
+  const sec = crankBoostSec(score)
+  crankOpen.value = false
+  crankReady.value = false
+  crankAt = session.game.time + CRANK_COOLDOWN_SEC
+  collectCrank(session.game, sec)
+  sfx.goldenComb()
+  say(`Медогонка раскручена: ${sec} секунд мёд варится вдвое быстрее!`)
+}
 /** Сота поймана (вспышка) или погасла сама (тихо тает). */
 const combTaken = ref(false)
 let combTimer: ReturnType<typeof setTimeout> | undefined
@@ -1289,7 +1308,7 @@ const moved = (a: Point, b: Point) => Math.abs(a.x - b.x) > 0.1 || Math.abs(a.y 
 let markersKey = ''
 function trackMarkers() {
   if (!scene) return
-  const key = `${scene.viewKey()}|${revision.value}|${building.value}|${buildKind.value}|${selected.value?.kind ?? ''}`
+  const key = `${scene.viewKey()}|${revision.value}|${building.value}|${buildKind.value}|${selected.value?.kind ?? ''}|${crankReady.value}`
   if (key === markersKey) return
   markersKey = key
   const points = scene.markerPoints()
@@ -1305,6 +1324,10 @@ function trackMarkers() {
   if (JAR) {
     const point = scene.jarScreenPoint()
     if (moved(point, jarPoint.value)) jarPoint.value = point
+  }
+  if (crankReady.value) {
+    const point = scene.placeScreenPoint('extractor', 2.2)
+    if (moved(point, extractorPoint.value)) extractorPoint.value = point
   }
   if (trade.value.owned || trade.value.pending) {
     const point = scene.boardScreenPoint()
@@ -1344,6 +1367,8 @@ function step(now: number) {
   if (JAR && previous !== null) jarDisplay(now - previous)
   const boostNow = Math.ceil(boostLeft(session.game))
   if (boostNow !== boost.value) boost.value = boostNow
+  const crankNow = !!session.game.extractor && session.game.time >= crankAt
+  if (crankNow !== crankReady.value) crankReady.value = crankNow
   if (now - achievementCheckedAt > 1000 && sceneStarted.value && !loadingShown.value) {
     achievementCheckedAt = now
     checkAchievements()
@@ -1632,6 +1657,7 @@ onBeforeUnmount(() => {
       />
     </div>
 
+    <CrankBadge v-if="crankReady && mapActive && !crankOpen" :point="extractorPoint" @open="crankOpen = true" />
     <Transition :name="combTaken ? 'golden-comb--take' : 'golden-comb--fade'">
       <GoldenComb v-if="comb && ready" :point="hivePoint(comb.hiveId)" @collect="takeComb" />
     </Transition>
@@ -1904,6 +1930,7 @@ onBeforeUnmount(() => {
       @go="guideAction"
       @close="questLog = false"
     />
+    <CrankGame v-if="crankOpen" @finish="finishCrank" @close="crankOpen = false" />
     <SettingsModal
       v-if="settings"
       @reset="resetProgress"

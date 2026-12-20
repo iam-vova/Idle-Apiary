@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest'
+import {
+  CRANK_SECONDS,
+  createCrank,
+  crankBoostSec,
+  crankDone,
+  crankScore,
+  crankZoneCenter,
+  stepCrank,
+} from './crank-game'
+
+const play = (policy: (c: ReturnType<typeof createCrank>) => boolean) => {
+  const c = createCrank()
+  stepCrank(c, 0.02, true)
+  while (!crankDone(c)) stepCrank(c, 1 / 60, policy(c))
+  return crankScore(c)
+}
+
+describe('мини-игра «Медогонка»', () => {
+  it('таймер стартует с первого нажатия и идёт ровно CRANK_SECONDS', () => {
+    const c = createCrank()
+    stepCrank(c, 5, false)
+    expect(c.time).toBeNull()
+    stepCrank(c, 0.1, true)
+    for (let i = 0; i < 1000; i++) stepCrank(c, 0.1, false)
+    expect(c.time).toBe(CRANK_SECONDS)
+    expect(crankDone(c)).toBe(true)
+  })
+  it('внимательная игра держит стрелку в зоне большую часть времени, «зажать и держать» и «не трогать» — нет', () => {
+    const skilled = play((c) => c.speed < crankZoneCenter(c.time ?? 0))
+    expect(skilled).toBeGreaterThan(0.8)
+    expect(play(() => true)).toBeLessThan(0.4)
+    expect(play(() => false)).toBeLessThan(0.3)
+  })
+  it('награда: переработка ×2 на 15–90 секунд', () => {
+    expect(crankBoostSec(0)).toBe(15)
+    expect(crankBoostSec(1)).toBe(90)
+    expect(crankBoostSec(0.5)).toBe(53)
+  })
+})

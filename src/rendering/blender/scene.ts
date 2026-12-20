@@ -2601,6 +2601,13 @@ export async function createBlenderScene(
       const p = projectPoint({ ...anchorOf('festival'), z: 1.7 })
       return { x: camera.x + p.x * camera.scale, y: camera.y + p.y * camera.scale }
     },
+    /** Точка на экране над постройкой по id слоя (медогонка…); z — высота над землёй. */
+    placeScreenPoint(id: string, z: number) {
+      const place = farm.places.get(id)
+      if (!place) return { x: -999, y: -999 }
+      const p = projectPoint({ ...place.anchor, z })
+      return { x: camera.x + p.x * camera.scale, y: camera.y + p.y * camera.scale }
+    },
     boardScreenPoint() {
       const p = projectPoint({ ...farm.board, z: 1.75 })
       return { x: camera.x + p.x * camera.scale, y: camera.y + p.y * camera.scale }

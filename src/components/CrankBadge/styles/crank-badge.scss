@@ -1,0 +1,72 @@
+// Значок ручки над медогонкой: покачивается, приглашая покрутить.
+.crank-badge {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  background: #ffe9a8;
+  border: 3px solid #5a3a1e;
+  border-radius: 50%;
+  box-shadow: 0 3px 0 #5a3a1e;
+  cursor: pointer;
+  transform: translate(-50%, -100%);
+  animation: crank-badge-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
+  &__machine {
+    width: 40px;
+    height: 40px;
+    pointer-events: none;
+  }
+  // ручка в углу значка — крутится, приглашая покрутить
+  &__wheel {
+    position: absolute;
+    right: -8px;
+    bottom: -6px;
+    width: 26px;
+    height: 26px;
+    filter: drop-shadow(0 1px 0 #5a3a1e);
+    animation: crank-badge-turn 2.4s ease-in-out infinite;
+    circle {
+      fill: #f6b93b;
+      stroke: #5a3a1e;
+      stroke-width: 6;
+    }
+    line {
+      stroke: #5a3a1e;
+      stroke-width: 8;
+      stroke-linecap: round;
+    }
+  }
+  &__knob {
+    fill: #fff3d6 !important;
+  }
+  &:hover {
+    background: #fff3d6;
+  }
+}
+
+@keyframes crank-badge-in {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+
+@keyframes crank-badge-turn {
+  0%,
+  40% {
+    rotate: 0deg;
+  }
+  70%,
+  100% {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crank-badge__wheel {
+    animation: none;
+  }
+}
