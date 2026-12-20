@@ -56,9 +56,6 @@
       gap: 6px;
       align-items: center;
     }
-    .game-icon--expand {
-      filter: brightness(0.45) sepia(0.6);
-    }
   }
   // переходы — две кнопки одной ширины
   &__nav {
@@ -115,17 +112,15 @@
     background: none;
     border: none;
     cursor: pointer;
-    // значки музыки и звука светлые (под тёмные кнопки панели) — на светлом окне делаем их коричневыми
     .game-icon {
       width: 34px;
       height: 34px;
-      filter: brightness(0.45) sepia(0.6);
       transition: opacity 0.15s;
     }
     &--off {
       .game-icon {
         opacity: 0.4;
-        filter: grayscale(1) brightness(0.45);
+        filter: grayscale(1);
       }
       // перечёркнуто
       &::after {
