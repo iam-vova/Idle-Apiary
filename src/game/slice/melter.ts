@@ -75,6 +75,19 @@ export function nextWaxGood(state: GameState): WaxGood | null {
   return forOrder ?? (free.includes(m.mode) ? m.mode : free[0]) ?? null
 }
 
+/**
+ * Награда мини-игры «Отливка воска» в кампании: готовые изделия сразу на склад — то, чего не хватает заказу,
+ * иначе то, что отливается сейчас (до вместимости склада). null — воскоплавки нет или склад полон.
+ */
+export function grantWaxGoods(state: GameState, count: number): { good: WaxGood; count: number } | null {
+  const m = state.melter
+  const good = m && nextWaxGood(state)
+  if (!m || !good) return null
+  const n = Math.min(count, MELTER_RULES.stockCap - m.stock[good])
+  m.stock[good] += n
+  return { good, count: n }
+}
+
 /** Сваренная банка мёда: доля соты в воскоплавку (до вместимости). */
 export function addMelterComb(state: GameState) {
   const m = state.melter

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { WAX_POURS, createWaxPour, currentPour, stepWaxPour, waxCoins, waxDone, waxScore } from './wax-pour-game'
+import {
+  WAX_POURS,
+  createWaxPour,
+  currentPour,
+  stepWaxPour,
+  waxCoins,
+  waxDone,
+  waxGoods,
+  waxScore,
+} from './wax-pour-game'
 
 const DT = 1 / 60
 /** Игра: в каждой форме зажать и отпустить, когда уровень дошёл до stopAt(форма). */
@@ -32,5 +41,10 @@ describe('мини-игра «Отливка воска»', () => {
     expect(waxCoins(0.9, 100)).toBe(150)
     expect(waxCoins(1, 100)).toBe(150)
     expect(waxCoins(0, 10)).toBe(20)
+  })
+  it('изделия на склад в кампании: 1 — мимо, 4 — от 90 %', () => {
+    expect(waxGoods(0)).toBe(1)
+    expect(waxGoods(0.45)).toBe(3)
+    expect(waxGoods(0.9)).toBe(4)
   })
 })

@@ -6,6 +6,7 @@ import {
   currentPour,
   stepWaxPour,
   waxCoins,
+  waxGoods,
   waxDone,
   waxScore,
   waxStarted,
@@ -14,10 +15,15 @@ import {
 
 /**
  * Окно мини-игры «Отливка воска»: ковш над формой — зажми, и льётся расплавленный воск; отпусти у отметки.
- * Три формы подряд (круглая, брусок, сота). Свечи сразу продаются — чем точнее, тем дороже.
+ * Три формы подряд (круглая, брусок, сота). Награда — чем точнее, тем больше: в «Восковом шедевре» свечи сразу
+ * продаются (coins), в кампании — изделия на склад воскоплавки для заказов (goods).
  * finish — со средней точностью (0…1); закрыть до первого нажатия — без награды, значок остаётся.
  */
-const props = defineProps<{ /** Доход пасеки в минуту: от него цена свечей. */ incomePerMin: number }>()
+const props = defineProps<{
+  reward: 'coins' | 'goods'
+  /** Доход пасеки в минуту: от него цена свечей. */
+  incomePerMin: number
+}>()
 const emit = defineEmits<{ finish: [score: number]; close: [] }>()
 
 const game = reactive(createWaxPour())
@@ -26,8 +32,10 @@ const done = computed(() => waxDone(game))
 const started = computed(() => waxStarted(game))
 const pour = computed(() => currentPour(game))
 const score = computed(() => waxScore(game))
-/** Монет за уже готовые формы — растёт на глазах. */
-const coins = computed(() => (started.value ? waxCoins(score.value, props.incomePerMin) : 0))
+/** Награда за уже готовые формы — растёт на глазах. */
+const amount = computed(() =>
+  !started.value ? 0 : props.reward === 'coins' ? waxCoins(score.value, props.incomePerMin) : waxGoods(score.value),
+)
 
 // форма в координатах SVG 200×170: верх и низ полости — уровень воска считается между ними
 const MOLDS: Record<WaxMold, { path: string; top: number; bottom: number; name: string }> = {
@@ -161,11 +169,14 @@ function close() {
       </button>
 
       <p class="wax-pour-game__reward" :class="{ 'wax-pour-game__reward--live': started }">
-        Свечи на продажу · {{ coins }}
-        <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+        <template v-if="reward === 'coins'">
+          Свечи на продажу · {{ amount }}
+          <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+        </template>
+        <template v-else>Изделия на склад воскоплавки · {{ amount }} шт.</template>
       </p>
       <button v-if="done" class="game-button game-button--build game-button--wide" @click="emit('finish', score)">
-        Продать свечи
+        {{ reward === 'coins' ? 'Продать свечи' : 'Забрать на склад' }}
       </button>
     </section>
   </div>

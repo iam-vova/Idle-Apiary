@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { sfx } from '../../audio/sfx'
 import { useCoinFlights } from '../../composables/useCoinFlights'
 import { useQuestJourney } from '../../composables/useQuestJourney'
@@ -94,7 +94,8 @@ import GoldenComb from '../GoldenComb/GoldenComb.vue'
 import MiniGameBadge from '../MiniGameBadge/MiniGameBadge.vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import WaxPourGame from '../WaxPourGame/WaxPourGame.vue'
-import { waxCoins } from '../../services/wax-pour-game'
+import { waxCoins, waxGoods } from '../../services/wax-pour-game'
+import { grantWaxGoods } from '../../game/slice/melter'
 import CrankGame from '../CrankGame/CrankGame.vue'
 import { CRANK_COOLDOWN_SEC, CRANK_FIRST_SEC, crankBoostSec } from '../../services/crank-game'
 import {
@@ -786,18 +787,10 @@ function cheat(kind: Cheat) {
     if (kind === 'party') festivalShow.value = true
     return
   }
-  if (kind === 'crank') {
+  if (kind === 'crank' || kind === 'wax') {
     cheatsOpen.value = false
-    if (MINI_GAME !== 'crank') return say('В этой истории своя мини-игра — отливка воска')
-    if (!session.game.extractor) return say('Сначала постройте медогонку')
-    crankOpen.value = true
-    return
-  }
-  if (kind === 'wax') {
-    cheatsOpen.value = false
-    if (MINI_GAME !== 'wax') return say('Отливка воска — в «Восковом шедевре»')
-    if (!miniBuilt()) return say('Сначала постройте воскоплавку')
-    waxOpen.value = true
+    if (!miniBuilt(kind)) return say(kind === 'crank' ? 'Сначала постройте медогонку' : 'Сначала постройте воскоплавку')
+    miniOpen.value = kind
     return
   }
   if (kind === 'cat' || kind === 'swarm' || kind === 'comb') {
@@ -1086,40 +1079,52 @@ function catchSwarm(at: { x: number; y: number }) {
 }
 /** Золотая сота у случайного улья; лежит COMB_LIFETIME_SEC, потом тихо гаснет. */
 const comb = ref<{ hiveId: number } | null>(null)
-// --- Мини-игры: значок над медогонкой (кампания, банка) или воскоплавкой (статуя) не чаще раза в 5 мин ---
-/** Своя мини-игра у истории: «Медогонка» — мёда ×2, «Отливка воска» — свечи на продажу. */
-const MINI_GAME: 'crank' | 'wax' = SCENARIO === 'statue' ? 'wax' : 'crank'
-const extractorPoint = ref<Point>({ x: -999, y: -999 })
+// --- Мини-игры привязаны к постройкам: у медогонки и воскоплавки свой значок и свой 5-минутный перерыв ---
+/** Медогонка — мёда ×2 (кампания, банка). Воскоплавка — отливка воска: в кампании изделия на склад, у статуи — монеты. */
+type MiniGame = 'crank' | 'wax'
+const MINI_GAMES: readonly MiniGame[] = ['crank', 'wax']
+/** Где стоит постройка мини-игры: у статуи воскоплавка — на месте медогонки. */
+const MINI_PLACE: Record<MiniGame, string> = { crank: 'extractor', wax: SCENARIO === 'statue' ? 'extractor' : 'melter' }
+const miniPoint = reactive<Record<MiniGame, Point>>({ crank: { x: -999, y: -999 }, wax: { x: -999, y: -999 } })
 /** Игровое время (с), с которого значок снова появится. Не сохраняется: после загрузки — через минуту. */
-let miniAt = session.game.time + CRANK_FIRST_SEC
-const miniReady = ref(false)
-const crankOpen = ref(false)
-const waxOpen = ref(false)
-const miniBuilt = () => (MINI_GAME === 'crank' ? !!session.game.extractor : (session.game.statue?.workshop ?? 0) > 0)
-function openMiniGame() {
-  if (MINI_GAME === 'crank') crankOpen.value = true
-  else waxOpen.value = true
+const miniAt: Record<MiniGame, number> = {
+  crank: session.game.time + CRANK_FIRST_SEC,
+  wax: session.game.time + CRANK_FIRST_SEC,
 }
-function miniPlayed() {
-  crankOpen.value = false
-  waxOpen.value = false
-  miniReady.value = false
-  miniAt = session.game.time + CRANK_COOLDOWN_SEC
+const miniReady = reactive<Record<MiniGame, boolean>>({ crank: false, wax: false })
+const miniOpen = ref<MiniGame | null>(null)
+const miniBuilt = (kind: MiniGame) =>
+  kind === 'crank' ? !!session.game.extractor : !!session.game.melter || (session.game.statue?.workshop ?? 0) > 0
+const MINI_LABEL: Record<MiniGame, string> = {
+  crank: 'Покрутить медогонку самому: мёда ×2',
+  wax: SCENARIO === 'statue' ? 'Отлить свечи самому: на продажу' : 'Отлить воск самому: изделия на склад',
 }
-/** Свечи из мини-игры отливки сразу продаются: чем точнее, тем дороже. */
+function miniPlayed(kind: MiniGame) {
+  miniOpen.value = null
+  miniReady[kind] = false
+  miniAt[kind] = session.game.time + CRANK_COOLDOWN_SEC
+}
+/** Отливка воска: у статуи свечи сразу продаются; в кампании изделия ложатся на склад воскоплавки. */
 function finishWax(score: number) {
-  const coins = waxCoins(score, farm.value.incomePerMin)
-  miniPlayed()
-  session.game.coins += coins
-  session.game.stats.coinsEarned += coins
-  sfx.coins(coins)
-  flyCoins(extractorPoint.value, coins)
-  say(`Свечи проданы: +${coins} монет`)
+  miniPlayed('wax')
+  if (SCENARIO === 'statue') {
+    const coins = waxCoins(score, farm.value.incomePerMin)
+    session.game.coins += coins
+    session.game.stats.coinsEarned += coins
+    sfx.coins(coins)
+    flyCoins(miniPoint.wax, coins)
+    say(`Свечи проданы: +${coins} монет`)
+  } else {
+    const got = grantWaxGoods(session.game, waxGoods(score))
+    sfx.goldenComb()
+    if (!got || got.count === 0) say('Склад воскоплавки полон — изделия некуда положить')
+    else say(`На склад воскоплавки: ${got.good === 'candle' ? 'свечи' : 'бруски'} +${got.count}`)
+  }
   commit()
 }
 function finishCrank(score: number) {
   const sec = crankBoostSec(score)
-  miniPlayed()
+  miniPlayed('crank')
   collectCrank(session.game, sec)
   sfx.goldenComb()
   const word =
@@ -1364,7 +1369,7 @@ const moved = (a: Point, b: Point) => Math.abs(a.x - b.x) > 0.1 || Math.abs(a.y 
 let markersKey = ''
 function trackMarkers() {
   if (!scene) return
-  const key = `${scene.viewKey()}|${revision.value}|${building.value}|${buildKind.value}|${selected.value?.kind ?? ''}|${miniReady.value}`
+  const key = `${scene.viewKey()}|${revision.value}|${building.value}|${buildKind.value}|${selected.value?.kind ?? ''}|${miniReady.crank}|${miniReady.wax}`
   if (key === markersKey) return
   markersKey = key
   const points = scene.markerPoints()
@@ -1381,10 +1386,11 @@ function trackMarkers() {
     const point = scene.jarScreenPoint()
     if (moved(point, jarPoint.value)) jarPoint.value = point
   }
-  if (miniReady.value) {
-    const point = scene.placeScreenPoint('extractor', 2.2)
-    if (moved(point, extractorPoint.value)) extractorPoint.value = point
-  }
+  for (const kind of MINI_GAMES)
+    if (miniReady[kind]) {
+      const point = scene.placeScreenPoint(MINI_PLACE[kind], 2.2)
+      if (moved(point, miniPoint[kind])) miniPoint[kind] = point
+    }
   if (trade.value.owned || trade.value.pending) {
     const point = scene.boardScreenPoint()
     if (moved(point, boardMarker.value)) boardMarker.value = point
@@ -1423,8 +1429,10 @@ function step(now: number) {
   if (JAR && previous !== null) jarDisplay(now - previous)
   const boostNow = Math.ceil(boostLeft(session.game))
   if (boostNow !== boost.value) boost.value = boostNow
-  const miniNow = miniBuilt() && session.game.time >= miniAt
-  if (miniNow !== miniReady.value) miniReady.value = miniNow
+  for (const kind of MINI_GAMES) {
+    const now = miniBuilt(kind) && session.game.time >= miniAt[kind]
+    if (now !== miniReady[kind]) miniReady[kind] = now
+  }
   if (now - achievementCheckedAt > 1000 && sceneStarted.value && !loadingShown.value) {
     achievementCheckedAt = now
     checkAchievements()
@@ -1713,14 +1721,16 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <MiniGameBadge
-      v-if="miniReady && mapActive && !crankOpen && !waxOpen"
-      :point="extractorPoint"
-      :icon="MINI_GAME === 'crank' ? BUILDING_ICONS.extractor : BUILDING_ICONS.melter"
-      :label="MINI_GAME === 'crank' ? 'Покрутить медогонку самому: мёда ×2' : 'Отлить свечи самому: на продажу'"
-      :wheel="MINI_GAME === 'crank'"
-      @open="openMiniGame"
-    />
+    <template v-for="kind in MINI_GAMES" :key="kind">
+      <MiniGameBadge
+        v-if="miniReady[kind] && mapActive && !miniOpen"
+        :point="miniPoint[kind]"
+        :icon="kind === 'crank' ? BUILDING_ICONS.extractor : BUILDING_ICONS.melter"
+        :label="MINI_LABEL[kind]"
+        :wheel="kind === 'crank'"
+        @open="miniOpen = kind"
+      />
+    </template>
     <Transition :name="combTaken ? 'golden-comb--take' : 'golden-comb--fade'">
       <GoldenComb v-if="comb && ready" :point="hivePoint(comb.hiveId)" @collect="takeComb" />
     </Transition>
@@ -1995,12 +2005,18 @@ onBeforeUnmount(() => {
       @close="questLog = false"
     />
     <CrankGame
-      v-if="crankOpen"
+      v-if="miniOpen === 'crank'"
       :level="Math.max(1, Math.min(3, session.game.extractor?.level ?? 1))"
       @finish="finishCrank"
-      @close="crankOpen = false"
+      @close="miniOpen = null"
     />
-    <WaxPourGame v-if="waxOpen" :income-per-min="farm.incomePerMin" @finish="finishWax" @close="waxOpen = false" />
+    <WaxPourGame
+      v-if="miniOpen === 'wax'"
+      :reward="SCENARIO === 'statue' ? 'coins' : 'goods'"
+      :income-per-min="farm.incomePerMin"
+      @finish="finishWax"
+      @close="miniOpen = null"
+    />
     <SettingsModal
       v-if="settings"
       @reset="resetProgress"
