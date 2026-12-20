@@ -31,6 +31,7 @@ export const hud: Messages['hud'] = {
   },
   loading: {
     alt: 'Buzzwood Valley',
+    title: 'Buzzwood Valley — Cozy Beekeeping',
     text: 'Loading…',
     aria: 'Loading the apiary',
   },

@@ -30,6 +30,7 @@ export const hud = {
   },
   loading: {
     alt: 'Buzzwood Valley',
+    title: 'Buzzwood Valley — уютная пасека',
     text: 'Загрузка…',
     aria: 'Загрузка пасеки',
   },

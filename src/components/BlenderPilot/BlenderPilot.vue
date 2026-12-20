@@ -1014,11 +1014,19 @@ function closePanel() {
 function onButtonClick(event: MouseEvent) {
   if ((event.target as Element | null)?.closest('button:not(:disabled)')) sfx.click()
 }
+/** Escape закрывает верхнее окно, по одному за нажатие. */
 function onKey(event: KeyboardEvent) {
-  if (event.key !== 'Escape') return
-  questLog.value = false
-  settings.value = false
-  closePanel()
+  if (event.key !== 'Escape' || event.repeat) return
+  if (festivalShow.value) return
+  if (achievementsOpen.value) achievementsOpen.value = false
+  else if (miniOpen.value) miniOpen.value = null
+  else if (finale.value) closeFinale()
+  else if (jarFinale.value) leaveJar()
+  else if (settings.value) settings.value = false
+  else if (questLog.value) questLog.value = false
+  else if (cheatsOpen.value) cheatsOpen.value = false
+  else if (keeperLine.value) keeperLine.value = ''
+  else closePanel()
 }
 function dismissBuildMenuOutside(event: PointerEvent) {
   if (!buildMenu.value || building.value) return

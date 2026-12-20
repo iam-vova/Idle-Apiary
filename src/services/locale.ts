@@ -1,4 +1,4 @@
-import { isLocale, resolveLocale, setLocale, type Locale } from '../i18n'
+import { isLocale, resolveLocale, setLocale, t, type Locale } from '../i18n'
 import { safeStorage } from './storage'
 
 const LANG_KEY = 'idle-apiary.lang'
@@ -33,7 +33,9 @@ function platformLocales(): string[] {
 
 function applyLocale(locale: Locale) {
   setLocale(locale)
-  if (typeof document !== 'undefined') document.documentElement.lang = locale
+  if (typeof document === 'undefined') return
+  document.documentElement.lang = locale
+  document.title = t('hud.loading.title')
 }
 
 /** Выбирает язык при запуске: сохранённый выбор → язык платформы → браузер. */
