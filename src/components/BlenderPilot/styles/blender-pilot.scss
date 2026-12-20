@@ -44,13 +44,32 @@
   &__sidebar {
     z-index: 2;
   }
+  // Справа — кнопки GameTools (4 × 46px + промежутки); строка не заходит под них,
+  // а длинная подпись главы сокращается многоточием.
   &__resources {
     position: absolute;
     left: 24px;
+    right: 252px;
     top: 20px;
     display: flex;
     align-items: center;
     gap: 12px;
+    min-width: 0;
+    pointer-events: none;
+    > * {
+      flex-shrink: 0;
+      pointer-events: auto;
+    }
+    .game-button--pill {
+      flex-shrink: 1;
+      min-width: 0;
+    }
+  }
+  &__journey-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   // золотая сота действует: переработка ×2, обратный отсчёт рядом с монетами
   &__boost {
@@ -314,6 +333,7 @@
   @media (max-width: 760px), (max-height: 500px) {
     &__resources {
       left: 8px;
+      right: 84px;
       top: 8px;
       gap: 4px;
       .game-button--pill {

@@ -1750,7 +1750,7 @@ onBeforeUnmount(() => {
         @click="toggleJourney"
       >
         <i class="game-icon game-icon--star" aria-hidden="true"></i>
-        {{ journey.label }}
+        <span class="blender-pilot__journey-label">{{ journey.label }}</span>
         <span v-if="claimable" class="game-button__badge" aria-hidden="true">{{ claimable }}</span>
       </button>
     </div>
