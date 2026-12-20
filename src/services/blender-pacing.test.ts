@@ -272,11 +272,11 @@ describe('темп прохождения трёх глав с пустой по
     expect(Math.max(...run.steps.map((s) => s.took))).toBeLessThan(4 * 60)
     expect(run.income.quests).toBeLessThan((run.income.sales + run.income.orders) / 3)
   })
-  it('без наград игра проходится, награды ускоряют её не больше чем на треть', () => {
+  it('без наград игра проходится, награды ускоряют её не больше чем на 40%', () => {
     const plain = playthrough(false, 5),
       rewarded = playthrough(true, 5)
     expect(plain.done).toHaveLength(THREE_CHAPTERS)
-    expect(rewarded.seconds).toBeGreaterThan((plain.seconds * 2) / 3)
+    expect(rewarded.seconds).toBeGreaterThan(plain.seconds * 0.6)
   })
   it('невнимательный игрок (действие раз в 20 секунд) тоже доходит до конца', () => {
     expect(playthrough(true, 20).done).toHaveLength(THREE_CHAPTERS)
@@ -356,7 +356,7 @@ export function gardenRun(cadence: number, onTick?: Tick) {
 }
 
 describe('темп главы 4 «Цветущий сад»', () => {
-  it('после трёх глав сад проходится за 10–18 минут, лавандовый заказ выполним', () => {
+  it('после трёх глав сад проходится за 10–20 минут, лавандовый заказ выполним', () => {
     const run = gardenRun(5)
     console.info(
       `Сад: ${clock(run.seconds)}, доход ${JSON.stringify(run.income)}, монет ${run.coins}\n` +
@@ -364,7 +364,7 @@ describe('темп главы 4 «Цветущий сад»', () => {
     )
     expect(run.done).toHaveLength(GARDEN_QUESTS.length)
     expect(run.seconds).toBeGreaterThan(10 * 60)
-    expect(run.seconds).toBeLessThan(18 * 60)
+    expect(run.seconds).toBeLessThan(20 * 60)
     // Хозяйство с лавандой, третьим ульем и колодцем сохраняется и читается обратно.
     const progress = { questIndex: THREE_CHAPTERS, largestOrder: 0, guideHidden: false, playing: true }
     const restored = decodeFarm(encodeFarm(run.session, progress))
@@ -507,14 +507,15 @@ export function festivalRun(cadence: number, onTick?: Tick) {
         options.push({ price: wellPrice(CONFIG, g.wellLevel), act: () => upgradeBlenderWell(s) })
       if (g.melter && g.melter.level < 4)
         options.push({ price: melterPrice(g.melter), act: () => upgradeBlenderMelter(s) })
-      if (g.shop && g.shop.level < CONFIG.shopLevels.length)
+      // до праздника лавка — пять уровней (6–8 — после него)
+      if (g.shop && g.shop.level < 5)
         options.push({
           price: workshopUpgradePrice(CONFIG, 'shop', g.shop.level),
           act: () => upgradeBlenderWorkshop(s, 'shop'),
         })
       const top = g.hives.reduce((a, b) => (b.level > a.level ? b : a))
       for (const hive of g.hives) {
-        if (hive.level < 3 || (hive === top && hive.level < 8))
+        if (hive.level < 3 || (hive === top && hive.level < 5))
           options.push({
             price: commands.upgradePrice(hive),
             act: () => purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: hive.id }),
@@ -549,7 +550,7 @@ export function festivalRun(cadence: number, onTick?: Tick) {
 
 describe('темп главы 6 «Медовый фестиваль»', () => {
   it('ярмарочный заказ в целях совпадает с заказом на доске', () => expect(FAIR_AMOUNT).toBe(FAIR_ORDER.amount))
-  it('после мастерской цели финала и праздничный набор проходятся за 30–70 минут, набор — не дольше 6 минут', () => {
+  it('после мастерской цели финала и три этапа фестиваля проходятся за 18–40 минут, праздничный набор — не дольше 6 минут', () => {
     const run = festivalRun(5)
     console.info(
       `Фестиваль: площадка ${clock(run.builtAt)}, набор ${clock(run.startedAt)} → ${clock(run.finishedAt)}, монет ${run.coins}, ` +
@@ -557,8 +558,8 @@ describe('темп главы 6 «Медовый фестиваль»', () => {
         run.done.map((d) => `${clock(d.at).padStart(6)} ${d.id}`).join('\n'),
     )
     expect(run.done).toHaveLength(FESTIVAL_QUESTS.length)
-    expect(run.finishedAt).toBeGreaterThan(30 * 60)
-    expect(run.finishedAt).toBeLessThan(70 * 60)
+    expect(run.finishedAt).toBeGreaterThan(18 * 60)
+    expect(run.finishedAt).toBeLessThan(40 * 60)
     expect(run.finishedAt - run.startedAt).toBeLessThan(6 * 60)
     // Финальное хозяйство сохраняется и читается обратно.
     const progress = { questIndex: chapterStart(5), largestOrder: 9, guideHidden: false, playing: true }

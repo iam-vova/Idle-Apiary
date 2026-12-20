@@ -26,10 +26,20 @@ export const JAR_CONFIG: Config = Object.freeze({
   ...CONFIG,
   flowerRegen: 1.6,
   prices: Object.freeze({ ...CONFIG.prices, beeGrowth: 1.25, extraBed: [] }),
-  // праздника в сценарии нет: лавка — пять уровней, как до него
-  shopLevels: CONFIG.shopLevels
-    .filter((l) => !l.afterFestival)
-    .map((l, i, all) => (i === all.length - 1 ? { ...l, upgradePrice: null } : l)),
+  // праздника в сценарии нет: лавка — пять уровней. Числа лавки и ухода за грядкой — свои: банку подбирали
+  // под них, перебалансировка кампании её не трогает.
+  shopLevels: [
+    { priceMultiplier: 1, upgradePrice: 250 },
+    { priceMultiplier: 1.3, upgradePrice: 550 },
+    { priceMultiplier: 1.7, upgradePrice: 1000 },
+    { priceMultiplier: 2.2, upgradePrice: 1700 },
+    { priceMultiplier: 2.8, upgradePrice: null },
+  ],
+  bedLevels: [
+    { capacity: 1, regen: 1, slots: 3 },
+    { capacity: 1.5, regen: 1.4, slots: 4 },
+    { capacity: 2, regen: 1.8, slots: 5 },
+  ],
 })
 
 export const jarFill = (session: BlenderProduction) =>

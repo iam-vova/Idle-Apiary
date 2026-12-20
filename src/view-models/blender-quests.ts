@@ -379,7 +379,8 @@ export const WAX_QUESTS: readonly Quest[] = [
 export const FAIR_AMOUNT = 16
 
 /**
- * Глава 6 «Медовый фестиваль» — финал: гречиха, автополив, ярмарочный заказ, воскоплавка 4-го уровня, лавка на максимуме, все ульи 3-го уровня и улей 8-го.
+ * Глава 6 «Медовый фестиваль» — финал: гречиха, автополив, ярмарочный заказ, воскоплавка 4-го уровня, восковые
+ * заказы, все ульи 3-го уровня и все клумбы на лучшем уходе. Без копилок: каждая цель — действие.
  * Цели свободные. Когда все выполнены, открывается площадка фестиваля, а с ней — праздничный набор
  * (см. FESTIVAL в slice/homestead). Праздник — конец игры.
  */
@@ -448,15 +449,6 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
     progress: (s) => s.melter?.level ?? 0,
   },
   {
-    id: 'max-shop',
-    reward: 80,
-    title: 'Медовый рынок',
-    text: 'Прокачайте лавку до максимума',
-    target: maxWorkshopLevel(CONFIG, 'shop'),
-    action: 'journey',
-    progress: (s) => s.shop?.level ?? 0,
-  },
-  {
     id: 'all-hives',
     reward: 80,
     title: 'Крепкая пасека',
@@ -475,13 +467,13 @@ export const FESTIVAL_QUESTS: readonly Quest[] = [
     progress: (s) => s.flowers.filter((f) => f.level >= 3).length,
   },
   {
-    id: 'hive-eight',
+    id: 'wax-80',
     reward: 80,
-    title: 'Медовый терем',
-    text: 'Улей восьмого уровня',
-    target: 8,
+    title: 'Свечная лавка',
+    text: 'Отправьте в заказах 80 изделий из воска',
+    target: 80,
     action: 'journey',
-    progress: (s) => level(s),
+    progress: (s) => s.stats.waxShipped,
   },
 ]
 
