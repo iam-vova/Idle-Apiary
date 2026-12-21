@@ -687,7 +687,8 @@ function flyToJar(hiveId: number, amount: number) {
 /** Мёд летит в банку из точки на экране; банка показывает его, когда долетит. */
 function flyToJarFrom(from: { x: number; y: number }, amount: number) {
   if (amount <= 0) return
-  flyJar(from, amount)
+  // с лавкой мёд летит в банку сам раз в 1,2 с — без звука, как и монеты; ручной сбор до лавки — со звуком
+  flyJar(from, amount, !!session.game.shop)
   jarHeld += amount
   setTimeout(() => (jarHeld = Math.max(0, jarHeld - amount)), JAR_FLIGHT_MS)
 }
