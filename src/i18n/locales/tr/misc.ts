@@ -34,6 +34,7 @@ export const misc: Messages['misc'] = {
     crank: 'Mini oyun: Süzme makinesi',
     wax: 'Mini oyun: Balmumu dökümü',
     buyer: 'Paket için alıcı',
+    nearEnd: 'Sona yakın',
     partyIntro: 'Havai fişek + festival',
     party: 'Festival',
     wipe: 'Tam sıfırlama (baştan)',

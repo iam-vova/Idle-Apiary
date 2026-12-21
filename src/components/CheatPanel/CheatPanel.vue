@@ -21,6 +21,7 @@ export type Cheat =
   | 'buyer'
   | 'party'
   | 'partyIntro'
+  | 'nearEnd'
   | 'wipe'
 
 import { useLocale } from '../../composables/useLocale'
@@ -70,6 +71,9 @@ const { t } = useLocale()
       <button class="game-button game-button--plain" @click="$emit('cheat', 'wax')">{{ t('misc.cheats.wax') }}</button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'buyer')">
         {{ t('misc.cheats.buyer') }}
+      </button>
+      <button class="game-button game-button--plain" @click="$emit('cheat', 'nearEnd')">
+        {{ t('misc.cheats.nearEnd') }}
       </button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'partyIntro')">
         {{ t('misc.cheats.partyIntro') }}

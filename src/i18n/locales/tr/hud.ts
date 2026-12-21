@@ -184,6 +184,8 @@ export const hud: Messages['hud'] = {
       guestOnMap: 'Haritada zaten bir misafir var',
       noChapters: 'Bu hikâyede bölüm yok',
       chapterConfirm: 'Bölüm {n} ile başlansın mı? Mevcut kampanya ilerlemesi silinecek.',
+      nearEndConfirm: 'Bu hikâyenin sonuna yakın bir yere atlansın mı? Mevcut ilerleme değiştirilecek.',
+      nearEndWait: 'Hikâye ileri sarılıyor…',
       storageUnavailable: 'Depolama kullanılamıyor',
       lastChapter: 'Bu son bölüm',
       wish: 'Şıp! Dipte bir altın — dilek tutuldu',

@@ -184,6 +184,8 @@ export const hud: Messages['hud'] = {
       guestOnMap: 'Ya hay un visitante en el mapa',
       noChapters: 'Esta historia no tiene capítulos',
       chapterConfirm: '¿Empezar desde el capítulo {n}? Se borrará el progreso actual de la campaña.',
+      nearEndConfirm: '¿Saltar cerca del final de esta historia? Se reemplazará el progreso actual.',
+      nearEndWait: 'Avanzando la historia…',
       storageUnavailable: 'Almacenamiento no disponible',
       lastChapter: 'Este es el último capítulo',
       wish: '¡Plof! Una moneda al fondo: deseo pedido',

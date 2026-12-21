@@ -34,6 +34,7 @@ export const misc: Messages['misc'] = {
     crank: 'Minigra: Miodarka',
     wax: 'Minigra: Odlewanie wosku',
     buyer: 'Kupiec po paczkę',
+    nearEnd: 'Blisko końca',
     partyIntro: 'Fajerwerki + festiwal',
     party: 'Festiwal',
     wipe: 'Pełny reset (od zera)',

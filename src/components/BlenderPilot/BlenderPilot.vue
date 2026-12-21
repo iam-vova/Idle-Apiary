@@ -15,6 +15,7 @@ import {
   isFestivalOrder,
   refreshOffers,
   startFestival,
+  buildFestival,
   FESTIVAL,
   takeOrder,
   upgradeBoard,
@@ -37,7 +38,14 @@ import { createLavenderPlaytest, isValleyOrder, offerValleyOrders } from '../../
 import { decodeFarm, encodeFarm, savedQuestProgress, type FarmProgress } from '../../services/blender-save'
 import { createSnapshotPersistence } from '../../services/storage'
 import { currentScenario, skipMenuOnce, switchScenario, takeSkipMenu } from '../../services/scenario-choice'
-import { jarUnlockAt, createJarProduction, goalCaps, jarBuildOptions, setJarShare } from '../../services/jar-production'
+import {
+  jarUnlockAt,
+  createJarProduction,
+  goalCaps,
+  jarBuildOptions,
+  jarFill,
+  setJarShare,
+} from '../../services/jar-production'
 import { decodeJar, encodeJar } from '../../services/jar-save'
 import { jarView } from '../../view-models/jar-view'
 import { grantJarRewards } from '../../game/slice/jar'
@@ -45,7 +53,7 @@ import JarCard from '../JarCard/JarCard.vue'
 import JarPanel from '../JarPanel/JarPanel.vue'
 import StatuePanel from '../StatuePanel/StatuePanel.vue'
 import { barsRate, statueMelterView, statueView } from '../../view-models/statue-view'
-import { buildPedestal, partOf, revealStatue, startPart, upgradeWorkshop } from '../../game/slice/statue'
+import { STATUE_PARTS, buildPedestal, partOf, revealStatue, startPart, upgradeWorkshop } from '../../game/slice/statue'
 import JarFinale from '../JarFinale/JarFinale.vue'
 import { farmView, tradeView, coins } from '../../view-models/blender-farm'
 import { BUILD_QUESTS, hintText, tutorialHint } from '../../view-models/blender-hint'
@@ -848,6 +856,7 @@ function cheat(kind: Cheat) {
   if (kind === 'chapter') skipChapter()
   const start = /^chapter(\d)$/.exec(kind)
   if (start) return startChapter(Number(start[1]))
+  if (kind === 'nearEnd') return void startNearEnd()
   if (kind === 'wipe') {
     // полный сброс: все сохранения, рекорды, достижения, обучение и настройки игры — как при первом запуске
     resetting = true
@@ -893,6 +902,41 @@ function startChapter(n: number) {
     localStorage.setItem(SAVE_KEYS.main, raw)
     localStorage.removeItem(SAVE_KEYS.backup)
   } catch {
+    return say(t('hud.pilot.notices.storageUnavailable'))
+  }
+  skipMenuOnce()
+  location.reload()
+}
+/**
+ * Чит «Ближе к финалу»: кампания — глава 6 с готовой площадкой и последним этапом сбора; банка — наполнена на 90%;
+ * статуя — вылеплены все детали, кроме финальной сборки. Банку и статую доводит до этого бот (несколько секунд).
+ */
+async function startNearEnd() {
+  if (!confirm(t('hud.pilot.notices.nearEndConfirm'))) return
+  cheatsOpen.value = false
+  let raw: string
+  if (JAR) {
+    say(t('hud.pilot.notices.nearEndWait'))
+    await new Promise((r) => setTimeout(r, 50))
+    const { playGoal } = await import('../../services/goal-bot')
+    const s = createJarProduction(GOAL)
+    playGoal(s, (x) => (x.game.statue ? x.game.statue.parts.length >= STATUE_PARTS.length - 1 : jarFill(x) >= 0.9))
+    raw = encodeJar(s, GOAL)
+  } else {
+    const s = chapterPreset(5)
+    s.game.coins += FESTIVAL.price
+    buildFestival(s.homestead)
+    s.homestead.festivalStep = FESTIVAL.steps.length - 1
+    s.game.coins = Math.max(s.game.coins, 3000)
+    const start = chapterStart(5)
+    raw = encodeFarm(s, { questIndex: start, rewardsClaimed: start, largestOrder: 9, guideHidden: true, playing: true })
+  }
+  resetting = true
+  try {
+    localStorage.setItem(SAVE_KEYS.main, raw)
+    localStorage.removeItem(SAVE_KEYS.backup)
+  } catch {
+    resetting = false
     return say(t('hud.pilot.notices.storageUnavailable'))
   }
   skipMenuOnce()

@@ -34,6 +34,7 @@ export const misc: Messages['misc'] = {
     crank: 'Minispiel: Honigschleuder',
     wax: 'Minispiel: Wachsguss',
     buyer: 'Kundschaft für ein Paket',
+    nearEnd: 'Kurz vor dem Ende',
     partyIntro: 'Feuerwerk + Fest',
     party: 'Fest',
     wipe: 'Kompletter Reset (von vorn)',

@@ -34,6 +34,7 @@ export const misc: Messages['misc'] = {
     crank: 'Mini-jeu\u00a0: Extracteur',
     wax: 'Mini-jeu\u00a0: Coulée de cire',
     buyer: 'Client pour un colis',
+    nearEnd: 'Presque la fin',
     partyIntro: 'Feu d’artifice + fête',
     party: 'Festival',
     wipe: 'Réinitialisation complète (à zéro)',
