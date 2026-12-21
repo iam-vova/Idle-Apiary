@@ -21,11 +21,17 @@ const { t } = useLocale()
 </script>
 
 <template>
-  <section class="quest-card" :class="{ 'quest-card--done': done }" :aria-label="t('hud.questCard.aria')">
+  <!-- вся карточка ведёт к цели, как и стрелка (на телефоне стрелки нет) -->
+  <section
+    class="quest-card"
+    :class="{ 'quest-card--done': done, 'quest-card--go': !done && ready }"
+    :aria-label="t('hud.questCard.aria')"
+    @click="!done && ready && $emit('go')"
+  >
     <span class="quest-card__ribbon">
       {{ done ? t('hud.questCard.done') : (ribbon ?? t('hud.questCard.ribbon', { number: String(number) })) }}
     </span>
-    <button class="quest-card__close" :aria-label="t('hud.questCard.hide')" @click="$emit('hide')">
+    <button class="quest-card__close" :aria-label="t('hud.questCard.hide')" @click.stop="$emit('hide')">
       <i class="game-icon game-icon--close" aria-hidden="true"></i>
     </button>
     <h2 class="quest-card__title">{{ title }}</h2>
@@ -58,7 +64,7 @@ const { t } = useLocale()
         :disabled="!ready"
         :aria-label="actionText"
         :title="actionText"
-        @click="$emit('go')"
+        @click.stop="$emit('go')"
       >
         <i class="game-icon game-icon--arrow" aria-hidden="true"></i>
       </button>

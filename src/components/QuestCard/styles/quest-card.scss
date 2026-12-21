@@ -8,6 +8,9 @@
   box-shadow: 0 5px 12px rgba(40, 24, 8, 0.25);
   // новое задание появляется с золотой вспышкой — его замечают
   animation: quest-card-new 1.6s ease-out;
+  &--go {
+    cursor: pointer;
+  }
   &--done {
     animation: none;
     border-color: #2f4a1c;
@@ -103,13 +106,13 @@
     grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
       'title reward close'
-      'task count go';
+      'task count count';
     align-items: center;
-    column-gap: 8px;
-    row-gap: 2px;
+    column-gap: 10px;
+    row-gap: 0;
     // шире колонки целей (230 px): задача в одну строку, а по высоте карточка вдвое ниже прежней
     width: min(300px, calc(100vw - 16px));
-    padding: 6px 6px 6px 12px;
+    padding: 8px 8px 10px 12px;
     border-radius: 14px;
     &__ribbon,
     &__row .game-bar {
@@ -163,29 +166,27 @@
       grid-area: task;
       min-width: 0;
       overflow: hidden;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
-      line-height: 1.2;
+      line-height: 1.25;
       white-space: nowrap;
       text-overflow: ellipsis;
     }
     &__count {
       display: block;
       grid-area: count;
-      font-size: 14px;
-      font-weight: 700;
-      color: #6b4a2a;
+      justify-self: end;
+      padding-right: 4px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #8a6238;
     }
+    // стрелки нет: к цели ведёт нажатие на карточку
     .game-button--go {
-      grid-area: go;
-      width: 40px;
-      height: 40px;
-      border-width: 2px;
-      border-radius: 11px;
-      .game-icon {
-        width: 18px;
-        height: 18px;
-      }
+      display: none;
+    }
+    &--go:active {
+      transform: translateY(1px);
     }
     &--done .quest-card__count {
       color: #2f4a1c;
