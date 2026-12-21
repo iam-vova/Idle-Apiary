@@ -2,7 +2,7 @@
 import { lookIcon } from '../../services/look-icons'
 import { hiveKey } from '../../game/model/look-keys'
 import { BUILDING_HELP } from '../../services/building-help'
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { perMinute, type FarmView } from '../../view-models/blender-farm'
 import type { TutorialHint } from '../../view-models/blender-hint'
@@ -44,6 +44,43 @@ const nectarText = computed(() =>
   t('hive.panel.nectarValue', { value: String(props.farm.nectar), max: String(props.farm.nectarMax) }),
 )
 const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
+/**
+ * Совет держится на экране не меньше ADVICE_HOLD_MS: узкое место пасеки меняется каждые несколько секунд
+ * (нектар — мёд — пчёлы), и совет мигал. Новый совет показывается, только когда прежний провисел срок.
+ */
+const ADVICE_HOLD_MS = 10_000
+const adviceNow = () => ({
+  short: props.farm.shortAdvice,
+  full: props.farm.advice,
+  bed: props.farm.bedLimited,
+})
+const advice = ref(adviceNow())
+let adviceAt = performance.now(),
+  adviceTimer: ReturnType<typeof setTimeout> | undefined
+function refreshAdvice() {
+  clearTimeout(adviceTimer)
+  const next = adviceNow()
+  if (next.short === advice.value.short) return
+  // совет пропал (проблема решена) — убираем сразу; смена одного совета на другой — после срока
+  const wait = next.short ? ADVICE_HOLD_MS - (performance.now() - adviceAt) : 0
+  if (wait > 0 && advice.value.short) {
+    adviceTimer = setTimeout(refreshAdvice, wait)
+    return
+  }
+  advice.value = next
+  adviceAt = performance.now()
+}
+watch(() => props.farm.shortAdvice, refreshAdvice)
+// другой улей — его совет сразу
+watch(
+  () => props.farm.hiveId,
+  () => {
+    clearTimeout(adviceTimer)
+    advice.value = adviceNow()
+    adviceAt = performance.now()
+  },
+)
+onBeforeUnmount(() => clearTimeout(adviceTimer))
 </script>
 
 <template>
@@ -139,9 +176,9 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
         {{ t('hive.panel.toOrder', { n: String(farm.honeyReserved) }) }}
       </p>
 
-      <p v-if="farm.shortAdvice && !farm.jar" class="game-panel__advice" :title="farm.advice">
-        {{ farm.shortAdvice }}
-        <button v-if="farm.bedLimited" class="hive-panel__link" @click="$emit('flower')">
+      <p v-if="advice.short && !farm.jar" class="game-panel__advice hive-panel__advice" :title="advice.full">
+        {{ advice.short }}
+        <button v-if="advice.bed" class="hive-panel__link" @click="$emit('flower')">
           {{ bedBuilt ? t('hive.panel.toBed') : t('hive.panel.build') }} →
         </button>
       </p>

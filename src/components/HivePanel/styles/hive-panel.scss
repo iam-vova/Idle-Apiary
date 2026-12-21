@@ -3,8 +3,15 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  // совет с ссылкой — одним абзацем: ссылка продолжает строку, а не встаёт отдельной строкой с отступом
+  &__advice {
+    display: block;
+    padding: 6px 10px;
+    line-height: 1.35;
+  }
   &__link {
-    min-height: 28px;
+    position: relative;
+    margin-left: 4px;
     padding: 0;
     font: inherit;
     font-weight: 800;
@@ -13,6 +20,12 @@
     background: none;
     border: 0;
     cursor: pointer;
+    // область нажатия выше строки текста
+    &::after {
+      position: absolute;
+      inset: -10px -6px;
+      content: '';
+    }
   }
   &__meters {
     display: flex;
@@ -57,7 +70,7 @@
       display: none;
     }
     .game-panel__advice {
-      padding: 6px 10px;
+      padding: 5px 10px;
     }
   }
 }
