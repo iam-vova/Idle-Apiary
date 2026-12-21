@@ -1,7 +1,7 @@
 import { CONFIG, type Variety } from '../game/model/config'
 import { bedKey, extractorKey, hiveKey, shopKey, type LookKind } from '../game/model/look-keys'
 import type { Homestead } from '../game/slice/homestead'
-import { getLocale, t } from '../i18n'
+import { formatNumber, getLocale, t } from '../i18n'
 import { farmView, type FarmView } from './blender-farm'
 import { statueMelterView } from './statue-view'
 import { melterView } from './melter-view'
@@ -12,10 +12,9 @@ const times = (v: number | null) => `×${getLocale() === 'ru' ? String(v).replac
 // Неразрывные пробелы вокруг стрелки: «было → станет» не разрывается при переносе строки.
 const change = (name: string, from: number | string, to: number | string) => `${name}: ${from}\u00a0→\u00a0${to}`
 /** Секунды полива: целые минуты — в минутах, остальное — в секундах. */
-const seconds = (a: number, b: number) =>
-  a % 60 === 0 && b % 60 === 0
-    ? t('hud.upgrades.minutes', { from: String(a / 60), to: String(b / 60) })
-    : t('hud.upgrades.seconds', { from: String(a), to: String(b) })
+/** Длительность полива всюду в минутах: «1,5 мин», «2 → 4 мин». */
+export const minutes = (sec: number) => formatNumber(sec / 60, { maximumFractionDigits: 1 })
+const seconds = (a: number, b: number) => t('hud.upgrades.minutes', { from: minutes(a), to: minutes(b) })
 
 /**
  * Эффект следующего улучшения в одном формате «было → станет» — общий для панелей построек и магазина.
@@ -120,14 +119,7 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
   for (const [i, hive] of game.hives.entries()) {
     const farm = farmView(trade, hive.id)
     const rows: UpgradeRow[] = []
-    if (farm.hiveUpgrade !== null && below(farm.level, 'hive'))
-      rows.push({
-        key: `hive:${hive.id}`,
-        label: '',
-        stats: hiveUpgradeStats(farm),
-        price: farm.hiveUpgrade,
-        action: { kind: 'hive', hiveId: hive.id },
-      })
+    // порядок как в панели улья: сначала пчела, потом уровень
     if (farm.crew < farm.crewMax)
       rows.push({
         key: `bee:${hive.id}`,
@@ -135,6 +127,14 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
         stats: [change(t('hud.upgrades.stats.gatherers'), farm.crew, farm.crew + 1)],
         price: farm.beePrice,
         action: { kind: 'bee', hiveId: hive.id },
+      })
+    if (farm.hiveUpgrade !== null && below(farm.level, 'hive'))
+      rows.push({
+        key: `hive:${hive.id}`,
+        label: t('hive.panel.nextLevel', { n: String(farm.level + 1) }),
+        stats: hiveUpgradeStats(farm),
+        price: farm.hiveUpgrade,
+        action: { kind: 'hive', hiveId: hive.id },
       })
     if (rows.length)
       cards.push({

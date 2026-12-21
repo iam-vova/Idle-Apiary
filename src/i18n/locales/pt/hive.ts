@@ -77,6 +77,7 @@ export const hive: Messages['hive'] = {
     wax: 'cera',
     waxPerItem: 'Cera por item',
     castTime: 'fundição {sec} s',
+    castingNow: 'moldando',
     stock: 'Em estoque',
     help: 'Cada pote de mel dá {comb} de cera: os favos vão sozinhos para o derretedor e derretem. Depois o derretedor funde produtos com a cera: primeiro o que falta ao pedido aceito, depois barras e velas alternadamente. Os produtos prontos vão sozinhos para o pedido.',
     waxPerJar: 'Cera por pote',

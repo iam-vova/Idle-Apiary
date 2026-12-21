@@ -28,6 +28,7 @@ export const hud: Messages['hud'] = {
     pips: '{label}: {level} / {max}',
     help: 'Bu yapı ne işe yarar?',
     close: 'Paneli kapat',
+    maxShort: 'Maks.',
   },
   loading: {
     alt: 'Buzzwood Valley',
@@ -83,7 +84,6 @@ export const hud: Messages['hud'] = {
   },
   upgrades: {
     minutes: '{from}\u00a0→\u00a0{to}\u00a0dk',
-    seconds: '{from}\u00a0→\u00a0{to}\u00a0sn',
     stats: {
       crewMax: 'Arı kapasitesi',
       honeyMax: 'Bal deposu',

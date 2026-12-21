@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocale } from '../../composables/useLocale'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title: string
     sub?: string
@@ -28,21 +28,42 @@ watch(helpOpen, (open) =>
     : removeEventListener('pointerdown', closeHelp),
 )
 onBeforeUnmount(() => removeEventListener('pointerdown', closeHelp))
+
+// Название не обрезается: сначала переносится на вторую строку, мельче — только если одно слово не влезает
+// по ширине (или текст не помещается в две строки). Ширина зависит от языка и экрана — меряем, а не считаем буквы.
+const SIZES = ['', 'panel-head__title--long', 'panel-head__title--longer'] as const
+const titleEl = ref<HTMLElement>()
+const fit = ref<string>('')
+function fitTitle() {
+  const el = titleEl.value
+  if (!el) return
+  for (const size of SIZES) {
+    el.className = `game-panel__title ${size}`
+    if (el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1) return void (fit.value = size)
+  }
+  fit.value = SIZES[SIZES.length - 1]!
+}
+let observer: ResizeObserver | undefined
+onMounted(() => {
+  fitTitle()
+  void document.fonts?.ready.then(fitTitle)
+  if (typeof ResizeObserver !== 'undefined' && titleEl.value?.parentElement) {
+    observer = new ResizeObserver(() => fitTitle())
+    observer.observe(titleEl.value.parentElement)
+  }
+})
+watch(
+  () => props.title,
+  () => nextTick(fitTitle),
+)
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
   <header class="panel-head">
     <span class="panel-head__avatar"><slot /></span>
     <div class="panel-head__body" :class="{ 'panel-head__body--single': !sub && !pips }">
-      <h2
-        class="game-panel__title"
-        :class="{
-          'panel-head__title--long': title.length > 12,
-          'panel-head__title--longer': title.length > 14,
-          'panel-head__title--wrap': title.length > 16,
-        }"
-        :title="title"
-      >
+      <h2 ref="titleEl" class="game-panel__title" :class="fit" :title="title">
         {{ title }}
       </h2>
       <p v-if="sub" class="panel-head__sub" :title="sub">{{ sub }}</p>
@@ -54,6 +75,7 @@ onBeforeUnmount(() => removeEventListener('pointerdown', closeHelp))
         :title="`${pipsText(pips)}. ${pips.hint}`"
       >
         <span v-for="n in pips.max" :key="n" :class="{ 'is-on': n <= pips.level }"></span>
+        <small v-if="pips.level >= pips.max" class="panel-head__max">{{ t('hud.panelHead.maxShort') }}</small>
       </div>
     </div>
     <button

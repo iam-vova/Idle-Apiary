@@ -10,7 +10,7 @@ export const orders: Messages['orders'] = {
     herbalist: 'Elsa the Herbalist',
     pondCafe: 'Pond Café',
     villageFair: 'Village Fair',
-    festival: 'Honey Festival',
+    festival: 'Honey festival',
   },
   honey: {
     clover: 'Meadow honey',
@@ -28,7 +28,7 @@ export const orders: Messages['orders'] = {
   },
   hint: 'Needs a hive on {names}: pick a hive and switch its flower',
   board: {
-    title: 'Notice board',
+    title: 'Order board',
     steps: {
       gather: 'Gathering',
       pack: 'Packing',
@@ -110,7 +110,7 @@ export const orders: Messages['orders'] = {
     bedLevel: 'Flower beds lv. {level}',
     buildingLevel: '{name} lv. {level}',
     autoWater: 'Auto-watering',
-    extractor: 'Extractor',
+    extractor: 'Honey extractor',
     shop: 'Honey shop',
     well: 'Well',
   },
@@ -135,7 +135,7 @@ export const orders: Messages['orders'] = {
     melter: 'Wax melter',
     melterBuilt: 'Built: upgrade it in its panel',
     melterText: 'Melts combs into wax and casts bars',
-    extractor: 'Extractor',
+    extractor: 'Honey extractor',
     extractorBuilt: 'Already built',
     extractorText: 'Faster nectar processing in every hive',
     shop: 'Honey shop',

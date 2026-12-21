@@ -104,12 +104,7 @@ const sub = computed(() =>
                 :src="GOODS_ICONS[row.good]"
                 alt=""
               />
-              <i
-                v-else
-                class="game-icon game-icon--jar"
-                :class="`festival-panel__jar--${row.good}`"
-                aria-hidden="true"
-              ></i>
+              <i v-else class="game-icon" :class="`game-icon--honey-${row.good}`" aria-hidden="true"></i>
               {{ row.name }}
             </span>
             <span class="festival-panel__count">
@@ -118,6 +113,7 @@ const sub = computed(() =>
             </span>
             <div
               class="game-bar"
+              :class="{ 'game-bar--done': row.have >= row.need }"
               role="progressbar"
               :aria-label="row.name"
               :aria-valuenow="row.have"
@@ -135,7 +131,7 @@ const sub = computed(() =>
         </ul>
         <template v-if="!got">
           <button
-            class="game-button game-button--build game-button--wide"
+            class="game-button game-button--primary game-button--wide"
             :disabled="!ready || busy"
             @click="$emit('start')"
           >

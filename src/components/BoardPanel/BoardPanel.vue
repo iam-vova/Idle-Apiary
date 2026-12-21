@@ -83,12 +83,7 @@ const showOffers = computed(
           <h3>{{ trade.active.customer }}</h3>
           <p v-for="row in trade.active.rows" :key="row.variety" class="board-panel__want">
             <img v-if="row.wax" class="board-panel__good" :src="GOODS_ICONS[row.wax]" alt="" />
-            <i
-              v-else
-              class="game-icon game-icon--jar"
-              :class="`board-panel__jar--${row.variety}`"
-              aria-hidden="true"
-            ></i>
+            <i v-else class="game-icon" :class="`game-icon--honey-${row.variety}`" aria-hidden="true"></i>
             {{ row.honey }}
             <span class="board-panel__got" :class="{ 'board-panel__got--done': row.got >= row.want }">
               {{ row.got }} / {{ row.want }}
@@ -96,6 +91,7 @@ const showOffers = computed(
           </p>
           <div
             class="game-bar"
+            :class="{ 'game-bar--done': trade.active.collected >= trade.active.amount }"
             role="progressbar"
             :aria-label="t('orders.board.collectedLabel')"
             :aria-valuenow="trade.active.collected"
@@ -139,12 +135,7 @@ const showOffers = computed(
             <h3>{{ order.customer }}</h3>
             <p v-for="row in order.rows" :key="row.variety" class="board-panel__want">
               <img v-if="row.wax" class="board-panel__good" :src="GOODS_ICONS[row.wax]" alt="" />
-              <i
-                v-else
-                class="game-icon game-icon--jar"
-                :class="`board-panel__jar--${row.variety}`"
-                aria-hidden="true"
-              ></i>
+              <i v-else class="game-icon" :class="`game-icon--honey-${row.variety}`" aria-hidden="true"></i>
               {{ row.honey }} × {{ row.want }}
             </p>
             <p class="board-panel__pay">
@@ -174,12 +165,7 @@ const showOffers = computed(
             <h3>{{ offer.customer }}</h3>
             <p v-for="row in offer.rows" :key="row.variety" class="board-panel__want">
               <img v-if="row.wax" class="board-panel__good" :src="GOODS_ICONS[row.wax]" alt="" />
-              <i
-                v-else
-                class="game-icon game-icon--jar"
-                :class="`board-panel__jar--${row.variety}`"
-                aria-hidden="true"
-              ></i>
+              <i v-else class="game-icon" :class="`game-icon--honey-${row.variety}`" aria-hidden="true"></i>
               {{ row.honey }} × {{ row.want }}
             </p>
             <p class="board-panel__pay">

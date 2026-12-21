@@ -32,12 +32,15 @@
     &--single {
       align-self: center;
     }
-    // название и подпись — в одну строку: длинные названия («Большая банка») мельче, что не влезло — многоточие
+    // название до двух строк целиком, без многоточия; мельче — только когда одно слово не влезает (PanelHead меряет)
     .game-panel__title {
+      display: -webkit-box;
       overflow: hidden;
       font-size: 24px;
-      white-space: nowrap;
-      text-overflow: ellipsis;
+      line-height: 1.05;
+      white-space: normal;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
     }
     .panel-head__title--long {
       font-size: 20px;
@@ -45,25 +48,19 @@
     .panel-head__title--longer {
       font-size: 17px;
     }
-    // длинное название («Медовый фестиваль») — в две строки целиком, а не с многоточием
-    .panel-head__title--wrap {
-      display: -webkit-box;
-      font-size: 20px;
-      line-height: 1.05;
-      white-space: normal;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-    }
   }
   // «?» и крестик — одинаковые круглые кнопки
   .game-button--close {
     width: 40px;
     height: 40px;
   }
+  // подпись — до двух строк, без многоточия посреди слова
   &__sub {
+    display: -webkit-box;
     overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    line-height: 1.2;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     font-size: 13px;
     font-weight: 700;
     color: #6b4a2b;
@@ -84,6 +81,16 @@
         border-color: #5a3a1e;
       }
     }
+  }
+  // все точки заполнены — подпись «Макс.» рядом
+  &__max {
+    align-self: center;
+    margin-left: 4px;
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 9px;
+    color: #4f7a2a;
+    text-transform: uppercase;
   }
   // «?» — описание постройки: круглая кнопка того же вида, что и крестик, рядом с ним.
   // Стили целиком свои — не зависят от общих кнопок.

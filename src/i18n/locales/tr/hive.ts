@@ -77,6 +77,7 @@ export const hive: Messages['hive'] = {
     wax: 'balmumu',
     waxPerItem: 'Ürün başına balmumu',
     castTime: 'döküm {sec} sn',
+    castingNow: 'dökülüyor',
     stock: 'Stokta',
     help: 'Her kavanoz bal {comb} balmumu verir: petekler eriticiye kendiliğinden gider ve erir. Eritici sonra balmumundan ürün döker: önce kabul edilen siparişte eksik olanı, sonra sırayla külçe ve mum. Hazır ürünler siparişe kendiliğinden gider.',
     waxPerJar: 'Kavanoz başına balmumu',

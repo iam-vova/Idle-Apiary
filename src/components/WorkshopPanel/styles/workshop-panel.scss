@@ -21,18 +21,18 @@
     color: #6b4a2b;
     cursor: pointer;
     background: none;
-    border: 3px solid transparent;
+    border: 2px solid transparent;
     border-radius: 14px;
     transition: background 0.15s;
     &:hover:not(&--on) {
       background: rgba(255, 255, 255, 0.35);
     }
+    // выбранный режим — светлая вкладка, а не медовая кнопка покупки
     &--on {
       color: #4a2f17;
       cursor: default;
-      background: #f2b04a;
-      border-color: #5a3a1e;
-      box-shadow: 0 2px 0 #5a3a1e;
+      background: #fff8e6;
+      border: 2px solid #8a6238;
     }
   }
   // высота — на две строки при любом режиме: панель не прыгает при переключении

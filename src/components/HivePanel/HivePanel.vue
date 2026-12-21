@@ -69,12 +69,12 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
           <small>{{ t('hive.panel.beesOf', { max: String(farm.crewMax) }) }}</small>
         </div>
         <div v-if="farm.crew && farm.shopOwned" :title="t('hive.panel.rateTitle')">
-          <i class="game-icon game-icon--jar" aria-hidden="true"></i>
+          <i class="game-icon" :class="`game-icon--honey-${farm.hiveVariety}`" aria-hidden="true"></i>
           <b>{{ perMinute(farm.honeyPerMin) }}</b>
           <small>{{ t('hive.panel.rateUnit') }}</small>
         </div>
         <div v-if="!farm.shopOwned" :title="t('hive.panel.honeyTitle')">
-          <i class="game-icon game-icon--jar" aria-hidden="true"></i>
+          <i class="game-icon" :class="`game-icon--honey-${farm.hiveVariety}`" aria-hidden="true"></i>
           <b>{{ farm.honey }}</b>
           <small>{{ t('hive.panel.honeyOf', { max: String(farm.honeyMax) }) }}</small>
         </div>
@@ -101,7 +101,7 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
           </div>
         </div>
         <div class="game-panel__meter">
-          <i class="game-icon game-icon--jar" aria-hidden="true"></i>
+          <i class="game-icon" :class="`game-icon--honey-${farm.hiveVariety}`" aria-hidden="true"></i>
           <div
             class="game-bar game-bar--honey"
             role="progressbar"
@@ -132,7 +132,7 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
         </span>
         <span v-if="farm.honeyToJar > 0">
           +{{ farm.honeyToJar }}
-          <i class="game-icon game-icon--jar" aria-hidden="true"></i>
+          <i class="game-icon" :class="`game-icon--honey-${farm.hiveVariety}`" aria-hidden="true"></i>
         </span>
       </button>
       <p v-if="farm.honeyReserved" class="game-panel__text">
@@ -159,18 +159,19 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
         :disabled="!ready || full || farm.coins < farm.beePrice"
         @click="$emit('bee')"
       >
-        <i class="game-icon game-icon--bee" aria-hidden="true"></i>
+        <i class="game-icon game-icon--up-bee" aria-hidden="true"></i>
       </RowButton>
       <RowButton
         v-if="farm.hiveUpgrade !== null"
         :title="t('hive.panel.nextLevel', { n: String(farm.level + 1) })"
         :text="locked ?? upgradeText"
         :price="farm.hiveUpgrade"
+        :locked="!!locked"
         :hint="hint === 'upgrade' && !locked"
         :disabled="!ready || !!locked || farm.coins < farm.hiveUpgrade"
         @click="$emit('upgrade')"
       >
-        <i class="game-icon game-icon--box" aria-hidden="true"></i>
+        <i class="game-icon game-icon--up-hive" aria-hidden="true"></i>
       </RowButton>
     </div>
   </div>

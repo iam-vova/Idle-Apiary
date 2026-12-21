@@ -39,32 +39,31 @@ const groups = computed(() =>
             <small>{{ t('hud.upgradeList.level', { level: String(card.level) }) }}</small>
           </span>
         </button>
-        <div
+        <!-- вся строка — кнопка покупки, как строка улучшения в панели постройки -->
+        <button
           v-for="row in card.rows"
           :key="row.key"
           class="upgrade-list__row"
           :class="{ 'upgrade-list__row--short': row.price > coins }"
+          :aria-label="
+            t('hud.upgradeList.buy', {
+              title: card.title,
+              label: row.label || t('hud.upgradeList.upgrade'),
+              price: String(row.price),
+            })
+          "
+          :disabled="!ready || row.price > coins"
+          @click="$emit('buy', row.action)"
         >
           <span class="upgrade-list__text">
             <b v-if="row.label">{{ row.label }}</b>
             <small v-for="(stat, i) in row.stats" :key="i">{{ stat }}</small>
           </span>
-          <button
-            class="upgrade-list__buy"
-            :aria-label="
-              t('hud.upgradeList.buy', {
-                title: card.title,
-                label: row.label || t('hud.upgradeList.upgrade'),
-                price: String(row.price),
-              })
-            "
-            :disabled="!ready || row.price > coins"
-            @click="$emit('buy', row.action)"
-          >
+          <span class="upgrade-list__buy">
             <i class="game-icon game-icon--coin" aria-hidden="true"></i>
             {{ formatCoins(row.price) }}
-          </button>
-        </div>
+          </span>
+        </button>
       </article>
     </section>
   </div>

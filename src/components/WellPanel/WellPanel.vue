@@ -5,7 +5,7 @@ import { BUILDING_ICONS } from '../../services/building-icons'
 import { CONFIG, wellOf } from '../../game/model/config'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
-import { wellUpgrade } from '../../view-models/upgrade-offers'
+import { minutes, wellUpgrade } from '../../view-models/upgrade-offers'
 import { useLocale } from '../../composables/useLocale'
 
 const props = defineProps<{
@@ -31,15 +31,12 @@ const { t } = useLocale()
 const maxLevel = computed(() => Math.max(props.level, Math.min(props.cap, CONFIG.wellLevels.length)))
 const pips = computed(() => ({
   level: props.level,
-  max: maxLevel.value,
+  // все ступени, включая закрытые: «Макс.» в шапке — только когда улучшать правда нечего
+  max: CONFIG.wellLevels.length,
   label: t('buildings.well.stage'),
   hint: t('buildings.well.hint', { unlock: props.unlock }),
 }))
-const effect = computed(() => {
-  if (wellOf(CONFIG, props.level)?.auto) return t('buildings.well.auto')
-  const seconds = String(props.duration)
-  return props.all ? t('buildings.well.durationAll', { seconds }) : t('buildings.well.duration', { seconds })
-})
+const auto = computed(() => !!wellOf(CONFIG, props.level)?.auto)
 const nextTitle = computed(() => wellUpgrade(props.level, props.duration, props.all).title)
 const nextText = computed(() => wellUpgrade(props.level, props.duration, props.all).stats.join('\n'))
 const next = computed(() => (props.level < maxLevel.value ? props.price : null))
@@ -59,17 +56,29 @@ const lockedText = computed(() => t('buildings.well.locked', { unlock: props.unl
       <img :src="BUILDING_ICONS.well" alt="" />
     </PanelHead>
     <div class="game-panel__scroll">
-      <p class="game-panel__card game-panel__card--water">{{ effect }}</p>
+      <div class="game-panel__chips">
+        <div>
+          <i class="game-icon game-icon--water" aria-hidden="true"></i>
+          <b>{{ auto ? t('buildings.well.auto') : minutes(duration) }}</b>
+          <small>{{ auto ? t('buildings.well.watering') : t('buildings.well.minutesWatering') }}</small>
+        </div>
+        <div>
+          <i class="game-icon game-icon--flower" aria-hidden="true"></i>
+          <b>{{ all || auto ? t('buildings.well.bedsAll') : t('buildings.well.bedsOne') }}</b>
+          <small>{{ all || auto ? t('buildings.well.bedsAllUnit') : t('buildings.well.bedsOneUnit') }}</small>
+        </div>
+      </div>
       <h3 v-if="!maxed" class="game-panel__label">{{ t('buildings.well.upgrades') }}</h3>
       <RowButton
         v-if="!maxed"
         :title="nextTitle"
         :text="next === null ? lockedText : nextText"
         :price="next"
+        :locked="next === null"
         :disabled="!ready || next === null || coins < next"
         @click="$emit('upgrade')"
       >
-        <i class="game-icon game-icon--drop" aria-hidden="true"></i>
+        <i class="game-icon game-icon--up-water" aria-hidden="true"></i>
       </RowButton>
     </div>
   </div>

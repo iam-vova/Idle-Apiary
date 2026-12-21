@@ -77,6 +77,7 @@ export const hive: Messages['hive'] = {
     wax: 'wosku',
     waxPerItem: 'Wosk na sztukę',
     castTime: 'odlew {sec} s',
+    castingNow: 'odlewa się',
     stock: 'W magazynie',
     help: 'Każdy słoik miodu daje {comb} wosku: plastry same trafiają do topiarki i się topią. Potem topiarka odlewa z wosku towary: najpierw to, czego brakuje do przyjętego zamówienia, potem na zmianę kostki i świece. Gotowe towary same trafiają do zamówienia.',
     waxPerJar: 'Wosk na słoik',

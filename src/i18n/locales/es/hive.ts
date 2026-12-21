@@ -78,6 +78,7 @@ export const hive: Messages['hive'] = {
     wax: 'cera',
     waxPerItem: 'Cera por pieza',
     castTime: 'fundido {sec} s',
+    castingNow: 'fundiendo',
     stock: 'En almacén',
     help: 'Cada frasco de miel da {comb} de cera: los panales van solos al fundidor y se derriten. Luego el fundidor funde productos con la cera: primero lo que le falte al pedido aceptado y después barras y velas por turnos. Los productos terminados van solos al pedido.',
     waxPerJar: 'Cera por frasco',

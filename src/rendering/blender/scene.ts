@@ -95,6 +95,8 @@ export interface SceneOptions {
   onBuyerTap?: (at: { x: number; y: number }, waved: boolean) => void
   /** Ширина правого края холста, закрытого интерфейсом (колонка панели в альбоме телефона): камера центрирует левее. */
   viewInset?: () => number
+  /** Высота низа холста под шторкой панели (телефон): камера центрирует выше. */
+  viewInsetBottom?: () => number
 }
 export type SceneSound = 'greet' | 'parcel' | 'bench'
 /** Картинка слоя: загруженная или собранная на холсте (банка с мёдом нужного уровня). */
@@ -2278,15 +2280,18 @@ export async function createBlenderScene(
     target = { ...camera },
     startView = true
   let pointer: { x: number; y: number; startX: number; startY: number; moved: boolean } | null = null
+  // Край карты можно подтянуть к краю открытой панели: постройку у края видно над шторкой, а не под ней.
   function clampCamera() {
+    const right = width - insetRight(),
+      bottom = height - insetBottom()
     target.x =
       mapWidth * target.scale <= width
         ? (width - mapWidth * target.scale) / 2
-        : Math.min(0, Math.max(width - mapWidth * target.scale, target.x))
+        : Math.min(0, Math.max(right - mapWidth * target.scale, target.x))
     target.y =
       mapHeight * target.scale <= height
         ? (height - mapHeight * target.scale) / 2
-        : Math.min(0, Math.max(height - mapHeight * target.scale, target.y))
+        : Math.min(0, Math.max(bottom - mapHeight * target.scale, target.y))
   }
   function resetCamera() {
     startView = false
@@ -2317,10 +2322,25 @@ export async function createBlenderScene(
     else resetCamera()
     camera = { ...target }
   }
+  const insetRight = () => Math.max(0, Math.min(width / 2, initial.viewInset?.() ?? 0))
+  const insetBottom = () => Math.max(0, Math.min(height * 0.7, initial.viewInsetBottom?.() ?? 0))
   /** Середина видимой части холста по горизонтали. */
   function centerX() {
-    const inset = Math.max(0, Math.min(width / 2, initial.viewInset?.() ?? 0))
-    return (width - inset) / 2
+    return (width - insetRight()) / 2
+  }
+  /** Середина видимой части холста по вертикали: над шторкой панели. */
+  function centerY() {
+    return (height - insetBottom()) / 2
+  }
+  /** Камера к выбранному объекту без смены масштаба: он встаёт в середину свободной от панели части экрана. */
+  function centerSelection() {
+    const s = interaction.selection
+    const point = s?.kind === 'keeper' && keeper ? { ...keeper.pose().point, z: 0 } : (selectedPoint()?.point ?? null)
+    if (!point) return
+    const p = projectPoint({ ...point, z: point.z + 0.8 })
+    target.x = centerX() - p.x * target.scale
+    target.y = centerY() - p.y * target.scale
+    clampCamera()
   }
   function focusPlace(id: string, closeness = 2) {
     const place = farm.places.get(id)
@@ -2329,7 +2349,7 @@ export async function createBlenderScene(
     zoom = closeness
     target.scale = fit * zoom
     target.x = centerX() - p.x * target.scale
-    target.y = height / 2 - p.y * target.scale
+    target.y = centerY() - p.y * target.scale
     clampCamera()
   }
   function focusValley() {
@@ -2341,7 +2361,7 @@ export async function createBlenderScene(
     zoom = 2.1
     target.scale = fit * zoom
     target.x = centerX() - point.x * target.scale
-    target.y = height / 2 - point.y * target.scale
+    target.y = centerY() - point.y * target.scale
     clampCamera()
   }
   function changeZoom(value: number, x = width / 2, y = height / 2) {
@@ -3012,12 +3032,13 @@ export async function createBlenderScene(
     },
     focusValley,
     focusPlace,
+    centerSelection,
     focusBoard() {
       const p = projectPoint({ ...farm.board, z: 0.8 })
       zoom = 2
       target.scale = fit * zoom
       target.x = centerX() - p.x * target.scale
-      target.y = height / 2 - p.y * target.scale
+      target.y = centerY() - p.y * target.scale
       clampCamera()
     },
     resetCamera,
@@ -3026,7 +3047,7 @@ export async function createBlenderScene(
       zoom = 2
       target.scale = fit * zoom
       target.x = centerX() - p.x * target.scale
-      target.y = height / 2 - p.y * target.scale
+      target.y = centerY() - p.y * target.scale
       clampCamera()
     },
     destroy() {

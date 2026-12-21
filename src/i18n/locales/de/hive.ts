@@ -78,6 +78,7 @@ export const hive: Messages['hive'] = {
     wax: 'Wachs',
     waxPerItem: 'Wachs pro Stück',
     castTime: 'Guss {sec} s',
+    castingNow: 'wird gegossen',
     stock: 'Auf Lager',
     help: 'Jedes Glas Honig bringt {comb} Wachs: Die Waben wandern von selbst in die Schmelze und schmelzen. Dann gießt die Schmelze Waren aus dem Wachs: zuerst, was dem angenommenen Auftrag fehlt, dann abwechselnd Barren und Kerzen. Fertige Waren gehen von selbst in den Auftrag.',
     waxPerJar: 'Wachs pro Glas',

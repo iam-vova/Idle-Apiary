@@ -7,6 +7,7 @@ import { BUILDING_ICONS } from '../../services/building-icons'
 import type { FarmView } from '../../view-models/blender-farm'
 import type { TutorialHint } from '../../view-models/blender-hint'
 import { formatDuration } from '../../view-models/slice-orders'
+import { minutes } from '../../view-models/upgrade-offers'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
 import { bedUpgradeStats } from '../../view-models/upgrade-offers'
@@ -87,7 +88,7 @@ const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n'))
         </div>
       </div>
       <p v-else-if="!farm.autoWater" class="game-panel__text">
-        {{ t('hive.flower.waterInfo', { effect, sec: String(waterDuration) }) }}
+        {{ t('hive.flower.waterInfo', { effect, min: minutes(waterDuration) }) }}
       </p>
 
       <button
@@ -113,11 +114,12 @@ const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n'))
           :title="t('hive.flower.upgrade')"
           :text="locked ?? upgradeText"
           :price="farm.bedUpgrade"
+          :locked="!!locked"
           :hint="hint === 'bed-care' && !locked"
           :disabled="!ready || !!locked || farm.coins < farm.bedUpgrade"
           @click="$emit('upgrade')"
         >
-          <i class="game-icon game-icon--flower" aria-hidden="true"></i>
+          <i class="game-icon game-icon--up-bed" aria-hidden="true"></i>
         </RowButton>
       </template>
     </div>

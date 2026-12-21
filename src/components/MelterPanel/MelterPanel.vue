@@ -51,7 +51,10 @@ const { t } = useLocale()
         >
           <img :src="GOODS_ICONS[g.good]" alt="" />
           <span class="melter-panel__info">
-            <b>{{ g.name }}</b>
+            <b>
+              {{ g.name }}
+              <em v-if="melter.casting === g.good" class="melter-panel__now">{{ t('hive.melter.castingNow') }}</em>
+            </b>
             <span class="melter-panel__recipe">
               <img :src="RAW_ICONS.wax" :alt="t('hive.melter.wax')" :title="t('hive.melter.waxPerItem')" />
               {{ g.wax }}

@@ -77,6 +77,7 @@ export const hive: Messages['hive'] = {
     wax: 'cera',
     waxPerItem: 'Cera per oggetto',
     castTime: 'colata {sec} s',
+    castingNow: 'in colata',
     stock: 'In magazzino',
     help: 'Ogni barattolo di miele dà {comb} di cera: i favi vanno da soli alla sceratrice e si fondono. Poi la sceratrice cola la merce dalla cera: prima ciò che manca all’ordine accettato, poi panetti e candele a turno. La merce pronta va da sola all’ordine.',
     waxPerJar: 'Cera per barattolo',

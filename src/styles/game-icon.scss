@@ -18,6 +18,36 @@
     background-image: url('../assets/game-icons/bee.webp');
   }
 
+  // значки улучшений: постройка со стрелкой, пчела с плюсом, капля с часами, банка с монетой, ручка медогонки
+  &--up-hive {
+    background-image: url('../assets/game-icons/up-hive.webp');
+  }
+  &--up-bee {
+    background-image: url('../assets/game-icons/up-bee.webp');
+  }
+  &--up-bed {
+    background-image: url('../assets/game-icons/up-bed.webp');
+  }
+  &--up-water {
+    background-image: url('../assets/game-icons/up-water.webp');
+  }
+  &--up-price {
+    background-image: url('../assets/game-icons/up-price.webp');
+  }
+  &--crank {
+    background-image: url('../assets/game-icons/crank.webp');
+  }
+  // мёд по сортам: одна форма банки, цвет мёда, крышка и значок растения
+  &--honey-clover {
+    background-image: url('../assets/game-icons/honey-clover.webp');
+  }
+  &--honey-lavender {
+    background-image: url('../assets/game-icons/honey-lavender.webp');
+  }
+  &--honey-buckwheat {
+    background-image: url('../assets/game-icons/honey-buckwheat.webp');
+  }
+  // нектар — янтарная капля; вода — голубая (--water); сырой воск — кусочки (goods/wax)
   &--drop {
     background-image: url('../assets/game-icons/drop.webp');
   }

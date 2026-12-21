@@ -61,10 +61,13 @@
       color: #8a3a22;
     }
   }
+  // ширина не меньше 64px, как у цен в магазине: цены стоят ровной колонкой
   &__price {
     display: flex;
     flex: none;
     align-items: center;
+    justify-content: center;
+    min-width: 64px;
     gap: 5px;
     min-height: 26px;
     padding: 2px 11px 2px 4px;
@@ -78,8 +81,15 @@
       height: 20px;
     }
     &:has(> .game-icon--check:only-child) {
+      min-width: 0;
       padding: 2px 6px;
       background: #6f9a45;
+    }
+    // закрыто до главы или отметки цели: замок на светлой плашке, не путать с «куплено»
+    &:has(> .game-icon--lock:only-child) {
+      min-width: 0;
+      padding: 2px 6px;
+      background: #e6cf9c;
     }
   }
 }

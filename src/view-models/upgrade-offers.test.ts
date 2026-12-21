@@ -18,15 +18,15 @@ describe('вкладка «Улучшения»', () => {
     return s
   }
 
-  it('держит постоянный порядок: ульи по порядку постройки, затем цветники', () => {
+  it('держит постоянный порядок: ульи по порядку постройки (пчела, затем уровень — как в панели улья), затем цветники', () => {
     const s = farm()
     const keys = upgradeOffers(s.homestead, false).map((o) => o.key)
     const [first, second] = s.game.hives
     expect(keys.slice(0, 4)).toEqual([
-      `hive:${first!.id}`,
       `bee:${first!.id}`,
-      `hive:${second!.id}`,
+      `hive:${first!.id}`,
       `bee:${second!.id}`,
+      `hive:${second!.id}`,
     ])
     // После покупки порядок прежний: меняются только цены и эффекты.
     purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: second!.id })

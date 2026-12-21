@@ -37,12 +37,16 @@
       }
     }
   }
-  &__resources,
-  &__goals,
+  // Слои: мир → летящие монеты и реплики (1) → панели (2) → счётчики HUD (3) → окна и мини-игры (выше).
+  // Монеты не перекрывают панели, но долетают до счёта и уходят под него.
   &__dock,
   &__save,
   &__sidebar {
     z-index: 2;
+  }
+  &__resources,
+  &__goals {
+    z-index: 3;
   }
   // Справа — кнопки GameTools (4 × 46px + промежутки); строка не заходит под них,
   // а длинная подпись главы сокращается многоточием.
@@ -209,7 +213,7 @@
   // Реплика покупателя — облачко над головой, само пропадает
   &__buyer-line {
     position: absolute;
-    z-index: 3;
+    z-index: 1;
     max-width: 200px;
     margin: 0;
     padding: 6px 12px;
@@ -242,7 +246,7 @@
   // Заработанные монеты: число всплывает на месте, монетки летят к счёту.
   &__gain {
     position: absolute;
-    z-index: 3;
+    z-index: 1;
     transform: translate(-50%, -50%);
     font-size: 22px;
     font-weight: 900;
@@ -258,7 +262,7 @@
   }
   &__coin {
     position: absolute;
-    z-index: 3;
+    z-index: 1;
     width: 26px;
     height: 26px;
     margin: -13px 0 0 -13px;
@@ -406,7 +410,7 @@
         font-size: 16px;
       }
       .game-panel__chips > div {
-        height: 40px;
+        min-height: 40px;
         padding-top: 8px;
       }
       .game-panel__chips .game-icon {

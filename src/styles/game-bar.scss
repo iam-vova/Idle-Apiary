@@ -41,6 +41,10 @@
   &--honey &__fill {
     background: #f2a62b;
   }
+  // цель достигнута: собрано всё, что нужно
+  &--done &__fill {
+    background: #8fc25a;
+  }
   &--water {
     border-color: #5f8fa6;
     background: #d3e6ee;

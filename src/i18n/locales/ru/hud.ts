@@ -27,6 +27,7 @@ export const hud = {
     pips: '{label} {level} из {max}',
     help: 'Что это за постройка',
     close: 'Закрыть панель',
+    maxShort: 'Макс.',
   },
   loading: {
     alt: 'Buzzwood Valley',
@@ -82,7 +83,6 @@ export const hud = {
   },
   upgrades: {
     minutes: '{from}\u00a0→\u00a0{to}\u00a0мин',
-    seconds: '{from}\u00a0→\u00a0{to}\u00a0с',
     stats: {
       crewMax: 'Вместимость пчёл',
       honeyMax: 'Склад мёда',

@@ -28,6 +28,7 @@ export const hud: Messages['hud'] = {
     pips: '{label} {level} de {max}',
     help: 'Que construção é esta?',
     close: 'Fechar painel',
+    maxShort: 'Máx.',
   },
   loading: {
     alt: 'Buzzwood Valley',
@@ -83,7 +84,6 @@ export const hud: Messages['hud'] = {
   },
   upgrades: {
     minutes: '{from}\u00a0→\u00a0{to}\u00a0min',
-    seconds: '{from}\u00a0→\u00a0{to}\u00a0s',
     stats: {
       crewMax: 'Capacidade de abelhas',
       honeyMax: 'Estoque de mel',

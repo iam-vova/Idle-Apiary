@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { sfx } from '../../audio/sfx'
 import { useCoinFlights } from '../../composables/useCoinFlights'
 import { useQuestJourney } from '../../composables/useQuestJourney'
@@ -1660,6 +1660,20 @@ function sidebarInset() {
   if (!box.width || box.left <= canvas.left + 1 || box.height < canvas.height / 2) return 0
   return Math.max(0, canvas.right - box.left)
 }
+/** Сколько низа карты закрывает шторка панели (телефон, портрет); иначе 0. */
+function sheetInset() {
+  const canvas = host.value?.getBoundingClientRect()
+  const sheet = root.value?.querySelector<HTMLElement>('.blender-pilot__sidebar')
+  if (!canvas || !sheet || (canvas.width > 760 && canvas.height > 500)) return 0
+  const box = sheet.getBoundingClientRect()
+  if (!box.height || box.left > canvas.left + 1) return 0
+  return Math.max(0, canvas.bottom - box.top)
+}
+// Открылась панель объекта на телефоне — камера плавно ставит объект в середину свободной части экрана.
+watch(selected, (value) => {
+  if (!value || value.kind === 'site') return
+  void nextTick(() => requestAnimationFrame(() => (sheetInset() || sidebarInset()) && scene?.centerSelection()))
+})
 async function mountScene() {
   const request = ++sceneRequest
   ready.value = false
@@ -1680,6 +1694,7 @@ async function mountScene() {
       onSound: (sound: SceneSound) => sfx[sound](),
       onBuyerTap: buyerTap,
       viewInset: sidebarInset,
+      viewInsetBottom: sheetInset,
     }
     const next = await createBlenderScene(host.value!, options, select, (share) => {
       if (request === sceneRequest) loadProgress.value = share

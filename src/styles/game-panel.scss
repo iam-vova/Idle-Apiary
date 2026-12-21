@@ -40,8 +40,9 @@
     padding: 8px 10px;
     font-size: 13px;
     font-weight: 700;
-    color: #2c4a14;
-    background: #e3f0cf;
+    // совет о проблеме — светло-жёлтый; зелёный оставлен для хороших состояний
+    color: #5a3a12;
+    background: #fbe9b7;
     border-radius: 12px;
   }
   &__warning {
@@ -58,8 +59,9 @@
       align-items: baseline;
       gap: 5px;
       min-width: 0;
-      height: 50px;
-      padding: 12px 8px 0;
+      // высота растёт, если подпись перешла на вторую строку
+      min-height: 50px;
+      padding: 12px 8px 4px;
       white-space: nowrap;
       background: #f6e2b3;
       border: 2px solid #d3b27c;
@@ -78,12 +80,17 @@
       font-weight: 900;
       font-variant-numeric: tabular-nums;
     }
+    // подпись не обрезается: не влезла рядом с числом — вторая строка под первой
     small {
+      display: -webkit-box;
       overflow: hidden;
       font-size: 12px;
       font-weight: 700;
+      line-height: 1.1;
       color: #6b4a2b;
-      text-overflow: ellipsis;
+      white-space: normal;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
     }
     // прирост справа в плашке: «+23,5 в мин»
     .is-trend {

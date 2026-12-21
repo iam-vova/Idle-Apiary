@@ -28,6 +28,7 @@ export const hud: Messages['hud'] = {
     pips: '{label} {level} of {max}',
     help: 'What is this building?',
     close: 'Close panel',
+    maxShort: 'Max',
   },
   loading: {
     alt: 'Buzzwood Valley',
@@ -46,7 +47,7 @@ export const hud: Messages['hud'] = {
     harvest: 'Collect honey: {honey}',
     waterAll: 'Water all flower beds',
     water: 'Water the flower bed',
-    board: 'Notice board: new orders',
+    board: 'Order board: new orders',
     buildAria: 'Build here: {name} for {price} coins',
     build: 'Build · {price}',
   },
@@ -83,7 +84,6 @@ export const hud: Messages['hud'] = {
   },
   upgrades: {
     minutes: '{from}\u00a0→\u00a0{to}\u00a0min',
-    seconds: '{from}\u00a0→\u00a0{to}\u00a0s',
     stats: {
       crewMax: 'Bee capacity',
       honeyMax: 'Honey storage',
@@ -93,7 +93,7 @@ export const hud: Messages['hud'] = {
       beeSlots: 'Bee slots',
       extractorSpeed: 'Processing speed',
       honeyPrice: 'Honey price',
-      gatherers: 'Gatherers',
+      gatherers: 'Foragers',
     },
     well: {
       auto: 'Auto-watering',
@@ -118,8 +118,8 @@ export const hud: Messages['hud'] = {
       hive: 'Hive {n}',
       bed: '{variety} {n}',
       well: 'Well',
-      extractor: 'Extractor',
-      shop: 'Shop',
+      extractor: 'Honey extractor',
+      shop: 'Honey shop',
       melter: 'Wax melter',
     },
   },
@@ -169,7 +169,7 @@ export const hud: Messages['hud'] = {
     },
     storySwitchFailed: 'Couldn’t switch the story',
     festival: {
-      title: 'Honey Festival',
+      title: 'Honey festival',
       build: 'Build the festival ground',
       toSite: 'To the site',
       toGround: 'To the ground',

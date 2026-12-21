@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import keeper from '../../assets/onboarding/keeper.webp'
+import keeper from '../../assets/onboarding/keeper-portrait.webp'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import { useLocale } from '../../composables/useLocale'
 import type { AdviceTarget, KeeperAdvice } from '../../view-models/blender-bottleneck'

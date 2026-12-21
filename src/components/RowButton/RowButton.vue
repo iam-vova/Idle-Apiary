@@ -15,6 +15,8 @@ withDefaults(
     picked?: boolean
     /** Подсветка обучения. */
     hint?: boolean
+    /** Закрыто до главы или отметки цели: вместо цены замок. */
+    locked?: boolean
   }>(),
   { showPrice: true },
 )
@@ -33,7 +35,8 @@ withDefaults(
       <em v-if="warning">{{ warning }}</em>
     </span>
     <span v-if="showPrice !== false" class="row-button__price">
-      <template v-if="price !== null">
+      <i v-if="locked" class="game-icon game-icon--lock" aria-hidden="true"></i>
+      <template v-else-if="price !== null">
         <i class="game-icon game-icon--coin" aria-hidden="true"></i>
         {{ coins(price) }}
       </template>

@@ -53,20 +53,24 @@ const pips = computed(() => ({
     </PanelHead>
     <div class="game-panel__scroll">
       <!-- что делает постройка — в «?»; здесь только цифры -->
-      <div class="game-panel__stats">
+      <div class="game-panel__chips">
         <div>
-          <small>{{ extractor ? t('buildings.workshop.extractorStat') : t('buildings.workshop.shopStat') }}</small>
+          <i class="game-icon" :class="extractor ? 'game-icon--crank' : 'game-icon--shop'" aria-hidden="true"></i>
           <b>×{{ formatNumber(extractor ? farm.extractorSpeed : farm.shopPriceMultiplier) }}</b>
+          <small>{{ extractor ? t('buildings.workshop.extractorStat') : t('buildings.workshop.shopStat') }}</small>
         </div>
         <div>
-          <small>{{ extractor ? t('buildings.workshop.honeyPerMin') : t('buildings.workshop.incomePerMin') }}</small>
-          <b>
-            <template v-if="extractor">≈ {{ perMinute(farm.farmHoneyPerMin) }}</template>
-            <template v-else>
-              ≈ {{ Math.round(farm.incomePerMin) }}
-              <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-            </template>
-          </b>
+          <i class="game-icon" :class="extractor ? 'game-icon--jar' : 'game-icon--coin'" aria-hidden="true"></i>
+          <b>{{ extractor ? perMinute(farm.farmHoneyPerMin) : Math.round(farm.incomePerMin) }}</b>
+          <small>
+            {{
+              extractor
+                ? t('buildings.workshop.honeyPerMin')
+                : farm.shopManual
+                  ? t('buildings.workshop.incomeManual')
+                  : t('buildings.workshop.incomePerMin')
+            }}
+          </small>
         </div>
       </div>
       <template v-if="!extractor">
@@ -98,13 +102,14 @@ const pips = computed(() => ({
       <h3 v-if="price !== null" class="game-panel__label">{{ t('buildings.workshop.upgrades') }}</h3>
       <RowButton
         v-if="price !== null"
-        :title="extractor ? t('buildings.workshop.upgradeExtractor') : t('buildings.workshop.upgradeShop')"
+        :title="extractor ? t('hud.upgrades.rows.extractor') : t('hud.upgrades.rows.shop')"
         :text="locked ?? nextEffect"
         :price="price"
+        :locked="!!locked"
         :disabled="!ready || !!locked || farm.coins < price"
         @click="$emit('upgrade')"
       >
-        <i class="game-icon" :class="extractor ? 'game-icon--jar' : 'game-icon--box'" aria-hidden="true"></i>
+        <i class="game-icon" :class="extractor ? 'game-icon--crank' : 'game-icon--up-price'" aria-hidden="true"></i>
       </RowButton>
     </div>
   </div>

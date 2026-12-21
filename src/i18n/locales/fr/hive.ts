@@ -78,6 +78,7 @@ export const hive: Messages['hive'] = {
     wax: 'cire',
     waxPerItem: 'Cire par objet',
     castTime: 'coulée {sec} s',
+    castingNow: 'en coulée',
     stock: 'En stock',
     help: 'Chaque pot de miel donne {comb} de cire\u00a0: les rayons vont tout seuls au fondoir et y fondent. Le fondoir coule ensuite des objets en cire\u00a0: d’abord ce qui manque à la commande acceptée, puis des pains et des bougies à tour de rôle. Les objets finis partent d’eux-mêmes vers la commande.',
     waxPerJar: 'Cire par pot',
