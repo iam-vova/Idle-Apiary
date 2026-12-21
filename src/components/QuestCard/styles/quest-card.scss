@@ -105,13 +105,15 @@
 @media (max-width: 760px), (max-height: 500px) {
   .quest-card {
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) auto 22px;
+    // ширина по содержимому: колонка текста не растягивается, справа нет пустоты
+    grid-template-columns: 36px minmax(0, max-content) auto 22px;
     grid-template-areas:
       'icon title reward close'
       'icon task count count';
     align-items: center;
     column-gap: 10px;
-    width: min(320px, calc(100vw - 16px));
+    width: max-content;
+    max-width: min(320px, calc(100vw - 16px));
     padding: 7px 8px 8px 10px;
     border-radius: 14px;
     &__ribbon,
