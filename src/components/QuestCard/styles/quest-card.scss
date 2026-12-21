@@ -82,34 +82,11 @@
       height: 20px;
     }
   }
-  // На узком экране — две строки без пустот: название, награда и кнопка; под ними полоса прогресса во всю ширину.
-  @media (max-width: 760px), (max-height: 500px) {
-    display: grid;
-    // награда сразу за названием, а не у правого края
-    grid-template-columns: minmax(0, max-content) 1fr;
-    grid-template-areas:
-      'title reward'
-      'bar bar';
-    align-items: center;
-    column-gap: 6px;
-    &__row {
-      display: contents;
-    }
-    &__title {
-      grid-area: title;
-    }
-    &__reward {
-      grid-area: reward;
-      justify-self: start;
-    }
-    // стрелки нет: к цели ведёт нажатие на карточку
-    .game-button--go {
-      display: none;
-    }
-    &__row .game-bar {
-      grid-area: bar;
-      margin-top: 6px;
-    }
+  // значок, задача и счётчик — только в компактной карточке телефона
+  &__icon,
+  &__task,
+  &__count {
+    display: none;
   }
 }
 
@@ -122,46 +99,93 @@
   }
 }
 
-// На телефоне карточка не должна закрывать карту: меньше отступы и шрифт.
+// Телефон: компактный трекер — значок задания слева (36 px, без рамки и подложки); справа две строки:
+// название мелко и награда, ниже задача крупно и счётчик. Без ленты, полосы и стрелки: нажатие на карточку
+// ведёт к цели. Крестик маленький, область нажатия — 44 px.
 @media (max-width: 760px), (max-height: 500px) {
   .quest-card {
-    padding: 13px 10px 8px;
-    border-radius: 12px;
-    padding-right: 30px; // место крестика
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto 22px;
+    grid-template-areas:
+      'icon title reward close'
+      'icon task count count';
+    align-items: center;
+    column-gap: 10px;
+    width: min(320px, calc(100vw - 16px));
+    padding: 7px 8px 8px 10px;
+    border-radius: 14px;
+    &__ribbon,
+    &__row .game-bar,
+    .game-button--go {
+      display: none;
+    }
+    &__row {
+      display: contents;
+    }
+    &__icon {
+      display: block;
+      grid-area: icon;
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+    }
     &__title {
+      grid-area: title;
+      min-width: 0;
       margin: 0;
       padding: 0;
-      font-size: 16px;
-    }
-    &__ribbon {
-      left: 10px;
-      top: -10px;
-      padding: 1px 8px;
-      font-size: 10px;
-    }
-    &__close {
-      width: 32px;
-      height: 32px;
+      overflow: hidden;
+      font:
+        800 12px/1.25 'Nunito',
+        sans-serif;
+      color: #8a6238;
+      white-space: nowrap;
+      text-overflow: ellipsis;
     }
     &__reward {
+      grid-area: reward;
+      justify-self: end;
       font-size: 13px;
       .game-icon {
         width: 16px;
         height: 16px;
       }
     }
-    &__row {
-      gap: 6px;
-    }
-    .game-button--go {
-      width: 32px;
-      height: 32px;
-      border-width: 2px;
-      border-radius: 10px;
-      .game-icon {
-        width: 16px;
-        height: 16px;
+    &__close {
+      position: relative;
+      right: auto;
+      top: auto;
+      grid-area: close;
+      width: 22px;
+      height: 22px;
+      &::after {
+        position: absolute;
+        inset: -11px;
+        content: '';
       }
+      .game-icon {
+        width: 11px;
+        height: 11px;
+      }
+    }
+    &__task {
+      display: block;
+      grid-area: task;
+      min-width: 0;
+      overflow: hidden;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.25;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    &__count {
+      display: block;
+      grid-area: count;
+      justify-self: end;
+      padding-right: 4px;
+      font-size: 14px;
+      font-weight: 800;
     }
   }
 }

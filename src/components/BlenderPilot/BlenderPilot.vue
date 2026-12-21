@@ -138,6 +138,7 @@ import {
 } from '../../services/map-events'
 import OrderTracker from '../OrderTracker/OrderTracker.vue'
 import QuestCard from '../QuestCard/QuestCard.vue'
+import { questIcon } from '../../services/quest-icons'
 
 type Scene = Awaited<ReturnType<typeof createBlenderScene>>
 type Point = { x: number; y: number }
@@ -1966,6 +1967,7 @@ onBeforeUnmount(() => {
           :number="0"
           :ribbon="t('hud.pilot.festival.ribbon')"
           :title="festivalCard.title"
+          :icon="BUILDING_ICONS.festival"
           :text="festivalCard.text"
           :progress="festivalCard.progress"
           :target="festivalCard.target"
@@ -1981,6 +1983,7 @@ onBeforeUnmount(() => {
           :key="cardGuide.id"
           :number="questCard.index + 1"
           :title="cardGuide.title"
+          :icon="questIcon(cardGuide.id)"
           :text="cardGuide.text"
           :progress="cardGuide.progress"
           :target="cardGuide.target"

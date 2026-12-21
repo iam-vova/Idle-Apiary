@@ -15,6 +15,8 @@ defineProps<{
   ready: boolean
   /** Своя надпись на ленте вместо «Задание N» (финал). */
   ribbon?: string
+  /** Значок задания — в компактной карточке телефона. */
+  icon?: string
 }>()
 defineEmits<{ hide: []; go: [] }>()
 const { t } = useLocale()
@@ -34,6 +36,7 @@ const { t } = useLocale()
     <button class="quest-card__close" :aria-label="t('hud.questCard.hide')" @click.stop="$emit('hide')">
       <i class="game-icon game-icon--close" aria-hidden="true"></i>
     </button>
+    <img v-if="icon" class="quest-card__icon" :src="icon" alt="" />
     <h2 class="quest-card__title">{{ title }}</h2>
     <div class="quest-card__row">
       <div
@@ -47,6 +50,8 @@ const { t } = useLocale()
         <span class="game-bar__fill" :style="{ width: `${(progress / target) * 100}%` }"></span>
         <span class="game-bar__text">{{ text }} · {{ progress }}/{{ target }}</span>
       </div>
+      <p class="quest-card__task">{{ text }}</p>
+      <span class="quest-card__count">{{ progress }}/{{ target }}</span>
       <span
         v-if="reward > 0"
         class="quest-card__reward"
