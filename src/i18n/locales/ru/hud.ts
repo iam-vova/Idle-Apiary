@@ -7,6 +7,7 @@ export const hud = {
     hide: 'Скрыть цель',
     progress: 'Прогресс цели',
     reward: 'Награда: {reward} монет',
+    steps: 'Задания главы: {done} из {total}',
   },
   shopBar: {
     aria: 'Магазин',

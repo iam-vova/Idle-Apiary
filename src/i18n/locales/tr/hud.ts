@@ -8,6 +8,7 @@ export const hud: Messages['hud'] = {
     hide: 'Hedefi gizle',
     progress: 'Hedef ilerlemesi',
     reward: 'Ödül: {reward} altın',
+    steps: 'Bölüm hedefleri: {done}/{total}',
   },
   shopBar: {
     aria: 'Dükkân',

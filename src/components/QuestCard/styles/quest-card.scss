@@ -82,6 +82,26 @@
       height: 20px;
     }
   }
+  // задания главы — деления: пройденные зелёные, текущее медовое
+  &__steps {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+    list-style: none;
+    li {
+      flex: 1;
+      height: 5px;
+      background: #e6d6b0;
+      border-radius: 3px;
+      transition: background 0.4s ease;
+      &.is-done {
+        background: #6f9a45;
+      }
+      &.is-current {
+        background: #f6b93b;
+      }
+    }
+  }
   // значок, задача и счётчик — только в компактной карточке телефона
   &__icon,
   &__task,
@@ -109,7 +129,8 @@
     grid-template-columns: 36px minmax(0, max-content) auto;
     grid-template-areas:
       'icon title reward'
-      'icon task count';
+      'icon task count'
+      'steps steps steps';
     align-items: center;
     column-gap: 8px;
     width: max-content;
@@ -188,6 +209,13 @@
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 3;
       line-clamp: 3;
+    }
+    &__steps {
+      grid-area: steps;
+      margin-top: 6px;
+      li {
+        height: 4px;
+      }
     }
     &__count {
       display: block;

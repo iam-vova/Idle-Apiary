@@ -17,6 +17,8 @@ defineProps<{
   ribbon?: string
   /** Значок задания — в компактной карточке телефона. */
   icon?: string
+  /** Задания главы по порядку: пройденные, текущее и остальные — полоска из делений внизу карточки. */
+  steps?: readonly { done: boolean; current: boolean }[]
 }>()
 defineEmits<{ hide: []; go: [] }>()
 const { t } = useLocale()
@@ -71,6 +73,15 @@ const { t } = useLocale()
         <i class="game-icon game-icon--arrow" aria-hidden="true"></i>
       </button>
     </div>
+    <ol
+      v-if="steps && steps.length > 1"
+      class="quest-card__steps"
+      :aria-label="
+        t('hud.questCard.steps', { done: String(steps.filter((s) => s.done).length), total: String(steps.length) })
+      "
+    >
+      <li v-for="(step, i) in steps" :key="i" :class="{ 'is-done': step.done, 'is-current': step.current }"></li>
+    </ol>
   </section>
 </template>
 

@@ -437,6 +437,8 @@ const CheatPanel = import.meta.env.DEV ? defineAsyncComponent(() => import('../C
 const cheatsOpen = ref(false)
 const quests = useQuestJourney(session, saved, revision, () => trade.value.owned)
 const { card: questCard, hidden: guideHidden, guide, cardGuide, claimable, claimTotal, chapters, journey } = quests
+/** Задания текущей главы для полоски на карточке задания: что пройдено и что сейчас. */
+const chapterSteps = computed(() => chapters.value.find((c) => c.current)?.quests ?? [])
 /** Текущая глава (с нуля); после последней — последняя пройденная. От неё зависит меню стройки. */
 const chapterIndex = computed(() =>
   VALLEY_PLAYTEST
@@ -1985,6 +1987,7 @@ onBeforeUnmount(() => {
           :number="questCard.index + 1"
           :title="cardGuide.title"
           :icon="questIcon(cardGuide.id)"
+          :steps="chapterSteps"
           :text="cardGuide.text"
           :progress="cardGuide.progress"
           :target="cardGuide.target"

@@ -8,6 +8,7 @@ export const hud: Messages['hud'] = {
     hide: 'Ocultar objetivo',
     progress: 'Progresso do objetivo',
     reward: 'Recompensa: {reward} moedas',
+    steps: 'Objetivos do capítulo: {done} de {total}',
   },
   shopBar: {
     aria: 'Loja',
