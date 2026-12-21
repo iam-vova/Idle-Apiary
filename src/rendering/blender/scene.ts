@@ -7,8 +7,6 @@ import { loadWaxStatue, statueSkin, waxStatueMeta, waxStatuePage } from '../spin
 import type { LookKind } from './farm'
 import { borrowSlot, drawSkeleton, type Pose, type SkeletonData } from '../spine/skeleton'
 import { loadWaxMelter, waxMelterPage } from '../spine/wax-melter'
-import { CLOUD_SHADOWS, ambientRig } from '../spine/ambient'
-import { createAmbient, type Ambient } from './ambient'
 import {
   FESTIVAL_LAYERS,
   FESTIVAL_OFFSETS,
@@ -1353,99 +1351,6 @@ export async function createBlenderScene(
       g.fill()
     }
   }
-  /** Скелеты окружения: 400 ед. на метр, на карте 100 px. */
-  const AMBIENT_SCALE = 0.25
-  // --- Окружение: дым, бабочки, птицы, рыбки, блики, стрекозы, листья, тени облаков (art-src/ambient) ---
-  /** Точки на воде ручья и в кронах (пиксели карты; мост и дом обходим). */
-  const STREAM: readonly { x: number; y: number }[] = [
-    { x: 240, y: 1418 },
-    { x: 523, y: 1397 },
-    { x: 769, y: 1366 },
-    { x: 1067, y: 1367 },
-    { x: 1350, y: 1362 },
-    { x: 1540, y: 1352 },
-    { x: 1900, y: 1338 },
-    { x: 2150, y: 1332 },
-    { x: 2420, y: 1346 },
-    { x: 2700, y: 1362 },
-  ]
-  const CANOPY: readonly { x: number; y: number }[] = [
-    { x: 120, y: 180 },
-    { x: 300, y: 420 },
-    { x: 180, y: 700 },
-    { x: 520, y: 120 },
-    { x: 860, y: 90 },
-    { x: 2000, y: 110 },
-    { x: 2350, y: 160 },
-    { x: 2600, y: 420 },
-    { x: 2750, y: 260 },
-    { x: 2480, y: 760 },
-  ]
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const ambient: Ambient | null = reducedMotion
-    ? null
-    : createAmbient({
-        mobile: matchMedia('(pointer: coarse)').matches || innerWidth < 760,
-        flowers: () =>
-          (production?.flowers ?? []).flatMap((bed) => {
-            const id = layerOf(bed)
-            return id && farm.places.has(id) ? [projectPoint({ ...anchorOf(id), z: 0.5 })] : []
-          }),
-        chimney: farm.places.has('cottage') ? pointOf('cottage_chimney_top') : null,
-        waterfall: pointOf('waterfall_bottom'),
-        stream: STREAM,
-        canopy: CANOPY,
-        width: mapWidth,
-        height: frame.height,
-      })
-  function pointOf(name: string) {
-    const p = pack?.manifest.points[name]?.pixel
-    return p ? { x: p[0]!, y: p[1]! } : null
-  }
-  const cloudImages = new Map<number, HTMLImageElement>()
-  const cloudImage = (i: number) => {
-    let img = cloudImages.get(i)
-    if (!img) {
-      img = new Image()
-      img.src = CLOUD_SHADOWS[i]!
-      cloudImages.set(i, img)
-    }
-    return img.complete && img.naturalWidth ? img : null
-  }
-  /** Окружение под котиком и роем: на холсте котика (он поверх построек и очищается каждый кадр). */
-  function drawAmbient(g: CanvasRenderingContext2D, dt: number) {
-    if (!ambient) return
-    ambient.update(dt)
-    // видимая часть карты с запасом: за краем экрана не рисуем
-    const x0 = -camera.x / camera.scale - 200,
-      y0 = -camera.y / camera.scale - 200,
-      x1 = x0 + width / camera.scale + 400,
-      y1 = y0 + height / camera.scale + 400
-    g.save()
-    g.globalAlpha = 0.1
-    for (const c of ambient.clouds()) {
-      const img = cloudImage(c.index)
-      if (img) g.drawImage(img, c.x - img.width / 2, c.y - img.height / 2)
-    }
-    g.restore()
-    const ready = () => invalidation.invalidateActors()
-    for (const s of ambient.sprites()) {
-      if (s.x < x0 || s.x > x1 || s.y < y0 || s.y > y1) continue
-      const rig = ambientRig(s.rig, ready)
-      if (!rig) continue
-      const slots = s.only
-        ? new Set(rig.data.slots.map((sl) => sl.name).filter((n) => n !== s.only))
-        : s.skip
-          ? new Set([s.skip])
-          : noSlots
-      g.save()
-      g.translate(s.x, s.y)
-      if (s.flip) g.scale(-1, 1)
-      if (s.alpha !== undefined) g.globalAlpha = s.alpha
-      drawSkeleton(g, rig.data, rig.image, s.anim, s.time, { x: 0, y: 0, scale: AMBIENT_SCALE }, slots, s.skin)
-      g.restore()
-    }
-  }
   function drawCat(dt: number) {
     const catData = skeleton('cat', catSpine.load),
       catPage = pic(catSpine.page)
@@ -1463,12 +1368,11 @@ export async function createBlenderScene(
     g.setTransform(1, 0, 0, 1, 0, 0)
     if (catPainted) g.clearRect(0, 0, catCanvas.width, catCanvas.height)
     catPainted = false
-    if (!cat && !swarm && !sparks.length && !ambient) return
+    if (!cat && !swarm && !sparks.length) return
     catPainted = true
     g.setTransform(dpr * camera.scale, 0, 0, dpr * camera.scale, dpr * camera.x, dpr * camera.y)
     g.imageSmoothingEnabled = true
     g.imageSmoothingQuality = SMOOTHING
-    drawAmbient(g, dt)
     if (cat) {
       cat.t += dt
       if (cat.caught !== null) cat.caught += dt
