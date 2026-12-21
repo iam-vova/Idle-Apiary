@@ -223,7 +223,7 @@ export const hud: Messages['hud'] = {
     swarmCoins: 'Ule pełne — rój zostawił monety: {coins}',
     mini: {
       crank: 'Zakręć miodarką sam: miód ×2',
-      waxSale: 'Odlej świece i kostki sam: na sprzedaż',
+      waxStatue: 'Odlej kostki sam: na posąg',
       waxStock: 'Odlej świece i kostki sam: do magazynu',
     },
     waxMissed: 'Wosk minął znaczniki — tym razem bez towaru',

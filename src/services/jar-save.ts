@@ -34,7 +34,8 @@ export type JarParse =
 function validStatue(game: GameState) {
   const s = game.statue
   const ids = STATUE_PARTS.map((p) => p.id) as string[]
-  const amount = (v: unknown) => number(v) && v >= 0
+  // пылинка ниже нуля от округления (старые сохранения) — допустима, при загрузке обнуляется
+  const amount = (v: unknown) => number(v) && v >= -1e-6
   return (
     object(s) &&
     typeof s.pedestal === 'boolean' &&
@@ -86,6 +87,9 @@ export function decodeJar(raw: string | null, scenario: GoalScenario = 'jar'): J
     // Направлений ульев больше нет; брусков в старых сохранениях не было — воск остаётся и отольётся сам.
     for (const h of game.hives) delete h.spec
     if (game.statue) {
+      game.statue.raw = Math.max(0, game.statue.raw)
+      game.statue.wax = Math.max(0, game.statue.wax)
+      if (game.statue.cast != null) game.statue.cast = Math.max(0, game.statue.cast)
       game.statue.bars ??= 0
       game.statue.cast ??= null
     }

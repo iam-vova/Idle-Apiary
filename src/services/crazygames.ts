@@ -45,28 +45,35 @@ export function initCrazyGames(): Promise<CrazySdk | null> {
   return sdk
 }
 
-// Состояния, а не вызовы: SDK может догрузиться позже — тогда отправится последнее нужное.
+// События по порядку: SDK может догрузиться позже — тогда отправятся все, что накопились (загрузка, её конец,
+// начало игры), а не только последнее состояние.
+type SdkEvent = 'loadingStart' | 'loadingStop' | 'gameplayStart' | 'gameplayStop'
 let loading = false,
   playing = false
-let sent = { loading: false, playing: false }
+const queue: SdkEvent[] = []
 function flush() {
   void initCrazyGames().then((api) => {
-    if (!api) return
-    try {
-      if (loading !== sent.loading) loading ? api.game.loadingStart() : api.game.loadingStop()
-      if (playing !== sent.playing) playing ? api.game.gameplayStart() : api.game.gameplayStop()
-      sent = { loading, playing }
-    } catch {
-      // SDK не ответил — игра продолжается без событий
+    if (!api) return void (queue.length = 0)
+    while (queue.length) {
+      const event = queue.shift()!
+      try {
+        api.game[event]()
+      } catch {
+        // SDK не ответил — игра продолжается без событий
+      }
     }
   })
 }
 export function crazyLoading(on: boolean) {
+  if (on === loading) return
   loading = on
+  queue.push(on ? 'loadingStart' : 'loadingStop')
   flush()
 }
 /** Игрок в игре (true) или в паузе / меню (false). */
 export function crazyGameplay(on: boolean) {
+  if (on === playing) return
   playing = on
+  queue.push(on ? 'gameplayStart' : 'gameplayStop')
   flush()
 }

@@ -221,7 +221,7 @@ export const hud: Messages['hud'] = {
     swarmCoins: 'Le arnie sono piene: lo sciame ha lasciato {coins} monete',
     mini: {
       crank: 'Gira tu lo smielatore: miele ×2',
-      waxSale: 'Cola tu candele e panetti: da vendere',
+      waxStatue: 'Cola tu i panetti: per la statua',
       waxStock: 'Cola tu candele e panetti: in magazzino',
     },
     waxMissed: 'La cera ha mancato i segni: niente merce stavolta',

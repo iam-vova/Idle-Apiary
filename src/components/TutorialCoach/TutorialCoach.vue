@@ -40,6 +40,8 @@ const sidebarLeft = (el: HTMLElement, base: DOMRect) => {
   return card.getBoundingClientRect().left - base.left - 8
 }
 let away = false
+/** Цель, которую уже докрутили в видимую часть шторки. */
+let revealed: HTMLElement | null = null
 /** Скругление кольца — как у цели, плюс отступ: обводка повторяет контур кнопки, значка или стрелки. */
 function radiusOf(el: HTMLElement, w: number, h: number, pad: number) {
   const value = getComputedStyle(el).borderTopLeftRadius
@@ -105,6 +107,13 @@ function search() {
   }
   const target = all.find(inside)
   if (target?.matches(':disabled')) return (box.value = null)
+  // новая цель видна не целиком (кнопка в шторке ниже края экрана) — один раз докручиваем её шторку;
+  // потом не трогаем: игрок может прокручивать сам
+  if (target && target !== revealed) {
+    revealed = target
+    const r = target.getBoundingClientRect()
+    if (r.top < base.top || r.bottom > base.bottom) target.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }
   if (!target) {
     box.value = null
     if (all.length && !away) emit('away')

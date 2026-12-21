@@ -139,6 +139,7 @@ import {
 } from '../../services/map-events'
 import OrderTracker from '../OrderTracker/OrderTracker.vue'
 import QuestCard from '../QuestCard/QuestCard.vue'
+import { festivalStepTitle } from '../../view-models/festival-steps'
 import { questIcon } from '../../services/quest-icons'
 
 type Scene = Awaited<ReturnType<typeof createBlenderScene>>
@@ -390,11 +391,6 @@ const sceneStarted = ref(!menuFirst)
 watch(
   () => !loadingShown.value,
   (done) => done && crazyLoading(false),
-  { immediate: true },
-)
-watch(
-  () => sceneStarted.value && !loadingShown.value && !settings.value && !scenarioMenu.value,
-  (on) => crazyGameplay(on),
   { immediate: true },
 )
 const records = ref(loadRecords())
@@ -1130,7 +1126,8 @@ function onKey(event: KeyboardEvent) {
   if (event.key !== 'Escape' || event.repeat) return
   if (festivalShow.value) return
   if (achievementsOpen.value) achievementsOpen.value = false
-  else if (miniOpen.value) miniOpen.value = null
+  else if (miniOpen.value)
+    return // мини-игра закрывается сама — с наградой за набранное, как крестиком
   else if (finale.value) closeFinale()
   else if (jarFinale.value) leaveJar()
   else if (settings.value) settings.value = false
@@ -1232,31 +1229,38 @@ const wellCap = computed(() => {
 /** Банка наполнена: рекорд, праздник у банки и итог. Проверяется в игровом цикле. */
 const jarFinale = ref<{ time: string; best: string; record: boolean } | null>(null)
 function finishJar() {
+  sfx.confetti()
+  // Банка: финиш — полная банка; полюбоваться ею, потом итоги. Статуя: детали готовы, но финиш — снятие покрывала
+  // (revealMasterpiece): рекорд, достижение и итоги — там.
+  if (GOAL === 'jar') {
+    recordGoal()
+    goalFinale()
+  } else {
+    scene?.focusPlace('festival', 1.6)
+    scene?.celebrate('festival')
+    openJar()
+  }
+  persist()
+}
+/** Финиш истории: рекорд, итог (время запоминается в сохранении) и достижения. */
+function recordGoal() {
   const before = records.value[GOAL]?.bestMs
   records.value = recordFinish(GOAL, session.elapsedMs)
-  sfx.confetti()
-  // Итог запоминается в момент наполнения. Банка: полюбоваться полной банкой, потом итоги. Статуя: детали готовы,
-  // итоги — после снятия покрывала (revealMasterpiece).
+  if (session.game.jar) session.game.jar.finishedMs = session.elapsedMs
   jarResult = {
     time: formatPlayTime(session.elapsedMs),
     best: formatPlayTime(records.value[GOAL]!.bestMs),
     record: before === undefined || session.elapsedMs < before,
   }
-  if (GOAL === 'jar') goalFinale()
-  else {
-    scene?.focusPlace('festival', 1.6)
-    scene?.celebrate('festival')
-    openJar()
-  }
   checkAchievements()
-  persist()
 }
 let jarResult: { time: string; best: string; record: boolean } | null = null
 function showJarFinale() {
   cutscene.value = false
   const best = records.value[GOAL]?.bestMs
+  // после перезагрузки итога в памяти нет — время берётся из записанного финиша, а не растущее текущее
   jarFinale.value = jarResult ?? {
-    time: formatPlayTime(session.elapsedMs),
+    time: formatPlayTime(session.game.jar?.finishedMs ?? session.elapsedMs),
     best: best === undefined ? '' : formatPlayTime(best),
     record: false,
   }
@@ -1353,11 +1357,22 @@ const MINI_GAMES: readonly MiniGame[] = ['crank', 'wax']
 /** Где стоит постройка мини-игры: у статуи воскоплавка — на месте медогонки. */
 const MINI_PLACE: Record<MiniGame, string> = { crank: 'extractor', wax: SCENARIO === 'statue' ? 'extractor' : 'melter' }
 const miniPoint = reactive<Record<MiniGame, Point>>({ crank: { x: -999, y: -999 }, wax: { x: -999, y: -999 } })
-/** Игровое время (с), с которого значок снова появится. Не сохраняется: после загрузки — через минуту. */
-const miniAt: Record<MiniGame, number> = {
-  crank: session.game.time + CRANK_FIRST_SEC,
-  wax: session.game.time + CRANK_FIRST_SEC,
-}
+/**
+ * Игровое время (с), с которого значок снова появится. Запоминается в браузере: перезагрузка не сокращает
+ * пятиминутное ожидание; в новой игре (запись старше её времени) — первый значок через минуту.
+ */
+const MINI_KEY = `idle-apiary.mini.${SCENARIO}`
+const miniAt: Record<MiniGame, number> = (() => {
+  const first = session.game.time + CRANK_FIRST_SEC
+  try {
+    const saved = JSON.parse(localStorage.getItem(MINI_KEY) ?? 'null') as Partial<Record<MiniGame, number>> | null
+    const at = (v: unknown) =>
+      typeof v === 'number' && v > session.game.time && v <= session.game.time + CRANK_COOLDOWN_SEC ? v : first
+    return { crank: at(saved?.crank), wax: at(saved?.wax) }
+  } catch {
+    return { crank: first, wax: first }
+  }
+})()
 const miniReady = reactive<Record<MiniGame, boolean>>({ crank: false, wax: false })
 const miniOpen = ref<MiniGame | null>(null)
 const miniBuilt = (kind: MiniGame) =>
@@ -1367,13 +1382,18 @@ const miniLabel = (kind: MiniGame) =>
     kind === 'crank'
       ? 'hud.pilot.mini.crank'
       : SCENARIO === 'statue'
-        ? 'hud.pilot.mini.waxSale'
+        ? 'hud.pilot.mini.waxStatue'
         : 'hud.pilot.mini.waxStock',
   )
 function miniPlayed(kind: MiniGame) {
   miniOpen.value = null
   miniReady[kind] = false
   miniAt[kind] = session.game.time + CRANK_COOLDOWN_SEC
+  try {
+    localStorage.setItem(MINI_KEY, JSON.stringify(miniAt))
+  } catch {
+    // хранилище недоступно — ожидание просто не переживёт перезагрузку
+  }
 }
 /** Отливка воска: у статуи — бруски прямо к статуе; в кампании свечи и бруски ложатся на склад воскоплавки. */
 function finishWax(_score: number, items: Record<WaxItem, number>) {
@@ -1433,6 +1453,23 @@ const achievements = ref(loadAchievements())
 // новая игра — «Удачный денёк» считается заново
 if (!restored) achievements.value.run[SCENARIO] = []
 const achievementsOpen = ref(false)
+/** Вкладка скрыта — игра стоит (и SDK узнаёт о паузе). */
+const tabHidden = ref(typeof document !== 'undefined' && document.hidden)
+/**
+ * Игра идёт: одно условие и для игрового цикла, и для сигнала CrazyGames. Стоит, пока грузится карта, открыты меню
+ * историй, настройки или достижения, идёт приветствие пасечника или вкладка скрыта.
+ */
+const gameRunning = computed(
+  () =>
+    sceneStarted.value &&
+    !loadingShown.value &&
+    !scenarioMenu.value &&
+    !settings.value &&
+    !achievementsOpen.value &&
+    !intro.value &&
+    !tabHidden.value,
+)
+watch(gameRunning, (on) => crazyGameplay(on), { immediate: true })
 const achievementToasts = ref<Achievement[]>([])
 let achievementTimer: ReturnType<typeof setTimeout> | undefined
 let achievementCheckedAt = 0
@@ -1487,6 +1524,7 @@ function goalFinale() {
 }
 function revealMasterpiece() {
   statueAct(revealStatue(session.game), sfx.finale)
+  if (session.game.statue?.revealed) recordGoal()
   goalFinale()
 }
 function changeShare(value: number) {
@@ -1686,15 +1724,8 @@ function step(now: number) {
   const festivalStepBefore = session.homestead.festivalStep
   const receiptId = session.homestead.receipts[0]?.id
   const jarWasDone = JAR && jar.value.done
-  // игра стоит, пока карта грузится (и если загрузка не удалась), пока открыто меню историй или достижения и вкладка скрыта
-  if (
-    previous !== null &&
-    !loadingShown.value &&
-    !scenarioMenu.value &&
-    !achievementsOpen.value &&
-    !intro.value &&
-    !document.hidden
-  ) {
+  // игра стоит по тем же условиям, что видит SDK (gameRunning); document.hidden — сразу, не дожидаясь события
+  if (previous !== null && gameRunning.value && !document.hidden) {
     const order = orderSnapshot()
     const events: GameEvent[] = []
     if (advanceBlenderProduction(session, (now - previous) * speed.value, events)) productionDirty = true
@@ -1725,9 +1756,11 @@ function step(now: number) {
   syncProduction()
   if (JAR && !jarWasDone && jar.value.done) finishJar()
   else if (JAR) noteJarUnlock()
-  if (!VALLEY_PLAYTEST && quests.advance(now)) persist()
+  // задания и их награды — только в кампании: у банки и статуи своих заданий нет, а стартовый улей засчитывал бы
+  // задание кампании и давал +5 при каждом входе
+  if (!JAR && !VALLEY_PLAYTEST && quests.advance(now)) persist()
   // Награда за задание начисляется сама: монеты летят от карточки к счётчику.
-  if (ready.value && quests.claimable.value > 0) {
+  if (!JAR && ready.value && quests.claimable.value > 0) {
     const total = quests.claim()
     const card = root.value?.querySelector<HTMLElement>('.quest-card')
     if (total && card) flyFrom(card, total)
@@ -1753,12 +1786,13 @@ function step(now: number) {
       startFestivalIntro()
     } else if (session.homestead.festivalStep > festivalStepBefore) {
       // этап подготовки готов: конфетти над площадкой, пасечник радуется, и что дальше
-      const done = FESTIVAL.steps[festivalStepBefore]!,
-        next = FESTIVAL.steps[session.homestead.festivalStep]!
+      // названия этапов — на языке игрока (в ядре они русские); строчными не делаем: в немецком это существительные
+      const done = festivalStepTitle(festivalStepBefore),
+        next = festivalStepTitle(session.homestead.festivalStep)
       sfx.confetti()
       scene?.focusPlace('festival', 1.4)
       scene?.celebrate('festival')
-      say(t('hud.pilot.stepDone', { done: done.title, next: next.title.toLowerCase() }))
+      say(t('hud.pilot.stepDone', { done, next }))
     }
     if (receipt && receipt.id !== receiptId && !isFestivalOrder(receipt)) {
       if (VALLEY_PLAYTEST && isValleyOrder(receipt.id)) {
@@ -1838,6 +1872,7 @@ async function mountScene() {
 }
 function onVisibility() {
   previous = null
+  tabHidden.value = document.hidden
   if (document.hidden) persist()
 }
 onMounted(() => {

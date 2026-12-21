@@ -221,7 +221,7 @@ export const hud: Messages['hud'] = {
     swarmCoins: 'Kovanlar dolu — oğul {coins} altın bıraktı',
     mini: {
       crank: 'Süzme makinesini kendin çevir: bal ×2',
-      waxSale: 'Mum ve külçeyi kendin dök: satış için',
+      waxStatue: 'Külçeyi kendin dök: heykel için',
       waxStock: 'Mum ve külçeyi kendin dök: depoya',
     },
     waxMissed: 'Balmumu işaretleri tutturamadı — bu sefer ürün yok',

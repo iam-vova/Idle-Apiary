@@ -151,7 +151,8 @@ export function stepStatue(state: GameState, dt: number) {
   while (t > 0) {
     if (s.cast == null) {
       if (s.wax + 1e-9 < BAR_WAX) break
-      s.wax -= BAR_WAX
+      // допуск сравнения даёт отрицательную пылинку (−4e−16) — сохранение такой снимок отвергало
+      s.wax = Math.max(0, s.wax - BAR_WAX)
       s.cast = 0
     }
     const need = barTime(s.workshop) - s.cast

@@ -221,7 +221,7 @@ export const hud: Messages['hud'] = {
     swarmCoins: 'Die Stöcke sind voll — der Schwarm hat {coins} Münzen dagelassen',
     mini: {
       crank: 'Dreh die Schleuder selbst: Honig ×2',
-      waxSale: 'Gieß Kerzen und Barren selbst: zum Verkauf',
+      waxStatue: 'Gieß Barren selbst: für die Statue',
       waxStock: 'Gieß Kerzen und Barren selbst: ins Lager',
     },
     waxMissed: 'Das Wachs hat die Marken verfehlt — diesmal keine Ware',

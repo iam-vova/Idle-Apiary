@@ -110,6 +110,8 @@ const press = (on: boolean) => {
   if (!done.value) hold.value = on
 }
 const onKey = (e: KeyboardEvent) => {
+  // Escape — как крестик: набранный результат засчитывается
+  if (e.key === 'Escape' && e.type === 'keydown' && !e.repeat) return close()
   if (e.code !== 'Space') return
   e.preventDefault()
   press(e.type === 'keydown')

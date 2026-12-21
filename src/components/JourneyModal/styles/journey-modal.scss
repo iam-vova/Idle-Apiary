@@ -173,9 +173,12 @@
     background: #f6b93b;
     border-color: #5a3a1e;
   }
+  // длинные названия (немецкие составные слова) переносятся по слогам, а не заходят на статус справа
   &__name {
     flex: 1;
     min-width: 0;
+    overflow-wrap: anywhere;
+    hyphens: auto;
     font:
       400 21px/1.1 'Underdog',
       'Nunito',
@@ -190,10 +193,13 @@
       text-transform: uppercase;
     }
   }
+  // статус главы не шире 40 % строки: длинный («Откроется после главы 3») переносится сам
   &__note {
+    flex: 0 1 auto;
+    max-width: 40%;
     font-size: 14px;
     font-weight: 800;
-    white-space: nowrap;
+    text-align: right;
   }
   &__hint {
     padding: 0 6px;
