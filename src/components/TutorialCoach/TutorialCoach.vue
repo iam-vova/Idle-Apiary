@@ -72,14 +72,23 @@ function follow() {
     ? { ...b, x: b.x + dx, y: b.y + dy }
     : { ...b, x: b.x + dx, y: b.y + dy, tipX: b.tipX + dx, tipY: b.tipY + dy }
 }
-/** Рамка цели вместе со счётчиком на ней: кольцо обходит счётчик, а не режет его. */
+/**
+ * Рамка цели вместе со счётчиком на ней: кольцо обходит счётчик, а не режет его. Счётчик берём по разметке
+ * (offset*), без transform: он пульсирует масштабом, и кольцо прыгало бы вслед.
+ */
 function withBadge(el: HTMLElement) {
   const r = el.getBoundingClientRect(),
-    badge = el.querySelector<HTMLElement>('.game-button__badge')?.getBoundingClientRect()
-  if (!badge) return r
-  const left = Math.min(r.left, badge.left),
-    top = Math.min(r.top, badge.top)
-  return new DOMRect(left, top, Math.max(r.right, badge.right) - left, Math.max(r.bottom, badge.bottom) - top)
+    badge = el.querySelector<HTMLElement>('.game-button__badge')
+  if (!badge || badge.offsetParent !== el) return r
+  const sx = r.width / (el.offsetWidth || 1),
+    sy = r.height / (el.offsetHeight || 1)
+  const bl = r.left + badge.offsetLeft * sx,
+    bt = r.top + badge.offsetTop * sy,
+    br = bl + badge.offsetWidth * sx,
+    bb = bt + badge.offsetHeight * sy
+  const left = Math.min(r.left, bl),
+    top = Math.min(r.top, bt)
+  return new DOMRect(left, top, Math.max(r.right, br) - left, Math.max(r.bottom, bb) - top)
 }
 function search() {
   const base = props.root.getBoundingClientRect()
