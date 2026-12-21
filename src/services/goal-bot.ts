@@ -2,7 +2,15 @@ import { marketHoneyPrice, wellPrice, workshopUpgradePrice, bedUpgradePrice } fr
 import { beePrice, harvestHive, hivePrice, upgradePrice, buildingPrice } from '../game/commands/commands'
 import { hiveThroughput } from '../view-models/hive-status'
 import { buildSlot, JAR_SITES } from '../game/world/build-sites'
-import { advanceBlenderProduction, type BlenderProduction } from './blender-production'
+import {
+  advanceBlenderProduction,
+  purchaseBlenderUpgrade,
+  upgradeBlenderMelter,
+  upgradeBlenderWell,
+  upgradeBlenderWorkshop,
+  type BlenderProduction,
+} from './blender-production'
+import { upgradeBoard } from '../game/slice/homestead'
 import {
   STATUE_PARTS,
   STATUE_RULES,
@@ -182,3 +190,44 @@ export function playGoal(s: BlenderProduction, stop: (s: BlenderProduction) => b
   return s
 }
 export { jarDone }
+
+/**
+ * Все постройки на максимум (сколько разрешают правила истории): уровни ульев и пчёлы, цветники, колодец, медогонка,
+ * лавка, воскоплавка, доска заказов, мастерская статуи. Монеты на покупки не тратятся. Для чита «Ближе к финалу».
+ */
+export function maxOutUpgrades(s: BlenderProduction) {
+  const g = s.game,
+    coins = g.coins
+  g.coins = 1e12
+  const goal = !!g.jar
+  const buy = (r: { ok: boolean } | boolean) => (typeof r === 'boolean' ? r : r.ok)
+  for (let round = 0; round < 40; round++) {
+    let any = false
+    for (let i = 0; i < 200; i++) {
+      let step = false
+      if (goal) {
+        for (const a of actions(s)) if (!a.name.startsWith('новый') && buy(a.run(s) as { ok: boolean })) step = true
+        if (g.statue && buy(upgradeWorkshop(g))) step = true
+      } else {
+        for (const h of g.hives) {
+          if (buy(purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: h.id }))) step = true
+          if (buy(purchaseBlenderUpgrade(s, { kind: 'hive', hiveId: h.id }))) step = true
+        }
+        for (const f of g.flowers) if (buy(purchaseBlenderUpgrade(s, { kind: 'bed', bedId: f.id }))) step = true
+        if (buy(upgradeBlenderWell(s))) step = true
+        if (g.extractor && buy(upgradeBlenderWorkshop(s, 'extractor'))) step = true
+        if (g.shop && buy(upgradeBlenderWorkshop(s, 'shop'))) step = true
+        if (g.melter && buy(upgradeBlenderMelter(s))) step = true
+        if (s.homestead.board && buy(upgradeBoard(s.homestead))) step = true
+      }
+      if (!step) break
+      any = true
+    }
+    // доска заказов улучшается не мгновенно — в кампании даём времени пройти; в банке и статуе время не крутим,
+    // иначе история сама дойдёт до финала
+    if (goal || (!any && round > 0)) break
+    for (let k = 0; k < 120; k++) advanceBlenderProduction(s, 1000)
+  }
+  g.coins = coins
+  return s
+}

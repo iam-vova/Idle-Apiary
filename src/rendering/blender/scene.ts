@@ -1228,113 +1228,6 @@ export async function createBlenderScene(
         life: 3.5 + Math.random() * 1.5,
       })
   }
-  // Салют: ракеты взлетают из-за площадки и раскрываются цветными искрами со следом.
-  type FireSpark = {
-    x: number
-    y: number
-    px: number
-    py: number
-    vx: number
-    vy: number
-    life: number
-    max: number
-    color: string
-    rocket: boolean
-  }
-  const SPARK_COLORS = ['#ffd45c', '#ff7a5c', '#7fd0ff', '#b6f07a', '#ff9be0', '#ffffff']
-  let fireSparks: FireSpark[] = []
-  function rocket(from: { x: number; y: number }, color: string) {
-    const m = frame.width / frame.ortho
-    fireSparks.push({
-      x: from.x,
-      y: from.y,
-      px: from.x,
-      py: from.y,
-      vx: (Math.random() - 0.5) * 0.8 * m,
-      vy: -(3.4 + Math.random() * 0.8) * m,
-      life: 0.6 + Math.random() * 0.15,
-      max: 1,
-      color,
-      rocket: true,
-    })
-  }
-  function explode(at: FireSpark) {
-    const m = frame.width / frame.ortho
-    const n = 56
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + Math.random() * 0.1,
-        v = (3.6 + Math.random() * 1.6) * m,
-        life = 1.1 + Math.random() * 0.7
-      fireSparks.push({
-        x: at.x,
-        y: at.y,
-        px: at.x,
-        py: at.y,
-        vx: Math.cos(a) * v,
-        vy: Math.sin(a) * v,
-        life,
-        max: life,
-        color: i % 7 ? at.color : '#ffffff',
-        rocket: false,
-      })
-    }
-  }
-  function fireworks(at: { x: number; y: number }, count: number) {
-    const m = frame.width / frame.ortho
-    for (let i = 0; i < count; i++)
-      setTimeout(() => {
-        if (disposed) return
-        rocket({ x: at.x + (Math.random() - 0.5) * 6 * m, y: at.y }, SPARK_COLORS[i % SPARK_COLORS.length]!)
-        onRocket?.()
-      }, i * 420)
-  }
-  let onRocket: (() => void) | undefined
-  function drawFireworks(dt: number) {
-    if (!fireSparks.length) return
-    const m = frame.width / frame.ortho
-    const born: FireSpark[] = []
-    let x0 = Infinity,
-      y0 = Infinity,
-      x1 = -Infinity,
-      y1 = -Infinity
-    for (const s of fireSparks) {
-      s.px = s.x
-      s.py = s.y
-      if (!s.rocket) {
-        s.vy += 2.2 * m * dt
-        s.vx *= 1 - 1.6 * dt
-        s.vy *= 1 - 1.2 * dt
-      }
-      s.x += s.vx * dt
-      s.y += s.vy * dt
-      s.life -= dt
-      if (s.rocket && s.life <= 0) born.push(s)
-      x0 = Math.min(x0, s.x, s.px)
-      y0 = Math.min(y0, s.y, s.py)
-      x1 = Math.max(x1, s.x, s.px)
-      y1 = Math.max(y1, s.y, s.py)
-    }
-    fireSparks = fireSparks.filter((s) => s.life > 0)
-    for (const s of born) explode(s)
-    coverActor(x0 - 12, y0 - 12, x1 - x0 + 24, y1 - y0 + 24)
-    // Днём на светлой траве «lighter» выгорает в белое — рисуем обычным наложением: тёмная кайма, цвет, светлая сердцевина.
-    ctx!.save()
-    ctx!.lineCap = 'round'
-    for (const pass of [0, 1, 2]) {
-      for (const s of fireSparks) {
-        const k = s.rocket ? 1 : Math.max(0, s.life / s.max)
-        ctx!.globalAlpha = pass === 0 ? k * 0.35 : k
-        ctx!.strokeStyle = pass === 0 ? '#5a3a1e' : pass === 1 ? s.color : '#fffbe8'
-        ctx!.lineWidth = (s.rocket ? 0.11 : 0.09) * m * (pass === 0 ? 1.6 : pass === 1 ? 1 : 0.4)
-        ctx!.beginPath()
-        // след длиннее движения кадра — искра читается штрихом
-        ctx!.moveTo(s.x - (s.x - s.px) * 3, s.y - (s.y - s.py) * 3)
-        ctx!.lineTo(s.x, s.y)
-        ctx!.stroke()
-      }
-    }
-    ctx!.restore()
-  }
   function drawConfetti(dt: number) {
     if (!confetti.length) return
     const m = frame.width / frame.ortho
@@ -2851,7 +2744,6 @@ export async function createBlenderScene(
     ].sort((a, b) => a.y - b.y)
     for (const a of actors) a.draw()
     drawConfetti(options.playing ? actorDt : dt)
-    drawFireworks(options.playing ? actorDt : dt)
     if (production) syncBeeVisualRoutes(production, beeRoutes)
     const poses = production
       ? production.bees.flatMap((bee) => {
@@ -3124,14 +3016,6 @@ export async function createBlenderScene(
       const at = projectPoint({ ...place.anchor, z: 1.2 })
       for (const [i, count] of [140, 110, 110].entries()) setTimeout(() => !disposed && burst(at, count), i * 800)
       keeper?.cheer()
-      invalidation.invalidateActors()
-    },
-    /** Салют над постройкой: count ракет одна за другой; onLaunch — на каждый запуск (звук). */
-    fireworks(id: string, count = 8, onLaunch?: () => void) {
-      const place = farm.places.get(id)
-      if (!place) return
-      onRocket = onLaunch
-      fireworks(projectPoint({ ...place.anchor, z: 0.5 }), count)
       invalidation.invalidateActors()
     },
     /** Пробная сцена: показать долину; focus — подвести к ней камеру. */

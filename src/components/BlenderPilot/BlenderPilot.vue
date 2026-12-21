@@ -445,17 +445,16 @@ const honeyStock = computedFromGame(() => {
 const finale = ref(false)
 /** Идёт сцена праздника (поверх карты). */
 const festivalShow = ref(false)
-/** Сколько длится вступление на карте перед роликом праздника: камера, конфетти, салют. */
+/** Сколько длится вступление на карте перед роликом праздника: камера и конфетти. */
 const FESTIVAL_INTRO_MS = 5200
 let festivalIntro: ReturnType<typeof setTimeout> | undefined
-/** Вступление к празднику на карте: камера на площадку, конфетти, салют и реплика — потом ролик. */
+/** Вступление к празднику на карте: камера на площадку, конфетти и реплика — потом ролик. */
 function startFestivalIntro() {
   if (festivalIntro) return
   closePanel()
   sfx.expand()
   scene?.focusPlace('festival', 1.8)
   scene?.celebrate('festival')
-  scene?.fireworks('festival', 9, sfx.firework)
   say(t('hud.pilot.festivalReady'))
   festivalIntro = setTimeout(() => {
     festivalIntro = undefined
@@ -909,7 +908,8 @@ function startChapter(n: number) {
 }
 /**
  * Чит «Ближе к финалу»: кампания — глава 6 с готовой площадкой и последним этапом сбора; банка — наполнена на 90%;
- * статуя — вылеплены все детали, кроме финальной сборки. Банку и статую доводит до этого бот (несколько секунд).
+ * статуя — вылеплены все детали, кроме финальной сборки. Банку и статую доводит до этого бот (доли секунды).
+ * Все постройки — на максимуме, сколько разрешают правила истории.
  */
 async function startNearEnd() {
   if (!confirm(t('hud.pilot.notices.nearEndConfirm'))) return
@@ -918,12 +918,14 @@ async function startNearEnd() {
   if (JAR) {
     say(t('hud.pilot.notices.nearEndWait'))
     await new Promise((r) => setTimeout(r, 50))
-    const { playGoal } = await import('../../services/goal-bot')
+    const { playGoal, maxOutUpgrades } = await import('../../services/goal-bot')
     const s = createJarProduction(GOAL)
     playGoal(s, (x) => (x.game.statue ? x.game.statue.parts.length >= STATUE_PARTS.length - 1 : jarFill(x) >= 0.9))
+    maxOutUpgrades(s)
     raw = encodeJar(s, GOAL)
   } else {
-    const s = chapterPreset(5)
+    const { maxOutUpgrades } = await import('../../services/goal-bot')
+    const s = maxOutUpgrades(chapterPreset(5))
     s.game.coins += FESTIVAL.price
     buildFestival(s.homestead)
     s.homestead.festivalStep = FESTIVAL.steps.length - 1
@@ -1685,13 +1687,13 @@ function step(now: number) {
     syncInteraction()
     if (!hadBoard && session.homestead.board) sfx.build()
     if (festivalBefore !== 'done' && session.homestead.festival === 'done') {
-      // Праздник: сначала камера на наряженную площадку, конфетти и салют, затем своя сцена на вечерней
+      // Праздник: сначала камера на наряженную площадку и конфетти, затем своя сцена на вечерней
       // поляне, после неё — итоги и титры. Без паузы переход в ролик был резким.
       records.value = recordFinish('apiary', session.elapsedMs)
       checkAchievements()
       startFestivalIntro()
     } else if (session.homestead.festivalStep > festivalStepBefore) {
-      // этап подготовки готов: салют над площадкой, пасечник радуется, и что дальше
+      // этап подготовки готов: конфетти над площадкой, пасечник радуется, и что дальше
       const done = FESTIVAL.steps[festivalStepBefore]!,
         next = FESTIVAL.steps[session.homestead.festivalStep]!
       sfx.expand()

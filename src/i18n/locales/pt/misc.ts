@@ -35,7 +35,7 @@ export const misc: Messages['misc'] = {
     wax: 'Minijogo: Fundição de cera',
     buyer: 'Comprador para um pacote',
     nearEnd: 'Perto do fim',
-    partyIntro: 'Fogos + festival',
+    partyIntro: 'Intro do festival',
     party: 'Festival',
     wipe: 'Reset total (do zero)',
     startGroup: 'Começar um capítulo com sítio melhorado',

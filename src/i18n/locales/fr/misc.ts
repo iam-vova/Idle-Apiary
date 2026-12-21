@@ -35,7 +35,7 @@ export const misc: Messages['misc'] = {
     wax: 'Mini-jeu\u00a0: Coulée de cire',
     buyer: 'Client pour un colis',
     nearEnd: 'Presque la fin',
-    partyIntro: 'Feu d’artifice + fête',
+    partyIntro: 'Intro de la fête',
     party: 'Festival',
     wipe: 'Réinitialisation complète (à zéro)',
     startGroup: 'Commencer un chapitre avec une ferme améliorée',

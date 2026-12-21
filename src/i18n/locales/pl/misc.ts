@@ -35,7 +35,7 @@ export const misc: Messages['misc'] = {
     wax: 'Minigra: Odlewanie wosku',
     buyer: 'Kupiec po paczkę',
     nearEnd: 'Blisko końca',
-    partyIntro: 'Fajerwerki + festiwal',
+    partyIntro: 'Wstęp do festiwalu',
     party: 'Festiwal',
     wipe: 'Pełny reset (od zera)',
     startGroup: 'Zacznij rozdział z ulepszonym gospodarstwem',

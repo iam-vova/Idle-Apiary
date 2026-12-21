@@ -35,7 +35,7 @@ export const misc: Messages['misc'] = {
     wax: 'Mini-game: Wax casting',
     buyer: 'Buyer for a parcel',
     nearEnd: 'Near the end',
-    partyIntro: 'Fireworks + festival',
+    partyIntro: 'Festival intro',
     party: 'Festival',
     wipe: 'Full reset (from scratch)',
     startGroup: 'Start a chapter with an upgraded farm',

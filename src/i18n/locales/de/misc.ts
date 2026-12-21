@@ -35,7 +35,7 @@ export const misc: Messages['misc'] = {
     wax: 'Minispiel: Wachsguss',
     buyer: 'Kundschaft für ein Paket',
     nearEnd: 'Kurz vor dem Ende',
-    partyIntro: 'Feuerwerk + Fest',
+    partyIntro: 'Fest-Auftakt',
     party: 'Fest',
     wipe: 'Kompletter Reset (von vorn)',
     startGroup: 'Kapitel mit ausgebautem Hof starten',

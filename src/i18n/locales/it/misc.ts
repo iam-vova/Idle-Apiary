@@ -35,7 +35,7 @@ export const misc: Messages['misc'] = {
     wax: 'Minigioco: Colata di cera',
     buyer: 'Cliente per un pacco',
     nearEnd: 'Verso la fine',
-    partyIntro: 'Fuochi + festa',
+    partyIntro: 'Intro della festa',
     party: 'Festa',
     wipe: 'Reset completo (da zero)',
     startGroup: 'Inizia un capitolo con la fattoria migliorata',
