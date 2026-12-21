@@ -106,15 +106,15 @@
   .quest-card {
     display: grid;
     // ширина по содержимому: колонка текста не растягивается, справа нет пустоты
-    grid-template-columns: 36px minmax(0, max-content) auto 22px;
+    grid-template-columns: 36px minmax(0, max-content) auto;
     grid-template-areas:
-      'icon title reward close'
-      'icon task count count';
+      'icon title reward'
+      'icon task count';
     align-items: center;
-    column-gap: 10px;
+    column-gap: 8px;
     width: max-content;
     max-width: min(320px, calc(100vw - 16px));
-    padding: 7px 8px 8px 10px;
+    padding: 7px 14px 8px 10px;
     border-radius: 14px;
     &__ribbon,
     &__row .game-bar,
@@ -153,21 +153,26 @@
         height: 16px;
       }
     }
+    // крестик — кружок на правом верхнем углу карточки; область нажатия 44 px
     &__close {
-      position: relative;
-      right: auto;
-      top: auto;
-      grid-area: close;
-      width: 22px;
-      height: 22px;
+      position: absolute;
+      right: -9px;
+      top: -9px;
+      width: 24px;
+      height: 24px;
+      background: #fff3d6;
+      border: 2px solid #8a6238;
+      border-radius: 50%;
+      box-shadow: 0 2px 4px rgba(40, 24, 8, 0.25);
       &::after {
         position: absolute;
-        inset: -11px;
+        inset: -10px;
         content: '';
       }
       .game-icon {
-        width: 11px;
-        height: 11px;
+        width: 10px;
+        height: 10px;
+        opacity: 0.85;
       }
     }
     &__task {
@@ -185,7 +190,6 @@
       display: block;
       grid-area: count;
       justify-self: end;
-      padding-right: 4px;
       font-size: 14px;
       font-weight: 800;
     }
