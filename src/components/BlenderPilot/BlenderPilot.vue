@@ -48,7 +48,7 @@ import {
 } from '../../services/jar-production'
 import { decodeJar, encodeJar } from '../../services/jar-save'
 import { jarView } from '../../view-models/jar-view'
-import { grantJarRewards } from '../../game/slice/jar'
+import { goalCapsOf, grantJarRewards } from '../../game/slice/jar'
 import JarCard from '../JarCard/JarCard.vue'
 import JarPanel from '../JarPanel/JarPanel.vue'
 import StatuePanel from '../StatuePanel/StatuePanel.vue'
@@ -240,14 +240,34 @@ function showAdvice(target: AdviceTarget) {
   }
   openUpgrade(target)
 }
-const farm = computedFromGame(() =>
-  farmView(
+const farm = computedFromGame(() => {
+  const view = farmView(
     session.homestead,
     selected.value?.kind === 'hive' ? selected.value.id : null,
     selected.value?.kind === 'flower' ? selected.value.id : null,
     canPlantBed,
-  ),
-)
+  )
+  if (!JAR) return view
+  // в сценарии с целью потолок — последняя отметка: выше уровней нет, панель показывает «Макс.»
+  const top = goalCapsOf(1, !!session.game.statue)
+  const cap = (level: number, max: number, price: number | null, limit: number) =>
+    limit > 0 ? { max: Math.min(max, limit), price: level >= limit ? null : price } : { max, price }
+  const hive = cap(view.level, view.levelMax, view.hiveUpgrade, top.hive),
+    bed = cap(view.flowerLevel, view.flowerLevelMax, view.bedUpgrade, top.bed),
+    shop = cap(view.shopLevel, view.shopLevelMax, view.shopUpgrade, top.shop),
+    extractor = cap(view.extractorLevel, view.extractorLevelMax, view.extractorUpgrade, top.extractor)
+  return {
+    ...view,
+    levelMax: hive.max,
+    hiveUpgrade: hive.price,
+    flowerLevelMax: bed.max,
+    bedUpgrade: bed.price,
+    shopLevelMax: shop.max,
+    shopUpgrade: shop.price,
+    extractorLevelMax: extractor.max,
+    extractorUpgrade: extractor.price,
+  }
+})
 /**
  * В «Большой банке» и «Восковом шедевре» уровни открываются отметками цели: что закрыто — «Откроется на 25% банки»;
  * null — улучшение открыто (или история с главами).
