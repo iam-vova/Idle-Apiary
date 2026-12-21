@@ -61,16 +61,8 @@ const pips = computed(() => ({
         </div>
         <div>
           <i class="game-icon" :class="extractor ? 'game-icon--jar' : 'game-icon--coin'" aria-hidden="true"></i>
-          <b>{{ extractor ? perMinute(farm.farmHoneyPerMin) : Math.round(farm.incomePerMin) }}</b>
-          <small>
-            {{
-              extractor
-                ? t('buildings.workshop.honeyPerMin')
-                : farm.shopManual
-                  ? t('buildings.workshop.incomeManual')
-                  : t('buildings.workshop.incomePerMin')
-            }}
-          </small>
+          <b>{{ extractor ? perMinute(farm.farmHoneyPerMin) : formatNumber(Math.round(farm.incomePerMin)) }}</b>
+          <small>{{ extractor ? t('buildings.workshop.honeyPerMin') : t('buildings.workshop.incomePerMin') }}</small>
         </div>
       </div>
       <template v-if="!extractor">

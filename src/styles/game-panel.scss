@@ -50,18 +50,19 @@
     font-weight: 800;
     color: #8a3a22;
   }
+  // Плашка показателя: иконка (что это) — крупное число (значение) — мелкая единица («/ мин», «пчёл»).
+  // Всё в одну строку и по центру; слова о ресурсе не повторяем — его называет иконка.
   &__chips {
     display: flex;
     gap: 8px;
     > div {
       display: flex;
       flex: 1;
-      align-items: baseline;
-      gap: 5px;
+      align-items: center;
+      gap: 4px;
       min-width: 0;
-      // высота растёт, если подпись перешла на вторую строку
-      min-height: 50px;
-      padding: 12px 8px 4px;
+      height: 50px;
+      padding: 0 7px;
       white-space: nowrap;
       background: #f6e2b3;
       border: 2px solid #d3b27c;
@@ -69,30 +70,24 @@
     }
     .game-icon,
     > div > img {
-      align-self: center;
-      margin-top: -12px;
+      flex: none;
       width: 26px;
       height: 26px;
       object-fit: contain;
     }
     b {
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 900;
       font-variant-numeric: tabular-nums;
     }
-    // подпись не обрезается: не влезла рядом с числом — вторая строка под первой
     small {
-      display: -webkit-box;
       overflow: hidden;
       font-size: 12px;
       font-weight: 700;
-      line-height: 1.1;
       color: #6b4a2b;
-      white-space: normal;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
+      text-overflow: ellipsis;
     }
-    // прирост справа в плашке: «+23,5 в мин»
+    // прирост справа в плашке: «+23,5 / мин»
     .is-trend {
       margin-left: auto;
       color: #4f7a2a;
