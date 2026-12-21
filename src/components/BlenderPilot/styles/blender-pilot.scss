@@ -191,6 +191,12 @@
     border-radius: 12px;
     pointer-events: none;
   }
+  &__cutscene {
+    position: absolute;
+    inset: 0;
+    z-index: 20; // поверх всего интерфейса карты, пока идёт финальная сцена
+    touch-action: none;
+  }
   &__notice {
     position: absolute;
     left: 50%;

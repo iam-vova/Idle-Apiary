@@ -445,6 +445,8 @@ const honeyStock = computedFromGame(() => {
 const finale = ref(false)
 /** Идёт сцена праздника (поверх карты). */
 const festivalShow = ref(false)
+/** Финальная сцена на карте (конфетти перед праздником или итогами): клики и клавиши не принимаем. */
+const cutscene = ref(false)
 /** Сколько длится вступление на карте перед роликом праздника: камера и конфетти. */
 const FESTIVAL_INTRO_MS = 5200
 let festivalIntro: ReturnType<typeof setTimeout> | undefined
@@ -452,12 +454,14 @@ let festivalIntro: ReturnType<typeof setTimeout> | undefined
 function startFestivalIntro() {
   if (festivalIntro) return
   closePanel()
+  cutscene.value = true
   sfx.confetti()
   scene?.focusPlace('festival', 1.8)
   scene?.celebrate('festival')
   say(t('hud.pilot.festivalReady'))
   festivalIntro = setTimeout(() => {
     festivalIntro = undefined
+    cutscene.value = false
     festivalShow.value = true
   }, FESTIVAL_INTRO_MS)
 }
@@ -1082,6 +1086,7 @@ function onButtonClick(event: MouseEvent) {
 }
 /** Escape закрывает верхнее окно, по одному за нажатие. */
 function onKey(event: KeyboardEvent) {
+  if (cutscene.value) return
   if (event.key !== 'Escape' || event.repeat) return
   if (festivalShow.value) return
   if (achievementsOpen.value) achievementsOpen.value = false
@@ -1208,6 +1213,7 @@ function finishJar() {
 }
 let jarResult: { time: string; best: string; record: boolean } | null = null
 function showJarFinale() {
+  cutscene.value = false
   const best = records.value[GOAL]?.bestMs
   jarFinale.value = jarResult ?? {
     time: formatPlayTime(session.elapsedMs),
@@ -1433,6 +1439,7 @@ let goalFinaleTimer: ReturnType<typeof setTimeout> | undefined
 /** Финал истории на карте: панель закрыта, камера на статуе или банке, конфетти; итоги — через паузу. */
 function goalFinale() {
   closePanel()
+  cutscene.value = true
   scene?.focusPlace('festival', 1.6)
   scene?.celebrate('festival')
   clearTimeout(goalFinaleTimer)
@@ -1864,6 +1871,7 @@ onBeforeUnmount(() => {
     @pointerdown.capture="(noteInput(), dismissBuildMenuOutside($event))"
   >
     <div ref="host" class="blender-pilot__canvas"></div>
+    <div v-if="cutscene" class="blender-pilot__cutscene" @pointerdown.stop.prevent @wheel.stop.prevent></div>
     <Transition name="loading-screen">
       <LoadingScreen v-if="sceneStarted && loadingShown" :progress="loadingBar" :failure="failure" />
     </Transition>
