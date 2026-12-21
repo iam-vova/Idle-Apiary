@@ -117,13 +117,14 @@
       }
     }
   }
-  // глава длиннее окна прокручивается внутри
+  // глава длиннее окна: заголовок главы стоит на месте, прокручивается список заданий
   &__chapter {
+    display: flex;
     flex: 0 0 100%;
+    flex-direction: column;
     min-width: 0;
     max-height: 100%;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    overflow: hidden;
     padding: 4px 6px;
     color: #6b5a44;
     background: #f4e8cb;
@@ -200,7 +201,15 @@
     font-weight: 600;
     color: #6b4a2b;
   }
+  &__chapter-head,
+  &__hint {
+    flex: none;
+  }
   &__tasks {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
