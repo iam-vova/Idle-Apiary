@@ -27,6 +27,8 @@ type Box = {
   tipY: number
   /** Цель — стрелка над постройкой: она сама прыгает, обводка ей не нужна. */
   arrow: boolean
+  /** Облачко стоит над шторкой, а не над целью: при прокрутке шторки оно не едет за кнопкой. */
+  tipFixed: boolean
 }
 const box = ref<Box | null>(null)
 let frame = 0
@@ -66,7 +68,18 @@ function follow() {
   if (!dx && !dy) return
   current.left += dx
   current.top += dy
-  box.value = { ...b, x: b.x + dx, y: b.y + dy, tipX: b.tipX + dx, tipY: b.tipY + dy }
+  box.value = b.tipFixed
+    ? { ...b, x: b.x + dx, y: b.y + dy }
+    : { ...b, x: b.x + dx, y: b.y + dy, tipX: b.tipX + dx, tipY: b.tipY + dy }
+}
+/** Рамка цели вместе со счётчиком на ней: кольцо обходит счётчик, а не режет его. */
+function withBadge(el: HTMLElement) {
+  const r = el.getBoundingClientRect(),
+    badge = el.querySelector<HTMLElement>('.game-button__badge')?.getBoundingClientRect()
+  if (!badge) return r
+  const left = Math.min(r.left, badge.left),
+    top = Math.min(r.top, badge.top)
+  return new DOMRect(left, top, Math.max(r.right, badge.right) - left, Math.max(r.bottom, badge.bottom) - top)
 }
 function search() {
   const base = props.root.getBoundingClientRect()
@@ -90,7 +103,7 @@ function search() {
     return
   }
   away = false
-  const r = target.getBoundingClientRect()
+  const r = withBadge(target)
   const pad = 8
   const x = r.left - base.left,
     y = r.top - base.top
@@ -140,6 +153,7 @@ function search() {
     // облачко не вылезает за края экрана
     tipX: Math.round(side === 'left' ? (inSidebar ? sidebarLeft(target, base) : x - pad) : tipX),
     arrow: target.matches('.map-markers__pointer'),
+    tipFixed: !!(narrow && sidebar),
     tipY: Math.round(
       narrow && sidebar
         ? Math.min(sidebar.getBoundingClientRect().top - base.top, y) - pad
