@@ -11,7 +11,12 @@ export interface CoinFlight extends Point {
   delay: number
   /** Без звука при прилёте: фоновые доходы (лавка продаёт сама) не звенят. */
   quiet?: boolean
+  /** Сколько добавляет счётчику эта монета, когда долетает. */
+  value: number
 }
+/** Полёт монеты занимает меньше; позже — засчитываем без анимации. */
+const LANDED_BY_MS = 2000
+
 export interface CoinGain extends Point {
   id: number
   amount: number
@@ -32,6 +37,8 @@ export function useCoinFlights(
   const flights = ref<CoinFlight[]>([])
   const gains = ref<CoinGain[]>([])
   const pulse = ref(false)
+  /** Ещё в полёте: счётчик показывает сумму без них и прибавляет по мере прилёта монет. */
+  const pending = ref(0)
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   let nextId = 0
   let pulseTimer: ReturnType<typeof setTimeout> | undefined
@@ -54,12 +61,24 @@ export function useCoinFlights(
           : null
     if (calm || !to) return
     const count = Math.min(8, Math.max(3, Math.ceil(amount / 3)))
+    // сумма делится между монетами целыми частями: последняя добирает остаток
+    const share = Math.floor(amount / count)
     const coins = Array.from({ length: count }, (_, i) => {
       const x = from.x + ((i % 3) - 1) * 14
       const y = from.y - Math.floor(i / 3) * 10
-      return { id: ++nextId, x, y, dx: to.x - x, dy: to.y - y, delay: i * 60, quiet }
+      const value = i === count - 1 ? amount - share * (count - 1) : share
+      return { id: ++nextId, x, y, dx: to.x - x, dy: to.y - y, delay: i * 60, quiet, value }
     })
     flights.value = [...flights.value, ...coins]
+    pending.value += amount
+    // страховка: если анимация не закончилась (вкладка скрыта, элемент пропал) — монеты всё равно засчитываются
+    const ids = new Set(coins.map((c) => c.id))
+    setTimeout(
+      () => {
+        for (const c of flights.value) if (ids.has(c.id)) land(c.id, true)
+      },
+      LANDED_BY_MS + count * 60,
+    )
 
     clearTimeout(pulseTimer)
     pulseTimer = setTimeout(() => {
@@ -75,12 +94,14 @@ export function useCoinFlights(
     if (root) fly({ x: box.left - root.left + box.width / 2, y: box.top - root.top + box.height / 2 }, amount)
   }
 
-  const land = (id: number) => {
-    const quiet = flights.value.find((c) => c.id === id)?.quiet
+  const land = (id: number, silent = false) => {
+    const coin = flights.value.find((c) => c.id === id)
+    if (!coin) return
     flights.value = flights.value.filter((c) => c.id !== id)
-    if (!quiet) onLand?.()
+    pending.value = Math.max(0, pending.value - coin.value)
+    if (!coin.quiet && !silent) onLand?.()
   }
 
   onBeforeUnmount(() => clearTimeout(pulseTimer))
-  return { flights, gains, pulse, fly, flyFrom, land }
+  return { flights, gains, pulse, pending, fly, flyFrom, land }
 }

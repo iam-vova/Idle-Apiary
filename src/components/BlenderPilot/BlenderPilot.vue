@@ -676,6 +676,7 @@ const {
   flights: coinFlights,
   gains: coinGains,
   pulse: coinPulse,
+  pending: coinsInFlight,
   fly: flyCoins,
   flyFrom,
   land,
@@ -1905,7 +1906,7 @@ onBeforeUnmount(() => {
         :aria-label="t('hud.pilot.coins', { coins: String(farm.balance) })"
       >
         <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-        {{ coins(farm.balance) }}
+        {{ coins(Math.max(0, farm.balance - coinsInFlight)) }}
       </span>
       <span v-if="boost" class="blender-pilot__boost" :aria-label="t('hud.pilot.boostAria', { sec: String(boost) })">
         {{ t('hud.pilot.boostText', { sec: String(boost) }) }}
