@@ -184,7 +184,7 @@ export const buildings: Messages['buildings'] = {
     saleMode: 'Verkaufsmodus',
     auto: 'Autoverkauf',
     manual: 'Hand +15%',
-    manualText: 'Ernte den Honig selbst aus den Stöcken. Du verdienst 15% mehr.',
+    manualText: 'Ernte den Honig selbst: verkaufter Honig bringt 15% mehr.',
     autoText: 'Der Hofladen holt den Honig aus den Stöcken und verkauft ihn.',
     upgrades: 'Ausbauten',
   },
