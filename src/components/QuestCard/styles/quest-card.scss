@@ -79,31 +79,10 @@
       height: 20px;
     }
   }
-  // На узком экране — две строки без пустот: название, награда и кнопка; под ними полоса прогресса во всю ширину.
-  @media (max-width: 760px), (max-height: 500px) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      'title reward go'
-      'bar bar bar';
-    align-items: center;
-    column-gap: 6px;
-    &__row {
-      display: contents;
-    }
-    &__title {
-      grid-area: title;
-    }
-    &__reward {
-      grid-area: reward;
-    }
-    .game-button--go {
-      grid-area: go;
-    }
-    &__row .game-bar {
-      grid-area: bar;
-      margin-top: 6px;
-    }
+  // задача и счётчик отдельно — только в компактной карточке телефона
+  &__task,
+  &__count {
+    display: none;
   }
 }
 
@@ -116,46 +95,100 @@
   }
 }
 
-// На телефоне карточка не должна закрывать карту: меньше отступы и шрифт.
+// Телефон: компактная карточка в две строки (~70 px) — название задания мелко, награда и крестик справа;
+// ниже задача крупно, счётчик и кнопка-стрелка. Без ленты и полосы. Области нажатия — не меньше 44 px.
 @media (max-width: 760px), (max-height: 500px) {
   .quest-card {
-    padding: 13px 10px 8px;
-    border-radius: 12px;
-    padding-right: 30px; // место крестика
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'title reward close'
+      'task count go';
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 2px;
+    // шире колонки целей (230 px): задача в одну строку, а по высоте карточка вдвое ниже прежней
+    width: min(300px, calc(100vw - 16px));
+    padding: 6px 6px 6px 12px;
+    border-radius: 14px;
+    &__ribbon,
+    &__row .game-bar {
+      display: none;
+    }
+    &__row {
+      display: contents;
+    }
     &__title {
+      grid-area: title;
+      min-width: 0;
       margin: 0;
       padding: 0;
-      font-size: 16px;
-    }
-    &__ribbon {
-      left: 10px;
-      top: -10px;
-      padding: 1px 8px;
-      font-size: 10px;
-    }
-    &__close {
-      width: 32px;
-      height: 32px;
+      overflow: hidden;
+      font:
+        700 12px/1.2 'Nunito',
+        sans-serif;
+      color: #8a6238;
+      white-space: nowrap;
+      text-overflow: ellipsis;
     }
     &__reward {
+      grid-area: reward;
       font-size: 13px;
       .game-icon {
         width: 16px;
         height: 16px;
       }
     }
-    &__row {
-      gap: 6px;
+    // крестик маленький, но область нажатия 44 px — заходит на поля карточки
+    &__close {
+      position: relative;
+      right: auto;
+      top: auto;
+      grid-area: close;
+      width: 26px;
+      height: 22px;
+      margin: -11px -6px -11px -4px;
+      &::after {
+        position: absolute;
+        inset: -11px -9px;
+        content: '';
+      }
+      .game-icon {
+        width: 11px;
+        height: 11px;
+      }
+    }
+    &__task {
+      display: block;
+      grid-area: task;
+      min-width: 0;
+      overflow: hidden;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.2;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    &__count {
+      display: block;
+      grid-area: count;
+      font-size: 14px;
+      font-weight: 700;
+      color: #6b4a2a;
     }
     .game-button--go {
-      width: 32px;
-      height: 32px;
+      grid-area: go;
+      width: 40px;
+      height: 40px;
       border-width: 2px;
-      border-radius: 10px;
+      border-radius: 11px;
       .game-icon {
-        width: 16px;
-        height: 16px;
+        width: 18px;
+        height: 18px;
       }
+    }
+    &--done .quest-card__count {
+      color: #2f4a1c;
     }
   }
 }

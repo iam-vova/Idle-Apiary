@@ -41,6 +41,9 @@ const { t } = useLocale()
         <span class="game-bar__fill" :style="{ width: `${(progress / target) * 100}%` }"></span>
         <span class="game-bar__text">{{ text }} · {{ progress }}/{{ target }}</span>
       </div>
+      <!-- телефон: вместо полосы — задача крупно и счётчик рядом с кнопкой -->
+      <p class="quest-card__task">{{ text }}</p>
+      <span class="quest-card__count">{{ progress }}/{{ target }}</span>
       <span
         v-if="reward > 0"
         class="quest-card__reward"
