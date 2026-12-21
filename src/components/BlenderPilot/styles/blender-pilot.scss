@@ -299,6 +299,13 @@
     opacity: 0;
     transform: translateY(-8px);
   }
+  // уходящая карточка не держит место: заказ под ней поднимается сразу, а не после исчезновения
+  .blender-pilot-pop-leave-active {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
 
   @keyframes blender-pilot-fly {
     0% {
