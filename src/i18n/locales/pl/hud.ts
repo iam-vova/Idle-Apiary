@@ -239,6 +239,7 @@ export const hud: Messages['hud'] = {
     manualSale: 'Sprzedaż ręczna: zbieraj miód z uli sam — o 15% drożej',
     autoSale: 'Autosprzedaż: sklepik znów sam sprzedaje miód',
     stepDone: '{done} — gotowe! Dalej: {next}',
+    festivalReady: 'Wszystko gotowe na festiwal! Goście już jadą',
     valleyFirstOrder: 'Pierwsze zamówienie z doliny wykonane',
     restored: 'Postęp przywrócony z kopii zapasowej',
     coins: 'Monety: {coins}',

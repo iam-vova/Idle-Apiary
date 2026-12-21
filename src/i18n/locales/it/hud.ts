@@ -235,6 +235,7 @@ export const hud: Messages['hud'] = {
     manualSale: 'Vendita manuale: raccogli tu il miele dalle arnie, +15% di prezzo',
     autoSale: 'Vendita automatica: la bottega torna a vendere il miele da sola',
     stepDone: '{done}: fatto! Prossimo: {next}',
+    festivalReady: 'Tutto pronto per la festa! Gli ospiti stanno arrivando',
     valleyFirstOrder: 'Primo ordine della valle completato',
     restored: 'Progressi ripristinati da una copia di riserva',
     coins: 'Monete: {coins}',

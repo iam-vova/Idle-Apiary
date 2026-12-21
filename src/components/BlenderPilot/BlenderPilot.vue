@@ -437,6 +437,9 @@ const honeyStock = computedFromGame(() => {
 const finale = ref(false)
 /** Идёт сцена праздника (поверх карты). */
 const festivalShow = ref(false)
+/** Сколько длится вступление на карте перед роликом праздника: камера, конфетти, салют. */
+const FESTIVAL_INTRO_MS = 5200
+let festivalIntro: ReturnType<typeof setTimeout> | undefined
 function festivalShowEnd() {
   festivalShow.value = false
   finale.value = true
@@ -1623,10 +1626,20 @@ function step(now: number) {
     syncInteraction()
     if (!hadBoard && session.homestead.board) sfx.build()
     if (festivalBefore !== 'done' && session.homestead.festival === 'done') {
-      // Праздник: своя сцена на вечерней поляне, после неё — итоги и титры.
+      // Праздник: сначала камера на наряженную площадку, конфетти и салют, затем своя сцена на вечерней
+      // поляне, после неё — итоги и титры. Без паузы переход в ролик был резким.
       records.value = recordFinish('apiary', session.elapsedMs)
       checkAchievements()
-      festivalShow.value = true
+      closePanel()
+      sfx.expand()
+      scene?.focusPlace('festival', 1.8)
+      scene?.celebrate('festival')
+      scene?.fireworks('festival', 9, sfx.firework)
+      say(t('hud.pilot.festivalReady'))
+      festivalIntro = setTimeout(() => {
+        festivalIntro = undefined
+        festivalShow.value = true
+      }, FESTIVAL_INTRO_MS)
     } else if (session.homestead.festivalStep > festivalStepBefore) {
       // этап подготовки готов: салют над площадкой, пасечник радуется, и что дальше
       const done = FESTIVAL.steps[festivalStepBefore]!,
@@ -1757,6 +1770,7 @@ watch(
   (open) => open && takeAdvice(),
 )
 onBeforeUnmount(() => {
+  clearTimeout(festivalIntro)
   cancelAnimationFrame(followFrame)
   clearTimeout(eventTimer)
   clearTimeout(combTimer)

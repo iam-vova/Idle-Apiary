@@ -235,6 +235,7 @@ export const hud: Messages['hud'] = {
     manualSale: 'Manual sale: collect honey from hives yourself — 15% pricier',
     autoSale: 'Auto-sale: the shop sells honey on its own again',
     stepDone: '{done} — done! Next: {next}',
+    festivalReady: 'Everything’s ready for the festival! Guests are on their way',
     valleyFirstOrder: 'First valley order complete',
     restored: 'Progress restored from a backup',
     coins: 'Coins: {coins}',

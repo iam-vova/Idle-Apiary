@@ -235,6 +235,7 @@ export const hud: Messages['hud'] = {
     manualSale: 'Venda manual: colete o mel das colmeias você mesmo — 15% mais caro',
     autoSale: 'Venda automática: a loja volta a vender o mel sozinha',
     stepDone: '{done} — feito! Próximo: {next}',
+    festivalReady: 'Tudo pronto para o festival! Os convidados estão chegando',
     valleyFirstOrder: 'Primeiro pedido do vale concluído',
     restored: 'Progresso restaurado de um backup',
     coins: 'Moedas: {coins}',

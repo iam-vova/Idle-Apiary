@@ -235,6 +235,7 @@ export const hud: Messages['hud'] = {
     manualSale: 'Elle satış: balı kovanlardan kendin topla — %15 daha pahalı',
     autoSale: 'Otomatik satış: dükkân balı yine kendi satıyor',
     stepDone: '{done} — tamam! Sıradaki: {next}',
+    festivalReady: 'Festival için her şey hazır! Misafirler yolda',
     valleyFirstOrder: 'Vadinin ilk siparişi tamamlandı',
     restored: 'İlerleme yedekten geri yüklendi',
     coins: 'Altın: {coins}',

@@ -235,6 +235,7 @@ export const hud: Messages['hud'] = {
     manualSale: 'Handverkauf: Ernte den Honig selbst aus den Stöcken — 15% teurer',
     autoSale: 'Autoverkauf: Der Hofladen verkauft den Honig wieder selbst',
     stepDone: '{done} — erledigt! Weiter: {next}',
+    festivalReady: 'Alles bereit fürs Fest! Die Gäste sind unterwegs',
     valleyFirstOrder: 'Erster Tal-Auftrag erledigt',
     restored: 'Fortschritt aus einer Sicherung wiederhergestellt',
     coins: 'Münzen: {coins}',
