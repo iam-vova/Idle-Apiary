@@ -115,16 +115,13 @@ const allMissed = (score: number) => !(score > 0)
 export const waxCoins = (score: number, incomePerMin: number) =>
   allMissed(score) ? 0 : Math.max(20, Math.round(incomePerMin * (0.25 + 1.25 * Math.min(1, score / WAX_PERFECT))))
 
-/**
- * Бруски к статуе: от четверти минуты отливки (чуть-чуть задел метку) до полутора минут (от 90 % точности),
- * не меньше двух. Всё мимо — ничего.
- */
-export const waxStatueBars = (score: number, barsPerMin: number) =>
-  allMissed(score) ? 0 : Math.max(2, Math.round(barsPerMin * (0.25 + 1.25 * Math.min(1, score / WAX_PERFECT))))
-
 /** Что выходит из формы: круглая и сота — свечи, брусок — брусок. */
 export type WaxItem = 'candle' | 'bar'
 export const WAX_ITEM: Record<WaxMold, WaxItem> = { round: 'candle', hex: 'candle', bar: 'bar' }
+/** Бруски к статуе: по одному за каждую годную форму, любую (до трёх); брак — ничего. */
+export const waxStatueBars = (s: WaxPourState) =>
+  s.pours.filter((p) => p.result !== null && p.result >= GOOD_POUR).length
+
 /** Изделия за готовые формы: годная — одно изделие своего вида, от 90 % точности — два; брак — ничего. */
 export function waxItems(s: WaxPourState): Record<WaxItem, number> {
   const out = { candle: 0, bar: 0 }

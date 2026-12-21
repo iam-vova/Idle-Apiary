@@ -57,9 +57,12 @@ describe('мини-игра «Отливка воска»', () => {
 })
 
 describe('бруски к статуе', () => {
-  it('всё мимо — ничего; иначе от двух брусков и больше при точной заливке', () => {
-    expect(waxStatueBars(0, 10)).toBe(0)
-    expect(waxStatueBars(0.01, 0)).toBe(2)
-    expect(waxStatueBars(1, 10)).toBeGreaterThan(waxStatueBars(0.3, 10))
+  it('по бруску за каждую годную форму, не больше трёх', () => {
+    const s = createWaxPour()
+    expect(waxStatueBars(s)).toBe(0)
+    s.pours[0]!.result = 0.9
+    s.pours[1]!.result = 0.2
+    s.pours[2]!.result = 1
+    expect(waxStatueBars(s)).toBe(2)
   })
 })

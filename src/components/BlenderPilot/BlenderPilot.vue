@@ -115,7 +115,7 @@ import GoldenComb from '../GoldenComb/GoldenComb.vue'
 import MiniGameBadge from '../MiniGameBadge/MiniGameBadge.vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import WaxPourGame from '../WaxPourGame/WaxPourGame.vue'
-import { waxStatueBars, type WaxItem } from '../../services/wax-pour-game'
+import { type WaxItem } from '../../services/wax-pour-game'
 import { grantWaxGoods } from '../../game/slice/melter'
 import CrankGame from '../CrankGame/CrankGame.vue'
 import { CRANK_COOLDOWN_SEC, CRANK_FIRST_SEC, crankBoostSec } from '../../services/crank-game'
@@ -1330,11 +1330,11 @@ function miniPlayed(kind: MiniGame) {
   miniAt[kind] = session.game.time + CRANK_COOLDOWN_SEC
 }
 /** Отливка воска: у статуи — бруски прямо к статуе; в кампании свечи и бруски ложатся на склад воскоплавки. */
-function finishWax(score: number, items: Record<WaxItem, number>) {
+function finishWax(_score: number, items: Record<WaxItem, number>) {
   miniPlayed('wax')
   if (!items.candle && !items.bar) say(t('hud.pilot.waxMissed'))
   else if (SCENARIO === 'statue' && session.game.statue) {
-    const bars = waxStatueBars(score, barsRate(session.game))
+    const bars = items.bar
     session.game.statue.bars = (session.game.statue.bars ?? 0) + bars
     sfx.goldenComb()
     say(t('hud.pilot.waxToStatue', { n: String(bars) }))
@@ -2282,7 +2282,6 @@ onBeforeUnmount(() => {
       v-if="miniOpen === 'wax'"
       :reward="SCENARIO === 'statue' ? 'bars' : 'goods'"
       :income-per-min="farm.incomePerMin"
-      :bars-per-min="SCENARIO === 'statue' && session.game.statue ? barsRate(session.game) : 0"
       @finish="finishWax"
       @close="miniOpen = null"
     />

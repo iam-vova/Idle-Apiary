@@ -40,8 +40,6 @@ const props = defineProps<{
   reward: 'coins' | 'goods' | 'bars'
   /** Доход пасеки в минуту: от него цена свечей. */
   incomePerMin: number
-  /** Брусков в минуту у статуи: от него бруски за мини-игру. */
-  barsPerMin?: number
 }>()
 const emit = defineEmits<{ finish: [score: number, items: Record<WaxItem, number>]; close: [] }>()
 const { t } = useLocale()
@@ -62,11 +60,13 @@ const amount = computed(() =>
     : props.reward === 'coins'
       ? waxCoins(score.value, props.incomePerMin)
       : props.reward === 'bars'
-        ? waxStatueBars(score.value, props.barsPerMin ?? 0)
+        ? waxStatueBars(game)
         : itemsTotal.value,
 )
 /** У статуи из любой формы выходят бруски: в плашке один счётчик брусков. */
 const BARS = props.reward === 'bars'
+/** Что отдать за игру: у статуи — бруски одним числом, иначе свечи и бруски по формам. */
+const prize = () => (BARS ? { candle: 0, bar: amount.value } : items.value)
 const chipItems = BARS ? (['bar'] as const) : (['candle', 'bar'] as const)
 
 // --- диорама (Spine): верстак, форма по скину, ковш со струёй; после трёх форм — набор изделий на столе ---
@@ -94,10 +94,12 @@ const MADE: Record<WaxMold, [CastProduct, CastProduct]> = {
 }
 /** Набор на столе: изделия годных форм (не больше шести). */
 const products = computed((): CastProduct[] =>
-  game.pours
-    .filter((p) => (p.result ?? 0) >= GOOD_POUR)
-    .flatMap((p) => MADE[p.mold].slice(0, p.result! >= WAX_PERFECT ? 2 : 1))
-    .slice(0, 6),
+  BARS
+    ? Array.from({ length: waxStatueBars(game) }, () => 'Ingot' as const)
+    : game.pours
+        .filter((p) => (p.result ?? 0) >= GOOD_POUR)
+        .flatMap((p) => MADE[p.mold].slice(0, p.result! >= WAX_PERFECT ? 2 : 1))
+        .slice(0, 6),
 )
 
 // клипы: idle → pour_start → pour_loop, отпустил — pour_stop; форма готова — success или overflow; в конце finish
@@ -210,7 +212,8 @@ function draw(dt: number) {
         products: products.value,
         waiting: !pour.value.started,
         appear: Math.min(1, appearTime / APPEAR_SEC),
-        flown: clip === 'success' && flownFor === game.index,
+        // у статуи из любой формы выходит брусок: свечу из круглой формы и соты не показываем — сразу летит брусок
+        flown: clip === 'success' && (flownFor === game.index || (BARS && pour.value.mold !== 'bar')),
       },
       clip,
       clipTime,
@@ -260,7 +263,7 @@ onBeforeUnmount(() => {
 })
 /** Закрыть посреди игры — засчитать готовые формы; до начала — просто закрыть. */
 function close() {
-  if (started.value) emit('finish', score.value, items.value)
+  if (started.value) emit('finish', score.value, prize())
   else emit('close')
 }
 </script>
@@ -362,7 +365,7 @@ function close() {
       <button
         v-if="done"
         class="game-button game-button--build game-button--wide wax-pour-game__done"
-        @click="emit('finish', score, items)"
+        @click="emit('finish', score, prize())"
       >
         {{
           amount <= 0
