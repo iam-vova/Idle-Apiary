@@ -58,11 +58,21 @@
     }
   }
   // выбор языка — активный язык подсвечен
-  &__langs {
-    display: flex;
-    flex-wrap: wrap;
+  // язык — отдельная сетка под подписью: кнопок много
+  &__line--langs {
+    flex-direction: column;
+    align-items: stretch;
     gap: 6px;
-    justify-content: flex-end;
+  }
+  &__langs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    .game-button {
+      min-width: 0;
+      padding-inline: 4px;
+      white-space: nowrap;
+    }
   }
   &__lang--active {
     background: #f6c453;

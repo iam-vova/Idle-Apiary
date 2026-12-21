@@ -79,7 +79,7 @@ const confirming = ref(false)
 
       <section class="settings-modal__section">
         <h3 class="game-panel__label">{{ t('settings.general') }}</h3>
-        <div class="settings-modal__line">
+        <div class="settings-modal__line settings-modal__line--langs">
           <span>{{ t('settings.language') }}</span>
           <div class="settings-modal__langs" role="group" :aria-label="t('settings.language')">
             <button

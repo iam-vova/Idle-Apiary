@@ -1,5 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { formatNumber, getLocale, messageKeys, onLocaleChange, resolveLocale, setLocale, setReadTracker, t } from '.'
+import {
+  formatNumber,
+  getLocale,
+  LOCALES,
+  messageKeys,
+  onLocaleChange,
+  resolveLocale,
+  setLocale,
+  setReadTracker,
+  t,
+} from '.'
 
 afterEach(() => {
   setLocale('ru')
@@ -31,6 +41,14 @@ describe('i18n', () => {
     expect(t('units.jars', { count: 1200 })).toBe('1,200 jars')
   })
 
+  it('склоняет по-польски', () => {
+    setLocale('pl')
+    expect(t('units.jars', { count: 1 })).toBe('1 słoik')
+    expect(t('units.jars', { count: 3 })).toBe('3 słoiki')
+    expect(t('units.jars', { count: 5 })).toBe('5 słoików')
+    expect(t('units.jars', { count: 22 })).toBe('22 słoiki')
+  })
+
   it('форматирует числа по языку', () => {
     expect(formatNumber(12345.6, { maximumFractionDigits: 1 }).replace(/\s/g, ' ')).toBe('12 345,6')
     setLocale('en')
@@ -39,8 +57,10 @@ describe('i18n', () => {
 
   it('выбирает язык из кандидатов', () => {
     expect(resolveLocale(['ru-RU', 'en'])).toBe('ru')
-    expect(resolveLocale(['de-DE', 'en_GB'])).toBe('en')
-    expect(resolveLocale(['de', 'fr'])).toBe('en')
+    expect(resolveLocale(['de-DE', 'en_GB'])).toBe('de')
+    expect(resolveLocale(['pt-BR', 'en'])).toBe('pt')
+    expect(resolveLocale(['ja', 'ko'])).toBe('en')
+    expect(resolveLocale(['ja', 'fr'])).toBe('fr')
     expect(resolveLocale([undefined, null, ' RU '])).toBe('ru')
     expect(resolveLocale([])).toBe('en')
   })
@@ -64,6 +84,6 @@ describe('i18n', () => {
   })
 
   it('словари содержат одинаковые ключи', () => {
-    expect(messageKeys('en')).toEqual(messageKeys('ru'))
+    for (const locale of LOCALES) expect(messageKeys(locale), locale).toEqual(messageKeys('ru'))
   })
 })

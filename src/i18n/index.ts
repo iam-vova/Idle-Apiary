@@ -1,18 +1,62 @@
+import { de } from './de'
 import { en } from './en'
+import { es } from './es'
+import { fr } from './fr'
+import { it } from './it'
+import { pl } from './pl'
+import { pt } from './pt'
 import { ru, type MessageKey } from './ru'
+import { tr } from './tr'
 import { LOCALES, type Locale, type MessageTree, type MessageValue, type Params, type PluralForms } from './types'
 
 export { LOCALES, type Locale, type MessageKey, type Params }
 
 /** Названия языков на них самих — для переключателя. */
-export const LOCALE_NAMES: Record<Locale, string> = { ru: 'Русский', en: 'English' }
+export const LOCALE_NAMES: Record<Locale, string> = {
+  ru: 'Русский',
+  en: 'English',
+  es: 'Español',
+  de: 'Deutsch',
+  fr: 'Français',
+  pt: 'Português',
+  tr: 'Türkçe',
+  pl: 'Polski',
+  it: 'Italiano',
+}
 
 const dictionaries: Record<Locale, MessageTree> = {
   ru: ru as unknown as MessageTree,
   en: en as unknown as MessageTree,
+  es: es as unknown as MessageTree,
+  de: de as unknown as MessageTree,
+  fr: fr as unknown as MessageTree,
+  pt: pt as unknown as MessageTree,
+  tr: tr as unknown as MessageTree,
+  pl: pl as unknown as MessageTree,
+  it: it as unknown as MessageTree,
 }
-const fallbacks: Record<Locale, Locale[]> = { ru: ['ru', 'en'], en: ['en', 'ru'] }
-const numberTags: Record<Locale, string> = { ru: 'ru-RU', en: 'en-US' }
+const fallbacks: Record<Locale, Locale[]> = {
+  ru: ['ru', 'en'],
+  en: ['en', 'ru'],
+  es: ['es', 'en', 'ru'],
+  de: ['de', 'en', 'ru'],
+  fr: ['fr', 'en', 'ru'],
+  pt: ['pt', 'en', 'ru'],
+  tr: ['tr', 'en', 'ru'],
+  pl: ['pl', 'en', 'ru'],
+  it: ['it', 'en', 'ru'],
+}
+const numberTags: Record<Locale, string> = {
+  ru: 'ru-RU',
+  en: 'en-US',
+  es: 'es-ES',
+  de: 'de-DE',
+  fr: 'fr-FR',
+  pt: 'pt-BR',
+  tr: 'tr-TR',
+  pl: 'pl-PL',
+  it: 'it-IT',
+}
 
 let current: Locale = 'ru'
 const listeners = new Set<(locale: Locale) => void>()

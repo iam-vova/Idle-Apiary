@@ -1,6 +1,6 @@
-export type Locale = 'ru' | 'en'
+export type Locale = 'ru' | 'en' | 'es' | 'de' | 'fr' | 'pt' | 'tr' | 'pl' | 'it'
 
-export const LOCALES: readonly Locale[] = ['ru', 'en']
+export const LOCALES: readonly Locale[] = ['ru', 'en', 'es', 'de', 'fr', 'pt', 'tr', 'pl', 'it']
 
 /** Формы множественного числа по категориям Intl.PluralRules. */
 export interface PluralForms {
