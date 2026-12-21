@@ -32,7 +32,7 @@ export const quests: Messages['quests'] = {
     shop: { title: 'Eigener Laden', text: 'Eröffne den Hofladen' },
     well: { title: 'Eigenes Wasser', text: 'Bau einen Brunnen' },
     deepWell: { title: 'Tiefer Brunnen', text: 'Bau den Brunnen aus' },
-    shopFive: { title: 'Belebter Laden', text: 'Hofladen auf Stufe 5' },
+    shopFive: { title: 'Belebter Laden', text: 'Hofladen auf Stufe 4' },
     melter: { title: 'Wachswerkstatt', text: 'Bau die Wachsschmelze' },
     waxOrder: { title: 'Kerzen auf Bestellung', text: 'Brett St. 3: liefere 6 Wachswaren in Aufträgen' },
     melterPress: { title: 'Rähmchenpresse', text: 'Bau die Wachsschmelze aus' },

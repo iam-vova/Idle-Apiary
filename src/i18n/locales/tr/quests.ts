@@ -32,7 +32,7 @@ export const quests: Messages['quests'] = {
     shop: { title: 'Kendi dükkânımız', text: 'Dükkânı aç' },
     well: { title: 'Kendi suyumuz', text: 'Bir kuyu kur' },
     deepWell: { title: 'Derin kuyu', text: 'Kuyuyu geliştir' },
-    shopFive: { title: 'İşlek dükkân', text: 'Dükkân seviye 5' },
+    shopFive: { title: 'İşlek dükkân', text: 'Dükkân seviye 4' },
     melter: { title: 'Balmumu atölyesi', text: 'Balmumu eriticiyi kur' },
     waxOrder: { title: 'Siparişe mum', text: 'Pano sv. 3: siparişlerle 6 balmumu ürünü gönder' },
     melterPress: { title: 'Çerçeve presi', text: 'Balmumu eriticiyi geliştir' },

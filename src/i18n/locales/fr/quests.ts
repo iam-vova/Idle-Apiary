@@ -35,7 +35,7 @@ export const quests: Messages['quests'] = {
     shop: { title: 'Notre boutique', text: 'Ouvre la boutique' },
     well: { title: 'Notre propre eau', text: 'Construis un puits' },
     deepWell: { title: 'Puits profond', text: 'Améliore le puits' },
-    shopFive: { title: 'Boutique animée', text: 'Boutique au niveau 5' },
+    shopFive: { title: 'Boutique animée', text: 'Boutique au niveau 4' },
     melter: { title: 'Atelier de cire', text: 'Construis le fondoir à cire' },
     waxOrder: { title: 'Bougies sur commande', text: 'Panneau niv. 3\u00a0: livre 6 produits en cire' },
     melterPress: { title: 'Presse à cadres', text: 'Améliore le fondoir à cire' },

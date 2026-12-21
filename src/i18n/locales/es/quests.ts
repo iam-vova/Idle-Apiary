@@ -32,7 +32,7 @@ export const quests: Messages['quests'] = {
     shop: { title: 'Tienda propia', text: 'Abre la tienda' },
     well: { title: 'Agua propia', text: 'Construye un pozo' },
     deepWell: { title: 'Pozo profundo', text: 'Mejora el pozo' },
-    shopFive: { title: 'Tienda concurrida', text: 'Tienda en nivel 5' },
+    shopFive: { title: 'Tienda concurrida', text: 'Tienda en nivel 4' },
     melter: { title: 'Taller de cera', text: 'Construye el fundidor de cera' },
     waxOrder: { title: 'Velas por encargo', text: 'Tablón nv. 3: entrega 6 productos de cera en pedidos' },
     melterPress: { title: 'Prensa de marcos', text: 'Mejora el fundidor de cera' },

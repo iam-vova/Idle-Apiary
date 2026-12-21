@@ -261,9 +261,9 @@ export const GARDEN_QUESTS = withTexts([
     progress: (s) => s.wellLevel,
   },
   {
-    id: 'shop-five',
+    id: 'shop-five', // id прежний — для сохранений; цель — 4-й уровень
     reward: 35,
-    target: 5,
+    target: 4,
     action: 'journey',
     progress: (s) => s.shop?.level ?? 0,
   },

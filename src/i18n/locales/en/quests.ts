@@ -32,7 +32,7 @@ export const quests: Messages['quests'] = {
     shop: { title: 'Our own shop', text: 'Open the shop' },
     well: { title: 'Our own water', text: 'Build a well' },
     deepWell: { title: 'Deep well', text: 'Upgrade the well' },
-    shopFive: { title: 'Busy shop', text: 'Shop at level 5' },
+    shopFive: { title: 'Busy shop', text: 'Shop at level 4' },
     melter: { title: 'Wax workshop', text: 'Build the wax melter' },
     waxOrder: { title: 'Candles to order', text: 'Board lvl 3: ship 6 wax goods in orders' },
     melterPress: { title: 'Frame press', text: 'Upgrade the wax melter' },

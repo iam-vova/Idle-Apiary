@@ -32,7 +32,7 @@ export const quests: Messages['quests'] = {
     shop: { title: 'Własny sklepik', text: 'Otwórz sklepik' },
     well: { title: 'Własna woda', text: 'Zbuduj studnię' },
     deepWell: { title: 'Głęboka studnia', text: 'Ulepsz studnię' },
-    shopFive: { title: 'Ruchliwy sklepik', text: 'Sklepik na poziomie 5' },
+    shopFive: { title: 'Ruchliwy sklepik', text: 'Sklepik na poziomie 4' },
     melter: { title: 'Warsztat woskowy', text: 'Zbuduj topiarkę wosku' },
     waxOrder: { title: 'Świece na zamówienie', text: 'Tablica poz. 3: wyślij 6 wyrobów z wosku w zamówieniach' },
     melterPress: { title: 'Prasa do ramek', text: 'Ulepsz topiarkę wosku' },
