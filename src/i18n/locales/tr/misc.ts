@@ -5,6 +5,8 @@ export const misc: Messages['misc'] = {
     notEnoughCoins: 'Yeterli altın yok',
     hiveFull: 'Kovan dolu — daha çok arıya yer açmak için geliştir',
     needFlower: 'Önce bir çiçek tarhı kurun',
+    needBee: 'Önce bir arı yerleştirin',
+    needHive: 'Önce bir kovan kurun',
     slotTaken: 'Bu yer zaten dolu',
     slotLocked: 'Önce bu açıklığı aç',
     wrongSlot: 'Bu yer başka bir yapı için',

@@ -43,6 +43,9 @@ const done = computed(() => full.value && props.farm.hiveUpgrade === null)
 const nectarText = computed(() =>
   t('hive.panel.nectarValue', { value: String(props.farm.nectar), max: String(props.farm.nectarMax) }),
 )
+/** Почему покупка сейчас закрыта: сначала нужно недостающее звено пасеки. */
+const needText = (link: 'hive' | 'bee' | 'flower') =>
+  t(link === 'hive' ? 'misc.errors.needHive' : link === 'bee' ? 'misc.errors.needBee' : 'misc.errors.needFlower')
 const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
 /**
  * Совет держится на экране не меньше ADVICE_HOLD_MS: узкое место пасеки меняется каждые несколько секунд
@@ -192,7 +195,7 @@ onBeforeUnmount(() => clearTimeout(adviceTimer))
         "
         :price="farm.beePrice"
         :show-price="!full"
-        :warning="farm.beeNeedsBed && !full ? t('misc.errors.needFlower') : undefined"
+        :warning="farm.beeNeedsBed && !full ? needText(farm.beeNeedsBed) : undefined"
         :hint="hint === 'bee' && !farm.beeNeedsBed"
         :disabled="!ready || full || farm.beeNeedsBed || farm.coins < farm.beePrice"
         @click="$emit('bee')"
@@ -205,8 +208,9 @@ onBeforeUnmount(() => clearTimeout(adviceTimer))
         :text="locked ?? upgradeText"
         :price="farm.hiveUpgrade"
         :locked="!!locked"
-        :hint="hint === 'upgrade' && !locked"
-        :disabled="!ready || !!locked || farm.coins < farm.hiveUpgrade"
+        :warning="farm.hiveUpgradeBlock && !locked ? needText(farm.hiveUpgradeBlock) : undefined"
+        :hint="hint === 'upgrade' && !locked && !farm.hiveUpgradeBlock"
+        :disabled="!ready || !!locked || !!farm.hiveUpgradeBlock || farm.coins < farm.hiveUpgrade"
         @click="$emit('upgrade')"
       >
         <i class="game-icon game-icon--up-hive" aria-hidden="true"></i>

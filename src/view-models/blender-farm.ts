@@ -253,7 +253,17 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
 
     beePrice: commands.beePrice(game, cfg, hive.id),
     /** Пчела съела бы монеты на первый цветник — сначала цветник. */
-    beeNeedsBed: commands.beeBlocksFirstBed(game, commands.beePrice(game, cfg, hive.id), cfg),
+    beeNeedsBed: commands.starterBlock(
+      game,
+      commands.beePrice(game, cfg, hive.id),
+      cfg,
+      game.bees.length ? undefined : 'bee',
+    ),
+    /** Надставка сейчас — тупик (не хватит на цветник или пчелу): какое звено сначала. */
+    hiveUpgradeBlock:
+      commands.upgradePrice(hive, cfg) === null
+        ? null
+        : commands.starterBlock(game, commands.upgradePrice(hive, cfg)!, cfg),
     hivePrice: commands.hivePrice(game, cfg),
     bedPrice: commands.buildingPrice(game, 'flower', cfg, 'clover'),
     hiveUpgrade: upgrade,

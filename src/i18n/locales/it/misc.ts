@@ -5,6 +5,8 @@ export const misc: Messages['misc'] = {
     notEnoughCoins: 'Monete insufficienti',
     hiveFull: 'L’arnia è piena: migliorala per fare posto ad altre api',
     needFlower: 'Prima costruisci un’aiuola',
+    needBee: 'Prima aggiungi un’ape',
+    needHive: 'Prima costruisci un’arnia',
     slotTaken: 'Questo posto è già occupato',
     slotLocked: 'Prima apri questa radura',
     wrongSlot: 'Questo posto è per un altro edificio',

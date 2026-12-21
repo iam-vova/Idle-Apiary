@@ -192,5 +192,16 @@ export function buildOptions(session: BlenderProduction, chapter: number, festiv
       locked: stage === 'none' && !festivalGoalsDone ? t('buildings.build.festival.locked') : undefined,
     },
   )
+  // в начале игры покупка, после которой не хватит на улей, пчелу или цветник, — тупик: такая постройка закрыта
+  for (const o of options) {
+    if (o.price === null || o.locked || o.price > game.coins) continue
+    const link = commands.starterBlock(
+      game,
+      o.price,
+      CONFIG,
+      o.kind === 'hive' || o.kind === 'flower' ? o.kind : undefined,
+    )
+    if (link) o.locked = t(`misc.errors.${link === 'hive' ? 'needHive' : link === 'bee' ? 'needBee' : 'needFlower'}`)
+  }
   return options
 }

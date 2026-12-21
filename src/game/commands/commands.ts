@@ -32,6 +32,8 @@ export type CommandError =
   | 'notEnoughCoins'
   | 'hiveFull'
   | 'needFlower'
+  | 'needBee'
+  | 'needHive'
   | 'alreadyBuilt'
   | 'plotUnlocked'
   | 'plotNotAdjacent'
@@ -62,12 +64,33 @@ export const beePrice = (state: GameState, cfg: Config = CONFIG, hiveId?: Id) =>
   return Math.ceil(cfg.prices.beeBase * cfg.prices.beeGrowth ** purchasedInHive)
 }
 
+/** Звено, без которого пасека не производит мёд: улей, пчела, цветник. */
+export type StarterLink = 'hive' | 'bee' | 'flower'
+const NEED: Record<StarterLink, CommandError> = { hive: 'needHive', bee: 'needBee', flower: 'needFlower' }
 /**
- * Пчела на последние монеты до первого цветника — тупик: без нектара нет мёда, а на цветник уже не хватает.
- * Пока цветников нет, пчёл продаём, только если после покупки останется на клевер.
+ * Тупик в начале игры: потратить последние монеты, когда ещё нет улья, пчелы или цветника, — мёда не будет, а на
+ * недостающее уже не хватит (купил улей, пчёл и надставку — на цветник нет). Любая покупка, кроме самого
+ * недостающего звена, должна оставлять монеты на все недостающие звенья. Возвращает первое звено, на которое
+ * не хватит, или null — покупать можно. Когда улей, пчела и цветник есть, запаса не нужно.
  */
-export const beeBlocksFirstBed = (state: GameState, price: number, cfg: Config = CONFIG) =>
-  state.flowers.length === 0 && state.coins - price < buildingPrice(state, 'flower', cfg)
+export function starterBlock(
+  state: GameState,
+  price: number,
+  cfg: Config = CONFIG,
+  buying?: StarterLink,
+): StarterLink | null {
+  const missing: [StarterLink, number][] = []
+  if (!state.hives.length && buying !== 'hive') missing.push(['hive', hivePrice(state, cfg)])
+  if (!state.bees.length && buying !== 'bee') missing.push(['bee', cfg.prices.beeBase])
+  if (!state.flowers.length && buying !== 'flower') missing.push(['flower', buildingPrice(state, 'flower', cfg)])
+  const reserve = missing.reduce((sum, [, p]) => sum + p, 0)
+  return state.coins - price < reserve ? (missing.find(([link]) => link === 'flower')?.[0] ?? missing[0]![0]) : null
+}
+/** Отказ покупки, которая завела бы в тупик: «Сначала постройте цветник» и т. п. */
+const blocked = (state: GameState, price: number, cfg: Config, buying?: StarterLink) => {
+  const link = starterBlock(state, price, cfg, buying)
+  return link ? fail(NEED[link]) : null
+}
 
 /** Первый и второй ульи стоят иначе, остальные — по базовой цене. */
 /** Цена улья. */
@@ -97,7 +120,8 @@ export function purchaseBee(state: GameState, hiveId: Id, cfg: Config = CONFIG):
   if (state.bees.filter((b) => b.hiveId === hiveId).length >= hiveBees(cfg, hive)) return fail('hiveFull')
   const price = beePrice(state, cfg, hiveId)
   if (state.coins < price) return fail('notEnoughCoins')
-  if (beeBlocksFirstBed(state, price, cfg)) return fail('needFlower')
+  const stop = blocked(state, price, cfg, state.bees.length ? undefined : 'bee')
+  if (stop) return stop
 
   state.coins -= price
   state.purchasedBeeCount += 1
@@ -126,6 +150,8 @@ export function placeBuilding(
   if (type === 'flower' && !openVarieties(state, cfg).includes(variety)) return fail('varietyLocked')
   const price = buildingPrice(state, type, cfg, variety)
   if (state.coins < price) return fail('notEnoughCoins')
+  const stop = blocked(state, price, cfg, type === 'hive' || type === 'flower' ? type : undefined)
+  if (stop) return stop
 
   state.coins -= price
   if (type === 'hive')
@@ -144,6 +170,8 @@ export function unlockPlot(state: GameState, plotId: string, cfg: Config = CONFI
   if (nextPlot(state) !== plot) return fail('plotNotAdjacent')
   const price = gladePrice(cfg, plot.id)
   if (state.coins < price) return fail('notEnoughCoins')
+  const stop = blocked(state, price, cfg)
+  if (stop) return stop
 
   state.coins -= price
   plot.unlocked = true
@@ -169,6 +197,8 @@ export function upgradeHive(state: GameState, hiveId: Id, cfg: Config = CONFIG):
   const price = upgradePrice(hive, cfg)
   if (price === null) return fail('maxLevel')
   if (state.coins < price) return fail('notEnoughCoins')
+  const stop = blocked(state, price, cfg)
+  if (stop) return stop
   state.coins -= price
   hive.level += 1
   emit(state, { type: 'upgraded', hiveId })
@@ -182,6 +212,8 @@ export function upgradeBed(state: GameState, flowerId: Id, cfg: Config = CONFIG)
   const price = bedUpgradePrice(cfg, flower, state.flowers)
   if (price === null) return fail('maxLevel')
   if (state.coins < price) return fail('notEnoughCoins')
+  const stop = blocked(state, price, cfg)
+  if (stop) return stop
   state.coins -= price
   const before = bedCapacity(cfg, flower)
   flower.level += 1
@@ -197,6 +229,8 @@ export function upgradeWorkshop(state: GameState, kind: WorkshopKind, cfg: Confi
   const price = workshopUpgradePrice(cfg, kind, workshop.level)
   if (price === null) return fail('maxLevel')
   if (state.coins < price) return fail('notEnoughCoins')
+  const stop = blocked(state, price, cfg)
+  if (stop) return stop
   state.coins -= price
   workshop.level += 1
   emit(state, { type: 'workshopUpgraded', kind })
@@ -242,6 +276,8 @@ export function upgradeWell(state: GameState, cfg: Config = CONFIG): CommandResu
   const price = wellPrice(cfg, state.wellLevel)
   if (price === null) return fail('maxLevel')
   if (state.coins < price) return fail('notEnoughCoins')
+  const stop = blocked(state, price, cfg)
+  if (stop) return stop
   state.coins -= price
   state.wellLevel += 1
   return ok()

@@ -5,6 +5,8 @@ export const misc: Messages['misc'] = {
     notEnoughCoins: 'Moedas insuficientes',
     hiveFull: 'A colmeia está cheia — melhore-a para caber mais abelhas',
     needFlower: 'Primeiro construa um canteiro',
+    needBee: 'Primeiro adicione uma abelha',
+    needHive: 'Primeiro construa uma colmeia',
     slotTaken: 'Este local já está ocupado',
     slotLocked: 'Abra esta clareira primeiro',
     wrongSlot: 'Este local é para outra construção',

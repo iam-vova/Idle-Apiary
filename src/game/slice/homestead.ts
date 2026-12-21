@@ -217,6 +217,7 @@ export function orderTask(s: Homestead, kind: 'harvest' | 'water', id: number, o
 /** Доска ставится сразу после покупки. Задача 'board' осталась для старых сохранений, где доску ещё несут. */
 export function buildBoard(s: Homestead) {
   if (s.board || boardPending(s) || availableCoins(s) < SLICE_RULES.boardPrice) return false
+  if (commands.starterBlock(s.game, SLICE_RULES.boardPrice, s.config)) return false
   s.game.coins -= SLICE_RULES.boardPrice
   s.board = true
   log(s, 'Доска готова. Есть новые объявления!')
@@ -228,6 +229,7 @@ export const boardUpgradePrice = (s: Homestead) =>
 export function upgradeBoard(s: Homestead) {
   const price = boardUpgradePrice(s)
   if (price === null || boardPending(s) || availableCoins(s) < price) return false
+  if (commands.starterBlock(s.game, price, s.config)) return false
   s.game.coins -= price
   s.boardLevel++
   refreshOffers(s)
