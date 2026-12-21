@@ -64,6 +64,10 @@
       height: 100%;
       background: #f6b93b;
     }
+    // коллекция собрана целиком — полоса зелёная
+    &--done span {
+      background: #6f9a45;
+    }
   }
   &__close {
     display: grid;
@@ -323,11 +327,18 @@
     &__window {
       width: 100%;
     }
+    // три колонки: значки крупнее; место из компонента (под пять колонок) не действует — заголовок раздела
+    // во всю ширину, значки идут по три в ряд
     &__body {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 2px;
     }
+    &__group h3,
+    &__group li {
+      grid-area: auto !important;
+    }
     &__group h3 {
+      grid-column: 1 / -1 !important;
       margin: 4px 0 0 2px;
       font-size: 10px;
       letter-spacing: 0.03em;
@@ -337,7 +348,7 @@
       padding: 3px 1px 4px;
     }
     &__icon {
-      width: min(48px, 100%);
+      width: min(64px, 100%);
       height: auto;
       aspect-ratio: 1;
       border-radius: 11px;
@@ -353,7 +364,7 @@
     }
     &__title {
       max-width: 100%;
-      font-size: 10px;
+      font-size: 11px;
       overflow-wrap: anywhere;
       hyphens: auto;
     }

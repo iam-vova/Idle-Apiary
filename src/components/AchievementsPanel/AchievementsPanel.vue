@@ -137,6 +137,7 @@ function unpin() {
         <span>{{ t('orders.achievementsPanel.total', { opened, total: badges.length }) }}</span>
         <span
           class="achievements-panel__total-bar"
+          :class="{ 'achievements-panel__total-bar--done': opened === badges.length }"
           role="progressbar"
           :aria-valuenow="opened"
           aria-valuemin="0"
