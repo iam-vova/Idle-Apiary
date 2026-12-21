@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import keeper from '../../assets/onboarding/keeper.webp'
+import keeper from '../../assets/onboarding/keeper-portrait.webp'
 
 /**
  * Подсказка обучения поверх игры: кольцо вокруг подсвеченного элемента (кнопка, строка магазина, значок или стрелка
@@ -173,7 +173,9 @@ function search() {
             : y - pad,
     ),
   }
-  current = { el: target, left: Math.round(r.left), top: Math.round(r.top) }
+  // follow() сравнивает с рамкой самой цели (без счётчика) — иначе кольцо съезжало бы на высоту счётчика
+  const own = target.getBoundingClientRect()
+  current = { el: target, left: Math.round(own.left), top: Math.round(own.top) }
   const b = box.value
   if (!b || (Object.keys(next) as (keyof Box)[]).some((k) => b[k] !== next[k])) box.value = next
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import keeper from '../../assets/onboarding/keeper.webp'
+import keeper from '../../assets/onboarding/keeper-portrait.webp'
 import { useLocale } from '../../composables/useLocale'
 
 /** Приветствие пасечника в начале истории: кто он, какая цель и первое действие. */

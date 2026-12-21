@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import keeper from '../../assets/onboarding/keeper.webp'
+import keeper from '../../assets/onboarding/keeper-portrait.webp'
 import { useLocale } from '../../composables/useLocale'
 
 /** Короткая реплика пасечника внизу экрана: новая глава или механика. Игру не останавливает. */
