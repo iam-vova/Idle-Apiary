@@ -1189,7 +1189,7 @@ const jarFinale = ref<{ time: string; best: string; record: boolean } | null>(nu
 function finishJar() {
   const before = records.value[GOAL]?.bestMs
   records.value = recordFinish(GOAL, session.elapsedMs)
-  sfx.festival()
+  sfx.finale()
   // Итог запоминается в момент наполнения. Банка: полюбоваться полной банкой, потом итоги. Статуя: детали готовы,
   // итоги — после снятия покрывала (revealMasterpiece).
   jarResult = {
@@ -1441,7 +1441,7 @@ function goalFinale() {
   goalFinaleTimer = setTimeout(showJarFinale, GOAL_FINALE_MS)
 }
 function revealMasterpiece() {
-  statueAct(revealStatue(session.game), sfx.festival)
+  statueAct(revealStatue(session.game), sfx.finale)
   goalFinale()
 }
 function changeShare(value: number) {
