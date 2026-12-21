@@ -37,6 +37,14 @@ const key = (s: BlenderProduction) =>
   ])
 
 describe('Начало кампании: без тупика', () => {
+  it('когда улей, пчела и цветник есть, запас не нужен — даже если покупка дороже монет', async () => {
+    const { starterBlock } = await import('../game/commands/commands')
+    const s = createBlenderProduction(true)
+    buildBlenderHive(s)
+    purchaseBlenderUpgrade(s, { kind: 'bee', hiveId: s.game.hives[0]!.id })
+    buildBlenderBed(s)
+    expect(starterBlock(s.game, 1e6)).toBeNull()
+  })
   it('никакой порядок покупок не оставляет без улья, пчелы или цветника', () => {
     const seen = new Set<string>()
     const stuck: string[] = []

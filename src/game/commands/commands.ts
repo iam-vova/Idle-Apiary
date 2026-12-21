@@ -83,6 +83,8 @@ export function starterBlock(
   if (!state.hives.length && buying !== 'hive') missing.push(['hive', hivePrice(state, cfg)])
   if (!state.bees.length && buying !== 'bee') missing.push(['bee', cfg.prices.beeBase])
   if (!state.flowers.length && buying !== 'flower') missing.push(['flower', buildingPrice(state, 'flower', cfg)])
+  // всё есть — запас не нужен (а нехватку на саму покупку проверяют сами команды)
+  if (!missing.length) return null
   const reserve = missing.reduce((sum, [, p]) => sum + p, 0)
   return state.coins - price < reserve ? (missing.find(([link]) => link === 'flower')?.[0] ?? missing[0]![0]) : null
 }
