@@ -6,7 +6,7 @@ import { hiveThroughput } from './hive-status'
 import { t, type MessageKey } from '../i18n'
 import { orders as ruOrders } from '../i18n/locales/ru/orders'
 
-/** Отметки статуи и что они открывают. У банки отметки — награды (JAR_REWARDS), развитие открыто сразу. */
+/** Отметки банки и статуи: что они открывают. */
 export const JAR_MILESTONES = JAR_UNLOCKS.filter((u) => u.at > 0)
 
 /** Что откроет отметка — плитками со значком постройки: разница потолков с предыдущей отметкой. */
@@ -83,10 +83,9 @@ export function jarUnlockItems(at: number): JarUnlockItem[] {
   return items
 }
 
-const milestonesOf = (statue: boolean): readonly { at: number; text: string }[] =>
-  statue ? JAR_MILESTONES : JAR_REWARDS
-/** Плитки отметки: у банки — награда, у статуи — открытые постройки. */
-export const milestoneItems = (statue: boolean, at: number) => (statue ? jarUnlockItems(at) : jarRewardItems(at))
+const milestonesOf = (_statue: boolean): readonly { at: number; text: string }[] => JAR_MILESTONES
+/** Плитки отметки: открытые постройки и уровни. */
+export const milestoneItems = (_statue: boolean, at: number) => jarUnlockItems(at)
 
 /**
  * Карточка большой банки: сколько налито, куда идёт мёд и что откроется дальше.
@@ -112,7 +111,7 @@ export function jarView(game: GameState, cfg: Config = CONFIG) {
     coinsPerMin: honeyPerMin * (1 - jar.share) * price,
     done: jar.filled >= target,
     caps: goalCapsOf(fill, !!game.statue),
-    /** Отметки на шкале: у банки — награды, у статуи — открытия построек. */
+    /** Отметки на шкале — открытия построек. */
     milestones: milestonesOf(!!jar.wax),
     next: milestonesOf(!!jar.wax).find((m) => fill < m.at) ?? null,
     /** Минут до следующей отметки при текущем темпе; null — отметок не осталось или мёд в банку не идёт. */

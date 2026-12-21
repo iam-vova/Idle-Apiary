@@ -64,14 +64,9 @@ export function jarCaps(fill: number): JarCaps {
   return Object.assign({}, ...JAR_UNLOCKS.filter((u) => fill >= u.at).map((u) => u.caps)) as JarCaps
 }
 
-/**
- * «Большая банка»: развитие открыто сразу — его ограничивают только монеты, банка — финальная цель. Отметки
- * открытий (JAR_UNLOCKS) остались у «Воскового шедевра».
- */
-export const JAR_OPEN_CAPS: JarCaps = jarCaps(1)
-/** Потолки построек сценария: у банки — все сразу, у статуи — по отметкам (и без медогонки). */
+/** Потолки построек сценария по отметкам наполнения; у статуи — без медогонки. */
 export const goalCapsOf = (fill: number, statue: boolean): JarCaps =>
-  statue ? { ...jarCaps(fill), extractor: 0 } : JAR_OPEN_CAPS
+  statue ? { ...jarCaps(fill), extractor: 0 } : jarCaps(fill)
 
 /**
  * Награды банки: отметки не открывают, а одаривают — выгодно частично наполнить банку, забрать награду
@@ -92,10 +87,18 @@ export const JAR_REWARDS: readonly JarReward[] = [
   { at: 0.7, text: 'золотая сота: мёда ×2 на 2 минуты', boost: 120 },
 ]
 
-/** Выдать награды за пройденные отметки банки (каждую — один раз). Статуе наград нет. */
+/**
+ * Выдать награды за пройденные отметки банки (каждую — один раз). Выключено: отметки снова открывают постройки
+ * (JAR_UNLOCKS), награды поверх них путали шкалу. Включить — JAR_REWARDS_ON.
+ */
+const JAR_REWARDS_ON = false
 export function grantJarRewards(state: GameState, cfg: Config = CONFIG) {
   const jar = state.jar
   if (!jar || jar.wax) return
+  if (!JAR_REWARDS_ON) {
+    jar.rewarded ??= 0
+    return
+  }
   let i = jar.rewarded ?? 0
   while (i < JAR_REWARDS.length && jar.filled >= JAR_REWARDS[i]!.at * JAR_RULES.target) {
     const r = JAR_REWARDS[i]!

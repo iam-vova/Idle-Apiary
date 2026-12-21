@@ -106,10 +106,7 @@ const nextIn = computed(() => {
         :class="{ 'is-leaving': opened.leaving }"
       >
         <header>
-          <small>
-            {{ jar.statue ? t('orders.jarPanel.opened') : t('orders.jarPanel.rewardTaken') }} ·
-            {{ Math.round(opened.at * 100) }}%
-          </small>
+          <small>{{ t('orders.jarPanel.opened') }} · {{ Math.round(opened.at * 100) }}%</small>
         </header>
         <ul>
           <li
@@ -132,10 +129,7 @@ const nextIn = computed(() => {
       </section>
       <section v-else-if="jar.next && !jar.done" class="game-panel__advice jar-panel__next jar-panel__next--fade">
         <header>
-          <small>
-            {{ jar.statue ? t('orders.jarPanel.nextUnlock') : t('orders.jarPanel.nextReward') }} ·
-            {{ Math.round(jar.next.at * 100) }}%
-          </small>
+          <small>{{ t('orders.jarPanel.nextUnlock') }} · {{ Math.round(jar.next.at * 100) }}%</small>
           <small v-if="nextIn">{{ nextIn }}</small>
         </header>
         <ul>

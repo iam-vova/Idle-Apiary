@@ -47,7 +47,7 @@ import {
   setJarShare,
 } from '../../services/jar-production'
 import { decodeJar, encodeJar } from '../../services/jar-save'
-import { jarView } from '../../view-models/jar-view'
+import { jarMilestoneText, jarView } from '../../view-models/jar-view'
 import { goalCapsOf, grantJarRewards } from '../../game/slice/jar'
 import JarCard from '../JarCard/JarCard.vue'
 import JarPanel from '../JarPanel/JarPanel.vue'
@@ -1194,8 +1194,8 @@ function noteJarUnlock() {
   if (!passed.length) return
   sfx.confetti()
   scene?.celebrate('festival')
-  const text = passed.map((m) => m.text).join(', ')
-  jarUnlocked.value = jar.value.statue ? text[0]!.toUpperCase() + text.slice(1) : t('hud.pilot.jarReward', { text })
+  const text = passed.map((m) => jarMilestoneText(m.text)).join(', ')
+  jarUnlocked.value = text[0]!.toUpperCase() + text.slice(1)
   clearTimeout(jarUnlockTimer)
   jarUnlockTimer = setTimeout(() => (jarUnlocked.value = ''), 6000)
 }
