@@ -37,6 +37,8 @@ const pips = computed(() => ({
   label: t('hive.level'),
   hint: t('hive.panel.levelHint'),
 }))
+/** Мёд продаётся вручную: лавки ещё нет или в ней включена ручная продажа — в улье запас и кнопка «Продать». */
+const handSale = computed(() => !props.farm.shopOwned || props.farm.shopManual)
 const full = computed(() => props.farm.crew >= props.farm.crewMax)
 /** Улей на максимуме и полон: улучшать нечего — раздел скрыт. */
 const done = computed(() => full.value && props.farm.hiveUpgrade === null)
@@ -108,12 +110,12 @@ onBeforeUnmount(() => clearTimeout(adviceTimer))
           <b>{{ farm.crew }}</b>
           <small>{{ t('hive.panel.beesOf', { max: String(farm.crewMax) }) }}</small>
         </div>
-        <div v-if="farm.crew && farm.shopOwned" :title="t('hive.panel.rateTitle')">
+        <div v-if="farm.crew && !handSale" :title="t('hive.panel.rateTitle')">
           <i class="game-icon" :class="`game-icon--honey-${farm.hiveVariety}`" aria-hidden="true"></i>
           <b>{{ perMinute(farm.honeyPerMin) }}</b>
           <small>{{ t('hive.panel.rateUnit') }}</small>
         </div>
-        <div v-if="!farm.shopOwned" :title="t('hive.panel.honeyTitle')">
+        <div v-if="handSale" :title="t('hive.panel.honeyTitle')">
           <i class="game-icon" :class="`game-icon--honey-${farm.hiveVariety}`" aria-hidden="true"></i>
           <b>{{ farm.honey }}</b>
           <small>{{ t('hive.panel.honeyOf', { max: String(farm.honeyMax) }) }}</small>
@@ -159,7 +161,7 @@ onBeforeUnmount(() => clearTimeout(adviceTimer))
       </div>
 
       <button
-        v-if="!farm.shopOwned"
+        v-if="handSale"
         class="game-button game-button--primary game-button--wide"
         :class="{ 'game-button--hint': hint === 'harvest' }"
         :disabled="!ready || farm.honey === 0"
