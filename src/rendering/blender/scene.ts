@@ -1821,9 +1821,8 @@ export async function createBlenderScene(
   const jarSkip = new Set(['shadow', 'glass-sheen'])
   // стекло банки полупрозрачное: за ним немного видно траву и подставку
   const JAR_GLASS = { 'jar-back': 0.55, glass: 0.6 }
-  // ниже верха подставки стекло непрозрачное — иначе сквозь него проступает подставка полосой
-  const JAR_GLASS_BOTTOM = { attachment: 'vessel', alpha: 1, clipY: 469 }
-  const JAR_GLASS_EMPTY = { attachment: 'vessel', alpha: 1, clipY: 2000 }
+  // заднее стекло непрозрачное целиком: сквозь полупрозрачное проступала подставка, а обрез по её верху давал полосу над мёдом
+  const JAR_GLASS_BACK = { attachment: 'vessel', alpha: 1 }
   function drawGoal() {
     if (!goalSpine || !goalAnchor || !production || jarFill === null) return
     const at = { x: goalAnchor[0], y: goalAnchor[1], scale: goalScale }
@@ -1837,8 +1836,7 @@ export async function createBlenderScene(
       const honey = honeyPose(jarShown)
       drawSpine('festival', goalSpine.data, goalSpine.page, name, time, at, jarSkip, undefined, {
         ...honey,
-        // пустая банка: заднее стекло целиком непрозрачное — иначе за ним подставка обрезана прямой линией
-        blend: { ...honey.blend, 'jar-back': jarShown > 0 ? JAR_GLASS_BOTTOM : JAR_GLASS_EMPTY },
+        blend: { ...honey.blend, 'jar-back': JAR_GLASS_BACK },
         alpha: JAR_GLASS,
       })
       return
