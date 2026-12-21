@@ -226,6 +226,7 @@ export const hud: Messages['hud'] = {
     },
     waxMissed: 'Wosk minął znaczniki — tym razem bez towaru',
     waxSold: 'Towar sprzedany, monety: +{coins}',
+    waxToStatue: 'Sztabki do posągu: +{n}',
     waxCandles: 'świece +{n}',
     waxBars: 'kostki +{n}',
     waxStored: 'Do magazynu topiarki: {got}',

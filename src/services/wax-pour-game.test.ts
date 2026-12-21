@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   WAX_POURS,
+  waxStatueBars,
   createWaxPour,
   currentPour,
   stepWaxPour,
@@ -52,5 +53,13 @@ describe('мини-игра «Отливка воска»', () => {
     expect(waxItems(s)).toEqual({ candle: 3, bar: 0 })
     set('bar', 0.95)
     expect(waxItems(s)).toEqual({ candle: 3, bar: 2 })
+  })
+})
+
+describe('бруски к статуе', () => {
+  it('всё мимо — ничего; иначе от двух брусков и больше при точной заливке', () => {
+    expect(waxStatueBars(0, 10)).toBe(0)
+    expect(waxStatueBars(0.01, 0)).toBe(2)
+    expect(waxStatueBars(1, 10)).toBeGreaterThan(waxStatueBars(0.3, 10))
   })
 })

@@ -21,6 +21,7 @@ import {
   stepWaxPour,
   waxCoins,
   waxItems,
+  waxStatueBars,
   type WaxItem,
   waxDone,
   waxScore,
@@ -31,14 +32,16 @@ import {
 /**
  * Окно мини-игры «Отливка воска»: верстак с формой и ковшом — зажми, и льётся расплавленный воск; отпусти у зелёной
  * отметки. В конце готовые изделия встают на стол.
- * Три формы подряд (круглая, брусок, сота). Награда — чем точнее, тем больше: в «Восковом шедевре» свечи сразу
- * продаются (coins), в кампании — изделия на склад воскоплавки для заказов (goods).
+ * Три формы подряд (круглая, брусок, сота). Награда — чем точнее, тем больше: в «Восковом шедевре» — бруски к статуе
+ * (bars, из любой формы), в кампании — изделия на склад воскоплавки для заказов (goods).
  * finish — со средней точностью (0…1); закрыть до первого нажатия — без награды, значок остаётся.
  */
 const props = defineProps<{
-  reward: 'coins' | 'goods'
+  reward: 'coins' | 'goods' | 'bars'
   /** Доход пасеки в минуту: от него цена свечей. */
   incomePerMin: number
+  /** Брусков в минуту у статуи: от него бруски за мини-игру. */
+  barsPerMin?: number
 }>()
 const emit = defineEmits<{ finish: [score: number, items: Record<WaxItem, number>]; close: [] }>()
 const { t } = useLocale()
@@ -54,8 +57,17 @@ const items = computed(() => waxItems(game))
 const itemsTotal = computed(() => items.value.candle + items.value.bar)
 /** Награда — растёт на глазах: монеты за проданные изделия или их число на склад. */
 const amount = computed(() =>
-  itemsTotal.value <= 0 ? 0 : props.reward === 'coins' ? waxCoins(score.value, props.incomePerMin) : itemsTotal.value,
+  itemsTotal.value <= 0
+    ? 0
+    : props.reward === 'coins'
+      ? waxCoins(score.value, props.incomePerMin)
+      : props.reward === 'bars'
+        ? waxStatueBars(score.value, props.barsPerMin ?? 0)
+        : itemsTotal.value,
 )
+/** У статуи из любой формы выходят бруски: в плашке один счётчик брусков. */
+const BARS = props.reward === 'bars'
+const chipItems = BARS ? (['bar'] as const) : (['candle', 'bar'] as const)
 
 // --- диорама (Spine): верстак, форма по скину, ковш со струёй; после трёх форм — набор изделий на столе ---
 /** Названия форм — в словаре misc.waxPour.molds по ключу формы. */
@@ -108,7 +120,7 @@ const windowEl = ref<HTMLElement | null>(null)
 const chipIcons = reactive<Partial<Record<WaxItem, HTMLImageElement | null>>>({})
 const flights = ref<{ id: number; x: number; y: number; dx: number; dy: number; icon: string }[]>([])
 const shown = reactive<Record<WaxItem, number>>({ candle: 0, bar: 0 })
-const catchUp = () => Object.assign(shown, items.value)
+const catchUp = () => Object.assign(shown, BARS ? { candle: 0, bar: amount.value } : items.value)
 let flightId = 0
 let flownFor = -1
 /** Высота изделия над началом скелета (ед.): готовое стоит на месте формы. */
@@ -177,7 +189,7 @@ function draw(dt: number) {
   else clipTime = Math.min(clipTime, duration) // success, overflow, finish — замирают на последнем кадре
   if (clip === 'success' && clipTime >= duration && flownFor !== game.index) {
     flownFor = game.index
-    flyProduct(WAX_ITEM[pour.value.mold])
+    flyProduct(BARS ? 'bar' : WAX_ITEM[pour.value.mold])
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, STAGE_W, STAGE_H)
@@ -323,7 +335,7 @@ function close() {
         :class="{ 'wax-pour-game__reward--live': shown.candle + shown.bar > 0 }"
         :aria-label="t('misc.waxPour.rewardLabel', { candle: shown.candle, bar: shown.bar })"
       >
-        <span v-for="item in ['candle', 'bar'] as const" :key="item" class="wax-pour-game__reward-item">
+        <span v-for="item in chipItems" :key="item" class="wax-pour-game__reward-item">
           <img
             :ref="(el) => (chipIcons[item] = el as HTMLImageElement | null)"
             :key="`${item}${shown[item]}`"
@@ -352,7 +364,15 @@ function close() {
         class="game-button game-button--build game-button--wide wax-pour-game__done"
         @click="emit('finish', score, items)"
       >
-        {{ amount <= 0 ? t('common.close') : reward === 'coins' ? t('misc.waxPour.sell') : t('misc.waxPour.store') }}
+        {{
+          amount <= 0
+            ? t('common.close')
+            : reward === 'coins'
+              ? t('misc.waxPour.sell')
+              : reward === 'bars'
+                ? t('misc.waxPour.toStatue')
+                : t('misc.waxPour.store')
+        }}
       </button>
     </section>
   </div>

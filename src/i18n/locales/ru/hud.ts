@@ -225,6 +225,7 @@ export const hud = {
     },
     waxMissed: 'Воск застыл мимо меток — в этот раз без изделий',
     waxSold: 'Изделия проданы: +{coins} монет',
+    waxToStatue: 'Бруски к статуе: +{n}',
     waxCandles: 'свечи +{n}',
     waxBars: 'бруски +{n}',
     waxStored: 'На склад воскоплавки: {got}',

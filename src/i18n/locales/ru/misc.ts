@@ -71,6 +71,7 @@ export const misc = {
     rewardLabel: 'Свечи: {candle}, бруски: {bar}',
     sell: 'Продать изделия',
     store: 'Забрать на склад',
+    toStatue: 'Отдать статуе',
   },
   crank: {
     title: 'Медогонка',

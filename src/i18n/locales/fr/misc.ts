@@ -72,6 +72,7 @@ export const misc: Messages['misc'] = {
     rewardLabel: 'Bougies\u00a0: {candle}, pains de cire\u00a0: {bar}',
     sell: 'Vendre les produits',
     store: 'Mettre en réserve',
+    toStatue: 'Donner à la statue',
   },
   crank: {
     title: 'Extracteur à miel',

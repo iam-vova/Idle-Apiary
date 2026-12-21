@@ -115,7 +115,7 @@ import GoldenComb from '../GoldenComb/GoldenComb.vue'
 import MiniGameBadge from '../MiniGameBadge/MiniGameBadge.vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import WaxPourGame from '../WaxPourGame/WaxPourGame.vue'
-import { waxCoins, type WaxItem } from '../../services/wax-pour-game'
+import { waxStatueBars, type WaxItem } from '../../services/wax-pour-game'
 import { grantWaxGoods } from '../../game/slice/melter'
 import CrankGame from '../CrankGame/CrankGame.vue'
 import { CRANK_COOLDOWN_SEC, CRANK_FIRST_SEC, crankBoostSec } from '../../services/crank-game'
@@ -1329,17 +1329,15 @@ function miniPlayed(kind: MiniGame) {
   miniReady[kind] = false
   miniAt[kind] = session.game.time + CRANK_COOLDOWN_SEC
 }
-/** Отливка воска: у статуи изделия сразу продаются; в кампании свечи и бруски ложатся на склад воскоплавки. */
+/** Отливка воска: у статуи — бруски прямо к статуе; в кампании свечи и бруски ложатся на склад воскоплавки. */
 function finishWax(score: number, items: Record<WaxItem, number>) {
   miniPlayed('wax')
   if (!items.candle && !items.bar) say(t('hud.pilot.waxMissed'))
-  else if (SCENARIO === 'statue') {
-    const coins = waxCoins(score, farm.value.incomePerMin)
-    session.game.coins += coins
-    session.game.stats.coinsEarned += coins
-    sfx.coins(coins)
-    flyCoins(miniPoint.wax, coins)
-    say(t('hud.pilot.waxSold', { coins: String(coins) }))
+  else if (SCENARIO === 'statue' && session.game.statue) {
+    const bars = waxStatueBars(score, barsRate(session.game))
+    session.game.statue.bars = (session.game.statue.bars ?? 0) + bars
+    sfx.goldenComb()
+    say(t('hud.pilot.waxToStatue', { n: String(bars) }))
   } else {
     const candles = items.candle ? (grantWaxGoods(session.game, items.candle, 'candle')?.count ?? 0) : 0,
       bars = items.bar ? (grantWaxGoods(session.game, items.bar, 'bar')?.count ?? 0) : 0
@@ -2282,8 +2280,9 @@ onBeforeUnmount(() => {
     />
     <WaxPourGame
       v-if="miniOpen === 'wax'"
-      :reward="SCENARIO === 'statue' ? 'coins' : 'goods'"
+      :reward="SCENARIO === 'statue' ? 'bars' : 'goods'"
       :income-per-min="farm.incomePerMin"
+      :bars-per-min="SCENARIO === 'statue' && session.game.statue ? barsRate(session.game) : 0"
       @finish="finishWax"
       @close="miniOpen = null"
     />

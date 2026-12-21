@@ -224,6 +224,7 @@ export const hud: Messages['hud'] = {
     },
     waxMissed: 'Balmumu işaretleri tutturamadı — bu sefer ürün yok',
     waxSold: 'Ürünler satıldı: +{coins} altın',
+    waxToStatue: 'Heykel için kalıp: +{n}',
     waxCandles: 'mum +{n}',
     waxBars: 'külçe +{n}',
     waxStored: 'Eritici deposuna: {got}',

@@ -225,6 +225,7 @@ export const hud: Messages['hud'] = {
     },
     waxMissed: 'La cire a raté les repères — pas de produits cette fois',
     waxSold: 'Produits vendus\u00a0: +{coins} pièces',
+    waxToStatue: 'Barres pour la statue\u00a0: +{n}',
     waxCandles: 'bougies +{n}',
     waxBars: 'pains +{n}',
     waxStored: 'En réserve au fondoir\u00a0: {got}',
