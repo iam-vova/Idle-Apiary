@@ -184,7 +184,7 @@ export const buildings: Messages['buildings'] = {
     saleMode: 'Modalità di vendita',
     auto: 'Vendita auto',
     manual: 'Manuale +15%',
-    manualText: 'Raccogli tu il miele dalle arnie. Guadagni il 15% in più.',
+    manualText: 'Raccogli tu il miele: il miele venduto rende il 15% in più.',
     autoText: 'La bottega raccoglie il miele dalle arnie e lo vende.',
     upgrades: 'Migliorie',
   },

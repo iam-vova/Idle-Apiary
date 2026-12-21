@@ -184,7 +184,7 @@ export const buildings: Messages['buildings'] = {
     saleMode: 'Satış modu',
     auto: 'Otomatik satış',
     manual: 'Elle +%15',
-    manualText: 'Balı kovanlardan kendin topla. %15 daha çok kazan.',
+    manualText: 'Balı kendin topla: satılan bal %15 daha değerli.',
     autoText: 'Dükkân balı kovanlardan toplar ve satar.',
     upgrades: 'Geliştirmeler',
   },

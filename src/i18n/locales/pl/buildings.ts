@@ -189,7 +189,7 @@ export const buildings: Messages['buildings'] = {
     saleMode: 'Tryb sprzedaży',
     auto: 'Autosprzedaż',
     manual: 'Ręcznie +15%',
-    manualText: 'Zbieraj miód z uli sam. Zarabiaj o 15% więcej.',
+    manualText: 'Zbieraj miód sam: sprzedany miód jest o 15% droższy.',
     autoText: 'Sklepik zbiera miód z uli i go sprzedaje.',
     upgrades: 'Ulepszenia',
   },
