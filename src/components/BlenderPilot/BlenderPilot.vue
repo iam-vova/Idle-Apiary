@@ -77,6 +77,7 @@ import FestivalShow from '../FestivalShow/FestivalShow.vue'
 import LoadingScreen from '../LoadingScreen/LoadingScreen.vue'
 import KeeperDialog from '../KeeperDialog/KeeperDialog.vue'
 import KeeperLine from '../KeeperLine/KeeperLine.vue'
+import ChapterBanner from '../ChapterBanner/ChapterBanner.vue'
 import KeeperPanel from '../KeeperPanel/KeeperPanel.vue'
 import HousePanel from '../HousePanel/HousePanel.vue'
 import { keeperAdvice, type AdviceTarget, type KeeperAdvice } from '../../view-models/blender-bottleneck'
@@ -668,9 +669,24 @@ function sayKeeper(id: string, text: string) {
   clearTimeout(keeperLineTimer)
   keeperLineTimer = setTimeout(() => (keeperLine.value = ''), 16000)
 }
+/** Глава пройдена: лента с названием, конфетти у дома и звук; реплика пасечника о новой главе — после ленты. */
+const chapterBanner = ref<{ chapter: number; name: string } | null>(null)
+const CHAPTER_BANNER_MS = 3200
+let chapterBannerTimer: ReturnType<typeof setTimeout> | undefined
 watch(chapterIndex, (next, before) => {
+  if (JAR || VALLEY_PLAYTEST || next <= before) return
+  const passed = chapters.value[before]
   const line = chapterLine(next)
-  if (!JAR && next > before && line) sayKeeper(`chapter-${next}`, line)
+  if (passed) {
+    chapterBanner.value = { chapter: before + 1, name: passed.name }
+    sfx.confetti()
+    scene?.celebrate('cottage')
+  }
+  clearTimeout(chapterBannerTimer)
+  chapterBannerTimer = setTimeout(() => {
+    chapterBanner.value = null
+    if (line) sayKeeper(`chapter-${next}`, line)
+  }, CHAPTER_BANNER_MS)
 })
 
 const coinPlate = ref<HTMLElement>()
@@ -1866,6 +1882,7 @@ watch(
 )
 onBeforeUnmount(() => {
   clearTimeout(goalFinaleTimer)
+  clearTimeout(chapterBannerTimer)
   clearTimeout(festivalIntro)
   cancelAnimationFrame(followFrame)
   clearTimeout(eventTimer)
@@ -2338,6 +2355,7 @@ onBeforeUnmount(() => {
       @achievements="achievementsOpen = true"
     />
     <TutorialCoach v-if="coach && root" :root="root" :text="coach.text" :dim="coach.dim" @away="focusHint" />
+    <ChapterBanner v-if="chapterBanner" :chapter="chapterBanner.chapter" :name="chapterBanner.name" />
     <KeeperLine v-if="keeperLine && !intro" :text="keeperLine" @close="keeperLine = ''" />
     <KeeperDialog
       v-if="intro && ready && !scenarioMenu"

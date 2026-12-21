@@ -138,6 +138,7 @@ export const hud: Messages['hud'] = {
       text: 'Die Bienen bringen Wachs, und daraus formen wir eine Statue. Sockel, Werkstatt und Teile findest du in der Karte oben links.',
     },
   },
+  chapterDone: 'Kapitel {chapter} geschafft',
   chapters: {
     c1: 'Zeit, Kundschaft zu finden! Stell ein Anschlagbrett auf — darüber kommen Honigaufträge rein.',
     c2: 'Die Imkerei wächst: hol mehr Bienen, bau Stöcke aus, nimm größere Aufträge an. Eine Honigschleuder beschleunigt die Verarbeitung.',

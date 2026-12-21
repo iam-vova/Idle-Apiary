@@ -138,6 +138,7 @@ export const hud: Messages['hud'] = {
       text: 'As abelhas trarão cera, e com ela esculpiremos uma estátua. Pedestal, oficina e peças estão no cartão do canto superior esquerdo.',
     },
   },
+  chapterDone: 'Capítulo {chapter} concluído',
   chapters: {
     c1: 'Hora de encontrar compradores! Coloque um quadro de pedidos — os pedidos de mel chegam por ele.',
     c2: 'O apiário está crescendo: adicione abelhas, melhore colmeias, aceite pedidos maiores. Uma centrífuga acelera o processamento.',

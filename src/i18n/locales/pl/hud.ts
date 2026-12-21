@@ -138,6 +138,7 @@ export const hud: Messages['hud'] = {
       text: 'Pszczoły przyniosą wosk, a my wyrzeźbimy z niego posąg. Cokół, warsztat i części są na karcie w lewym górnym rogu.',
     },
   },
+  chapterDone: 'Rozdział {chapter} ukończony',
   chapters: {
     c1: 'Czas znaleźć klientów! Postaw tablicę zamówień — przez nią przychodzą zamówienia na miód.',
     c2: 'Pasieka rośnie: dodawaj pszczoły, ulepszaj ule, bierz większe zamówienia. Miodarka przyspieszy przetwarzanie.',

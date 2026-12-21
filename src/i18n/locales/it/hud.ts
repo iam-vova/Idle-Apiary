@@ -138,6 +138,7 @@ export const hud: Messages['hud'] = {
       text: 'Le api porteranno la cera e noi ci scolpiremo una statua. Piedistallo, laboratorio e parti sono nella scheda in alto a sinistra.',
     },
   },
+  chapterDone: 'Capitolo {chapter} completato',
   chapters: {
     c1: 'È ora di trovare clienti! Monta una bacheca: è da lì che arrivano gli ordini di miele.',
     c2: 'L’apiario cresce: aggiungi api, migliora le arnie, accetta ordini più grandi. Uno smielatore velocizzerà la lavorazione.',

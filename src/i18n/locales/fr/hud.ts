@@ -139,6 +139,7 @@ export const hud: Messages['hud'] = {
       text: 'Les abeilles apporteront de la cire, et on en sculptera une statue. Le socle, l’atelier et les pièces sont dans la carte en haut à gauche.',
     },
   },
+  chapterDone: 'Chapitre {chapter} terminé',
   chapters: {
     c1: 'Il est temps de trouver des clients\u00a0! Installe un panneau des commandes — les commandes de miel arrivent par là.',
     c2: 'Le rucher grandit\u00a0: ajoute des abeilles, améliore les ruches, prends de plus grosses commandes. Un extracteur accélérera la transformation.',

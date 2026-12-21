@@ -138,6 +138,7 @@ export const hud: Messages['hud'] = {
       text: 'Arılar balmumu getirecek, biz de ondan bir heykel yontacağız. Kaide, atölye ve parçalar sol üstteki kartta.',
     },
   },
+  chapterDone: 'Bölüm {chapter} tamamlandı',
   chapters: {
     c1: 'Alıcı bulma zamanı! Bir ilan panosu kur — bal siparişleri onun üzerinden gelir.',
     c2: 'Arılık büyüyor: arı ekle, kovanları geliştir, büyük siparişler al. Süzme makinesi işlemeyi hızlandırır.',

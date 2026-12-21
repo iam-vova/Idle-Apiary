@@ -138,6 +138,7 @@ export const hud: Messages['hud'] = {
       text: 'Las abejas traerán cera y con ella esculpiremos una estatua. El pedestal, el taller y las piezas están en la tarjeta de arriba a la izquierda.',
     },
   },
+  chapterDone: 'Capítulo {chapter} completado',
   chapters: {
     c1: '¡Hora de buscar compradores! Pon un tablón de pedidos: por él llegan los pedidos de miel.',
     c2: 'El colmenar crece: añade abejas, mejora colmenas y acepta pedidos más grandes. Un extractor acelerará el procesado.',

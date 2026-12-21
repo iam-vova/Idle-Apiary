@@ -138,6 +138,7 @@ export const hud: Messages['hud'] = {
       text: 'The bees will bring wax, and we’ll sculpt a statue from it. Pedestal, workshop and parts are in the card at the top left.',
     },
   },
+  chapterDone: 'Chapter {chapter} complete',
   chapters: {
     c1: 'Time to find buyers! Put up an order board — honey orders come in through it.',
     c2: 'The apiary is growing: add bees, upgrade hives, take bigger orders. An extractor will speed up processing.',
