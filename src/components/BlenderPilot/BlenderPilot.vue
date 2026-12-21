@@ -452,7 +452,7 @@ let festivalIntro: ReturnType<typeof setTimeout> | undefined
 function startFestivalIntro() {
   if (festivalIntro) return
   closePanel()
-  sfx.expand()
+  sfx.confetti()
   scene?.focusPlace('festival', 1.8)
   scene?.celebrate('festival')
   say(t('hud.pilot.festivalReady'))
@@ -698,7 +698,7 @@ let jarSalesAt = 0
 function showJarSales(events: GameEvent[], now: number) {
   for (const e of events)
     if (e.type === 'statuePart') {
-      sfx.expand()
+      sfx.confetti()
       scene?.celebrate('festival')
       say(t('hud.pilot.notices.partDone', { title: partOf(e.part).title }))
     }
@@ -1167,7 +1167,7 @@ function noteJarUnlock() {
   // несколько отметок за раз (крупный сбор) — одно уведомление и один звук на все
   const passed = jar.value.milestones.filter((m) => before < m.at * target && after >= m.at * target)
   if (!passed.length) return
-  sfx.expand()
+  sfx.confetti()
   scene?.celebrate('festival')
   const text = passed.map((m) => m.text).join(', ')
   jarUnlocked.value = jar.value.statue ? text[0]!.toUpperCase() + text.slice(1) : t('hud.pilot.jarReward', { text })
@@ -1189,7 +1189,7 @@ const jarFinale = ref<{ time: string; best: string; record: boolean } | null>(nu
 function finishJar() {
   const before = records.value[GOAL]?.bestMs
   records.value = recordFinish(GOAL, session.elapsedMs)
-  sfx.finale()
+  sfx.confetti()
   // Итог запоминается в момент наполнения. Банка: полюбоваться полной банкой, потом итоги. Статуя: детали готовы,
   // итоги — после снятия покрывала (revealMasterpiece).
   jarResult = {
@@ -1710,7 +1710,7 @@ function step(now: number) {
       // этап подготовки готов: конфетти над площадкой, пасечник радуется, и что дальше
       const done = FESTIVAL.steps[festivalStepBefore]!,
         next = FESTIVAL.steps[session.homestead.festivalStep]!
-      sfx.expand()
+      sfx.confetti()
       scene?.focusPlace('festival', 1.4)
       scene?.celebrate('festival')
       say(t('hud.pilot.stepDone', { done: done.title, next: next.title.toLowerCase() }))

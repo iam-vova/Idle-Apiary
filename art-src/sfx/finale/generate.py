@@ -27,6 +27,13 @@ VARIANTS = {
     'confetti-chime': 'confetti burst whoosh with bright glittering chimes and a playful pop',
     'celebration-drum': 'snare drum roll ending with a cymbal crash and party popper, festive',
     'pop-twinkle': 'cork pop and soft confetti rustle with tiny twinkling sparkles',
+    # радостные джинглы для конфетти
+    'joy-ukulele': 'happy upbeat victory jingle with ukulele strum, bright bells and hand claps, joyful celebration',
+    'joy-toy-piano': 'cheerful toy piano and glockenspiel celebration tune, playful and very happy, level complete',
+    'joy-whistle': 'joyful whistled melody with ukulele and tambourine, bouncy happy ending',
+    'joy-steel-drum': 'happy steel drum melody, festive and joyful short celebration',
+    'joy-pizzicato': 'cheerful bouncy pizzicato strings and xylophone celebration jingle, happy and playful',
+    'joy-bells-up': 'bright happy bells arpeggio jumping up with a sparkly cheerful finish, reward jingle',
 }
 
 def key():
