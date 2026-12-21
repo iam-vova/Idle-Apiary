@@ -712,7 +712,8 @@ function showJarSales(events: GameEvent[], now: number) {
   if (!jarSales.size || now - jarSalesAt < 1200) return
   jarSalesAt = now
   for (const [hiveId, sum] of jarSales) {
-    if (sum.coins > 0) flyCoins(hivePoint(hiveId), sum.coins)
+    // лавка продаёт сама — монеты летят без звона (раз в 1,2 с он утомляет); ручной сбор до лавки — со звоном
+    if (sum.coins > 0) flyCoins(hivePoint(hiveId), sum.coins, !!session.game.shop)
     jarHeld -= sum.toJar
     flyToJar(hiveId, sum.toJar)
   }
@@ -1187,17 +1188,20 @@ const jarFinale = ref<{ time: string; best: string; record: boolean } | null>(nu
 function finishJar() {
   const before = records.value[GOAL]?.bestMs
   records.value = recordFinish(GOAL, session.elapsedMs)
-  scene?.focusPlace('festival', 1.6)
-  // без толпы гостей: покупателей в сценариях нет
-  scene?.celebrate('festival')
   sfx.festival()
-  // Итог запоминается в момент наполнения; окно — по кнопке «Завершить сценарий» в карточке банки.
+  // Итог запоминается в момент наполнения. Банка: полюбоваться полной банкой, потом итоги. Статуя: детали готовы,
+  // итоги — после снятия покрывала (revealMasterpiece).
   jarResult = {
     time: formatPlayTime(session.elapsedMs),
     best: formatPlayTime(records.value[GOAL]!.bestMs),
     record: before === undefined || session.elapsedMs < before,
   }
-  openJar()
+  if (GOAL === 'jar') goalFinale()
+  else {
+    scene?.focusPlace('festival', 1.6)
+    scene?.celebrate('festival')
+    openJar()
+  }
   checkAchievements()
   persist()
 }
@@ -1424,11 +1428,20 @@ function statueAct(result: commands.CommandResult, sound: () => void = sfx.build
   } else sound()
   afterAction()
 }
-function revealMasterpiece() {
-  statueAct(revealStatue(session.game), sfx.festival)
+/** Сколько смотреть на открытую статую или полную банку, прежде чем выйдут итоги. */
+const GOAL_FINALE_MS = 8000
+let goalFinaleTimer: ReturnType<typeof setTimeout> | undefined
+/** Финал истории на карте: панель закрыта, камера на статуе или банке, конфетти; итоги — через паузу. */
+function goalFinale() {
+  closePanel()
   scene?.focusPlace('festival', 1.6)
   scene?.celebrate('festival')
-  setTimeout(showJarFinale, 2600)
+  clearTimeout(goalFinaleTimer)
+  goalFinaleTimer = setTimeout(showJarFinale, GOAL_FINALE_MS)
+}
+function revealMasterpiece() {
+  statueAct(revealStatue(session.game), sfx.festival)
+  goalFinale()
 }
 function changeShare(value: number) {
   setJarShare(session, value)
@@ -1822,6 +1835,7 @@ watch(
   (open) => open && takeAdvice(),
 )
 onBeforeUnmount(() => {
+  clearTimeout(goalFinaleTimer)
   clearTimeout(festivalIntro)
   cancelAnimationFrame(followFrame)
   clearTimeout(eventTimer)
