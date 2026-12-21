@@ -34,6 +34,7 @@ export const misc: Messages['misc'] = {
     crank: 'Minijogo: Centrífuga',
     wax: 'Minijogo: Fundição de cera',
     buyer: 'Comprador para um pacote',
+    partyIntro: 'Fogos + festival',
     party: 'Festival',
     wipe: 'Reset total (do zero)',
     startGroup: 'Começar um capítulo com sítio melhorado',

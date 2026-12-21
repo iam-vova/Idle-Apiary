@@ -34,6 +34,7 @@ export const misc: Messages['misc'] = {
     crank: 'Minigioco: Smielatore',
     wax: 'Minigioco: Colata di cera',
     buyer: 'Cliente per un pacco',
+    partyIntro: 'Fuochi + festa',
     party: 'Festa',
     wipe: 'Reset completo (da zero)',
     startGroup: 'Inizia un capitolo con la fattoria migliorata',

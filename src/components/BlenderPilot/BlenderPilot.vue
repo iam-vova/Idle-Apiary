@@ -440,6 +440,20 @@ const festivalShow = ref(false)
 /** Сколько длится вступление на карте перед роликом праздника: камера, конфетти, салют. */
 const FESTIVAL_INTRO_MS = 5200
 let festivalIntro: ReturnType<typeof setTimeout> | undefined
+/** Вступление к празднику на карте: камера на площадку, конфетти, салют и реплика — потом ролик. */
+function startFestivalIntro() {
+  if (festivalIntro) return
+  closePanel()
+  sfx.expand()
+  scene?.focusPlace('festival', 1.8)
+  scene?.celebrate('festival')
+  scene?.fireworks('festival', 9, sfx.firework)
+  say(t('hud.pilot.festivalReady'))
+  festivalIntro = setTimeout(() => {
+    festivalIntro = undefined
+    festivalShow.value = true
+  }, FESTIVAL_INTRO_MS)
+}
 function festivalShowEnd() {
   festivalShow.value = false
   finale.value = true
@@ -840,10 +854,11 @@ function cheat(kind: Cheat) {
     for (const key of Object.keys(localStorage)) if (key.startsWith('idle-apiary.')) localStorage.removeItem(key)
     return location.reload()
   }
-  if (kind === 'buyer' || kind === 'party') {
+  if (kind === 'buyer' || kind === 'party' || kind === 'partyIntro') {
     cheatsOpen.value = false
     if (kind === 'buyer' && !scene?.cheatBuyer()) say(t('hud.pilot.notices.noAtlases'))
     if (kind === 'party') festivalShow.value = true
+    if (kind === 'partyIntro') startFestivalIntro()
     return
   }
   if (kind === 'crank' || kind === 'wax') {
@@ -1630,16 +1645,7 @@ function step(now: number) {
       // поляне, после неё — итоги и титры. Без паузы переход в ролик был резким.
       records.value = recordFinish('apiary', session.elapsedMs)
       checkAchievements()
-      closePanel()
-      sfx.expand()
-      scene?.focusPlace('festival', 1.8)
-      scene?.celebrate('festival')
-      scene?.fireworks('festival', 9, sfx.firework)
-      say(t('hud.pilot.festivalReady'))
-      festivalIntro = setTimeout(() => {
-        festivalIntro = undefined
-        festivalShow.value = true
-      }, FESTIVAL_INTRO_MS)
+      startFestivalIntro()
     } else if (session.homestead.festivalStep > festivalStepBefore) {
       // этап подготовки готов: салют над площадкой, пасечник радуется, и что дальше
       const done = FESTIVAL.steps[festivalStepBefore]!,
