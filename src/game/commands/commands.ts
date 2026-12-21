@@ -31,6 +31,7 @@ export type CommandError =
   | 'wrongSlot'
   | 'notEnoughCoins'
   | 'hiveFull'
+  | 'needFlower'
   | 'alreadyBuilt'
   | 'plotUnlocked'
   | 'plotNotAdjacent'
@@ -61,6 +62,13 @@ export const beePrice = (state: GameState, cfg: Config = CONFIG, hiveId?: Id) =>
   return Math.ceil(cfg.prices.beeBase * cfg.prices.beeGrowth ** purchasedInHive)
 }
 
+/**
+ * Пчела на последние монеты до первого цветника — тупик: без нектара нет мёда, а на цветник уже не хватает.
+ * Пока цветников нет, пчёл продаём, только если после покупки останется на клевер.
+ */
+export const beeBlocksFirstBed = (state: GameState, price: number, cfg: Config = CONFIG) =>
+  state.flowers.length === 0 && state.coins - price < buildingPrice(state, 'flower', cfg)
+
 /** Первый и второй ульи стоят иначе, остальные — по базовой цене. */
 /** Цена улья. */
 export const hivePrice = (state: GameState, cfg: Config = CONFIG) =>
@@ -89,6 +97,7 @@ export function purchaseBee(state: GameState, hiveId: Id, cfg: Config = CONFIG):
   if (state.bees.filter((b) => b.hiveId === hiveId).length >= hiveBees(cfg, hive)) return fail('hiveFull')
   const price = beePrice(state, cfg, hiveId)
   if (state.coins < price) return fail('notEnoughCoins')
+  if (beeBlocksFirstBed(state, price, cfg)) return fail('needFlower')
 
   state.coins -= price
   state.purchasedBeeCount += 1

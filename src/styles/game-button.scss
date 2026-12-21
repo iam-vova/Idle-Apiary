@@ -149,15 +149,26 @@
     border-radius: 12px;
   }
   // Подсказка обучения: мигающий контур вокруг кнопки, которую сейчас стоит нажать.
+  // Контур — отдельным слоем, а не outline: outline рисуется поверх счётчика на кнопке, а слой — под ним.
   &--hint:not(:disabled) {
-    outline: 4px solid #ffd84d;
-    outline-offset: 2px;
-    animation: game-button-hint 1.1s ease-in-out infinite;
+    position: relative;
+    &::before {
+      position: absolute;
+      inset: -6px;
+      content: '';
+      border: 4px solid #ffd84d;
+      border-radius: calc(var(--hint-radius, 16px) + 6px);
+      pointer-events: none;
+      animation: game-button-hint 1.1s ease-in-out infinite;
+    }
+  }
+  &--pill {
+    --hint-radius: 24px;
   }
   @keyframes game-button-hint {
     50% {
-      outline-offset: 7px;
-      outline-color: rgba(255, 216, 77, 0.35);
+      inset: -11px;
+      border-color: rgba(255, 216, 77, 0.35);
     }
   }
   @keyframes game-button-ready {
@@ -211,7 +222,7 @@
   @media (prefers-reduced-motion: reduce) {
     transition: none;
     &--ready,
-    &--hint:not(:disabled) {
+    &--hint:not(:disabled)::before {
       animation: none;
     }
     &:active:not(:disabled) {

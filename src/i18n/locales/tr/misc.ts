@@ -4,6 +4,7 @@ export const misc: Messages['misc'] = {
   errors: {
     notEnoughCoins: 'Yeterli altın yok',
     hiveFull: 'Kovan dolu — daha çok arıya yer açmak için geliştir',
+    needFlower: 'Önce bir çiçek tarhı kurun',
     slotTaken: 'Bu yer zaten dolu',
     slotLocked: 'Önce bu açıklığı aç',
     wrongSlot: 'Bu yer başka bir yapı için',

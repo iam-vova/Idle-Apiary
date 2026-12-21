@@ -278,7 +278,9 @@
 
   // Пока цель обведена кольцом обучения, её собственная жёлтая обводка не нужна — иначе подсветка двойная.
   &--coach {
-    .game-button--hint:not(:disabled),
+    .game-button--hint:not(:disabled)::before {
+      display: none;
+    }
     .map-markers__bubble--hint {
       outline: none;
       animation: none;

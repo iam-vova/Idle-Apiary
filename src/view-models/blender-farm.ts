@@ -252,6 +252,8 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
       : Math.round(bedRegen(cfg, { variety: flower.variety, level: flower.level + 1 }) * 60),
 
     beePrice: commands.beePrice(game, cfg, hive.id),
+    /** Пчела съела бы монеты на первый цветник — сначала цветник. */
+    beeNeedsBed: commands.beeBlocksFirstBed(game, commands.beePrice(game, cfg, hive.id), cfg),
     hivePrice: commands.hivePrice(game, cfg),
     bedPrice: commands.buildingPrice(game, 'flower', cfg, 'clover'),
     hiveUpgrade: upgrade,

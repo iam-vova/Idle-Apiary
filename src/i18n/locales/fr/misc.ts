@@ -4,6 +4,7 @@ export const misc: Messages['misc'] = {
   errors: {
     notEnoughCoins: 'Pas assez de pièces',
     hiveFull: 'La ruche est pleine — améliore-la pour accueillir plus d’abeilles',
+    needFlower: 'Construisez d’abord un parterre',
     slotTaken: 'Cette place est déjà prise',
     slotLocked: 'Ouvre d’abord cette clairière',
     wrongSlot: 'Cette place est pour un autre bâtiment',

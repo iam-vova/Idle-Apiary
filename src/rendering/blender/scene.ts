@@ -821,7 +821,8 @@ export async function createBlenderScene(
       }
       keeperSeen = { keys, honey, water, orders, board, made }
     } else keeperSeen = null
-    keeper.update(Math.min(dt, 0.05))
+    // шагами не длиннее 0,05 с: на телефоне кадр бывает реже 20 к/с — урезанное время замедляло пасечника
+    for (let left = Math.min(dt, 0.5); left > 0; left -= 0.05) keeper.update(Math.min(left, 0.05))
   }
   // --- Покупатели и гости праздника ---
   /** Заказ ждёт покупатель — он приходит с края карты; гости праздника танцуют у площадки. */

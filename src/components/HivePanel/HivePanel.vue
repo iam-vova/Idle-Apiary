@@ -155,8 +155,9 @@ const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
         "
         :price="farm.beePrice"
         :show-price="!full"
-        :hint="hint === 'bee'"
-        :disabled="!ready || full || farm.coins < farm.beePrice"
+        :warning="farm.beeNeedsBed && !full ? t('misc.errors.needFlower') : undefined"
+        :hint="hint === 'bee' && !farm.beeNeedsBed"
+        :disabled="!ready || full || farm.beeNeedsBed || farm.coins < farm.beePrice"
         @click="$emit('bee')"
       >
         <i class="game-icon game-icon--up-bee" aria-hidden="true"></i>
