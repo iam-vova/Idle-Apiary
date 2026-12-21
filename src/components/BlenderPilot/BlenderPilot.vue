@@ -448,7 +448,7 @@ const festivalShow = ref(false)
 /** Финальная сцена на карте (конфетти перед праздником или итогами): клики и клавиши не принимаем. */
 const cutscene = ref(false)
 /** Сколько длится вступление на карте перед роликом праздника: камера и конфетти. */
-const FESTIVAL_INTRO_MS = 5200
+const FESTIVAL_INTRO_MS = 3500
 let festivalIntro: ReturnType<typeof setTimeout> | undefined
 /** Вступление к празднику на карте: камера на площадку, конфетти и реплика — потом ролик. */
 function startFestivalIntro() {
@@ -1434,7 +1434,7 @@ function statueAct(result: commands.CommandResult, sound: () => void = sfx.build
   afterAction()
 }
 /** Сколько смотреть на открытую статую или полную банку, прежде чем выйдут итоги. */
-const GOAL_FINALE_MS = 8000
+const GOAL_FINALE_MS = 5000
 let goalFinaleTimer: ReturnType<typeof setTimeout> | undefined
 /** Финал истории на карте: панель закрыта, камера на статуе или банке, конфетти; итоги — через паузу. */
 function goalFinale() {
