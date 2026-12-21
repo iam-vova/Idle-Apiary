@@ -72,7 +72,7 @@ export const misc: Messages['misc'] = {
     rewardLabel: 'Mum: {candle}, balmumu külçesi: {bar}',
     sell: 'Ürünleri sat',
     store: 'Depoya gönder',
-    toStatue: 'Heykele ver',
+    toStatue: 'Topla',
   },
   crank: {
     title: 'Bal süzme makinesi',

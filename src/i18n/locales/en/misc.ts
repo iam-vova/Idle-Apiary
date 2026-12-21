@@ -72,7 +72,7 @@ export const misc: Messages['misc'] = {
     rewardLabel: 'Candles: {candle}, wax bars: {bar}',
     sell: 'Sell the wares',
     store: 'Send to storage',
-    toStatue: 'Give to the statue',
+    toStatue: 'Collect',
   },
   crank: {
     title: 'Honey extractor',
