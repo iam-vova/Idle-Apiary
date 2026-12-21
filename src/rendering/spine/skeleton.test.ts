@@ -31,7 +31,15 @@ function fakeCtx() {
 
 describe('Spine-скелет воскоплавки', () => {
   it('читает атлас и все слоты с картинками', () => {
-    expect(atlas.get('workshop')).toEqual({ x: 4, y: 4, width: 902, height: 1103 })
+    expect(atlas.get('workshop')).toEqual({ width: 902, height: 1103, sx: 4, sy: 4, sw: 902, sh: 1103 })
+    expect(parseAtlas(atlasText, 0.5).get('workshop')).toEqual({
+      width: 902,
+      height: 1103,
+      sx: 2,
+      sy: 2,
+      sw: 451,
+      sh: 551.5,
+    })
     expect(data.slots.every((s) => s.attachment && s.attachments.has(s.attachment))).toBe(true)
   })
 

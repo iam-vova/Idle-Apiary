@@ -1,5 +1,5 @@
-import image from '../../assets/blender/buildings/board-pilot.png'
-import shadow from '../../assets/blender/buildings/board-shadow-pilot.png'
+import image from '../../assets/blender/buildings/board-pilot.webp'
+import shadow from '../../assets/blender/buildings/board-shadow-pilot.webp'
 import { CAMERA, project, type CameraFrame, type Point3 } from './flight'
 
 /** Свободный спрайт доски и его тень: кадр board-pilot (камера CAMERA), остальные меши в нём скрыты. */

@@ -1,7 +1,12 @@
 import atlasText from '../../assets/spine/wax-casting/wax-casting.atlas?raw'
 import jsonUrl from '../../assets/spine/wax-casting/wax-casting.json?url'
-import pageUrl from '../../assets/spine/wax-casting/wax-casting.webp'
+import fullPage from '../../assets/spine/wax-casting/wax-casting.webp'
+import halfPage from '../../assets/spine/wax-casting/wax-casting-half.webp'
 import { parseAtlas, parseSkeleton, type Pose, type SkeletonData } from './skeleton'
+import { ATLAS_SCALE } from '../device'
+
+/** На телефонах — вдвое уменьшенная страница атласа. */
+const pageUrl = ATLAS_SCALE < 1 ? halfPage : fullPage
 
 /**
  * Диорама «Отливка воска» (Spine 4.2, атлас уменьшен вдвое): верстак, форма (скин Round / Bar / Hex),
@@ -179,6 +184,6 @@ export const waxCastingPage = pageUrl
 export function loadWaxCasting() {
   loading ??= fetch(jsonUrl)
     .then((r) => r.json())
-    .then((json) => parseSkeleton(json, parseAtlas(atlasText)))
+    .then((json) => parseSkeleton(json, parseAtlas(atlasText, ATLAS_SCALE)))
   return loading
 }

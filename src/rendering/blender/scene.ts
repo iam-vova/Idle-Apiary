@@ -23,6 +23,7 @@ import { bedKey, extractorKey, hiveKey, hiveModel, shopKey } from '../../game/mo
 import { standaloneBoard, boardPlacement } from './board'
 import { FrameInvalidation } from './frame-cache'
 import { createWalkWorld } from './walk'
+import { COARSE } from '../device'
 import benchUrl from '../../assets/blender/bench/bench.webp'
 import benchRig from '../../assets/blender/bench/bench.json'
 import mapRightUrl from '../../assets/blender/map-right/right.webp'
@@ -62,8 +63,6 @@ const looped = (data: SkeletonData, name: string, time: number) => {
   const d = data.animations[name]?.duration
   return d ? ((time % d) + d) % d : time
 }
-/** Сенсорный экран (телефон, планшет): здесь GPU и CPU слабее, а кадр без того мелкий. */
-const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
 /** Потолок плотности пикселей: на ретине 1,5 почти не отличим от 2, а рисовать вдвое меньше; на телефоне — ещё меньше. */
 const MAX_DPR = COARSE ? 1.25 : 1.5
 /** Качество масштабирования спрайтов: 'high' на телефоне заметно дороже и почти не виден на мелком экране. */
@@ -1001,7 +1000,7 @@ export async function createBlenderScene(
     const toCam = { x: Math.SQRT1_2, y: -Math.SQRT1_2 },
       side = { x: Math.SQRT1_2, y: Math.SQRT1_2 },
       // на телефоне гостей меньше: каждый — ещё несколько атласов в памяти
-      n = Math.min(matchMedia('(pointer: coarse)').matches ? 4 : 6, buyerPack.meta.buyers.length),
+      n = Math.min(COARSE ? 4 : 6, buyerPack.meta.buyers.length),
       exit = () => yardGate(),
       shift = Math.floor(Math.random() * buyerPack.meta.buyers.length)
     // свободные места перед площадкой: не в постройках и грядках и не друг в друге; ближние к площадке — первыми

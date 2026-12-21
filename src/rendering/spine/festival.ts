@@ -1,6 +1,7 @@
 import atlasText from '../../assets/spine/festival/festival.atlas?raw'
 import jsonUrl from '../../assets/spine/festival/festival.json?url'
-import pageUrl from '../../assets/spine/festival/festival.webp'
+import fullPage from '../../assets/spine/festival/festival.webp'
+import halfPage from '../../assets/spine/festival/festival-half.webp'
 import stage0 from '../../assets/festival/stage-0.webp'
 import stage1 from '../../assets/festival/stage-1.webp'
 import stage2 from '../../assets/festival/stage-2.webp'
@@ -10,6 +11,10 @@ import shadow1 from '../../assets/festival/stage-1-shadow.webp'
 import shadow2 from '../../assets/festival/stage-2-shadow.webp'
 import shadow3 from '../../assets/festival/stage-3-shadow.webp'
 import { parseAtlas, parseSkeleton, type SkeletonData } from './skeleton'
+import { ATLAS_SCALE } from '../device'
+
+/** На телефонах — вдвое уменьшенная страница атласа. */
+const pageUrl = ATLAS_SCALE < 1 ? halfPage : fullPage
 
 /**
  * Площадка «Медовый фестиваль» (art-src/festival): уровни 0–3 — скины Stage-0…3 (пройденные этапы),
@@ -35,6 +40,6 @@ let loading: Promise<SkeletonData> | null = null
 export function loadFestival() {
   loading ??= fetch(jsonUrl)
     .then((r) => r.json())
-    .then((json) => parseSkeleton(json, parseAtlas(atlasText)))
+    .then((json) => parseSkeleton(json, parseAtlas(atlasText, ATLAS_SCALE)))
   return loading
 }

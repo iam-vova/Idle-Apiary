@@ -1,8 +1,13 @@
 import atlasText from '../../assets/spine/honey-jar/honey-jar.atlas?raw'
 import jsonUrl from '../../assets/spine/honey-jar/honey-jar.json?url'
-import pageUrl from '../../assets/spine/honey-jar/honey-jar.png'
+import fullPage from '../../assets/spine/honey-jar/honey-jar.webp'
+import halfPage from '../../assets/spine/honey-jar/honey-jar-half.webp'
 import meta from '../../assets/spine/honey-jar/meta.json'
 import { parseAtlas, parseSkeleton, type Pose, type SkeletonData } from './skeleton'
+import { ATLAS_SCALE } from '../device'
+
+/** На телефонах — вдвое уменьшенная страница атласа. */
+const pageUrl = ATLAS_SCALE < 1 ? halfPage : fullPage
 
 /** Большая банка: скелет грузится вместе со сценарием, мёд — вложение слота honey по уровню (шаг 5 %). */
 let loading: Promise<SkeletonData> | null = null
@@ -11,7 +16,7 @@ export const honeyJarMeta = meta
 export function loadHoneyJar() {
   loading ??= fetch(jsonUrl)
     .then((r) => r.json())
-    .then((json) => parseSkeleton(json, parseAtlas(atlasText)))
+    .then((json) => parseSkeleton(json, parseAtlas(atlasText, ATLAS_SCALE)))
   return loading
 }
 /**

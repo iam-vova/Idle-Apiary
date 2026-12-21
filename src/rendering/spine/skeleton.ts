@@ -17,10 +17,14 @@ interface BoneData {
   onlyTranslation?: boolean
 }
 interface Region {
-  x: number
-  y: number
+  /** Размер области в исходном атласе — от него считается размер вложения. */
   width: number
   height: number
+  /** Прямоугольник на странице: у уменьшенной страницы — с учётом масштаба. */
+  sx: number
+  sy: number
+  sw: number
+  sh: number
 }
 interface Attachment {
   x: number
@@ -85,8 +89,11 @@ export interface SkeletonData {
   bounds: { x: number; y: number; width: number; height: number }
 }
 
-/** Области атласа по имени: формат .atlas (страница, затем «имя» и строка bounds: x,y,w,h). */
-export function parseAtlas(text: string): Map<string, Region> {
+/**
+ * Области атласа по имени: формат .atlas (страница, затем «имя» и строка bounds: x,y,w,h).
+ * scale — во сколько раз страница меньше исходной (уменьшенные атласы для телефонов).
+ */
+export function parseAtlas(text: string, scale = 1): Map<string, Region> {
   const regions = new Map<string, Region>()
   let name: string | null = null
   for (const raw of text.split('\n')) {
@@ -102,7 +109,14 @@ export function parseAtlas(text: string): Map<string, Region> {
         .slice(colon + 1)
         .split(',')
         .map(Number) as [number, number, number, number]
-      regions.set(name, { x, y, width, height })
+      regions.set(name, {
+        width,
+        height,
+        sx: x * scale,
+        sy: y * scale,
+        sw: width * scale,
+        sh: height * scale,
+      })
     }
   }
   return regions
@@ -392,17 +406,7 @@ export function drawSkeleton(
     ctx.globalAlpha = Math.min(1, a)
     ctx.globalCompositeOperation = slot.additive ? 'lighter' : 'source-over'
     const r = att.region
-    ctx.drawImage(
-      att.image ?? image,
-      r.x,
-      r.y,
-      r.width,
-      r.height,
-      -att.width / 2,
-      -att.height / 2,
-      att.width,
-      att.height,
-    )
+    ctx.drawImage(att.image ?? image, r.sx, r.sy, r.sw, r.sh, -att.width / 2, -att.height / 2, att.width, att.height)
     ctx.restore()
   }
   data.slots.forEach((slot, i) => {
