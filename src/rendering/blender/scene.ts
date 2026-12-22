@@ -39,6 +39,8 @@ import {
   clipFrame,
   clipSeconds,
   gatheringState,
+  standCells,
+  standSway,
   packingCell,
   packingSpots,
   type PackClip,
@@ -926,6 +928,15 @@ export async function createBlenderScene(
       pack?: { clip: PackClip; at?: number }
     }
   >()
+  /** Пасечник ждёт за столом после упаковки: какой клип и сколько секунд ждёт. */
+  const packingStand = () => {
+    for (const h of handoffs.values()) {
+      if (h.pack?.at === undefined || h.over || h.visit?.v.took) continue
+      const wait = seconds - h.pack.at - clipSeconds(h.pack.clip)
+      if (wait >= 0) return { clip: h.pack.clip, wait }
+    }
+    return null
+  }
   /** Пасечник за столом нарисован в клипе, а не на Spine: от начала упаковки, пока покупатель не взял ящик. */
   const packingNow = () => {
     for (const h of handoffs.values()) if (h.pack?.at !== undefined && !h.over && !h.visit?.v.took) return h.pack
@@ -937,7 +948,9 @@ export async function createBlenderScene(
       if (!h.pack || h.over) continue
       if (h.pack.at === undefined) return packingCell(gatheringState(1))
       if (h.visit?.v.took) return packingCell('bare')
-      return packingCell({ clip: h.pack.clip, frame: clipFrame(h.pack.clip, seconds - h.pack.at) })
+      const time = seconds - h.pack.at
+      if (time >= clipSeconds(h.pack.clip)) return standCells(h.pack.clip).base
+      return packingCell({ clip: h.pack.clip, frame: clipFrame(h.pack.clip, time) })
     }
     const crate = interaction.crate
     return packingCell(crate ? gatheringState(crate.fill) : 'bare')
@@ -1122,6 +1135,8 @@ export async function createBlenderScene(
     depth?: Ground
     /** Тень уже нарисована в картинке. */
     baked?: boolean
+    /** Дыхание: часть кадра выше строки split растянута по высоте в sy раз от неё вверх и сдвинута на dx (px кадра). */
+    breathe?: { sy: number; dx: number; split: number }
     /** Фигура на Spine (пасечник): sheet — страница атласа, начало скелета — в point, тень — слот shadow. */
     spine?: { data: SkeletonData; animation: string; time: number; skin: string }
   }
@@ -1158,6 +1173,19 @@ export async function createBlenderScene(
         depth: packing.front,
         baked: true,
       })
+      const stand = packingStand()
+      if (stand) {
+        // пасечник ждёт: отдельная ячейка поверх стола, дышит
+        const { sx: kx, sy: ky } = cellRect(standCells(stand.clip).keeper),
+          sway = standSway(stand.wait)
+        out.push({
+          ...out[out.length - 1]!,
+          sx: kx * k,
+          sy: ky * k,
+          depth: { x: packing.front.x, y: packing.front.y - 0.01 },
+          breathe: { sy: sway.sy, dx: sway.dx * k, split: sway.split * k },
+        })
+      }
     }
     const keeperData = keeper && skeleton('keeper', keeperSpine.load),
       keeperImage = pic(keeperSpine.page)
@@ -1277,7 +1305,12 @@ export async function createBlenderScene(
         ctx!.restore()
       }
     }
-    ctx!.drawImage(f.sheet, f.sx, f.sy, fw, fh, box.x, box.y, box.width, box.height)
+    if (f.breathe) {
+      const { sy, dx, split } = f.breathe,
+        top = split * k * sy
+      ctx!.drawImage(f.sheet, f.sx, f.sy, fw, split, box.x + dx * k, box.y + split * k - top, box.width, top)
+      ctx!.drawImage(f.sheet, f.sx, f.sy + split, fw, fh - split, box.x, box.y + split * k, box.width, (fh - split) * k)
+    } else ctx!.drawImage(f.sheet, f.sx, f.sy, fw, fh, box.x, box.y, box.width, box.height)
     const x = Math.max(0, box.x),
       y = Math.max(0, box.y),
       w = Math.min(frame.width, box.x + box.width) - x,

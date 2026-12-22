@@ -34,3 +34,16 @@ describe('стол упаковки', () => {
     expect(s.buyer.y).toBeLessThan(s.table.y)
   })
 })
+
+describe('ожидание за столом', () => {
+  it('пасечник дышит и покачивается, ячейки ожидания после состояний стола', async () => {
+    const { standCells, standSway, packingCell } = await import('./packing')
+    expect(standCells('jars').base).toBe(packingCell('closed') + 1)
+    expect(standCells('wax').keeper).toBe(packingCell('closed') + 4)
+    const a = standSway(0),
+      b = standSway(1.6)
+    expect(a.sy).toBe(1)
+    expect(b.sy).toBeGreaterThan(1.01)
+    expect(Math.abs(standSway(1.6).dx)).toBeGreaterThan(0.5)
+  })
+})

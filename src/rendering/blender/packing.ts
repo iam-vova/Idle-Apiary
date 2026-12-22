@@ -40,6 +40,22 @@ const STATES = ['empty', 'jars1', 'jars2', 'jars3', 'jars4', 'full', 'closed'] a
 export type TableState = 'bare' | (typeof STATES)[number]
 const STATE_START = 88
 
+/**
+ * Ожидание покупателя: под пасечником — стол с ящиком кадра stand, сам пасечник — отдельной ячейкой,
+ * чтобы он «дышал» (idle), а не застывал. Голова остаётся поднятой — это тот же кадр клипа.
+ */
+export const standCells = (clip: PackClip) => {
+  const base = STATE_START + 1 + STATES.length + (clip === 'jars' ? 0 : 2)
+  return { base, keeper: base + 1 }
+}
+/** Строка ячейки, где стол срезает фигуру: выше неё пасечник дышит, ниже (сапог под столом) — неподвижен. */
+export const STAND_SPLIT = 125
+/** Дыхание и лёгкое покачивание пасечника за столом через time секунд ожидания. */
+export function standSway(time: number) {
+  const breath = 0.5 - 0.5 * Math.cos((2 * Math.PI * time) / 3.2)
+  return { sy: 1 + 0.018 * breath, dx: 0.9 * Math.sin((2 * Math.PI * time) / 6.4), split: STAND_SPLIT }
+}
+
 /** Номер ячейки атласа: стол без ящика, состояние ящика или кадр клипа. */
 export function packingCell(state: TableState | { clip: PackClip; frame: number }) {
   if (typeof state === 'object') {
