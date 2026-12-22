@@ -35,7 +35,7 @@ interface Attachment {
   width: number
   height: number
   region: Region
-  /** Своя страница атласа — у вложения, взятого из другого скелета (borrowSlot). */
+  /** Своя страница атласа — у вложения с подменённой картинкой (replaceSlot). */
   image?: CanvasImageSource
 }
 interface SlotData {
@@ -233,46 +233,28 @@ export function parseSkeleton(json: any, atlas: Map<string, Region>): SkeletonDa
   }
 }
 
-/** Исходные вложения скелетов до borrowSlot: повторный вызов считает от них, а не от уже подменённых. */
-const ownAttachments = new WeakMap<SkeletonData, Map<string, Attachment>>()
-
 /**
- * Ставит в слот slotName скелета target картинку того же слота из source (со своей страницей атласа image) —
- * по каждому скину, под тем же именем вложения. Место берётся из target плюс сдвиг скина offsets[skin]
- * (единицы Spine, ось Y вверх), размер умножается на scale. Данные загрузчика общие, поэтому вызов повторяем.
+ * Своя картинка для слота во всех скинах (посылка покупателя): по скину — кусок страницы image и размер вложения.
+ * Поворот и масштаб вложения остаются исходными.
  */
-export function borrowSlot(
+export function replaceSlot(
   target: SkeletonData,
-  source: SkeletonData,
   slotName: string,
   image: CanvasImageSource,
-  offsets: Record<string, { x: number; y: number }> = {},
-  scale = 1,
+  parts: Record<
+    string,
+    { sx: number; sy: number; sw: number; sh: number; width: number; height: number; x: number; y: number }
+  >,
 ): void {
   const to = target.slots.findIndex((s) => s.name === slotName)
-  const from = source.slots.findIndex((s) => s.name === slotName)
-  if (to < 0 || from < 0) return
-  let own = ownAttachments.get(target)
-  if (!own) ownAttachments.set(target, (own = new Map()))
+  if (to < 0) return
   for (const [skin, bySlot] of target.skins) {
-    const list = bySlot.get(to)
-    if (!list) continue
-    const theirs = source.skins.get(skin)?.get(from)
-    for (const name of [...list.keys()]) {
-      const key = `${skin}/${name}`
-      const base = own.get(key) ?? list.get(name)!
-      own.set(key, base)
-      const art = theirs?.get(name) ?? theirs?.values().next().value ?? source.slots[from]!.attachments.get(name)
-      if (!art) continue
-      const shift = offsets[skin] ?? { x: 0, y: 0 }
-      list.set(name, {
-        ...art,
-        x: base.x + shift.x,
-        y: base.y + shift.y,
-        width: art.width * scale,
-        height: art.height * scale,
-        image,
-      })
+    const list = bySlot.get(to),
+      part = parts[skin]
+    if (!list || !part) continue
+    for (const [name, base] of list) {
+      const { sx, sy, sw, sh, width, height, x, y } = part
+      list.set(name, { ...base, x, y, width, height, region: { width: sw, height: sh, sx, sy, sw, sh }, image })
     }
   }
 }

@@ -3,9 +3,7 @@ import atlasText from '../../assets/spine/wax-melter/wax-melter.atlas?raw'
 import json from '../../assets/spine/wax-melter/wax-melter.json'
 import grandmaAtlas from '../../assets/spine/buyer-grandma/buyer-grandma.atlas?raw'
 import grandmaJson from '../../assets/spine/buyer-grandma/buyer-grandma.json'
-import keeperAtlas from '../../assets/spine/keeper/keeper.atlas?raw'
-import keeperJson from '../../assets/spine/keeper/keeper.json'
-import { borrowSlot, drawSkeleton, parseAtlas, parseSkeleton } from './skeleton'
+import { drawSkeleton, replaceSlot, parseAtlas, parseSkeleton } from './skeleton'
 
 const atlas = parseAtlas(atlasText)
 const data = parseSkeleton(json, atlas)
@@ -68,29 +66,24 @@ describe('Spine-скелет воскоплавки', () => {
   })
 })
 
-describe('borrowSlot: посылка покупателя из атласа пасечника', () => {
-  const keeper = parseSkeleton(keeperJson, parseAtlas(keeperAtlas))
-  const page = {} as CanvasImageSource
-  const slotOf = (d: typeof keeper) => d.slots.findIndex((s) => s.name === 'parcel')
-  const parcels = (d: typeof keeper) =>
-    [...d.skins].flatMap(([skin, bySlot]) =>
-      [...(bySlot.get(slotOf(d))?.entries() ?? [])].map(([name, att]) => ({ skin, name, att })),
-    )
-
-  it('берёт картинку пасечника того же направления, место — своё со сдвигом', () => {
+describe('replaceSlot: посылка покупателя — ящик со стола упаковки', () => {
+  it('ставит во всех скинах свою картинку, размер и место; повторный вызов даёт то же', () => {
     const buyer = parseSkeleton(grandmaJson, parseAtlas(grandmaAtlas))
-    const before = parcels(buyer)
-    expect(before.length).toBeGreaterThan(0)
-    const offsets = { E: { x: 25, y: 0 }, S: { x: 0, y: -10 } }
-    borrowSlot(buyer, keeper, 'parcel', page, offsets, 0.5)
-    borrowSlot(buyer, keeper, 'parcel', page, offsets, 0.5)
-    for (const { skin, name, att } of parcels(buyer)) {
-      const own = before.find((p) => p.skin === skin && p.name === name)!.att
-      const art = [...keeper.skins.get(skin)!.get(slotOf(keeper))!.values()][0]!
-      const shift = offsets[skin as keyof typeof offsets] ?? { x: 0, y: 0 }
-      expect(att.image).toBe(page)
-      expect([att.width, att.height]).toEqual([art.width * 0.5, art.height * 0.5])
-      expect([att.x, att.y]).toEqual([own.x + shift.x, own.y + shift.y])
+    const slot = buyer.slots.findIndex((s) => s.name === 'parcel')
+    const page = {} as CanvasImageSource
+    const parts = {
+      E: { sx: 0, sy: 0, sw: 256, sh: 240, width: 233, height: 218, x: 0, y: 39 },
+      S: { sx: 512, sy: 0, sw: 256, sh: 240, width: 233, height: 218, x: 0, y: 29 },
     }
+    replaceSlot(buyer, 'parcel', page, parts)
+    replaceSlot(buyer, 'parcel', page, parts)
+    for (const [skin, part] of Object.entries(parts)) {
+      const att = [...buyer.skins.get(skin)!.get(slot)!.values()][0]!
+      expect(att.image).toBe(page)
+      expect([att.width, att.height, att.x, att.y]).toEqual([part.width, part.height, part.x, part.y])
+      expect(att.region).toMatchObject({ sx: part.sx, sw: 256, sh: 240 })
+    }
+    const sw = [...buyer.skins.get('SW')!.get(slot)!.values()][0]!
+    expect(sw.image).toBeUndefined()
   })
 })

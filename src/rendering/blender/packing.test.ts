@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest'
+import { PACK_CLIPS, cellRect, clipSeconds, gatheringState, packingCell, packingSpots } from './packing'
+
+describe('стол упаковки', () => {
+  it('ящик при сборе наполняется до двух банок: остальные ставит пасечник', () => {
+    expect([0, 0.2, 0.34, 0.5, 0.67, 0.99, 1].map(gatheringState)).toEqual([
+      'empty',
+      'empty',
+      'jars1',
+      'jars1',
+      'jars2',
+      'jars2',
+      'jars2',
+    ])
+  })
+  it('клипы и состояния не пересекаются в атласе', () => {
+    expect(packingCell({ clip: 'jars', frame: 0 })).toBe(0)
+    expect(packingCell({ clip: 'jars', frame: 99 })).toBe(PACK_CLIPS.jars.frames - 1)
+    expect(packingCell({ clip: 'wax', frame: 0 })).toBe(PACK_CLIPS.jars.frames)
+    expect(packingCell('bare')).toBe(PACK_CLIPS.jars.frames + PACK_CLIPS.wax.frames)
+    expect(packingCell('closed')).toBe(95)
+    expect(cellRect(13)).toEqual({ sx: 264, sy: 232 })
+    expect(clipSeconds('wax')).toBe(4)
+  })
+  it('покупатель перед столом, пасечник за ним', () => {
+    const s = packingSpots()
+    expect(s.keeper.y).toBeGreaterThan(s.table.y)
+    expect(s.buyer.y).toBeLessThan(s.table.y)
+  })
+})

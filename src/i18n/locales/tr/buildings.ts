@@ -210,6 +210,7 @@ export const buildings: Messages['buildings'] = {
     checkWater: 'Sulamayı kontrol et',
     crateToBoard: 'Panoya kasa taşı',
     honeyToShop: 'Balı dükkâna götür',
+    packOrder: 'Siparişi paketle',
     giveParcel: 'Paketi müşteriye ver',
     carryParcel: 'Paketi taşı',
   },

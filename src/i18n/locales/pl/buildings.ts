@@ -215,6 +215,7 @@ export const buildings: Messages['buildings'] = {
     checkWater: 'Sprawdź podlewanie',
     crateToBoard: 'Zanieś skrzynkę do tablicy',
     honeyToShop: 'Zanieś miód do sklepiku',
+    packOrder: 'Zapakować zamówienie',
     giveParcel: 'Przekaż paczkę klientowi',
     carryParcel: 'Nieś paczkę',
   },

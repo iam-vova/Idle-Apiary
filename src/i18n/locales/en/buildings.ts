@@ -210,6 +210,7 @@ export const buildings: Messages['buildings'] = {
     checkWater: 'Check the watering',
     crateToBoard: 'Carry a crate to the board',
     honeyToShop: 'Take honey to the shop',
+    packOrder: 'Pack the order',
     giveParcel: 'Hand the parcel to the customer',
     carryParcel: 'Carry the parcel',
   },

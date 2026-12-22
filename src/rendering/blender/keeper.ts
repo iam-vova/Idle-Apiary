@@ -21,9 +21,9 @@ export interface Ground {
   x: number
   y: number
 }
-/** look — осмотреть, carry — отнести ящик из at в to (по умолчанию домой), visit — прогулка. */
+/** look — осмотреть, carry — отнести ящик из at в to (по умолчанию домой), visit — прогулка, pack — встать к столу упаковки. */
 export type KeeperTask = {
-  kind: 'look' | 'carry' | 'visit'
+  kind: 'look' | 'carry' | 'visit' | 'pack'
   at: Ground
   face: Ground
   to?: Ground
@@ -31,7 +31,7 @@ export type KeeperTask = {
   prop?: 'parcel'
   /** Донёс — например, отдал посылку покупателю. */
   done?: () => void
-  /** Дойдя, стоит с ношей в руках, пока не вернёт true (ждёт покупателя), лицом к holdFace. */
+  /** Дойдя, стоит (с ношей в руках или у стола), пока не вернёт true (ждёт покупателя), лицом к holdFace. */
   hold?: () => boolean
   holdFace?: Ground
   /** Прогулка к лавке: дойдя, садится. */
@@ -479,6 +479,15 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
     }
     face(task.face)
     if (task.kind === 'carry') return go(task.to ?? home, 'carry')
+    if (task.hold) {
+      // у стола упаковки: встаёт точно на место и ждёт, пока сцена не отпустит
+      point = { ...task.at }
+      phase = 'hold'
+      destination = null
+      face(task.holdFace ?? task.face)
+      play('idle')
+      return
+    }
     phase = 'stay'
     destination = null
     play('idle')
@@ -567,6 +576,7 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
         return
       }
       if (phase === 'hold') {
+        if (anim === 'idle') animTime += dt
         if (!task?.hold?.()) return
         task.done?.()
         play('idle')

@@ -59,6 +59,8 @@ export interface FarmInteraction {
    * придёт по часам игры), ждёт (waiting), передача (handover); null — передавать нечего.
    */
   order?: { id: number; phase: 'packing' | 'arriving' | 'waiting' | 'handover'; eta?: number } | null
+  /** Ящик заказа на столе у доски: сколько мёда для него уже собрано (0…1) и нужны ли изделия из воска. */
+  crate?: { fill: number; wax: boolean } | null
 }
 export const secondHive = (game: GameState | null): Hive | undefined =>
   game?.hives.find((hive) => slotOf(hive)?.id === HIVE_SITE.slotId)

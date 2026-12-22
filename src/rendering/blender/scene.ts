@@ -5,7 +5,7 @@ import { centerOf } from '../../game/world/grid'
 import { honeyJarMeta, honeyJarPage, honeyPose, loadHoneyJar } from '../spine/honey-jar'
 import { loadWaxStatue, statueSkin, waxStatueMeta, waxStatuePage } from '../spine/wax-statue'
 import type { LookKind } from './farm'
-import { borrowSlot, drawSkeleton, type Pose, type SkeletonData } from '../spine/skeleton'
+import { drawSkeleton, replaceSlot, type Pose, type SkeletonData } from '../spine/skeleton'
 import { loadWaxMelter, waxMelterPage } from '../spine/wax-melter'
 import {
   FESTIVAL_LAYERS,
@@ -33,25 +33,40 @@ import { layerOf, slotLayer, type FarmInteraction, type SceneSelection } from '.
 import { blocked, clearPoint, createKeeper, keeperMeta, pathGraph, route, type Ground, type Obstacle } from './keeper'
 import { buyerSkin, createVisitor, farthestEnd, type BuyerSkin, type Visitor } from './buyers'
 import { onLocaleChange, t } from '../../i18n'
+import {
+  PACKING,
+  PACK_CLIPS,
+  cellRect,
+  clipSeconds,
+  gatheringState,
+  packingCell,
+  packingSpots,
+  type PackClip,
+} from './packing'
 
 /** Пасечник крупнее масштаба домика: рядом с ульями он должен читаться как человек. */
 const KEEPER_SCALE = 2
 /**
- * Сдвиг посылки покупателя от тела по направлениям (единицы Spine, Y вверх):
- * своя коробка лежала вплотную к груди и залезала на одежду.
+ * Посылка покупателя — закрытый ящик со стола упаковки, 8 направлений по 256 × 240 px (400 px на метр).
+ * Размер — 91 % кадра, низ у кисти; повару на SE и S чуть ниже: ящик заходил на бороду.
  */
-const PARCEL_OFFSETS: Record<string, { x: number; y: number }> = {
-  E: { x: 30, y: -4 },
-  SE: { x: 24, y: -16 },
-  S: { x: 0, y: -20 },
-  SW: { x: -24, y: -16 },
-  W: { x: -30, y: -4 },
-  NW: { x: -15, y: 5 },
-  N: { x: 0, y: 8 },
-  NE: { x: 15, y: 5 },
-}
-/** Посылка из атласа пасечника чуть меньше у покупателей: они ниже ростом. */
-const PARCEL_SCALE = 0.85
+const PARCEL_DIRS = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE']
+const parcelParts = (buyer: string) =>
+  Object.fromEntries(
+    PARCEL_DIRS.map((dir, i) => [
+      dir,
+      {
+        sx: i * 256,
+        sy: 0,
+        sw: 256,
+        sh: 240,
+        width: 232.96,
+        height: 218.4,
+        x: 0,
+        y: buyer === 'chef' && (dir === 'SE' || dir === 'S') ? 29.4 : 39.4,
+      },
+    ]),
+  )
 /** Направления по экрану — скины пчелы и персонажей на Spine; номер — как у направления полёта и шага. */
 const SCREEN_DIRS = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE']
 /** Пчела в экспорте Spine — 0,55 м в размахе; на карте как прежде — около 0,34 м. */
@@ -125,6 +140,8 @@ export async function createBlenderScene(
   const placement = new WeakMap<Picture, { x: number; y: number }>()
   /** Спрайты со своим местом и размером (доска, слой дома, анимация медогонки, атлас Spine воскоплавки): не слои во весь кадр. */
   const sprites = new Set([
+    PACKING.atlas,
+    PACKING.half,
     standaloneBoard.image,
     standaloneBoard.shadow,
     cottageUrl,
@@ -323,25 +340,20 @@ export async function createBlenderScene(
    * пришёл на карту, и выгружаем, когда на карте его больше нет.
    */
   const buyerArt = new Map<string, { data: SkeletonData | null; image: Picture | null }>()
-  /** Страница пасечника — общая с его фигурой: посылку покупатели берут оттуда. */
-  let keeperPage: Promise<Picture> | null = null
-  const keeperSheet = () =>
-    (keeperPage ??= fetchImage(keeperSpine.page).then((image) => {
-      if (!art.has(keeperSpine.page)) art.set(keeperSpine.page, image)
-      return art.get(keeperSpine.page)!
-    }))
+  let parcelPage: Promise<Picture> | null = null
+  const parcelSheet = () => (parcelPage ??= fetchImage(PACKING.parcel, false))
   function wantSheets(skin: BuyerSkin) {
     if (buyerArt.has(skin.name)) return
     const spine = buyerSpines.find((b) => b.name === skin.name)
     if (!spine) return
     const sheet: { data: SkeletonData | null; image: Picture | null } = { data: null, image: null }
     buyerArt.set(skin.name, sheet)
-    void Promise.all([spine.load(), load(spine.page), keeperSpine.load(), keeperSheet()])
-      .then(([data, image, keeperData, keeperImage]) => {
+    void Promise.all([spine.load(), load(spine.page), parcelSheet()])
+      .then(([data, image, parcel]) => {
         // пока грузилось, посетитель мог уйти — тогда атлас не нужен
         if (buyerArt.get(skin.name) !== sheet || disposed) return
-        // Посылка у покупателя та же, что в руках пасечника, и чуть дальше от тела.
-        borrowSlot(data, keeperData, 'parcel', keeperImage, PARCEL_OFFSETS, PARCEL_SCALE)
+        // В руках покупателя — тот же ящик, что пасечник упаковал на столе.
+        replaceSlot(data, 'parcel', parcel, parcelParts(skin.name))
         sheet.data = data
         sheet.image = gradeImage(image, MAP_GRADE)
         invalidation.invalidateActors()
@@ -703,6 +715,8 @@ export async function createBlenderScene(
   // и ящик к доске заказов; без дел бродит между постройками.
   // Дорожки по главам: пасечник ходит по тем, что уже видны на карте (глава окружения ≥ главы дорожки).
   const walk = createWalkWorld(pack.manifest, farm.places, lanterns, frame)
+  /** Стол упаковки у доски: где стоит пасечник, где стол и покупатель. */
+  const packing = packingSpots()
   const pathsUpTo = walk.pathsUpTo
   /** Дорожки открытых глав — по ним ходят покупатели (пасечник получает тот же граф). */
   let walkGraph = pathGraph(pathsUpTo(1))
@@ -769,6 +783,8 @@ export async function createBlenderScene(
     if (key !== obstacleKey) {
       obstacleKey = key
       keeperObstacles = walk.obstacles(obstacleIds, keeperGroundStage)
+      // стол упаковки у доски: обходят его, но пасечник встаёт вплотную к нему сзади
+      if (boardVisible()) keeperObstacles.push({ at: packing.table, half: { x: 0.8, y: 0.4 } })
       keeper.refreshObstacles()
     }
     if (production) {
@@ -863,6 +879,9 @@ export async function createBlenderScene(
   const skinFor = (n: number) => buyerPack!.meta.buyers[n % buyerPack!.meta.buyers.length]!
   /** Где покупатель ждёт посылку и куда её подносит пасечник: у доски заказов (без неё — у лавки или крыльца). */
   function meeting() {
+    // у доски — стол упаковки: пасечник за ним, покупатель перед ним
+    if (boardVisible())
+      return { buyer: clearPoint(packing.buyer, keeperObstacles) ?? packing.buyer, keeper: packing.keeper }
     for (const id of ['board', 'shop']) {
       const place =
           id === 'board'
@@ -897,8 +916,34 @@ export async function createBlenderScene(
    */
   const handoffs = new Map<
     number,
-    { visit?: (typeof visitors)[number]; over: boolean; missing: number; handless?: boolean; paced?: boolean }
+    {
+      visit?: (typeof visitors)[number]
+      over: boolean
+      missing: number
+      handless?: boolean
+      paced?: boolean
+      /** Упаковка за столом у доски: какой клип и когда (секунды сцены) пасечник за неё взялся. */
+      pack?: { clip: PackClip; at?: number }
+    }
   >()
+  /** Клип упаковки идёт: пасечник нарисован в нём, а не на Spine. */
+  const packingNow = () => {
+    for (const h of handoffs.values())
+      if (h.pack?.at !== undefined && !h.over && seconds - h.pack.at < clipSeconds(h.pack.clip)) return h.pack
+    return null
+  }
+  /** Что стоит на столе упаковки сейчас. */
+  function tableCell() {
+    for (const h of handoffs.values()) {
+      if (!h.pack || h.over) continue
+      if (h.pack.at === undefined) return packingCell(gatheringState(1))
+      const frame = Math.floor((seconds - h.pack.at) * PACKING.fps)
+      if (frame < PACK_CLIPS[h.pack.clip].frames) return packingCell({ clip: h.pack.clip, frame })
+      return packingCell(h.visit?.v.took ? 'bare' : 'closed')
+    }
+    const crate = interaction.crate
+    return packingCell(crate ? gatheringState(crate.fill) : 'bare')
+  }
   function syncVisitors(dt: number) {
     if (!buyerPack) return
     const order = interaction.order
@@ -909,22 +954,45 @@ export async function createBlenderScene(
         handoffs.set(order.id, handoff)
         const m = meeting(),
           h = handoff
+        if (boardVisible() && keeper) {
+          // Заказ собран: пасечник идёт к столу у доски и упаковывает ящик (клип со столом), потом ждёт покупателя.
+          h.pack = { clip: interaction.crate?.wax ? 'wax' : 'jars' }
+          const pack = h.pack
+          keeper.rush({
+            kind: 'pack',
+            label: t('buildings.keeper.packOrder'),
+            at: packing.keeper,
+            face: packing.table,
+            holdFace: packing.buyer,
+            hold: () => {
+              if (h.over) return true
+              if (pack.at === undefined) {
+                pack.at = seconds
+                initial.onSound?.('parcel')
+              }
+              if (seconds - pack.at < clipSeconds(pack.clip)) return false
+              h.visit?.v.hand()
+              return h.visit?.v.took ?? false
+            },
+          })
+        }
         // Упаковали — пасечник сразу, откуда стоит, несёт посылку к доске (в игре он упаковывает её там же)
         // и держит, пока покупатель не возьмёт или заказ не отменят. Пока держит у доски — посылку можно брать.
         const from = keeper?.pose().point
-        keeper?.rush({
-          kind: 'carry',
-          prop: 'parcel',
-          label: t('buildings.keeper.giveParcel'),
-          at: from ?? home,
-          face: m.keeper,
-          to: m.keeper,
-          holdFace: m.buyer,
-          hold: () => {
-            h.visit?.v.hand()
-            return h.over || (h.visit?.v.took ?? false)
-          },
-        })
+        if (!h.pack)
+          keeper?.rush({
+            kind: 'carry',
+            prop: 'parcel',
+            label: t('buildings.keeper.giveParcel'),
+            at: from ?? home,
+            face: m.keeper,
+            to: m.keeper,
+            holdFace: m.buyer,
+            hold: () => {
+              h.visit?.v.hand()
+              return h.over || (h.visit?.v.took ?? false)
+            },
+          })
         if (!keeper) handoff.handless = true
       }
       // покупатель выходит из-за края карты, как только заказ упакован: путь на карте длиннее, чем в игре
@@ -1075,9 +1143,27 @@ export async function createBlenderScene(
         depth: { x: benchAt.x, y: benchAt.y + 0.25 },
         baked: true,
       })
+    const table = boardVisible() && pic(COARSE ? PACKING.half : PACKING.atlas)
+    if (table) {
+      // на телефоне атлас вдвое меньше: и ячейка, и пикселей на метр
+      const k = COARSE ? 0.5 : 1,
+        { sx, sy } = cellRect(tableCell())
+      out.push({
+        point: packing.keeper,
+        sheet: table,
+        sx: sx * k,
+        sy: sy * k,
+        frame: [PACKING.cell[0] * k, PACKING.cell[1] * k],
+        pivot: [PACKING.pivot[0] * k, PACKING.pivot[1] * k],
+        ppm: PACKING.ppm * k,
+        scale: 1,
+        depth: packing.front,
+        baked: true,
+      })
+    }
     const keeperData = keeper && skeleton('keeper', keeperSpine.load),
       keeperImage = pic(keeperSpine.page)
-    if (keeper && keeperData && keeperImage) {
+    if (keeper && keeperData && keeperImage && !packingNow()) {
       const pose = keeper.pose(),
         dirs = keeperPack.meta.animations[pose.anim]?.dirs ?? keeperPack.meta.rows,
         dir = dirs[pose.row] ?? 'S'

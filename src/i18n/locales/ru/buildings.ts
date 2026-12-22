@@ -209,6 +209,7 @@ export const buildings = {
     checkWater: 'Проверить полив',
     crateToBoard: 'Отнести ящик к доске',
     honeyToShop: 'Отнести мёд в лавку',
+    packOrder: 'Упаковать заказ',
     giveParcel: 'Отдать посылку покупателю',
     carryParcel: 'Отнести посылку',
   },

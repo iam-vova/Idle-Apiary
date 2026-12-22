@@ -118,7 +118,7 @@ import MiniGameBadge from '../MiniGameBadge/MiniGameBadge.vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import WaxPourGame from '../WaxPourGame/WaxPourGame.vue'
 import { type WaxItem } from '../../services/wax-pour-game'
-import { grantWaxGoods } from '../../game/slice/melter'
+import { grantWaxGoods, isWaxGood } from '../../game/slice/melter'
 import CrankGame from '../CrankGame/CrankGame.vue'
 import { CRANK_COOLDOWN_SEC, CRANK_FIRST_SEC, crankBoostSec } from '../../services/crank-game'
 import {
@@ -860,6 +860,7 @@ function syncInteraction() {
           ? session.homestead.festivalStep
           : 0,
     order: buyerOrder(),
+    crate: orderCrate(),
   })
 }
 /** Заказ на пути к покупателю: упакован, покупатель идёт, ждёт или забирает (праздничный набор не забирают). */
@@ -869,6 +870,23 @@ function buyerOrder() {
   if (!active || isFestivalOrder(active)) return null
   if (phase !== 'packing' && phase !== 'arriving' && phase !== 'waiting' && phase !== 'handover') return null
   return { id: active.id, phase, eta: buyerEta(session.homestead) }
+}
+/** Ящик на столе упаковки: доля собранного для заказа мёда (изделия из воска ставятся при упаковке). */
+function orderCrate() {
+  const active = session.homestead.game.orders.active
+  if (!active || isFestivalOrder(active)) return null
+  let want = 0,
+    got = 0,
+    wax = false
+  for (const [good, n] of Object.entries(active.wants) as [Good, number][]) {
+    if (isWaxGood(good)) {
+      wax = true
+      continue
+    }
+    want += n
+    got += Math.min(n, active.got[good] ?? 0)
+  }
+  return { fill: want ? got / want : 1, wax }
 }
 /** После действия игрока: перерисовать сцену и сохранить. */
 function commit() {
