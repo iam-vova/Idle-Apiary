@@ -2284,8 +2284,8 @@ export async function createBlenderScene(
         : Math.min(0, Math.max(bottom - mapHeight * target.scale, target.y))
   }
   /**
-   * Масштаб, при котором видны все места построек. На широком экране он не меньше fit (карта на весь экран);
-   * на вертикальном телефоне карта по высоте показывала бы только полосу — тогда мельче fit, хозяйство целиком.
+   * Масштаб, при котором видны все места построек, но не мельче minScale: на горизонтальном экране — карта
+   * на весь экран, на вертикальном телефоне — мельче fit, хозяйство целиком.
    */
   function overview() {
     let x0 = Infinity,
@@ -2305,8 +2305,11 @@ export async function createBlenderScene(
     const scale = Math.min((width - insetRight()) / w, (height - insetBottom()) / h)
     return { scale: Math.max(minScale(), Math.min(fit, scale)), x: (x0 + x1) / 2, y: (y0 + y1) / 2 }
   }
-  /** Мельче всего — карта целиком помещается в экран. */
-  const minScale = () => Math.min(fit, Math.min(width / mapWidth, height / mapHeight))
+  /**
+   * Мельче всего: на вертикальном экране карта целиком помещается в экран, на горизонтальном — заполняет его
+   * (иначе сверху и снизу пустые полосы).
+   */
+  const minScale = () => (width < height ? Math.min(fit, width / mapWidth, height / mapHeight) : fit)
   function resetCamera() {
     startView = false
     const view = overview()

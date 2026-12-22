@@ -15,8 +15,10 @@ const props = defineProps<{
   best: Partial<Record<'apiary' | 'jar' | 'statue', string>>
   /** Меню при запуске, карта ещё не загружена: фон — картинка долины, как у загрузочного экрана. */
   cover?: boolean
+  /** Открыто из настроек поверх игры: можно закрыть и вернуться к пасеке. */
+  closable?: boolean
 }>()
-defineEmits<{ play: [id: ScenarioId]; achievements: [] }>()
+defineEmits<{ play: [id: ScenarioId]; achievements: []; close: [] }>()
 
 const { t } = useLocale()
 /** Названия и описания карточек — в словаре misc.scenarios.cards по id. */
@@ -32,7 +34,7 @@ const playable = (id: ScenarioId) => !['locked', 'soon'].includes(props.states[i
 </script>
 
 <template>
-  <div class="scenario-menu" :class="{ 'scenario-menu--cover': cover }">
+  <div class="scenario-menu" :class="{ 'scenario-menu--cover': cover, 'scenario-menu--closable': closable }">
     <section class="scenario-menu__window" role="dialog" aria-modal="true" :aria-label="t('misc.scenarios.title')">
       <h2 class="scenario-menu__title">{{ t('misc.scenarios.title') }}</h2>
       <button
@@ -41,6 +43,9 @@ const playable = (id: ScenarioId) => !['locked', 'soon'].includes(props.states[i
         @click="$emit('achievements')"
       >
         <i class="game-icon game-icon--trophy" aria-hidden="true"></i>
+      </button>
+      <button v-if="closable" class="scenario-menu__close" :aria-label="t('common.close')" @click="$emit('close')">
+        <i class="game-icon game-icon--close" aria-hidden="true"></i>
       </button>
       <ul class="scenario-menu__cards">
         <li

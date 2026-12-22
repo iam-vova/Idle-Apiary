@@ -49,6 +49,37 @@
       box-shadow: 0 1px 0 #5a3a1e;
     }
   }
+  // закрыть — только когда меню открыто поверх игры; кубок тогда уходит в левый угол
+  &__close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 48px;
+    height: 48px;
+    margin: 0;
+    padding: 0;
+    appearance: none;
+    background: #fffaf0;
+    border: 3px solid #5a3a1e;
+    border-radius: 50%;
+    box-shadow: 0 3px 0 #5a3a1e;
+    cursor: pointer;
+    .game-icon {
+      width: 20px;
+      height: 20px;
+    }
+    &:active {
+      translate: 0 2px;
+      box-shadow: 0 1px 0 #5a3a1e;
+    }
+  }
+  &--closable &__trophy {
+    right: auto;
+    left: 16px;
+  }
   &__title {
     margin: 0 0 14px;
     font-family: 'Underdog', serif;
@@ -156,6 +187,20 @@
       height: 36px;
       font-size: 18px;
       border-width: 2px;
+    }
+    &__close {
+      top: 10px;
+      right: 10px;
+      width: 36px;
+      height: 36px;
+      border-width: 2px;
+      .game-icon {
+        width: 15px;
+        height: 15px;
+      }
+    }
+    &--closable &__trophy {
+      left: 10px;
     }
     &__title {
       margin: 2px 0 10px;

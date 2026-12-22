@@ -2429,8 +2429,10 @@ onBeforeUnmount(() => {
       :cover="!sceneStarted"
       :states="scenarioStates"
       :best="scenarioBest"
+      :closable="sceneStarted"
       @play="playScenario"
       @achievements="achievementsOpen = true"
+      @close="scenarioMenu = false"
     />
     <TutorialCoach v-if="coach && root" :root="root" :text="coach.text" :dim="coach.dim" @away="focusHint" />
     <ChapterBanner v-if="chapterBanner" :chapter="chapterBanner.chapter" :name="chapterBanner.name" />
