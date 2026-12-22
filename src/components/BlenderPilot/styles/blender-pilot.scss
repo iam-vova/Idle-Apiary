@@ -175,6 +175,7 @@
     margin: 0 -10px -10px; // разделитель во всю ширину карточки
     padding: 10px 10px 12px;
     border-top: 2px solid #ecd9ae;
+    overflow-x: hidden;
     overflow-y: auto;
     scrollbar-width: thin;
     // магазин раскрывается вниз под теми же кнопками: рамка растёт вместе с содержимым, кнопки стоят на месте

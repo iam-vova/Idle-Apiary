@@ -98,6 +98,9 @@
     small {
       display: block;
       flex-basis: 100%;
+      // длинная характеристика обрезается многоточием, а не распирает список вбок
+      min-width: 0;
+      max-width: 100%;
     }
     b {
       font-size: 13px;

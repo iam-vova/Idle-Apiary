@@ -76,7 +76,7 @@ const showOffers = computed(
               <i v-if="i + 1 < trade.step" class="game-icon game-icon--check" aria-hidden="true"></i>
               <template v-else>{{ i + 1 }}</template>
             </span>
-            {{ name }}
+            <em>{{ name }}</em>
           </li>
         </ol>
         <article class="game-panel__card">
@@ -89,9 +89,14 @@ const showOffers = computed(
               {{ row.got }} / {{ row.want }}
             </span>
           </p>
+          <!-- собрано — вместо полосы короткая зелёная отметка -->
+          <p v-if="trade.active.collected >= trade.active.amount" class="board-panel__ready">
+            <i class="game-icon game-icon--check" aria-hidden="true"></i>
+            {{ t('orders.board.collectedDone') }}
+          </p>
           <div
+            v-else
             class="game-bar"
-            :class="{ 'game-bar--done': trade.active.collected >= trade.active.amount }"
             role="progressbar"
             :aria-label="t('orders.board.collectedLabel')"
             :aria-valuenow="trade.active.collected"
@@ -111,13 +116,15 @@ const showOffers = computed(
               }}
             </span>
           </div>
-          <p v-if="!trade.active.festival" class="board-panel__pay">
-            {{ t('orders.board.payAfter') }}
-            <b>
-              {{ coins(trade.active.reward) }}
-              <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-            </b>
-          </p>
+          <footer v-if="!trade.active.festival" class="board-panel__foot">
+            <p class="board-panel__pay">
+              {{ t('orders.board.payAfter') }}
+              <b>
+                {{ coins(trade.active.reward) }}
+                <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+              </b>
+            </p>
+          </footer>
         </article>
         <button
           v-if="trade.phase === 'gathering'"
@@ -138,18 +145,20 @@ const showOffers = computed(
               <i v-else class="game-icon" :class="`game-icon--honey-${row.variety}`" aria-hidden="true"></i>
               {{ row.honey }} × {{ row.want }}
             </p>
+          </div>
+          <footer class="board-panel__foot">
             <p class="board-panel__pay">
               {{ t('orders.board.payment', { coins: coins(order.reward) }) }}
               <i class="game-icon game-icon--coin" aria-hidden="true"></i>
             </p>
-          </div>
-          <button
-            class="game-button game-button--plain game-button--small"
-            :aria-label="t('orders.board.unqueueLabel', { customer: order.customer })"
-            @click="$emit('drop', order.id)"
-          >
-            {{ t('orders.board.unqueue') }}
-          </button>
+            <button
+              class="game-button game-button--plain game-button--small"
+              :aria-label="t('orders.board.unqueueLabel', { customer: order.customer })"
+              @click="$emit('drop', order.id)"
+            >
+              {{ t('orders.board.unqueue') }}
+            </button>
+          </footer>
         </article>
       </section>
 
@@ -168,27 +177,29 @@ const showOffers = computed(
               <i v-else class="game-icon" :class="`game-icon--honey-${row.variety}`" aria-hidden="true"></i>
               {{ row.honey }} × {{ row.want }}
             </p>
+          </div>
+          <footer class="board-panel__foot">
             <p class="board-panel__pay">
               {{ t('orders.board.payment', { coins: coins(offer.reward) }) }}
               <i class="game-icon game-icon--coin" aria-hidden="true"></i>
             </p>
-          </div>
-          <button
-            class="game-button game-button--primary game-button--small"
-            :class="{ 'game-button--hint': hintAccept && i === 0 }"
-            :aria-label="t('orders.board.takeLabel', { customer: offer.customer })"
-            :disabled="offer.wait > 0"
-            :title="offer.wait > 0 ? t('orders.board.onTheWay') : undefined"
-            @click="$emit('accept', offer.id)"
-          >
-            {{
-              offer.wait > 0
-                ? t('orders.board.waitIn', { time: waitText(offer.wait) })
-                : trade.active
-                  ? t('orders.board.toQueue')
-                  : t('orders.board.take')
-            }}
-          </button>
+            <button
+              class="game-button game-button--primary game-button--small"
+              :class="{ 'game-button--hint': hintAccept && i === 0 }"
+              :aria-label="t('orders.board.takeLabel', { customer: offer.customer })"
+              :disabled="offer.wait > 0"
+              :title="offer.wait > 0 ? t('orders.board.onTheWay') : undefined"
+              @click="$emit('accept', offer.id)"
+            >
+              {{
+                offer.wait > 0
+                  ? t('orders.board.waitIn', { time: waitText(offer.wait) })
+                  : trade.active
+                    ? t('orders.board.toQueue')
+                    : t('orders.board.take')
+              }}
+            </button>
+          </footer>
         </article>
       </template>
 

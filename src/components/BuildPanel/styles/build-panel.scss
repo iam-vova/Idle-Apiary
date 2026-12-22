@@ -14,9 +14,11 @@
     flex-direction: column;
     gap: 10px;
     min-height: 0;
-    // Поля внутри прокрутки — под тень кнопок и мигающий контур подсказки (до 11 px наружу), без лишнего зазора снаружи.
-    margin: -12px;
-    padding: 12px;
+    // Поля внутри прокрутки — под тень кнопок и мигающий контур подсказки, без лишнего зазора снаружи.
+    // Равны полям карточки магазина: шире — и список вылезает вбок горизонтальной прокруткой.
+    margin: -10px;
+    padding: 10px;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;

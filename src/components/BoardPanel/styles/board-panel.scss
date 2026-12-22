@@ -3,11 +3,12 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  container-type: inline-size;
+  // карточка заказа: покупатель и строки товара на всю ширину, внизу — оплата и действие
   &__offer {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 8px 8px 10px;
+    display: grid;
+    gap: 6px;
+    padding: 8px 10px;
     background: #fff8e6;
     border: 2px solid #8a6238;
     border-radius: 16px;
@@ -25,7 +26,7 @@
     // Кнопка в строке предложения не должна быть крупнее самой карточки
     .game-button {
       flex: none;
-      min-height: 38px;
+      min-height: 34px;
       padding: 0 12px;
       border-radius: 13px;
       font-size: 15px;
@@ -33,9 +34,37 @@
   }
   &__offer-body {
     display: grid;
-    flex: 1;
     gap: 3px;
     min-width: 0;
+  }
+  // нижняя строка карточки: оплата слева, кнопка справа — одинаково во всех карточках
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 34px;
+    padding-top: 6px;
+    border-top: 1px dashed #d8c49a;
+    .board-panel__pay {
+      flex: 1;
+    }
+  }
+  &__ready {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 3px 10px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #2c4a14;
+    background: #dcebc7;
+    border-radius: 10px;
+    .game-icon {
+      width: 14px;
+      height: 14px;
+    }
   }
   &__good {
     width: 22px;
@@ -74,7 +103,7 @@
       align-items: center;
       gap: 5px;
       margin-left: auto;
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 900;
     }
     .game-icon {
@@ -82,37 +111,49 @@
       height: 18px;
     }
   }
+  // этапы — одна строка: кружок и подпись рядом, между этапами чёрточка
   &__steps {
     display: flex;
-    gap: 4px;
-    padding: 10px 6px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+    padding: 4px 8px;
     background: #f6e2b3;
     border: 2px solid #d3b27c;
-    border-radius: 16px;
+    border-radius: 14px;
     li {
       display: flex;
-      flex: 1;
-      flex-direction: column;
       align-items: center;
       gap: 4px;
+      min-width: 0;
       font-size: 12px;
-      font-weight: 600;
-      text-align: center;
+      font-weight: 700;
+      white-space: nowrap;
       color: #6b5a44;
+      & + li::before {
+        flex: none;
+        width: 8px;
+        height: 2px;
+        margin-right: 1px;
+        content: '';
+        background: #c9ab78;
+        border-radius: 1px;
+      }
     }
     span {
       display: grid;
+      flex: none;
       place-items: center;
-      width: 30px;
-      height: 30px;
-      font-size: 14px;
+      width: 22px;
+      height: 22px;
+      font-size: 12px;
       font-weight: 900;
       background: #e6d7b4;
       border: 2px solid #b89a66;
       border-radius: 50%;
       .game-icon {
-        width: 14px;
-        height: 14px;
+        width: 12px;
+        height: 12px;
       }
     }
     .is-current {
@@ -123,9 +164,20 @@
         border-color: #5a3a1e;
       }
     }
+    em {
+      overflow: hidden;
+      font-style: normal;
+      text-overflow: ellipsis;
+    }
     .is-done span {
       background: #6f9a45;
       border-color: #2f4a1c;
+    }
+    // узкая панель: подпись только у текущего этапа, остальные — кружками
+    @container (max-width: 280px) {
+      li:not(.is-current) em {
+        display: none;
+      }
     }
   }
   &__queue {

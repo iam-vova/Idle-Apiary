@@ -33,7 +33,7 @@ export const orders = {
   board: {
     title: 'Доска',
     steps: {
-      gather: 'Сбор мёда',
+      gather: 'Сбор',
       pack: 'Упаковка',
       handover: 'Передача',
     },
@@ -46,6 +46,7 @@ export const orders = {
     stage: 'Этап {step} из 3',
     collectedLabel: 'Собрано для заказа',
     collected: 'Собрано {collected} из {amount}',
+    collectedDone: 'Заказ собран',
     payAfter: 'Оплата после передачи',
     decline: 'Отказаться от заказа',
     queueLabel: 'Очередь заказов',
@@ -53,7 +54,7 @@ export const orders = {
     unqueueLabel: 'Убрать из очереди: {customer}',
     unqueue: 'Убрать',
     payment: 'Оплата {coins}',
-    canQueue: 'Можно взять в очередь',
+    canQueue: 'Доступные заказы',
     offers: 'Заказы',
     takeLabel: 'Взять заказ: {customer}',
     onTheWay: 'Покупатель такого заказа ещё в пути: крупные приходят реже',
