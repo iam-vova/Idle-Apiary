@@ -26,7 +26,7 @@ export const orders: Messages['orders'] = {
     bar: 'Kostka wosku',
     candle: 'Świeca',
   },
-  hint: 'Potrzebny ul na: {names} — wybierz ul i zmień jego kwiat',
+  hint: 'Potrzebny ul na: {names}, wybierz ul i zmień jego kwiat',
   board: {
     title: 'Tablica ogłoszeń',
     steps: {

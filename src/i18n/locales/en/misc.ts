@@ -3,7 +3,7 @@ import type { Messages } from '../../ru'
 export const misc: Messages['misc'] = {
   errors: {
     notEnoughCoins: 'Not enough coins',
-    hiveFull: 'The hive is full — upgrade it to make room for more bees',
+    hiveFull: 'The hive is full: upgrade it to make room for more bees',
     needFlower: 'Build a flower bed first',
     needBee: 'Add a bee first',
     needHive: 'Build a hive first',
@@ -20,7 +20,7 @@ export const misc: Messages['misc'] = {
     orderActive: 'Send off or cancel the current order first',
     noOrder: 'No order selected',
     orderNotReady: 'The order isn’t packed yet',
-    stillWet: 'The bed is still damp — water it once it dries',
+    stillWet: 'The bed is still damp: water it once it dries',
     notReady: 'Not yet: something isn’t ready',
   },
   cheats: {
@@ -89,7 +89,7 @@ export const misc: Messages['misc'] = {
     reward: 'Bucket {percent}% full · honey ×2 for {seconds} s',
     timeLeft: 'Time left',
     left: '{seconds} s left',
-    timer: '{seconds} s — starts on first press',
+    timer: '{seconds} s from the first press',
     take: 'Collect',
   },
   festival: {
@@ -131,7 +131,7 @@ export const misc: Messages['misc'] = {
     steps: {
       tasting: {
         title: 'Fair tasting',
-        text: 'Guests taste all three kinds of honey — and decide whether to come to the festival.',
+        text: 'Guests taste all three kinds of honey and decide whether to come to the festival.',
       },
       candles: {
         title: 'Festive candles',

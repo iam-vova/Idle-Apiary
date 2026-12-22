@@ -1,82 +1,121 @@
-# Buzzwood Valley — тексты для страницы игры
+# Buzzwood Valley: тексты для страницы игры
 
-Тексты для формы CrazyGames — на английском (основной язык площадки). Ниже — русская версия для Яндекс Игр и других
-русскоязычных площадок.
+Тексты для формы CrazyGames на английском (основной язык площадки). Ниже русская версия для Яндекс Игр и других
+русскоязычных площадок. Длинных тире в текстах нет.
 
 ## English (CrazyGames)
 
 **Title:** Buzzwood Valley
 
-**Short description** (one line):
-Build a cozy apiary in a forest valley, raise bees, fill honey orders and prepare the great honey festival.
+**Short description:**
+Build your own cozy bee farm, harvest honey, upgrade your apiary, fulfill orders and prepare for the grand Honey Festival.
 
 **Description:**
 
-Welcome to Buzzwood Valley — a quiet meadow by the forest where your apiary begins with a single hive.
+Buzzwood Valley is a cozy idle tycoon game where you turn a single beehive into a thriving honey business.
 
-Settle bees, plant clover, lavender and buckwheat, and water your flower beds so the bees bring back more nectar. Collect honey by hand or open a shop that sells it for you. Take orders from the valley folk on the notice board, spin honey in the extractor and cast candles and bars from wax.
+Raise bees, grow clover, lavender and buckwheat, and harvest different varieties of honey. Upgrade your hives, water your flower beds, fulfill orders from local villagers and automate honey sales to grow your business.
 
-Step by step the empty meadow becomes a thriving apiary — with paths, fences, a well and a busy market stall. Six chapters of goals guide the way to the grand finale: the honey festival for the whole valley.
+Expand your apiary with new buildings, unlock upgrades, operate the honey extractor and craft beeswax bars and candles. Meet unexpected visitors, discover golden honeycombs and watch your peaceful forest meadow come to life.
 
-Finished the festival? Two more honey stories are waiting:
-- **The Big Jar** — decide how much honey goes to sale and how much into a giant jar, and fill it as fast as you can.
-- **Wax Masterpiece** — collect wax, cast bars and build a statue piece by piece before the grand unveiling.
+Progress through six chapters and prepare the ultimate celebration: the grand Honey Festival!
 
-Features:
-- Relaxing idle-tycoon gameplay with a hand-crafted 3D-rendered valley
-- Upgrade hives, flower beds, the well, the shop and the wax melter
-- Two mini-games: the honey extractor and wax casting
-- Random visitors: the bee-cat, a wild swarm and the golden comb
-- 17 achievements to collect
-- Progress is saved automatically
-- 9 languages: English, Russian, German, Spanish, French, Italian, Polish, Portuguese, Turkish
+Once the festival is complete, discover two bonus challenges:
+
+- **The Big Jar:** balance honey sales with filling a giant honey jar and see how quickly you can complete it.
+- **Wax Masterpiece:** produce beeswax and build a magnificent wax statue piece by piece.
+
+**Features:**
+
+- Relaxing idle tycoon and management gameplay
+- A charming forest valley with stylized 3D art
+- Different honey varieties and production upgrades
+- Manual collection and automated honey sales
+- Six campaign chapters and two bonus challenges
+- Two interactive mini-games: honey extraction and wax casting
+- Unexpected encounters and hidden surprises
+- 17 unlockable achievements
+- Automatic progress saving
+- Support for 9 languages
 
 **Controls:**
-- Left click / tap — select buildings, buy and upgrade, collect honey
-- Drag — move around the valley
-- Mouse wheel / pinch — zoom in and out
-- Space — play the mini-games
-- Esc — close windows
 
-**Category:** Idle (alternative: Simulation)
+Desktop:
 
-**Tags:** idle, tycoon, farming, management, relaxing, casual, bees, cute
+- Left click: interact with buildings, collect resources and purchase upgrades
+- Click and drag: move the camera
+- Mouse wheel: zoom in and out
+- Hold and release the Space bar: play mini-games
+- Esc: close panels
 
-**Orientation (mobile):** both — the game supports portrait and landscape.
+Mobile:
 
-**Progress save:** Yes, using the Data Module from the CrazyGames SDK.
+- Tap: interact with the game
+- Swipe: move the camera
+- Pinch: zoom in and out
+- Touch and hold, then release: play mini-games
+
+## Настройки публикации
+
+| Параметр | Значение |
+| --- | --- |
+| Category | Idle |
+| Alternative category | Simulation |
+| Tags | Idle, Tycoon, Management, Farming, Relaxing, Cute, Casual |
+| Mobile orientation | Portrait and Landscape |
+| Progress save | Yes, using the Data Module from the CrazyGames SDK |
+| Languages | English, Russian, German, Spanish, French, Italian, Polish, Portuguese, Turkish |
+
+Категорию и теги сверить со списком в Developer Portal.
 
 ## Русский (Яндекс Игры и др.)
 
 **Название:** Buzzwood Valley
 
 **Коротко:**
-Постройте уютную пасеку в лесной долине, разводите пчёл, выполняйте заказы на мёд и готовьте большой медовый праздник.
+Постройте уютную пчелиную ферму, собирайте мёд, улучшайте пасеку, выполняйте заказы и готовьтесь к большому медовому празднику.
 
 **Описание:**
 
-Добро пожаловать в Buzzwood Valley — тихую поляну у леса, где ваша пасека начинается с одного улья.
+Buzzwood Valley: уютная idle-игра, в которой один улей превращается в процветающее медовое хозяйство.
 
-Поселите пчёл, посадите клевер, лаванду и гречиху и поливайте цветники, чтобы пчёлы приносили больше нектара. Собирайте мёд сами или откройте лавку, которая продаёт его за вас. Берите заказы жителей долины на доске объявлений, крутите медогонку и отливайте из воска свечи и бруски.
+Разводите пчёл, сажайте клевер, лаванду и гречиху и собирайте разные сорта мёда. Улучшайте ульи, поливайте цветники, выполняйте заказы жителей долины и доверьте продажу мёда лавке.
 
-Шаг за шагом пустая поляна становится настоящей пасекой — с дорожками, заборами, колодцем и лавкой. Шесть глав заданий ведут к большому финалу — медовому празднику для всей долины.
+Стройте новые постройки, открывайте улучшения, крутите медогонку и отливайте из воска бруски и свечи. Встречайте неожиданных гостей, находите золотые соты и смотрите, как тихая лесная поляна оживает.
 
-После праздника ждут ещё две медовые истории:
-- **Большая банка** — решайте, сколько мёда продать, а сколько отправить в огромную банку, и наполните её как можно быстрее.
-- **Восковой шедевр** — собирайте воск, отливайте бруски и стройте статую по частям до торжественного открытия.
+Пройдите шесть глав и подготовьте главное событие долины: большой медовый праздник!
 
-Особенности:
-- Спокойная idle-игра с долиной, нарисованной в 3D
-- Улучшения ульев, цветников, колодца, лавки и мастерской
+После праздника ждут два дополнительных испытания:
+
+- **Большая банка:** решайте, сколько мёда продать, а сколько отправить в огромную банку, и наполните её как можно быстрее.
+- **Восковой шедевр:** собирайте воск и стройте восковую статую по частям.
+
+**Особенности:**
+
+- Спокойная idle-игра про развитие хозяйства
+- Лесная долина в стилизованной 3D-графике
+- Разные сорта мёда и улучшения производства
+- Ручной сбор и автоматическая продажа мёда
+- Шесть глав кампании и два дополнительных испытания
 - Две мини-игры: медогонка и отливка воска
-- Случайные гости: котик-пчёлка, дикий рой и золотая сота
+- Неожиданные встречи и сюрпризы
 - 17 достижений
-- Прогресс сохраняется автоматически
+- Автоматическое сохранение прогресса
 - 9 языков
 
 **Управление:**
-- Клик / касание — выбрать постройку, купить и улучшить, собрать мёд
-- Перетаскивание — двигать карту
-- Колесо мыши / два пальца — приблизить и отдалить
-- Пробел — мини-игры
-- Esc — закрыть окно
+
+Компьютер:
+
+- Левая кнопка мыши: постройки, сбор, покупки и улучшения
+- Перетаскивание: двигать камеру
+- Колесо мыши: приблизить и отдалить
+- Зажать и отпустить пробел: мини-игры
+- Esc: закрыть окно
+
+Телефон:
+
+- Касание: действия в игре
+- Свайп: двигать камеру
+- Два пальца: приблизить и отдалить
+- Коснуться, удерживать и отпустить: мини-игры

@@ -3,7 +3,7 @@ import type { Messages } from '../../ru'
 export const misc: Messages['misc'] = {
   errors: {
     notEnoughCoins: 'Pas assez de pièces',
-    hiveFull: 'La ruche est pleine — améliore-la pour accueillir plus d’abeilles',
+    hiveFull: 'La ruche est pleine\u00a0: améliore-la pour accueillir plus d’abeilles',
     needFlower: 'Construisez d’abord un parterre',
     needBee: 'Installez d’abord une abeille',
     needHive: 'Construisez d’abord une ruche',
@@ -20,7 +20,7 @@ export const misc: Messages['misc'] = {
     orderActive: 'Livre ou annule d’abord la commande en cours',
     noOrder: 'Aucune commande choisie',
     orderNotReady: 'La commande n’est pas encore emballée',
-    stillWet: 'Le parterre est encore humide — arrose-le quand il aura séché',
+    stillWet: 'Le parterre est encore humide\u00a0: arrose-le quand il aura séché',
     notReady: 'Pas encore\u00a0: quelque chose n’est pas prêt',
   },
   cheats: {
@@ -89,7 +89,7 @@ export const misc: Messages['misc'] = {
     reward: 'Seau rempli à {percent}% · miel ×2 pendant {seconds} s',
     timeLeft: 'Temps restant',
     left: 'encore {seconds} s',
-    timer: '{seconds} s — démarre au premier appui',
+    timer: '{seconds} s\u00a0: démarre au premier appui',
     take: 'Récupérer',
   },
   festival: {
@@ -131,7 +131,7 @@ export const misc: Messages['misc'] = {
     steps: {
       tasting: {
         title: 'Dégustation à la foire',
-        text: 'Les invités goûtent les trois sortes de miel — et décident s’ils viendront à la fête.',
+        text: 'Les invités goûtent les trois sortes de miel\u00a0: et décident s’ils viendront à la fête.',
       },
       candles: {
         title: 'Bougies de fête',

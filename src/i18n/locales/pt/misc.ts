@@ -3,7 +3,7 @@ import type { Messages } from '../../ru'
 export const misc: Messages['misc'] = {
   errors: {
     notEnoughCoins: 'Moedas insuficientes',
-    hiveFull: 'A colmeia está cheia — melhore-a para caber mais abelhas',
+    hiveFull: 'A colmeia está cheia: melhore-a para caber mais abelhas',
     needFlower: 'Primeiro construa um canteiro',
     needBee: 'Primeiro adicione uma abelha',
     needHive: 'Primeiro construa uma colmeia',
@@ -20,7 +20,7 @@ export const misc: Messages['misc'] = {
     orderActive: 'Primeiro entregue ou cancele o pedido atual',
     noOrder: 'Nenhum pedido escolhido',
     orderNotReady: 'O pedido ainda não foi embalado',
-    stillWet: 'O canteiro ainda está úmido — regue quando secar',
+    stillWet: 'O canteiro ainda está úmido: regue quando secar',
     notReady: 'Ainda não: algo não está pronto',
   },
   cheats: {
@@ -89,7 +89,7 @@ export const misc: Messages['misc'] = {
     reward: 'Balde {percent}% cheio · mel ×2 por {seconds} s',
     timeLeft: 'Tempo restante',
     left: 'faltam {seconds} s',
-    timer: '{seconds} s — começa no primeiro toque',
+    timer: '{seconds} s: começa no primeiro toque',
     take: 'Coletar',
   },
   festival: {
@@ -131,7 +131,7 @@ export const misc: Messages['misc'] = {
     steps: {
       tasting: {
         title: 'Degustação da feira',
-        text: 'Os visitantes provam os três tipos de mel — e decidem se vêm ao festival.',
+        text: 'Os visitantes provam os três tipos de mel: e decidem se vêm ao festival.',
       },
       candles: {
         title: 'Velas festivas',

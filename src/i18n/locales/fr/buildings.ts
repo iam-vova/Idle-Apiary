@@ -53,12 +53,12 @@ export const buildings: Messages['buildings'] = {
     well: {
       title: 'Puits',
       text: 'L’arrosage dure {minutes} min au lieu d’une',
-      done: 'Construit — améliore-le dans son panneau',
+      done: 'Construit\u00a0: améliore-le dans son panneau',
     },
     melter: {
       title: 'Fondoir à cire',
       text: 'Transforme les rayons en pains de cire et en bougies pour les commandes',
-      done: 'Déjà construit — améliore-le dans son panneau',
+      done: 'Déjà construit\u00a0: améliore-le dans son panneau',
     },
     buckwheatSeeds: {
       title: 'Graines de sarrasin',
@@ -87,7 +87,7 @@ export const buildings: Messages['buildings'] = {
   help: {
     hive: 'Les abeilles rapportent le nectar des parterres de leur variété, et la ruche le transforme en miel. Le miel prêt est récolté par la boutique ou par l’apiculteur pour une commande. L’amélioration ajoute de la place pour les abeilles et accélère la production.',
     flower:
-      'Un parterre donne du nectar aux abeilles de sa variété. Sans eau, le nectar ne s’accumule plus — arrose-le ou construis un puits. L’amélioration donne plus de nectar et plus de places pour butiner.',
+      'Un parterre donne du nectar aux abeilles de sa variété. Sans eau, le nectar ne s’accumule plus\u00a0: arrose-le ou construis un puits. L’amélioration donne plus de nectar et plus de places pour butiner.',
     well: 'Le puits arrose les parterres\u00a0: chaque niveau fait durer l’eau plus longtemps, et au niveau maximal les parterres s’arrosent tout seuls.',
     extractor:
       'L’extracteur accélère la production de miel dans toutes les ruches à la fois. Plus son niveau est élevé, plus vite le nectar devient du miel.',
@@ -95,10 +95,10 @@ export const buildings: Messages['buildings'] = {
     board:
       'Les commandes des clients apparaissent sur le panneau. Accepte-en une et l’apiculteur rassemblera le miel, l’emballera et le remettra au client. Les commandes rapportent plus que la vente en boutique. Les améliorations du panneau débloquent des commandes d’autres miels, puis de cire et de bougies, et enfin une file de commandes.',
     festival:
-      'Prépare le festival en trois étapes\u00a0: une dégustation de miel, des bougies du fondoir à cire et un coffret cadeau festif — puis la fête du miel commence sur le terrain. C’est le final du jeu.',
+      'Prépare le festival en trois étapes\u00a0: une dégustation de miel, des bougies du fondoir à cire et un coffret cadeau festif, puis la fête du miel commence sur le terrain. C’est le final du jeu.',
     jar: 'Une partie du miel de chaque récolte va dans le grand pot\u00a0; le reste est vendu pour développer le rucher. Les paliers de remplissage débloquent des bâtiments et des niveaux, et un pot plein est l’objectif de l’histoire.',
     statue:
-      'La statue est sculptée à partir de pièces coulées dans des pains de cire. Les ruches donnent des rayons — plus d’abeilles et de niveaux, plus de rayons — et le fondoir à cire les fait fondre et coule les pains. Quand toutes les pièces sont prêtes, on peut retirer le voile.',
+      'La statue est sculptée à partir de pièces coulées dans des pains de cire. Les ruches donnent des rayons (plus d’abeilles et de niveaux, plus de rayons) et le fondoir à cire les fait fondre et coule les pains. Quand toutes les pièces sont prêtes, on peut retirer le voile.',
   },
   house: {
     title: 'Maison',
@@ -123,16 +123,16 @@ export const buildings: Messages['buildings'] = {
     },
     water: 'Récolte ×{collect}, nectar pousse ×{regen}',
     short: {
-      slowExtractor: 'Débordée — améliore l’extracteur',
-      slowLevel: 'Débordée — monte de niveau',
-      fewBees: 'Trop peu d’abeilles — ajoutes-en une',
-      noSlots: 'Places pleines — monte de niveau',
+      slowExtractor: 'Débordée\u00a0: améliore l’extracteur',
+      slowLevel: 'Débordée\u00a0: monte de niveau',
+      fewBees: 'Trop peu d’abeilles\u00a0: ajoutes-en une',
+      noSlots: 'Places pleines\u00a0: monte de niveau',
       plantBed: 'Plante un parterre',
       careBed: 'Améliore le parterre',
       needBed: 'Il faut un parterre',
-      fewNectarPlant: 'Peu de nectar — plante un autre parterre',
-      fewNectarCare: 'Peu de nectar — améliore le parterre',
-      honeyFull: 'La ruche est pleine de miel — récolte-le',
+      fewNectarPlant: 'Peu de nectar\u00a0: plante un autre parterre',
+      fewNectarCare: 'Peu de nectar\u00a0: améliore le parterre',
+      honeyFull: 'La ruche est pleine de miel\u00a0: récolte-le',
       noBees: 'Il faut des abeilles',
     },
     advice: {
@@ -167,7 +167,7 @@ export const buildings: Messages['buildings'] = {
     build: 'Construire · {price}',
     allBuilt: 'Tout est construit\u00a0!',
     chapterBuilt: 'Tous les bâtiments du chapitre sont prêts\u00a0!',
-    chapterNext: 'Termine les tâches du chapitre — de nouveaux bâtiments arrivent au suivant.',
+    chapterNext: 'Termine les tâches du chapitre\u00a0: de nouveaux bâtiments arrivent au suivant.',
     goals: 'Objectifs du chapitre',
   },
   workshop: {
@@ -193,7 +193,7 @@ export const buildings: Messages['buildings'] = {
     title: 'Puits',
     sub: 'De l’eau pour les parterres',
     stage: 'Étape',
-    hint: 'L’arrosage dure plus longtemps à chaque amélioration\u00a0; ensuite — {unlock}',
+    hint: 'L’arrosage dure plus longtemps à chaque amélioration\u00a0; ensuite\u00a0: {unlock}',
     minutesWatering: 'min',
     auto: 'auto',
     watering: 'arrosage',

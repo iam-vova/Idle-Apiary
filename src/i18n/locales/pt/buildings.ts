@@ -53,12 +53,12 @@ export const buildings: Messages['buildings'] = {
     well: {
       title: 'Poço',
       text: 'A rega dura {minutes} min em vez de um',
-      done: 'Construído — melhore no painel dele',
+      done: 'Construído: melhore no painel dele',
     },
     melter: {
       title: 'Derretedor de cera',
       text: 'Transforma favos em barras de cera e velas para pedidos',
-      done: 'Já construído — melhore no painel dele',
+      done: 'Já construído: melhore no painel dele',
     },
     buckwheatSeeds: {
       title: 'Sementes de trigo-sarraceno',
@@ -87,7 +87,7 @@ export const buildings: Messages['buildings'] = {
   help: {
     hive: 'As abelhas trazem néctar dos canteiros da sua variedade, e a colmeia o transforma em mel. O mel pronto é coletado pela loja ou pelo apicultor para um pedido. Melhorar dá espaço para mais abelhas e acelera a produção.',
     flower:
-      'Um canteiro dá néctar às abelhas da sua variedade. Sem água, o néctar para de se acumular — regue ou construa um poço. Melhorar dá mais néctar e mais vagas para coleta.',
+      'Um canteiro dá néctar às abelhas da sua variedade. Sem água, o néctar para de se acumular: regue ou construa um poço. Melhorar dá mais néctar e mais vagas para coleta.',
     well: 'O poço rega os canteiros: cada nível faz a água durar mais, e no nível máximo os canteiros se regam sozinhos.',
     extractor:
       'A centrífuga acelera a produção de mel em todas as colmeias de uma vez. Quanto maior o nível, mais rápido o néctar vira mel.',
@@ -95,10 +95,10 @@ export const buildings: Messages['buildings'] = {
     board:
       'Os pedidos dos clientes aparecem no quadro. Aceite um e o apicultor juntará o mel, embalará e entregará ao cliente. Pedidos pagam mais que vender na loja. Melhorias do quadro liberam pedidos de outros méis, depois de cera e velas e, por fim, uma fila de pedidos.',
     festival:
-      'Prepare o festival em três etapas: uma degustação de mel, velas do derretedor de cera e um kit de presente festivo — então o festival do mel começa no espaço. Este é o final do jogo.',
+      'Prepare o festival em três etapas: uma degustação de mel, velas do derretedor de cera e um kit de presente festivo, então o festival do mel começa no espaço. Este é o final do jogo.',
     jar: 'Parte do mel de cada coleta vai para o grande pote; o resto é vendido para fazer o apiário crescer. As marcas de enchimento desbloqueiam construções e níveis, e o pote cheio é o objetivo da história.',
     statue:
-      'A estátua é esculpida com peças fundidas de barras de cera. As colmeias dão favos — mais abelhas e níveis mais altos, mais favos — e o derretedor de cera os derrete e funde as barras. Com todas as peças prontas, o pano pode ser retirado.',
+      'A estátua é esculpida com peças fundidas de barras de cera. As colmeias dão favos (mais abelhas e níveis mais altos, mais favos) e o derretedor de cera os derrete e funde as barras. Com todas as peças prontas, o pano pode ser retirado.',
   },
   house: {
     title: 'Casa',
@@ -122,16 +122,16 @@ export const buildings: Messages['buildings'] = {
     },
     water: 'Coleta ×{collect}, néctar cresce ×{regen}',
     short: {
-      slowExtractor: 'Não dá conta — melhore a centrífuga',
-      slowLevel: 'Não dá conta — suba o nível',
-      fewBees: 'Poucas abelhas — adicione uma',
-      noSlots: 'Vagas ocupadas — suba o nível',
+      slowExtractor: 'Não dá conta: melhore a centrífuga',
+      slowLevel: 'Não dá conta: suba o nível',
+      fewBees: 'Poucas abelhas: adicione uma',
+      noSlots: 'Vagas ocupadas: suba o nível',
       plantBed: 'Plante um canteiro',
       careBed: 'Melhore o canteiro',
       needBed: 'Precisa de um canteiro',
-      fewNectarPlant: 'Pouco néctar — plante outro canteiro',
-      fewNectarCare: 'Pouco néctar — melhore o canteiro',
-      honeyFull: 'Colmeia cheia de mel — colete',
+      fewNectarPlant: 'Pouco néctar: plante outro canteiro',
+      fewNectarCare: 'Pouco néctar: melhore o canteiro',
+      honeyFull: 'Colmeia cheia de mel: colete',
       noBees: 'Precisa de abelhas',
     },
     advice: {
@@ -166,7 +166,7 @@ export const buildings: Messages['buildings'] = {
     build: 'Construir · {price}',
     allBuilt: 'Tudo construído!',
     chapterBuilt: 'Todas as construções do capítulo prontas!',
-    chapterNext: 'Conclua as tarefas do capítulo — novas construções liberam no próximo.',
+    chapterNext: 'Conclua as tarefas do capítulo: novas construções liberam no próximo.',
     goals: 'Objetivos do capítulo',
   },
   workshop: {
@@ -192,7 +192,7 @@ export const buildings: Messages['buildings'] = {
     title: 'Poço',
     sub: 'Água para os canteiros',
     stage: 'Etapa',
-    hint: 'A rega dura mais a cada melhoria; próxima — {unlock}',
+    hint: 'A rega dura mais a cada melhoria; próxima: {unlock}',
     minutesWatering: 'min',
     auto: 'auto',
     watering: 'rega',

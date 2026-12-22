@@ -98,7 +98,7 @@ export const hive: Messages['hive'] = {
     barsTitle: 'The melter casts bars from the combs your hives bring',
     barsUnit: 'bars',
     noComb: 'no combs',
-    noWorkshop: 'Combs pile up in the hives — build a wax melter and it will cast them into bars.',
+    noWorkshop: 'Combs pile up in the hives: build a wax melter and it will cast them into bars.',
     buildWorkshop: 'Build a wax melter',
     parts: 'Parts · {done} / {total}',
     partsLabel: 'Parts done',
@@ -109,7 +109,7 @@ export const hive: Messages['hive'] = {
     timeLeft: '{sec} s left',
     eta: '~{n}\u00a0min',
     melterHelp:
-      'Combs come with honey — the more bees and the higher the hive level, the more combs — and go with it to the melter, when you collect or through the shop. There they melt into wax, and the melter casts bars from it — {wax} wax per bar. Statue parts are sculpted from the bars.',
+      'Combs come with honey (the more bees and the higher the hive level, the more combs) and go with it to the melter, when you collect or through the shop. There they melt into wax, and the melter casts bars from it: {wax} wax per bar. Statue parts are sculpted from the bars.',
     melting: 'Wax melting',
     block: {
       pedestal: 'Pedestal first',

@@ -3,7 +3,7 @@ import type { Messages } from '../../ru'
 export const misc: Messages['misc'] = {
   errors: {
     notEnoughCoins: 'Za mało monet',
-    hiveFull: 'Ul jest pełny — ulepsz go, by zmieściło się więcej pszczół',
+    hiveFull: 'Ul jest pełny: ulepsz go, by zmieściło się więcej pszczół',
     needFlower: 'Najpierw zbuduj rabatę',
     needBee: 'Najpierw dodaj pszczołę',
     needHive: 'Najpierw zbuduj ul',
@@ -20,7 +20,7 @@ export const misc: Messages['misc'] = {
     orderActive: 'Najpierw wyślij lub anuluj bieżące zamówienie',
     noOrder: 'Nie wybrano zamówienia',
     orderNotReady: 'Zamówienie nie jest jeszcze spakowane',
-    stillWet: 'Rabata jest jeszcze wilgotna — podlej ją, gdy wyschnie',
+    stillWet: 'Rabata jest jeszcze wilgotna: podlej ją, gdy wyschnie',
     notReady: 'Jeszcze nie: coś nie jest gotowe',
   },
   cheats: {
@@ -89,7 +89,7 @@ export const misc: Messages['misc'] = {
     reward: 'Wiadro pełne w {percent}% · miód ×2 przez {seconds} s',
     timeLeft: 'Pozostały czas',
     left: 'Zostało {seconds} s',
-    timer: '{seconds} s — start po pierwszym naciśnięciu',
+    timer: '{seconds} s: start po pierwszym naciśnięciu',
     take: 'Odbierz',
   },
   festival: {
@@ -131,7 +131,7 @@ export const misc: Messages['misc'] = {
     steps: {
       tasting: {
         title: 'Degustacja na jarmarku',
-        text: 'Goście próbują wszystkich trzech miodów — i decydują, czy przyjść na festiwal.',
+        text: 'Goście próbują wszystkich trzech miodów: i decydują, czy przyjść na festiwal.',
       },
       candles: {
         title: 'Świąteczne świece',

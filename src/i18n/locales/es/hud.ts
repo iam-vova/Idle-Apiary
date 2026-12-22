@@ -33,7 +33,7 @@ export const hud: Messages['hud'] = {
   },
   loading: {
     alt: 'Buzzwood Valley',
-    title: 'Buzzwood Valley — Apicultura acogedora',
+    title: 'Buzzwood Valley: Apicultura acogedora',
     text: 'Cargando…',
     aria: 'Cargando el colmenar',
   },

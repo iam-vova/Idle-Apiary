@@ -53,12 +53,12 @@ export const buildings: Messages['buildings'] = {
     well: {
       title: 'Kuyu',
       text: 'Sulama bir dakika yerine {minutes} dk sürer',
-      done: 'Kuruldu — panelinden geliştir',
+      done: 'Kuruldu: panelinden geliştir',
     },
     melter: {
       title: 'Balmumu eritici',
       text: 'Petekleri siparişler için balmumu külçesi ve muma çevirir',
-      done: 'Zaten kuruldu — panelinden geliştir',
+      done: 'Zaten kuruldu: panelinden geliştir',
     },
     buckwheatSeeds: {
       title: 'Karabuğday tohumu',
@@ -87,7 +87,7 @@ export const buildings: Messages['buildings'] = {
   help: {
     hive: 'Arılar kendi türlerindeki çiçek tarhlarından nektar getirir, kovan da onu bala çevirir. Hazır balı dükkân ya da sipariş için arıcı toplar. Geliştirme arılara yer açar ve bal yapımını hızlandırır.',
     flower:
-      'Çiçek tarhı kendi türündeki arılara nektar verir. Su olmadan nektar birikmez — sula ya da bir kuyu kur. Geliştirme daha çok nektar ve daha çok toplama yeri verir.',
+      'Çiçek tarhı kendi türündeki arılara nektar verir. Su olmadan nektar birikmez: sula ya da bir kuyu kur. Geliştirme daha çok nektar ve daha çok toplama yeri verir.',
     well: 'Kuyu çiçek tarhlarını sular: her seviye suyu daha uzun tutar, en üst seviyede tarhlar kendiliğinden sulanır.',
     extractor:
       'Süzme makinesi bütün kovanlarda bal yapımını aynı anda hızlandırır. Seviye yükseldikçe nektar daha hızlı bala dönüşür.',
@@ -95,10 +95,10 @@ export const buildings: Messages['buildings'] = {
     board:
       'Müşteri siparişleri panoda belirir. Birini kabul et, arıcı balı toplayıp paketlesin ve müşteriye teslim etsin. Siparişler dükkânda satmaktan daha çok kazandırır. Pano geliştirmeleri diğer bal türleri için siparişleri, sonra balmumu ve mumları, en sonunda da sipariş sırasını açar.',
     festival:
-      'Festivali üç aşamada hazırla: bal tadımı, balmumu eriticiden mumlar ve şenlik hediye seti — ardından alanda bal festivali başlar. Bu, oyunun finali.',
+      'Festivali üç aşamada hazırla: bal tadımı, balmumu eriticiden mumlar ve şenlik hediye seti, ardından alanda bal festivali başlar. Bu, oyunun finali.',
     jar: 'Her hasattaki balın bir kısmı dev kavanoza gider; kalanı arılığı büyütmek için satılır. Doluluk işaretleri yapıların ve seviyelerin kilidini açar, dolu bir kavanoz da hikâyenin hedefidir.',
     statue:
-      'Heykel, balmumu külçelerinden dökülen parçalardan yontulur. Kovanlar petek verir — arı çoğaldıkça ve seviye yükseldikçe petek artar — balmumu eritici de onu eritip külçe döker. Tüm parçalar hazır olunca örtü kaldırılabilir.',
+      'Heykel, balmumu külçelerinden dökülen parçalardan yontulur. Kovanlar petek verir (arı çoğaldıkça ve seviye yükseldikçe petek artar) balmumu eritici de onu eritip külçe döker. Tüm parçalar hazır olunca örtü kaldırılabilir.',
   },
   house: {
     title: 'Ev',
@@ -122,16 +122,16 @@ export const buildings: Messages['buildings'] = {
     },
     water: 'Toplama ×{collect}, nektar artışı ×{regen}',
     short: {
-      slowExtractor: 'Yetişemiyor — süzme makinesini geliştir',
-      slowLevel: 'Yetişemiyor — seviyeyi yükselt',
-      fewBees: 'Arı az — bir arı ekle',
-      noSlots: 'Tüm yerler dolu — seviyeyi yükselt',
+      slowExtractor: 'Yetişemiyor: süzme makinesini geliştir',
+      slowLevel: 'Yetişemiyor: seviyeyi yükselt',
+      fewBees: 'Arı az: bir arı ekle',
+      noSlots: 'Tüm yerler dolu: seviyeyi yükselt',
       plantBed: 'Bir çiçek tarhı ek',
       careBed: 'Çiçek tarhını geliştir',
       needBed: 'Çiçek tarhı gerekli',
-      fewNectarPlant: 'Nektar az — bir tarh daha ek',
-      fewNectarCare: 'Nektar az — tarhı geliştir',
-      honeyFull: 'Kovan balla dolu — topla',
+      fewNectarPlant: 'Nektar az: bir tarh daha ek',
+      fewNectarCare: 'Nektar az: tarhı geliştir',
+      honeyFull: 'Kovan balla dolu: topla',
       noBees: 'Arı gerekli',
     },
     advice: {
@@ -166,7 +166,7 @@ export const buildings: Messages['buildings'] = {
     build: 'İnşa et · {price}',
     allBuilt: 'Her şey inşa edildi!',
     chapterBuilt: 'Bölümün tüm yapıları hazır!',
-    chapterNext: 'Bölüm görevlerini tamamla — yeni yapılar bir sonraki bölümde açılır.',
+    chapterNext: 'Bölüm görevlerini tamamla: yeni yapılar bir sonraki bölümde açılır.',
     goals: 'Bölüm hedefleri',
   },
   workshop: {
@@ -192,7 +192,7 @@ export const buildings: Messages['buildings'] = {
     title: 'Kuyu',
     sub: 'Çiçek tarhları için su',
     stage: 'Aşama',
-    hint: 'Sulama her geliştirmede daha uzun sürer; sıradaki — {unlock}',
+    hint: 'Sulama her geliştirmede daha uzun sürer; sıradaki: {unlock}',
     minutesWatering: 'dk',
     auto: 'otomatik',
     watering: 'sulama',

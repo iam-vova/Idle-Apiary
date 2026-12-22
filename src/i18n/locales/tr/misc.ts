@@ -3,7 +3,7 @@ import type { Messages } from '../../ru'
 export const misc: Messages['misc'] = {
   errors: {
     notEnoughCoins: 'Yeterli altın yok',
-    hiveFull: 'Kovan dolu — daha çok arıya yer açmak için geliştir',
+    hiveFull: 'Kovan dolu: daha çok arıya yer açmak için geliştir',
     needFlower: 'Önce bir çiçek tarhı kurun',
     needBee: 'Önce bir arı yerleştirin',
     needHive: 'Önce bir kovan kurun',
@@ -20,7 +20,7 @@ export const misc: Messages['misc'] = {
     orderActive: 'Önce mevcut siparişi gönder ya da iptal et',
     noOrder: 'Sipariş seçilmedi',
     orderNotReady: 'Sipariş henüz paketlenmedi',
-    stillWet: 'Tarh hâlâ nemli — kuruyunca sula',
+    stillWet: 'Tarh hâlâ nemli: kuruyunca sula',
     notReady: 'Henüz değil: bir şey hazır değil',
   },
   cheats: {
@@ -89,7 +89,7 @@ export const misc: Messages['misc'] = {
     reward: 'Kova %{percent} dolu · {seconds} sn boyunca bal ×2',
     timeLeft: 'Kalan süre',
     left: 'Kalan: {seconds} sn',
-    timer: '{seconds} sn — ilk basışta başlar',
+    timer: '{seconds} sn: ilk basışta başlar',
     take: 'Topla',
   },
   festival: {
@@ -132,7 +132,7 @@ export const misc: Messages['misc'] = {
     steps: {
       tasting: {
         title: 'Panayır tadımı',
-        text: 'Misafirler üç bal türünü de tadıyor — ve festivale gelip gelmeyeceklerine karar veriyor.',
+        text: 'Misafirler üç bal türünü de tadıyor: ve festivale gelip gelmeyeceklerine karar veriyor.',
       },
       candles: {
         title: 'Şenlik mumları',

@@ -53,12 +53,12 @@ export const buildings: Messages['buildings'] = {
     well: {
       title: 'Studnia',
       text: 'Podlewanie trwa {minutes} min zamiast jednej',
-      done: 'Zbudowana — ulepszaj ją w jej panelu',
+      done: 'Zbudowana: ulepszaj ją w jej panelu',
     },
     melter: {
       title: 'Topiarka wosku',
       text: 'Zamienia plastry w kostki wosku i świece na zamówienia',
-      done: 'Już zbudowana — ulepszaj ją w jej panelu',
+      done: 'Już zbudowana: ulepszaj ją w jej panelu',
     },
     buckwheatSeeds: {
       title: 'Nasiona gryki',
@@ -87,7 +87,7 @@ export const buildings: Messages['buildings'] = {
   help: {
     hive: 'Pszczoły przynoszą nektar z rabat swojego gatunku, a ul zamienia go w miód. Gotowy miód zbiera sklepik albo pszczelarz na zamówienie. Ulepszenie daje miejsce dla nowych pszczół i przyspiesza dojrzewanie miodu.',
     flower:
-      'Rabata daje nektar pszczołom swojego gatunku. Bez wody nektar przestaje przybywać — podlej ją albo zbuduj studnię. Ulepszenie daje więcej nektaru i więcej miejsc zbioru.',
+      'Rabata daje nektar pszczołom swojego gatunku. Bez wody nektar przestaje przybywać: podlej ją albo zbuduj studnię. Ulepszenie daje więcej nektaru i więcej miejsc zbioru.',
     well: 'Studnia podlewa rabaty: każdy poziom wydłuża działanie wody, a na najwyższym rabaty podlewają się same.',
     extractor:
       'Miodarka przyspiesza dojrzewanie miodu we wszystkich ulach naraz. Im wyższy poziom, tym szybciej nektar staje się miodem.',
@@ -95,10 +95,10 @@ export const buildings: Messages['buildings'] = {
     board:
       'Na tablicy pojawiają się zamówienia klientów. Przyjmij jedno, a pszczelarz zbierze miód, zapakuje go i przekaże klientowi. Zamówienia płacą więcej niż sprzedaż w sklepiku. Ulepszenia tablicy otwierają zamówienia na inne miody, potem na wosk i świece, a na końcu kolejkę zamówień.',
     festival:
-      'Przygotuj festiwal w trzech etapach: degustacja miodu, świece z topiarki wosku i świąteczny zestaw upominkowy — potem na placu zaczyna się Festiwal Miodu. To finał gry.',
+      'Przygotuj festiwal w trzech etapach: degustacja miodu, świece z topiarki wosku i świąteczny zestaw upominkowy, potem na placu zaczyna się Festiwal Miodu. To finał gry.',
     jar: 'Część miodu z każdego zbioru trafia do wielkiego słoja, reszta idzie na sprzedaż i rozwój pasieki. Znaczniki napełnienia odblokowują budynki i poziomy, a pełny słój to cel opowieści.',
     statue:
-      'Posąg rzeźbi się z części odlanych z kostek wosku. Ule dają plastry — więcej pszczół i wyższe poziomy to więcej plastrów — a topiarka wosku je topi i odlewa kostki. Gdy wszystkie części będą gotowe, można zdjąć zasłonę.',
+      'Posąg rzeźbi się z części odlanych z kostek wosku. Ule dają plastry (więcej pszczół i wyższe poziomy to więcej plastrów) a topiarka wosku je topi i odlewa kostki. Gdy wszystkie części będą gotowe, można zdjąć zasłonę.',
   },
   house: {
     title: 'Dom',
@@ -127,16 +127,16 @@ export const buildings: Messages['buildings'] = {
     },
     water: 'Zbiór ×{collect}, nektar rośnie ×{regen}',
     short: {
-      slowExtractor: 'Nie nadąża — ulepsz miodarkę',
-      slowLevel: 'Nie nadąża — podnieś poziom',
-      fewBees: 'Za mało pszczół — dodaj pszczołę',
-      noSlots: 'Wszystkie miejsca zajęte — podnieś poziom',
+      slowExtractor: 'Nie nadąża: ulepsz miodarkę',
+      slowLevel: 'Nie nadąża: podnieś poziom',
+      fewBees: 'Za mało pszczół: dodaj pszczołę',
+      noSlots: 'Wszystkie miejsca zajęte: podnieś poziom',
       plantBed: 'Posadź rabatę',
       careBed: 'Ulepsz rabatę',
       needBed: 'Potrzebna rabata',
-      fewNectarPlant: 'Mało nektaru — posadź kolejną rabatę',
-      fewNectarCare: 'Mało nektaru — ulepsz rabatę',
-      honeyFull: 'Ul pełen miodu — zbierz go',
+      fewNectarPlant: 'Mało nektaru: posadź kolejną rabatę',
+      fewNectarCare: 'Mało nektaru: ulepsz rabatę',
+      honeyFull: 'Ul pełen miodu: zbierz go',
       noBees: 'Potrzebne pszczoły',
     },
     advice: {
@@ -171,7 +171,7 @@ export const buildings: Messages['buildings'] = {
     build: 'Buduj · {price}',
     allBuilt: 'Wszystko zbudowane!',
     chapterBuilt: 'Wszystkie budynki rozdziału gotowe!',
-    chapterNext: 'Wykonaj zadania rozdziału — nowe budynki otworzą się w następnym.',
+    chapterNext: 'Wykonaj zadania rozdziału: nowe budynki otworzą się w następnym.',
     goals: 'Cele rozdziału',
   },
   workshop: {
@@ -197,7 +197,7 @@ export const buildings: Messages['buildings'] = {
     title: 'Studnia',
     sub: 'Woda dla rabat',
     stage: 'Etap',
-    hint: 'Z każdym ulepszeniem podlewanie trwa dłużej; następne — {unlock}',
+    hint: 'Z każdym ulepszeniem podlewanie trwa dłużej; następne: {unlock}',
     minutesWatering: 'min',
     auto: 'auto',
     watering: 'podlewanie',

@@ -99,7 +99,7 @@ export const hive: Messages['hive'] = {
     barsTitle: 'Le fondoir coule des pains avec les rayons de tes ruches',
     barsUnit: 'pains',
     noComb: 'pas de rayons',
-    noWorkshop: 'Les rayons s’entassent dans les ruches — construis un fondoir à cire pour les couler en pains.',
+    noWorkshop: 'Les rayons s’entassent dans les ruches\u00a0: construis un fondoir à cire pour les couler en pains.',
     buildWorkshop: 'Construire un fondoir à cire',
     parts: 'Pièces · {done} / {total}',
     partsLabel: 'Pièces terminées',
@@ -110,7 +110,7 @@ export const hive: Messages['hive'] = {
     timeLeft: 'encore {sec} s',
     eta: '~{n}\u00a0min',
     melterHelp:
-      'Les rayons viennent avec le miel — plus il y a d’abeilles et plus le niveau de la ruche est élevé, plus il y a de rayons — et partent avec lui au fondoir, quand tu récoltes ou via la boutique. Là, ils fondent en cire, et le fondoir en coule des pains — {wax} de cire par pain. Les pièces de la statue sont sculptées dans ces pains.',
+      'Les rayons viennent avec le miel (plus il y a d’abeilles et plus le niveau de la ruche est élevé, plus il y a de rayons) et partent avec lui au fondoir, quand tu récoltes ou via la boutique. Là, ils fondent en cire, et le fondoir en coule des pains\u00a0: {wax} de cire par pain. Les pièces de la statue sont sculptées dans ces pains.',
     melting: 'Fonte de la cire',
     block: {
       pedestal: 'D’abord le piédestal',

@@ -133,7 +133,7 @@ export const orders: Messages['orders'] = {
     flower: 'Clover bed',
     flowerText: 'Nectar for the bees',
     melter: 'Wax melter',
-    melterBuilt: 'Built: upgrade it in its panel',
+    melterBuilt: 'Built. Upgrade it in its panel',
     melterText: 'Melts combs into wax and casts bars',
     extractor: 'Honey extractor',
     extractorBuilt: 'Already built',
@@ -142,7 +142,7 @@ export const orders: Messages['orders'] = {
     shopBuilt: 'Already open',
     shopText: 'Collects and sells honey on its own',
     well: 'Well',
-    wellBuilt: 'Built: upgrade it in its panel',
+    wellBuilt: 'Built. Upgrade it in its panel',
     wellText: 'Watering lasts longer, then waters itself',
   },
   playTime: {

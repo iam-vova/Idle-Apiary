@@ -98,7 +98,7 @@ export const hive: Messages['hive'] = {
     barsTitle: 'Topiarka odlewa kostki z plastrów, które przynoszą twoje ule',
     barsUnit: 'kostek',
     noComb: 'brak plastrów',
-    noWorkshop: 'Plastry gromadzą się w ulach — zbuduj topiarkę wosku, a odleje z nich kostki.',
+    noWorkshop: 'Plastry gromadzą się w ulach: zbuduj topiarkę wosku, a odleje z nich kostki.',
     buildWorkshop: 'Zbuduj topiarkę wosku',
     parts: 'Części · {done} / {total}',
     partsLabel: 'Gotowe części',
@@ -109,7 +109,7 @@ export const hive: Messages['hive'] = {
     timeLeft: 'Zostało {sec} s',
     eta: '~{n}\u00a0min',
     melterHelp:
-      'Plastry przychodzą z miodem — im więcej pszczół i wyższy poziom ula, tym więcej plastrów — i razem z nim trafiają do topiarki, gdy zbierasz miód lub przez sklepik. Tam topią się w wosk, a topiarka odlewa z niego kostki — {wax} wosku na kostkę. Z kostek rzeźbi się części posągu.',
+      'Plastry przychodzą z miodem (im więcej pszczół i wyższy poziom ula, tym więcej plastrów) i razem z nim trafiają do topiarki, gdy zbierasz miód lub przez sklepik. Tam topią się w wosk, a topiarka odlewa z niego kostki: {wax} wosku na kostkę. Z kostek rzeźbi się części posągu.',
     melting: 'Topienie wosku',
     block: {
       pedestal: 'Najpierw cokół',

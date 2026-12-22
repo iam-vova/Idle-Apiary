@@ -26,7 +26,7 @@ export const orders: Messages['orders'] = {
     bar: 'Balmumu külçesi',
     candle: 'Mum',
   },
-  hint: 'Gereken kovan: {names} — bir kovan seç ve çiçeğini değiştir',
+  hint: 'Gereken kovan: {names}, bir kovan seç ve çiçeğini değiştir',
   board: {
     title: 'İlan panosu',
     steps: {

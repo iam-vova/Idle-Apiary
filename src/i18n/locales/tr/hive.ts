@@ -98,7 +98,7 @@ export const hive: Messages['hive'] = {
     barsTitle: 'Eritici, kovanlarının getirdiği peteklerden külçe döker',
     barsUnit: 'külçe',
     noComb: 'petek yok',
-    noWorkshop: 'Petekler kovanlarda birikiyor — bir balmumu eritici kur, onları külçeye döksün.',
+    noWorkshop: 'Petekler kovanlarda birikiyor: bir balmumu eritici kur, onları külçeye döksün.',
     buildWorkshop: 'Balmumu eritici kur',
     parts: 'Parçalar · {done} / {total}',
     partsLabel: 'Hazır parçalar',
@@ -109,7 +109,7 @@ export const hive: Messages['hive'] = {
     timeLeft: 'Kalan: {sec} sn',
     eta: '~{n}\u00a0dk',
     melterHelp:
-      'Petekler balla birlikte gelir — arı çoğaldıkça ve kovan seviyesi yükseldikçe petek artar — ve topladığında ya da dükkân aracılığıyla balla beraber eriticiye gider. Orada balmumuna dönüşür, eritici de ondan külçe döker — külçe başına {wax} balmumu. Heykel parçaları külçelerden yontulur.',
+      'Petekler balla birlikte gelir (arı çoğaldıkça ve kovan seviyesi yükseldikçe petek artar) ve topladığında ya da dükkân aracılığıyla balla beraber eriticiye gider. Orada balmumuna dönüşür, eritici de ondan külçe döker: külçe başına {wax} balmumu. Heykel parçaları külçelerden yontulur.',
     melting: 'Balmumu eritiliyor',
     block: {
       pedestal: 'Önce kaide',

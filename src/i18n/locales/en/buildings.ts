@@ -53,12 +53,12 @@ export const buildings: Messages['buildings'] = {
     well: {
       title: 'Well',
       text: 'Watering lasts {minutes} min instead of one',
-      done: 'Built — upgrade it in its panel',
+      done: 'Built. Upgrade it in its panel',
     },
     melter: {
       title: 'Wax melter',
       text: 'Turns honeycomb into wax bars and candles for orders',
-      done: 'Already built — upgrade it in its panel',
+      done: 'Already built. Upgrade it in its panel',
     },
     buckwheatSeeds: {
       title: 'Buckwheat seeds',
@@ -87,7 +87,7 @@ export const buildings: Messages['buildings'] = {
   help: {
     hive: 'Bees bring nectar from flower beds of their kind, and the hive turns it into honey. Ready honey is collected by the shop or by the beekeeper for an order. Upgrading adds room for bees and speeds up brewing.',
     flower:
-      'A flower bed gives nectar to bees of its kind. Without water, nectar stops building up — water it or build a well. Upgrading gives more nectar and more spots for gathering.',
+      'A flower bed gives nectar to bees of its kind. Without water, nectar stops building up: water it or build a well. Upgrading gives more nectar and more spots for gathering.',
     well: 'The well waters the flower beds: each level makes the water last longer, and at the top level the beds water themselves.',
     extractor:
       'The extractor speeds up honey brewing in every hive at once. The higher the level, the faster nectar becomes honey.',
@@ -95,10 +95,10 @@ export const buildings: Messages['buildings'] = {
     board:
       'Customer orders appear on the board. Accept one and the beekeeper will gather the honey, pack it and hand it to the customer. Orders pay more than selling at the shop. Board upgrades unlock orders for other honey kinds, then wax and candles, and finally an order queue.',
     festival:
-      'Prepare the festival in three stages: a honey tasting, candles from the wax melter and a festive gift set — then the honey festival begins on the grounds. This is the finale of the game.',
+      'Prepare the festival in three stages: a honey tasting, candles from the wax melter and a festive gift set, then the honey festival begins on the grounds. This is the finale of the game.',
     jar: 'Part of the honey from every harvest goes into the big jar; the rest is sold to grow the apiary. Fill marks unlock buildings and levels, and a full jar is the goal of the story.',
     statue:
-      'The statue is sculpted from parts cast from wax bars. Hives give honeycomb — more bees and higher levels mean more comb — and the wax melter melts it down and casts the bars. Once every part is ready, the cover can come off.',
+      'The statue is sculpted from parts cast from wax bars. Hives give honeycomb (more bees and higher levels mean more comb), and the wax melter melts it down and casts the bars. Once every part is ready, the cover can come off.',
   },
   house: {
     title: 'House',
@@ -122,16 +122,16 @@ export const buildings: Messages['buildings'] = {
     },
     water: 'Gathering ×{collect}, nectar grows ×{regen}',
     short: {
-      slowExtractor: 'Can’t keep up — upgrade the extractor',
-      slowLevel: 'Can’t keep up — raise the level',
-      fewBees: 'Too few bees — add a bee',
-      noSlots: 'All spots taken — raise the level',
+      slowExtractor: 'Can’t keep up: upgrade the extractor',
+      slowLevel: 'Can’t keep up: raise the level',
+      fewBees: 'Too few bees: add a bee',
+      noSlots: 'All spots taken: raise the level',
       plantBed: 'Plant a flower bed',
       careBed: 'Improve the flower bed',
       needBed: 'Needs a flower bed',
-      fewNectarPlant: 'Low on nectar — plant another bed',
-      fewNectarCare: 'Low on nectar — improve the bed',
-      honeyFull: 'Hive is full of honey — collect it',
+      fewNectarPlant: 'Low on nectar: plant another bed',
+      fewNectarCare: 'Low on nectar: improve the bed',
+      honeyFull: 'Hive is full of honey: collect it',
       noBees: 'Needs bees',
     },
     advice: {
@@ -166,7 +166,7 @@ export const buildings: Messages['buildings'] = {
     build: 'Build · {price}',
     allBuilt: 'Everything is built!',
     chapterBuilt: 'All chapter buildings are ready!',
-    chapterNext: 'Complete the chapter tasks — new buildings unlock in the next one.',
+    chapterNext: 'Complete the chapter tasks: new buildings unlock in the next one.',
     goals: 'Chapter goals',
   },
   workshop: {
@@ -192,7 +192,7 @@ export const buildings: Messages['buildings'] = {
     title: 'Well',
     sub: 'Water for flower beds',
     stage: 'Stage',
-    hint: 'Watering lasts longer with each upgrade; next — {unlock}',
+    hint: 'Watering lasts longer with each upgrade; next: {unlock}',
     minutesWatering: 'min',
     auto: 'auto',
     watering: 'water',

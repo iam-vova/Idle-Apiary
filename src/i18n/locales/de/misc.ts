@@ -3,7 +3,7 @@ import type { Messages } from '../../ru'
 export const misc: Messages['misc'] = {
   errors: {
     notEnoughCoins: 'Nicht genug Münzen',
-    hiveFull: 'Der Stock ist voll — bau ihn aus, damit mehr Bienen hineinpassen',
+    hiveFull: 'Der Stock ist voll: bau ihn aus, damit mehr Bienen hineinpassen',
     needFlower: 'Zuerst ein Beet bauen',
     needBee: 'Zuerst eine Biene ansiedeln',
     needHive: 'Zuerst einen Bienenstock bauen',
@@ -20,7 +20,7 @@ export const misc: Messages['misc'] = {
     orderActive: 'Gib zuerst den aktuellen Auftrag ab oder brich ihn ab',
     noOrder: 'Kein Auftrag gewählt',
     orderNotReady: 'Der Auftrag ist noch nicht verpackt',
-    stillWet: 'Das Beet ist noch feucht — gieß es, wenn es trocken ist',
+    stillWet: 'Das Beet ist noch feucht: gieß es, wenn es trocken ist',
     notReady: 'Noch nicht: Etwas ist nicht bereit',
   },
   cheats: {
@@ -89,7 +89,7 @@ export const misc: Messages['misc'] = {
     reward: 'Eimer {percent}% voll · Honig ×2 für {seconds} s',
     timeLeft: 'Restzeit',
     left: 'noch {seconds} s',
-    timer: '{seconds} s — startet beim ersten Drücken',
+    timer: '{seconds} s: startet beim ersten Drücken',
     take: 'Einsammeln',
   },
   festival: {
@@ -132,7 +132,7 @@ export const misc: Messages['misc'] = {
     steps: {
       tasting: {
         title: 'Verkostung auf dem Markt',
-        text: 'Die Gäste kosten alle drei Honigsorten — und entscheiden, ob sie zum Fest kommen.',
+        text: 'Die Gäste kosten alle drei Honigsorten: und entscheiden, ob sie zum Fest kommen.',
       },
       candles: {
         title: 'Festkerzen',

@@ -53,12 +53,12 @@ export const buildings: Messages['buildings'] = {
     well: {
       title: 'Brunnen',
       text: 'Gießen hält {minutes} Min. statt einer',
-      done: 'Gebaut — ausbauen im Panel',
+      done: 'Gebaut: ausbauen im Panel',
     },
     melter: {
       title: 'Wachsschmelze',
       text: 'Macht aus Waben Wachsbarren und Kerzen für Aufträge',
-      done: 'Schon gebaut — ausbauen im Panel',
+      done: 'Schon gebaut: ausbauen im Panel',
     },
     buckwheatSeeds: {
       title: 'Buchweizensamen',
@@ -87,7 +87,7 @@ export const buildings: Messages['buildings'] = {
   help: {
     hive: 'Bienen bringen Nektar von den Beeten ihrer Sorte, und der Stock macht daraus Honig. Fertigen Honig holt der Hofladen oder der Imker für einen Auftrag. Ausbauen schafft Platz für Bienen und beschleunigt das Brauen.',
     flower:
-      'Ein Blumenbeet gibt den Bienen seiner Sorte Nektar. Ohne Wasser sammelt sich kein Nektar mehr an — gieß es oder bau einen Brunnen. Ausbauen bringt mehr Nektar und mehr Sammelplätze.',
+      'Ein Blumenbeet gibt den Bienen seiner Sorte Nektar. Ohne Wasser sammelt sich kein Nektar mehr an: gieß es oder bau einen Brunnen. Ausbauen bringt mehr Nektar und mehr Sammelplätze.',
     well: 'Der Brunnen gießt die Beete: Jede Stufe lässt das Wasser länger wirken, und auf der höchsten Stufe gießen sich die Beete selbst.',
     extractor:
       'Die Honigschleuder beschleunigt das Honigbrauen in allen Stöcken zugleich. Je höher die Stufe, desto schneller wird Nektar zu Honig.',
@@ -95,10 +95,10 @@ export const buildings: Messages['buildings'] = {
     board:
       'Am Brett erscheinen Kundenaufträge. Nimm einen an, und der Imker sammelt den Honig, packt ihn und übergibt ihn der Kundschaft. Aufträge bringen mehr als der Verkauf im Laden. Ausbauten schalten Aufträge für andere Honigsorten frei, dann Wachs und Kerzen und schließlich eine Auftragswarteschlange.',
     festival:
-      'Bereite das Fest in drei Etappen vor: eine Honigverkostung, Kerzen aus der Wachsschmelze und ein festliches Geschenkset — dann beginnt das Honigfest auf dem Festplatz. Das ist das Finale des Spiels.',
+      'Bereite das Fest in drei Etappen vor: eine Honigverkostung, Kerzen aus der Wachsschmelze und ein festliches Geschenkset, dann beginnt das Honigfest auf dem Festplatz. Das ist das Finale des Spiels.',
     jar: 'Ein Teil des Honigs jeder Ernte kommt ins große Glas; der Rest wird verkauft, damit die Imkerei wächst. Füllmarken schalten Gebäude und Stufen frei, und ein volles Glas ist das Ziel der Geschichte.',
     statue:
-      'Die Statue wird aus Teilen geformt, die aus Wachsbarren gegossen werden. Die Stöcke liefern Waben — mehr Bienen und höhere Stufen heißt mehr Waben — und die Wachsschmelze schmilzt sie und gießt die Barren. Sind alle Teile fertig, kann die Hülle fallen.',
+      'Die Statue wird aus Teilen geformt, die aus Wachsbarren gegossen werden. Die Stöcke liefern Waben (mehr Bienen und höhere Stufen heißt mehr Waben) und die Wachsschmelze schmilzt sie und gießt die Barren. Sind alle Teile fertig, kann die Hülle fallen.',
   },
   house: {
     title: 'Haus',
@@ -122,16 +122,16 @@ export const buildings: Messages['buildings'] = {
     },
     water: 'Sammeln ×{collect}, Nektar wächst ×{regen}',
     short: {
-      slowExtractor: 'Kommt nicht nach — Schleuder ausbauen',
-      slowLevel: 'Kommt nicht nach — Stufe erhöhen',
-      fewBees: 'Zu wenig Bienen — Biene dazu',
-      noSlots: 'Alle Plätze belegt — Stufe erhöhen',
+      slowExtractor: 'Kommt nicht nach: Schleuder ausbauen',
+      slowLevel: 'Kommt nicht nach: Stufe erhöhen',
+      fewBees: 'Zu wenig Bienen: Biene dazu',
+      noSlots: 'Alle Plätze belegt: Stufe erhöhen',
       plantBed: 'Beet pflanzen',
       careBed: 'Beet verbessern',
       needBed: 'Braucht ein Beet',
-      fewNectarPlant: 'Wenig Nektar — noch ein Beet',
-      fewNectarCare: 'Wenig Nektar — Beet verbessern',
-      honeyFull: 'Stock voller Honig — ernten',
+      fewNectarPlant: 'Wenig Nektar: noch ein Beet',
+      fewNectarCare: 'Wenig Nektar: Beet verbessern',
+      honeyFull: 'Stock voller Honig: ernten',
       noBees: 'Braucht Bienen',
     },
     advice: {
@@ -166,7 +166,7 @@ export const buildings: Messages['buildings'] = {
     build: 'Bauen · {price}',
     allBuilt: 'Alles gebaut!',
     chapterBuilt: 'Alle Gebäude des Kapitels stehen!',
-    chapterNext: 'Erfülle die Kapitelaufgaben — im nächsten Kapitel gibt es neue Gebäude.',
+    chapterNext: 'Erfülle die Kapitelaufgaben: im nächsten Kapitel gibt es neue Gebäude.',
     goals: 'Kapitelziele',
   },
   workshop: {
@@ -192,7 +192,7 @@ export const buildings: Messages['buildings'] = {
     title: 'Brunnen',
     sub: 'Wasser für die Beete',
     stage: 'Stufe',
-    hint: 'Mit jedem Ausbau hält das Gießen länger; als Nächstes — {unlock}',
+    hint: 'Mit jedem Ausbau hält das Gießen länger; als Nächstes: {unlock}',
     minutesWatering: 'Min.',
     auto: 'auto',
     watering: 'Gießen',

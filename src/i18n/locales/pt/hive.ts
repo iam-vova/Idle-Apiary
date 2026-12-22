@@ -98,7 +98,7 @@ export const hive: Messages['hive'] = {
     barsTitle: 'O derretedor funde barras com os favos que suas colmeias trazem',
     barsUnit: 'barras',
     noComb: 'sem favos',
-    noWorkshop: 'Os favos se acumulam nas colmeias — construa um derretedor de cera e ele os fundirá em barras.',
+    noWorkshop: 'Os favos se acumulam nas colmeias: construa um derretedor de cera e ele os fundirá em barras.',
     buildWorkshop: 'Construir derretedor de cera',
     parts: 'Peças · {done} / {total}',
     partsLabel: 'Peças prontas',
@@ -109,7 +109,7 @@ export const hive: Messages['hive'] = {
     timeLeft: 'faltam {sec} s',
     eta: '~{n}\u00a0min',
     melterHelp:
-      'Os favos vêm com o mel — quanto mais abelhas e maior o nível da colmeia, mais favos — e vão com ele para o derretedor, quando você coleta ou pela loja. Lá viram cera, e o derretedor funde barras com ela — {wax} de cera por barra. As peças da estátua são esculpidas com as barras.',
+      'Os favos vêm com o mel (quanto mais abelhas e maior o nível da colmeia, mais favos) e vão com ele para o derretedor, quando você coleta ou pela loja. Lá viram cera, e o derretedor funde barras com ela: {wax} de cera por barra. As peças da estátua são esculpidas com as barras.',
     melting: 'Derretendo cera',
     block: {
       pedestal: 'Primeiro o pedestal',

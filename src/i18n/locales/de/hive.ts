@@ -99,7 +99,7 @@ export const hive: Messages['hive'] = {
     barsTitle: 'Die Schmelze gießt Barren aus den Waben deiner Stöcke',
     barsUnit: 'Barren',
     noComb: 'keine Waben',
-    noWorkshop: 'Die Waben sammeln sich in den Stöcken — bau eine Wachsschmelze, dann gießt sie Barren daraus.',
+    noWorkshop: 'Die Waben sammeln sich in den Stöcken: bau eine Wachsschmelze, dann gießt sie Barren daraus.',
     buildWorkshop: 'Wachsschmelze bauen',
     parts: 'Teile · {done} / {total}',
     partsLabel: 'Fertige Teile',
@@ -110,7 +110,7 @@ export const hive: Messages['hive'] = {
     timeLeft: 'noch {sec} s',
     eta: '~{n}\u00a0Min.',
     melterHelp:
-      'Waben kommen mit dem Honig — je mehr Bienen und je höher die Stockstufe, desto mehr Waben — und wandern mit ihm in die Schmelze, wenn du erntest oder über den Hofladen. Dort schmelzen sie zu Wachs, und die Schmelze gießt daraus Barren — {wax} Wachs pro Barren. Aus den Barren werden die Statuenteile geformt.',
+      'Waben kommen mit dem Honig (je mehr Bienen und je höher die Stockstufe, desto mehr Waben) und wandern mit ihm in die Schmelze, wenn du erntest oder über den Hofladen. Dort schmelzen sie zu Wachs, und die Schmelze gießt daraus Barren: {wax} Wachs pro Barren. Aus den Barren werden die Statuenteile geformt.',
     melting: 'Wachs schmilzt',
     block: {
       pedestal: 'Erst der Sockel',
