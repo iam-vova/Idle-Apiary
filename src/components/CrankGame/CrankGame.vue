@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import {
   CRANK_PERFECT,
   CRANK_SECONDS,
-  CRANK_ZONE,
   createCrank,
   crankBoostSec,
   crankDone,
@@ -23,11 +22,11 @@ import { useLocale } from '../../composables/useLocale'
  * латунного прибора в зелёной зоне, из крана льётся мёд и ведро наполняется. Чем полнее ведро, тем дольше награда.
  * finish — с наполнением ведра (0…1); закрыть до первого нажатия — без награды, значок остаётся.
  */
-const props = defineProps<{ /** Уровень медогонки: её вид (скин 1–3). */ level: number }>()
+const props = defineProps<{ /** Уровень медогонки: её вид (скин 1–3) и ширина зелёной зоны. */ level: number }>()
 const emit = defineEmits<{ finish: [score: number]; close: [] }>()
 const { t } = useLocale()
 
-const crank = reactive(createCrank())
+const crank = reactive(createCrank(props.level))
 const hold = ref(false)
 const done = computed(() => crankDone(crank))
 const started = computed(() => crank.time !== null)
@@ -44,7 +43,7 @@ const arc = (from: number, to: number, r: number) =>
   `M ${point(Math.max(0, from), r)} A ${r} ${r} 0 0 1 ${point(Math.min(1, to), r)}`
 const zoneArc = computed(() => {
   const c = crankZoneCenter(crank.time ?? 0)
-  return arc(c - CRANK_ZONE / 2, c + CRANK_ZONE / 2, 62)
+  return arc(c - crank.zone / 2, c + crank.zone / 2, 62)
 })
 const TICKS = Array.from({ length: 11 }, (_, i) => i / 10)
 const needle = computed(() => -90 + 180 * crank.speed)

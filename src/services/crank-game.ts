@@ -5,8 +5,13 @@
  * Награда — мёда ×2 тем дольше, чем полнее ведро: проигрыша нет, каждая секунда в зоне — в плюс.
  */
 export const CRANK_SECONDS = 12
-/** Ширина зелёной зоны на шкале 0…1. */
+/** Ширина зелёной зоны на шкале 0…1 у медогонки 1-го уровня. */
 export const CRANK_ZONE = 0.24
+/**
+ * Улучшенная медогонка крутится ровнее: зона шире на 20 % за уровень (3-й — в 1,4 раза).
+ * Награда та же — уровень облегчает попадание, а не поднимает потолок.
+ */
+export const crankZoneWidth = (level: number) => CRANK_ZONE * (1 + 0.2 * (Math.max(1, level) - 1))
 /** Разгон при зажатой ручке и торможение без неё — долей шкалы в секунду. */
 const SPEED_UP = 0.85
 const SLOW_DOWN = 0.6
@@ -26,13 +31,15 @@ export interface CrankState {
   speed: number
   /** Мёд в ведре: секунд «полной струи»; полное ведро — CRANK_SECONDS. */
   honey: number
+  /** Ширина зелёной зоны — по уровню медогонки. */
+  zone: number
 }
-export const createCrank = (): CrankState => ({ time: null, speed: 0, honey: 0 })
+export const createCrank = (level = 1): CrankState => ({ time: null, speed: 0, honey: 0, zone: crankZoneWidth(level) })
 
 /** Центр зелёной зоны в момент t: плавает между ~0,4 и ~0,72. */
 export const crankZoneCenter = (t: number) => 0.56 + 0.16 * Math.sin(t * 0.8 - 0.6)
 
-export const crankInZone = (c: CrankState) => Math.abs(c.speed - crankZoneCenter(c.time ?? 0)) <= CRANK_ZONE / 2
+export const crankInZone = (c: CrankState) => Math.abs(c.speed - crankZoneCenter(c.time ?? 0)) <= c.zone / 2
 
 /** Сейчас льётся мёд: стрелка в зоне или ручка хотя бы крутится. */
 export const crankFlow = (c: CrankState) =>

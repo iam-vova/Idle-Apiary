@@ -7,11 +7,13 @@ import {
   crankFlow,
   crankScore,
   crankZoneCenter,
+  crankZoneWidth,
+  CRANK_ZONE,
   stepCrank,
 } from './crank-game'
 
-const play = (policy: (c: ReturnType<typeof createCrank>) => boolean) => {
-  const c = createCrank()
+const play = (policy: (c: ReturnType<typeof createCrank>) => boolean, level = 1) => {
+  const c = createCrank(level)
   stepCrank(c, 0.02, true)
   while (!crankDone(c)) stepCrank(c, 1 / 60, policy(c))
   return crankScore(c)
@@ -42,6 +44,13 @@ describe('мини-игра «Медогонка»', () => {
     expect(crankFlow(c)).toBe(0)
     c.speed = crankZoneCenter(c.time!) + 0.3
     expect(crankFlow(c)).toBe(0.2)
+  })
+  it('улучшенная медогонка — зона шире (3-й уровень — в 1,4 раза), но «зажать и держать» всё равно не работает', () => {
+    expect(crankZoneWidth(1)).toBe(CRANK_ZONE)
+    expect(crankZoneWidth(3)).toBeCloseTo(CRANK_ZONE * 1.4)
+    expect(createCrank(2).zone).toBeCloseTo(CRANK_ZONE * 1.2)
+    expect(play(() => true, 3)).toBeLessThan(0.5)
+    expect(play(() => false, 3)).toBeLessThan(0.3)
   })
   it('награда: мимо зоны — 15 с, половина ведра — ~55 с, от 90 % — 90 с', () => {
     expect(crankBoostSec(0)).toBe(15)
