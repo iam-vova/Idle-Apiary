@@ -2278,7 +2278,7 @@ onBeforeUnmount(() => {
           :title="t('hud.pilot.valley.whole')"
           @click="scene?.resetCamera()"
         >
-          <i class="game-icon game-icon--expand" aria-hidden="true"></i>
+          <i class="game-icon game-icon--zoom-out" aria-hidden="true"></i>
         </button>
       </template>
     </div>
