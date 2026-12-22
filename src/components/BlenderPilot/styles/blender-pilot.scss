@@ -66,7 +66,13 @@
     }
     .game-button--pill {
       flex-shrink: 1;
+      gap: 6px;
       min-width: 0;
+      padding-left: 8px;
+      .game-icon {
+        width: 30px;
+        height: 30px;
+      }
     }
   }
   &__journey-label {
@@ -75,44 +81,44 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  // золотая сота действует: переработка ×2, обратный отсчёт рядом с монетами
+  // золотая сота действует: переработка ×2 — плашка справа сверху, у настроек; тот же вид, что у монет и главы
   &__boost {
     display: inline-flex;
-    gap: 4px;
+    gap: 6px;
     align-items: center;
-    height: 32px;
-    padding: 0 10px 0 4px;
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
-    .game-icon {
-      width: 24px;
-      height: 24px;
-    }
+    height: 44px;
+    padding: 0 16px 0 8px;
+    font-size: 16px;
     font-weight: 900;
-    color: #5a3a1e;
-    background: linear-gradient(#fff1a8, #ffc93c);
-    border: 2px solid #8a5a14;
-    border-radius: 17px;
-    box-shadow: 0 0 12px rgba(255, 200, 60, 0.6);
+    font-variant-numeric: tabular-nums;
+    color: #3f2812;
+    white-space: nowrap;
+    background: #fff3d6;
+    border: 2px solid #8a6238;
+    border-radius: 24px;
+    box-shadow: 0 4px 8px rgba(40, 24, 8, 0.25);
+    .game-icon {
+      width: 30px;
+      height: 30px;
+    }
   }
+  // монеты — та же плашка, что у главы и бонуса: рамка, скругление, высота и размер значка одни
   &__plate {
     display: flex;
     align-items: center;
-    gap: 8px;
-    height: 46px;
-    padding: 0 18px 0 8px;
-    font-size: 23px;
+    gap: 6px;
+    height: 44px;
+    padding: 0 16px 0 8px;
+    font-size: 18px;
     font-weight: 900;
     font-variant-numeric: tabular-nums;
     background: #fff3d6;
-    border: 3px solid #5a3a1e;
-    border-radius: 25px;
-    box-shadow:
-      0 3px 0 #5a3a1e,
-      0 6px 10px rgba(40, 24, 8, 0.3);
+    border: 2px solid #8a6238;
+    border-radius: 24px;
+    box-shadow: 0 4px 8px rgba(40, 24, 8, 0.25);
     .game-icon {
-      width: 34px;
-      height: 34px;
+      width: 30px;
+      height: 30px;
     }
     &--pulse {
       animation: blender-pilot-pulse 0.45s ease;
@@ -121,7 +127,7 @@
   &__goals {
     position: absolute;
     left: 24px;
-    top: 90px;
+    top: 76px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -374,19 +380,35 @@
         font-size: 11px;
       }
     }
-    &__plate {
+    &__plate,
+    &__boost {
       height: 32px;
       padding: 0 10px 0 4px;
-      font-size: 15px;
+      font-size: 13px;
       .game-icon {
         width: 22px;
         height: 22px;
       }
     }
+    &__resources .game-button--pill {
+      padding-left: 4px;
+      .game-icon {
+        width: 22px;
+        height: 22px;
+      }
+    }
+    // бонус — под шестерёнкой: в верхней строке телефона ему нет места
     &__boost {
-      height: 28px;
-      padding: 0 8px;
-      font-size: 12px;
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+    }
+    // пока бонус висит под шестерёнкой, карточка задания и заказ не заходят под него
+    &--boost &__goals {
+      width: calc(100% - 128px);
+      .quest-card {
+        max-width: 100%;
+      }
     }
     &__goals {
       left: 8px;

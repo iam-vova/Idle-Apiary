@@ -13,6 +13,8 @@ const { t } = useLocale()
 
 <template>
   <div class="game-tools">
+    <!-- временные эффекты (бонус мёда) — слева от кнопок -->
+    <slot />
     <button
       v-if="dev && !hideCheats"
       class="game-button game-button--round"

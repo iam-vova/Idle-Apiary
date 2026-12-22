@@ -2027,7 +2027,12 @@ onBeforeUnmount(() => {
   <div
     ref="root"
     class="blender-pilot"
-    :class="{ 'blender-pilot--panel': panelOpen, 'blender-pilot--coach': !!coach, 'blender-pilot--building': building }"
+    :class="{
+      'blender-pilot--panel': panelOpen,
+      'blender-pilot--coach': !!coach,
+      'blender-pilot--building': building,
+      'blender-pilot--boost': !!boost,
+    }"
     @pointerdown.capture="(noteInput(), dismissBuildMenuOutside($event))"
   >
     <div ref="host" class="blender-pilot__canvas"></div>
@@ -2046,10 +2051,6 @@ onBeforeUnmount(() => {
         <i class="game-icon game-icon--coin" aria-hidden="true"></i>
         {{ coins(Math.max(0, farm.balance - coinsInFlight)) }}
       </span>
-      <span v-if="boost" class="blender-pilot__boost" :aria-label="t('hud.pilot.boostAria', { sec: String(boost) })">
-        <i class="game-icon game-icon--jar" aria-hidden="true"></i>
-        {{ t('hud.pilot.boostText', { sec: String(boost) }) }}
-      </span>
       <!-- Глава — рядом с монетами: прогресс читается вместе с ресурсами, справа остаются только служебные кнопки. -->
       <button
         v-if="!JAR && !VALLEY_PLAYTEST && journey.label"
@@ -2063,7 +2064,13 @@ onBeforeUnmount(() => {
         <span v-if="claimable" class="game-button__badge" aria-hidden="true">{{ claimable }}</span>
       </button>
     </div>
-    <GameTools :hide-cheats="VALLEY_PLAYTEST" @settings="settings = true" @cheats="cheatsOpen = !cheatsOpen" />
+    <!-- справа сверху — временные эффекты и настройки; слева — экономика, глава и заказ -->
+    <GameTools :hide-cheats="VALLEY_PLAYTEST" @settings="settings = true" @cheats="cheatsOpen = !cheatsOpen">
+      <span v-if="boost" class="blender-pilot__boost" :aria-label="t('hud.pilot.boostAria', { sec: String(boost) })">
+        <i class="game-icon game-icon--jar" aria-hidden="true"></i>
+        {{ t('hud.pilot.boostText', { sec: String(boost) }) }}
+      </span>
+    </GameTools>
     <CheatPanel
       v-if="CheatPanel && cheatsOpen && !VALLEY_PLAYTEST"
       v-model:speed="speed"
