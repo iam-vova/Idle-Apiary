@@ -2254,7 +2254,7 @@ onBeforeUnmount(() => {
           <i class="game-icon game-icon--flower" aria-hidden="true"></i>
         </button>
         <button
-          class="game-button game-button--round"
+          class="game-button game-button--round blender-pilot__whole"
           :aria-label="t('hud.pilot.valley.whole')"
           :title="t('hud.pilot.valley.whole')"
           @click="scene?.resetCamera()"

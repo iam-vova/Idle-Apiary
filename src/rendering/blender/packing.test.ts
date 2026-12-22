@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { PACK_CLIPS, cellRect, clipFrame, clipSeconds, gatheringState, packingCell, packingSpots } from './packing'
+import {
+  GIVE_CLIP,
+  PACK_CLIPS,
+  WAIT_CLIP,
+  cellRect,
+  clipFrame,
+  clipSeconds,
+  gatheringState,
+  giveCell,
+  packingCell,
+  packingSpots,
+  waitAtRest,
+  waitCell,
+  waitFrame,
+} from './packing'
 
 describe('стол упаковки', () => {
   it('ящик при сборе наполняется до двух банок: остальные ставит пасечник', () => {
@@ -13,37 +27,31 @@ describe('стол упаковки', () => {
       'jars2',
     ])
   })
-  it('клипы и состояния не пересекаются в атласе', () => {
+  it('клипы, состояния, ожидание и передача идут в атласе друг за другом', () => {
     expect(packingCell({ clip: 'jars', frame: 0 })).toBe(0)
     expect(packingCell({ clip: 'jars', frame: 99 })).toBe(PACK_CLIPS.jars.frames - 1)
     expect(packingCell({ clip: 'wax', frame: 0 })).toBe(PACK_CLIPS.jars.frames)
     expect(packingCell('bare')).toBe(PACK_CLIPS.jars.frames + PACK_CLIPS.wax.frames)
-    expect(packingCell('closed')).toBe(95)
+    expect(WAIT_CLIP.start).toBe(packingCell('closed') + 1)
+    expect(GIVE_CLIP.start).toBe(WAIT_CLIP.start + WAIT_CLIP.intro + WAIT_CLIP.loop)
+    expect(giveCell(99)).toBe(GIVE_CLIP.start + GIVE_CLIP.frames - 1)
     expect(cellRect(13)).toEqual({ sx: 264, sy: 232 })
+    expect(clipSeconds('wax')).toBe(4)
+    expect(clipFrame('jars', 99)).toBe(39)
   })
-  it('после жеста «палец вверх» пасечник стоит с поднятой головой', () => {
-    const c = PACK_CLIPS.jars
-    expect(clipFrame('jars', 0)).toBe(0)
-    expect(clipFrame('jars', (c.thumb + 0.5) / 12)).toBe(c.thumb)
-    expect(clipFrame('jars', clipSeconds('jars') - 0.05)).toBe(c.thumb)
-    expect(clipFrame('jars', clipSeconds('jars') + 10)).toBe(c.stand)
+  it('ожидание: вступление один раз, потом цикл; передача — только когда руки на ящике', () => {
+    const at = (frame: number) => (frame + 0.5) / 12
+    expect(waitFrame(at(5))).toBe(5)
+    expect(waitFrame(at(12 + 48 + 3))).toBe(15)
+    expect(waitCell(at(0))).toBe(WAIT_CLIP.start)
+    expect(waitAtRest(at(5))).toBe(false)
+    expect(waitAtRest(at(12 + 2))).toBe(true)
+    expect(waitAtRest(at(12 + 20))).toBe(false)
+    expect(waitAtRest(at(12 + 40))).toBe(true)
   })
   it('покупатель перед столом, пасечник за ним', () => {
     const s = packingSpots()
     expect(s.keeper.y).toBeGreaterThan(s.table.y)
     expect(s.buyer.y).toBeLessThan(s.table.y)
-  })
-})
-
-describe('ожидание за столом', () => {
-  it('пасечник дышит и покачивается, ячейки ожидания после состояний стола', async () => {
-    const { standCells, standSway, packingCell } = await import('./packing')
-    expect(standCells('jars').base).toBe(packingCell('closed') + 1)
-    expect(standCells('wax').keeper).toBe(packingCell('closed') + 4)
-    const a = standSway(0),
-      b = standSway(1.6)
-    expect(a.sy).toBe(1)
-    expect(b.sy).toBeGreaterThan(1.01)
-    expect(Math.abs(standSway(1.6).dx)).toBeGreaterThan(0.5)
   })
 })

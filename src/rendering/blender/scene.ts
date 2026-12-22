@@ -39,8 +39,10 @@ import {
   clipFrame,
   clipSeconds,
   gatheringState,
-  standCells,
-  standSway,
+  GIVE_CLIP,
+  giveCell,
+  waitAtRest,
+  waitCell,
   packingCell,
   packingSpots,
   type PackClip,
@@ -916,44 +918,71 @@ export async function createBlenderScene(
    * Заказ на карте идёт по часам игры: упаковали — пасечник несёт посылку к доске и ждёт с ней;
    * покупатель приходит к доске тогда же, когда в игре; передача — берёт посылку и уносит.
    */
-  const handoffs = new Map<
-    number,
-    {
-      visit?: (typeof visitors)[number]
-      over: boolean
-      missing: number
-      handless?: boolean
-      paced?: boolean
-      /** Упаковка за столом у доски: какой клип и когда (секунды сцены) пасечник за неё взялся. */
-      pack?: { clip: PackClip; at?: number }
-    }
-  >()
-  /** Пасечник ждёт за столом после упаковки: какой клип и сколько секунд ждёт. */
-  const packingStand = () => {
-    for (const h of handoffs.values()) {
-      if (h.pack?.at === undefined || h.over || h.visit?.v.took) continue
-      const wait = seconds - h.pack.at - clipSeconds(h.pack.clip)
-      if (wait >= 0) return { clip: h.pack.clip, wait }
-    }
-    return null
+  type Handoff = {
+    visit?: (typeof visitors)[number]
+    over: boolean
+    missing: number
+    handless?: boolean
+    paced?: boolean
+    /**
+     * Стол у доски, секунды сцены: at — взялся за упаковку, wait — ждёт покупателя, give — передаёт ящик,
+     * took — покупатель взял его (с этого кадра клип передачи идёт дальше), done — отпустили пасечника.
+     */
+    pack?: { clip: PackClip; at?: number; wait?: number; give?: number; took?: number; done?: boolean }
   }
-  /** Пасечник за столом нарисован в клипе, а не на Spine: от начала упаковки, пока покупатель не взял ящик. */
+  const handoffs = new Map<number, Handoff>()
+  type Pack = NonNullable<Handoff['pack']>
+  /** Кадр передачи: до кадра handoff — пока покупатель не взял ящик, дальше — от его «взял». */
+  const giveFrame = (p: Pack) =>
+    p.took === undefined
+      ? Math.min(GIVE_CLIP.handoff, Math.floor((seconds - p.give!) * PACKING.fps))
+      : GIVE_CLIP.handoff + Math.floor((seconds - p.took) * PACKING.fps)
+  /** Пасечник за столом нарисован в клипах стола, а не на Spine: от упаковки до конца передачи. */
   const packingNow = () => {
-    for (const h of handoffs.values()) if (h.pack?.at !== undefined && !h.over && !h.visit?.v.took) return h.pack
+    for (const h of handoffs.values()) if (h.pack?.at !== undefined && !h.over && !h.pack.done) return h.pack
     return null
   }
-  /** Что стоит на столе упаковки сейчас. */
+  /** Что стоит на столе упаковки сейчас (кадр атласа). */
   function tableCell() {
     for (const h of handoffs.values()) {
-      if (!h.pack || h.over) continue
-      if (h.pack.at === undefined) return packingCell(gatheringState(1))
-      if (h.visit?.v.took) return packingCell('bare')
-      const time = seconds - h.pack.at
-      if (time >= clipSeconds(h.pack.clip)) return standCells(h.pack.clip).base
-      return packingCell({ clip: h.pack.clip, frame: clipFrame(h.pack.clip, time) })
+      const p = h.pack
+      if (!p || h.over || p.done) continue
+      if (p.at === undefined) return packingCell(gatheringState(1))
+      if (p.give !== undefined) return giveCell(giveFrame(p))
+      if (p.wait !== undefined) return waitCell(seconds - p.wait)
+      return packingCell({ clip: p.clip, frame: clipFrame(p.clip, seconds - p.at) })
     }
     const crate = interaction.crate
     return packingCell(crate ? gatheringState(crate.fill) : 'bare')
+  }
+  /**
+   * Ход пасечника за столом, каждый кадр, пока он там: упаковка → ожидание (машет покупателю) →
+   * передача, когда покупатель подошёл и руки пасечника на ящике. true — отпустить пасечника.
+   */
+  function packStep(h: Handoff, p: Pack) {
+    if (h.over) return true
+    if (p.at === undefined) {
+      p.at = seconds
+      initial.onSound?.('parcel')
+    }
+    if (seconds - p.at < clipSeconds(p.clip)) return false
+    const v = h.visit?.v
+    if (p.give === undefined) {
+      p.wait ??= p.at + clipSeconds(p.clip)
+      if (v?.waiting && v.paid && waitAtRest(seconds - p.wait)) {
+        p.give = seconds
+        v.hand()
+      }
+      return false
+    }
+    if (p.took === undefined) {
+      if ((seconds - p.give) * PACKING.fps >= GIVE_CLIP.handoff && (v?.took ?? true)) p.took = seconds
+      return false
+    }
+    // проводил покупателя взглядом и помахал вслед — теперь можно идти дальше
+    if (giveFrame(p) < GIVE_CLIP.frames) return false
+    p.done = true
+    return true
   }
   function syncVisitors(dt: number) {
     if (!buyerPack) return
@@ -975,16 +1004,7 @@ export async function createBlenderScene(
             at: packing.keeper,
             face: packing.table,
             holdFace: packing.buyer,
-            hold: () => {
-              if (h.over) return true
-              if (pack.at === undefined) {
-                pack.at = seconds
-                initial.onSound?.('parcel')
-              }
-              if (seconds - pack.at < clipSeconds(pack.clip)) return false
-              h.visit?.v.hand()
-              return h.visit?.v.took ?? false
-            },
+            hold: () => packStep(h, pack),
           })
         }
         // Упаковали — пасечник сразу, откуда стоит, несёт посылку к доске (в игре он упаковывает её там же)
@@ -1043,7 +1063,9 @@ export async function createBlenderScene(
         handoff.visit?.v.cancel()
         handoff.over = true
       }
-      if (handoff.over || handoff.visit?.v.took) handoffs.delete(id)
+      // за столом пасечник ещё машет вслед — запись нужна, пока не кончится клип передачи
+      const atTable = handoff.pack?.at !== undefined && !handoff.pack.done && !handoff.over
+      if ((handoff.over || handoff.visit?.v.took) && !atTable) handoffs.delete(id)
     }
     for (const x of visitors) {
       const before = x.v.pose().anim
@@ -1135,8 +1157,6 @@ export async function createBlenderScene(
     depth?: Ground
     /** Тень уже нарисована в картинке. */
     baked?: boolean
-    /** Дыхание: часть кадра выше строки split растянута по высоте в sy раз от неё вверх и сдвинута на dx (px кадра). */
-    breathe?: { sy: number; dx: number; split: number }
     /** Фигура на Spine (пасечник): sheet — страница атласа, начало скелета — в point, тень — слот shadow. */
     spine?: { data: SkeletonData; animation: string; time: number; skin: string }
   }
@@ -1173,19 +1193,6 @@ export async function createBlenderScene(
         depth: packing.front,
         baked: true,
       })
-      const stand = packingStand()
-      if (stand) {
-        // пасечник ждёт: отдельная ячейка поверх стола, дышит
-        const { sx: kx, sy: ky } = cellRect(standCells(stand.clip).keeper),
-          sway = standSway(stand.wait)
-        out.push({
-          ...out[out.length - 1]!,
-          sx: kx * k,
-          sy: ky * k,
-          depth: { x: packing.front.x, y: packing.front.y - 0.01 },
-          breathe: { sy: sway.sy, dx: sway.dx * k, split: sway.split * k },
-        })
-      }
     }
     const keeperData = keeper && skeleton('keeper', keeperSpine.load),
       keeperImage = pic(keeperSpine.page)
@@ -1305,12 +1312,7 @@ export async function createBlenderScene(
         ctx!.restore()
       }
     }
-    if (f.breathe) {
-      const { sy, dx, split } = f.breathe,
-        top = split * k * sy
-      ctx!.drawImage(f.sheet, f.sx, f.sy, fw, split, box.x + dx * k, box.y + split * k - top, box.width, top)
-      ctx!.drawImage(f.sheet, f.sx, f.sy + split, fw, fh - split, box.x, box.y + split * k, box.width, (fh - split) * k)
-    } else ctx!.drawImage(f.sheet, f.sx, f.sy, fw, fh, box.x, box.y, box.width, box.height)
+    ctx!.drawImage(f.sheet, f.sx, f.sy, fw, fh, box.x, box.y, box.width, box.height)
     const x = Math.max(0, box.x),
       y = Math.max(0, box.y),
       w = Math.min(frame.width, box.x + box.width) - x,

@@ -26,37 +26,27 @@ export const PACKING = {
 }
 
 /**
- * Клипы: первые две банки уже в ящике, пасечник ставит остальные; с воском — ещё свеча и брусок.
- * thumb — кадр с большим пальцем вверх (держится THUMB_HOLD), stand — пасечник стоит с поднятой головой,
- * руки на ящике: так он ждёт покупателя.
+ * Клипы упаковки: первые две банки уже в ящике, пасечник ставит остальные; с воском — ещё свеча и брусок.
+ * Оба кончаются жестом «палец вверх».
  */
 export const PACK_CLIPS = {
-  jars: { start: 0, frames: 40, thumb: 37, stand: 35 },
-  wax: { start: 40, frames: 48, thumb: 45, stand: 44 },
+  jars: { start: 0, frames: 40 },
+  wax: { start: 40, frames: 48 },
 } as const
-const THUMB_HOLD = 1
 export type PackClip = keyof typeof PACK_CLIPS
 const STATES = ['empty', 'jars1', 'jars2', 'jars3', 'jars4', 'full', 'closed'] as const
 export type TableState = 'bare' | (typeof STATES)[number]
 const STATE_START = 88
-
 /**
- * Ожидание покупателя: под пасечником — стол с ящиком кадра stand, сам пасечник — отдельной ячейкой,
- * чтобы он «дышал» (idle), а не застывал. Голова остаётся поднятой — это тот же кадр клипа.
+ * Ожидание покупателя: intro кадров пасечник опускает руку на ящик, дальше цикл loop кадров —
+ * смотрит на покупателя, машет ему, снова кладёт руку на ящик. rest — кадры цикла, где обе руки на ящике:
+ * с них можно начать передачу без скачка позы.
  */
-export const standCells = (clip: PackClip) => {
-  const base = STATE_START + 1 + STATES.length + (clip === 'jars' ? 0 : 2)
-  return { base, keeper: base + 1 }
-}
-/** Строка ячейки, где стол срезает фигуру: выше неё пасечник дышит, ниже (сапог под столом) — неподвижен. */
-export const STAND_SPLIT = 125
-/** Дыхание и лёгкое покачивание пасечника за столом через time секунд ожидания. */
-export function standSway(time: number) {
-  const breath = 0.5 - 0.5 * Math.cos((2 * Math.PI * time) / 3.2)
-  return { sy: 1 + 0.018 * breath, dx: 0.9 * Math.sin((2 * Math.PI * time) / 6.4), split: STAND_SPLIT }
-}
+export const WAIT_CLIP = { start: 96, intro: 12, loop: 48, rest: [36, 6] as [number, number] }
+/** Передача: берёт ящик и протягивает покупателю; на кадре handoff ящик у покупателя, потом машет вслед. */
+export const GIVE_CLIP = { start: 156, frames: 30, handoff: 13 }
 
-/** Номер ячейки атласа: стол без ящика, состояние ящика или кадр клипа. */
+/** Номер ячейки атласа: стол без ящика, состояние ящика или кадр клипа упаковки. */
 export function packingCell(state: TableState | { clip: PackClip; frame: number }) {
   if (typeof state === 'object') {
     const c = PACK_CLIPS[state.clip]
@@ -68,15 +58,25 @@ export function cellRect(cell: number) {
   const [w, h] = PACKING.cell
   return { sx: (cell % PACKING.cols) * w, sy: Math.floor(cell / PACKING.cols) * h }
 }
-/** Сколько идёт упаковка с жестом «палец вверх», секунды; дальше пасечник стоит и ждёт. */
-export const clipSeconds = (clip: PackClip) => (PACK_CLIPS[clip].thumb + 1) / PACKING.fps + THUMB_HOLD
-/** Кадр клипа через time секунд от начала упаковки. */
-export function clipFrame(clip: PackClip, time: number) {
-  const c = PACK_CLIPS[clip],
-    frame = Math.floor(time * PACKING.fps)
-  if (frame <= c.thumb) return Math.max(0, frame)
-  return time < clipSeconds(clip) ? c.thumb : c.stand
+/** Сколько идёт упаковка, секунды. */
+export const clipSeconds = (clip: PackClip) => PACK_CLIPS[clip].frames / PACKING.fps
+/** Кадр клипа упаковки через time секунд от начала. */
+export const clipFrame = (clip: PackClip, time: number) =>
+  Math.max(0, Math.min(PACK_CLIPS[clip].frames - 1, Math.floor(time * PACKING.fps)))
+/** Кадр ожидания (номер в клипе) через time секунд. */
+export function waitFrame(time: number) {
+  const f = Math.max(0, Math.floor(time * PACKING.fps))
+  return f < WAIT_CLIP.intro ? f : WAIT_CLIP.intro + ((f - WAIT_CLIP.intro) % WAIT_CLIP.loop)
 }
+/** Обе руки на ящике — можно начинать передачу. */
+export function waitAtRest(time: number) {
+  const f = waitFrame(time)
+  if (f < WAIT_CLIP.intro) return false
+  const u = f - WAIT_CLIP.intro
+  return u >= WAIT_CLIP.rest[0] || u < WAIT_CLIP.rest[1]
+}
+export const waitCell = (time: number) => WAIT_CLIP.start + waitFrame(time)
+export const giveCell = (frame: number) => GIVE_CLIP.start + Math.max(0, Math.min(GIVE_CLIP.frames - 1, frame))
 
 /**
  * Ящик, пока мёд для заказа собирается: две последние банки ставит пасечник при упаковке,
