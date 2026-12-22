@@ -413,7 +413,16 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
   }
   const go = (target: Ground, next: Phase) => {
     const plan = planWalk(graph, point, target, options.obstacles?.() ?? [])
-    if (!plan) return rest()
+    if (!plan) {
+      // Прогулку без пути можно бросить. Дело — нет: раньше оно терялось, и пасечник уходил от стола упаковки,
+      // не взявшись за следующий заказ (например, стоял вплотную к столу, и путь от него не строился). Идёт напрямую.
+      if (!task || task.kind === 'visit') return rest()
+      path = dist(point, target) > 1e-6 ? [{ ...target }] : []
+      destination = target
+      needsRoute = false
+      phase = next
+      return
+    }
     point = plan.start
     path = plan.way
     destination = target
@@ -654,6 +663,10 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
       const idle = !task || task.kind === 'visit' || phase === 'sit' || phase === 'settle' || phase === 'rest'
       if (idle) next()
       return true
+    },
+    /** Есть ли такое дело — текущее или в очереди. */
+    has(kind: KeeperTask['kind']) {
+      return task?.kind === kind || queue.some((t) => t.kind === kind)
     },
     get busy() {
       // идёт к лавке или сидит — отдыхает: мелкие поручения (ящики к лавке) подождут

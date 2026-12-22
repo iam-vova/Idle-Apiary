@@ -124,4 +124,26 @@ describe('пасечник', () => {
     expect(keeper.prioritize(-1)).toBe(false)
     expect(keeper.plan).toEqual({ current: 'Полить цветник', queued: ['Осмотреть', 'Собрать мёд'] })
   })
+  it('дело не теряется, если путь не строится: пасечник идёт напрямую и берётся за упаковку', () => {
+    // пасечник заперт в коробке из стен: обычный маршрут наружу не строится
+    const wall = [
+      { at: { x: -3, y: 0 }, half: { x: 0.5, y: 4 } },
+      { at: { x: 3, y: 0 }, half: { x: 0.5, y: 4 } },
+      { at: { x: 0, y: -3 }, half: { x: 4, y: 0.5 } },
+      { at: { x: 0, y: 3 }, half: { x: 4, y: 0.5 } },
+    ]
+    const keeper = createKeeper(graph, { x: 0, y: 0 }, meta, { obstacles: () => wall, random: () => 0.5 })
+    let held = 0
+    keeper.rush({
+      kind: 'pack',
+      at: { x: 9, y: 0 },
+      face: { x: 9, y: -1 },
+      label: 'Упаковать',
+      hold: () => (held++, false),
+    })
+    for (let i = 0; i < 400; i++) keeper.update(0.05)
+    expect(keeper.pose().point).toEqual({ x: 9, y: 0 })
+    expect(held).toBeGreaterThan(0)
+    expect(keeper.plan.current).toBe('Упаковать')
+  })
 })

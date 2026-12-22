@@ -984,6 +984,19 @@ export async function createBlenderScene(
     p.done = true
     return true
   }
+  /** Пасечник — к столу у доски: упаковать заказ, дождаться покупателя и передать ящик. */
+  function sendToTable(h: Handoff) {
+    const pack = h.pack
+    if (!keeper || !pack) return
+    keeper.rush({
+      kind: 'pack',
+      label: t('buildings.keeper.packOrder'),
+      at: packing.keeper,
+      face: packing.table,
+      holdFace: packing.buyer,
+      hold: () => packStep(h, pack),
+    })
+  }
   function syncVisitors(dt: number) {
     if (!buyerPack) return
     const order = interaction.order
@@ -997,15 +1010,7 @@ export async function createBlenderScene(
         if (boardVisible() && keeper) {
           // Заказ собран: пасечник идёт к столу у доски и упаковывает ящик (клип со столом), потом ждёт покупателя.
           h.pack = { clip: interaction.crate?.wax ? 'wax' : 'jars' }
-          const pack = h.pack
-          keeper.rush({
-            kind: 'pack',
-            label: t('buildings.keeper.packOrder'),
-            at: packing.keeper,
-            face: packing.table,
-            holdFace: packing.buyer,
-            hold: () => packStep(h, pack),
-          })
+          sendToTable(h)
         }
         // Упаковали — пасечник сразу, откуда стоит, несёт посылку к доске (в игре он упаковывает её там же)
         // и держит, пока покупатель не возьмёт или заказ не отменят. Пока держит у доски — посылку можно брать.
@@ -1026,6 +1031,9 @@ export async function createBlenderScene(
           })
         if (!keeper) handoff.handless = true
       }
+      // упаковка не начата, а дела «упаковать» у пасечника нет (потерялось по дороге) — зовём к столу снова
+      if (handoff.pack && handoff.pack.at === undefined && !handoff.over && keeper && !keeper.has('pack'))
+        sendToTable(handoff)
       // покупатель выходит из-за края карты, как только заказ упакован: путь на карте длиннее, чем в игре
       if (!handoff.visit) {
         const m = meeting(),
