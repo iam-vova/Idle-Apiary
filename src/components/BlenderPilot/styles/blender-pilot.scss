@@ -175,25 +175,6 @@
   &__shop:not(.blender-pilot__shop--open) {
     flex: none;
   }
-  // На большом экране закрытый магазин — просто две кнопки на карте, без общей рамки вокруг
-  @media (min-width: 761px) and (min-height: 501px) {
-    &__shop:not(.blender-pilot__shop--open) {
-      padding: 0;
-      background: none;
-      border: 0;
-      box-shadow: none;
-      align-self: flex-end;
-      .shop-bar__button {
-        flex: none;
-        padding: 0 16px;
-        // без рамки панели кнопкам нужна своя тень, чтобы читаться на траве
-        box-shadow:
-          inset 0 3px 0 #ffe49a,
-          0 4px 0 #5a3a1e,
-          0 10px 16px rgba(40, 24, 8, 0.35);
-      }
-    }
-  }
   // Шапка объекта закреплена; прокручивается только .game-panel__scroll внутри корня панели.
   &__panel {
     > * {
