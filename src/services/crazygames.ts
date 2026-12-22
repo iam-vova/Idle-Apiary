@@ -13,6 +13,10 @@ interface CrazySdk {
     loadingStop(): void
     gameplayStart(): void
     gameplayStop(): void
+    /** Праздник на странице игры (конфетти) — на большие достижения. */
+    happytime?(): void
+    /** Сколько игры пройдено, 0…100. */
+    reportGameCompletedPercentage?(percent: number): void
     settings?: { muteAudio?: boolean }
     addSettingsChangeListener?(listener: (settings: { muteAudio?: boolean }) => void): void
   }
@@ -117,4 +121,29 @@ export function crazyGameplay(on: boolean) {
   playing = on
   queue.push(on ? 'gameplayStart' : 'gameplayStop')
   flush()
+}
+
+/** Большое достижение (праздник, наполнена банка, открыта статуя): CrazyGames празднует на странице игры. */
+export function crazyHappytime() {
+  void initCrazyGames().then((api) => {
+    try {
+      api?.game.happytime?.()
+    } catch {
+      // без праздника на странице
+    }
+  })
+}
+let completed = -1
+/** Доля пройденной кампании, 0…100: при загрузке и по мере прохождения; одинаковое значение не повторяем. */
+export function crazyCompletion(percent: number) {
+  const value = Math.max(0, Math.min(100, Math.round(percent)))
+  if (value === completed) return
+  completed = value
+  void initCrazyGames().then((api) => {
+    try {
+      api?.game.reportGameCompletedPercentage?.(value)
+    } catch {
+      // площадка не узнает прогресс — игре это не мешает
+    }
+  })
 }

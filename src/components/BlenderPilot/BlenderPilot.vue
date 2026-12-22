@@ -71,7 +71,7 @@ import WorkshopPanel from '../WorkshopPanel/WorkshopPanel.vue'
 import MelterPanel from '../MelterPanel/MelterPanel.vue'
 import { melterView } from '../../view-models/melter-view'
 import { upgradeBlenderMelter } from '../../services/blender-production'
-import { crazyGameplay, crazyLoading } from '../../services/crazygames'
+import { crazyCompletion, crazyGameplay, crazyHappytime, crazyLoading } from '../../services/crazygames'
 import ShopBar from '../ShopBar/ShopBar.vue'
 import FestivalFinale, { type FinaleStats } from '../FestivalFinale/FestivalFinale.vue'
 import FestivalShow from '../FestivalShow/FestivalShow.vue'
@@ -1301,6 +1301,7 @@ function finishJar() {
 }
 /** Финиш истории: рекорд, итог (время запоминается в сохранении) и достижения. */
 function recordGoal() {
+  crazyHappytime()
   const before = records.value[GOAL]?.bestMs
   records.value = recordFinish(GOAL, session.elapsedMs)
   if (session.game.jar) session.game.jar.finishedMs = session.elapsedMs
@@ -1532,6 +1533,17 @@ const gameRunning = computed(
     !tabHidden.value,
 )
 watch(gameRunning, (on) => crazyGameplay(on), { immediate: true })
+// Прохождение кампании для CrazyGames: доля глав, 100 — только когда праздник прошёл
+watch(
+  () =>
+    SCENARIO !== 'apiary' || !ready.value
+      ? null
+      : session.homestead.festival === 'done'
+        ? 100
+        : Math.min(99, journey.value.share * 100),
+  (percent) => percent !== null && crazyCompletion(percent),
+  { immediate: true },
+)
 const achievementToasts = ref<Achievement[]>([])
 let achievementTimer: ReturnType<typeof setTimeout> | undefined
 let achievementCheckedAt = 0
@@ -1849,6 +1861,7 @@ function step(now: number) {
       // поляне, после неё — итоги и титры. Без паузы переход в ролик был резким.
       records.value = recordFinish('apiary', session.elapsedMs)
       checkAchievements()
+      crazyHappytime()
       startFestivalIntro()
     } else if (session.homestead.festivalStep > festivalStepBefore) {
       // этап подготовки готов: конфетти над площадкой, пасечник радуется, и что дальше
