@@ -53,7 +53,7 @@ export const hud: Messages['hud'] = {
     build: 'Construir · {price}',
   },
   hints: {
-    build: 'Toque em “Construir”: a colmeia e os canteiros estão aqui',
+    build: 'Toque em “Construir”: todas as construções estão aqui',
     rowHive: 'Escolha a colmeia',
     rowFlower: 'Escolha o canteiro',
     rowBoard: 'Escolha o quadro de pedidos',
@@ -246,7 +246,7 @@ export const hud: Messages['hud'] = {
     restored: 'Progresso restaurado de um backup',
     coins: 'Moedas: {coins}',
     boostAria: 'Mel em dobro por mais {sec} s',
-    boostText: 'Mel ×2 · {sec} s',
+    boostText: '×2 · {sec} s',
     journey: 'Abrir a jornada do apicultor',
     journeyClaim: 'Abrir a jornada do apicultor: {n} recompensas esperando',
     valley: {

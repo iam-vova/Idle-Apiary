@@ -53,7 +53,7 @@ export const hud: Messages['hud'] = {
     build: 'Bauen · {price}',
   },
   hints: {
-    build: 'Tippe auf „Bauen“: dort sind Bienenstock und Beete',
+    build: 'Tippe auf „Bauen“: dort sind alle Gebäude',
     rowHive: 'Wähle den Bienenstock',
     rowFlower: 'Wähle das Blumenbeet',
     rowBoard: 'Wähle das Anschlagbrett',
@@ -246,7 +246,7 @@ export const hud: Messages['hud'] = {
     restored: 'Fortschritt aus einer Sicherung wiederhergestellt',
     coins: 'Münzen: {coins}',
     boostAria: 'Doppelter Honig noch {sec} s',
-    boostText: 'Honig ×2 · {sec} s',
+    boostText: '×2 · {sec} s',
     journey: 'Den Imkerweg öffnen',
     journeyClaim: 'Den Imkerweg öffnen: {n} Belohnungen warten',
     valley: {

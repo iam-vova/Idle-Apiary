@@ -645,7 +645,9 @@ const coach = computed(() => {
     achievementsOpen.value ||
     questLog.value ||
     finale.value ||
-    !!jarFinale.value
+    !!jarFinale.value ||
+    // одна подсказка за раз: пока говорит пасечник (новая глава), облачко у кнопки ждёт
+    (!!keeperLine.value && !lineWaits.value)
   if (blocked || !(tutorialPhase.value || idle.value)) return null
   // постройка задания пока не по карману — молчим: игрок копит монеты сам, без подсказок по кругу
   // то же с пчелой и улучшениями: иначе «Нажми на цветник» ведёт в панель, где кнопка серая, и так по кругу
@@ -685,7 +687,8 @@ function sayKeeper(id: string, text: string) {
   markSeen(id)
   keeperLine.value = text
   clearTimeout(keeperLineTimer)
-  if (!lineWaits.value) keeperLineTimer = setTimeout(() => (keeperLine.value = ''), 16000)
+  // в обучении после реплики идёт подсказка к действию — реплика короче, чтобы не держать игрока
+  if (!lineWaits.value) keeperLineTimer = setTimeout(() => (keeperLine.value = ''), tutorialPhase.value ? 8000 : 16000)
 }
 /**
  * На телефоне шторка открытой постройки занимает низ экрана, и реплика легла бы поверх её кнопок:
@@ -708,6 +711,8 @@ watch(chapterIndex, (next, before) => {
   if (JAR || VALLEY_PLAYTEST || next <= before) return
   const passed = chapters.value[before]
   const line = chapterLine(next, boardState.value !== 'none')
+  // новая глава — чистый экран: открытая панель постройки закрывается, дальше лента, реплика и одна подсказка
+  closePanel()
   if (passed) {
     chapterBanner.value = { chapter: before + 1, name: passed.name }
     sfx.confetti()
@@ -2042,6 +2047,7 @@ onBeforeUnmount(() => {
         {{ coins(Math.max(0, farm.balance - coinsInFlight)) }}
       </span>
       <span v-if="boost" class="blender-pilot__boost" :aria-label="t('hud.pilot.boostAria', { sec: String(boost) })">
+        <i class="game-icon game-icon--jar" aria-hidden="true"></i>
         {{ t('hud.pilot.boostText', { sec: String(boost) }) }}
       </span>
       <!-- Глава — рядом с монетами: прогресс читается вместе с ресурсами, справа остаются только служебные кнопки. -->

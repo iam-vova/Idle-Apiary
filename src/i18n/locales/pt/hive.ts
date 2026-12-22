@@ -58,7 +58,6 @@ export const hive: Messages['hive'] = {
     waterLabel: 'Efeito da rega',
     left: 'faltam {time}',
     waterInfo: 'Rega: {effect} por {min} min',
-    wateredButton: 'Regado',
     waterAll: 'Regar todos',
     water: 'Regar canteiro',
     upgrade: 'Melhorar canteiro',

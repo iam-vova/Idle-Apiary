@@ -58,7 +58,6 @@ export const hive: Messages['hive'] = {
     waterLabel: 'Effetto dell’irrigazione',
     left: 'mancano {time}',
     waterInfo: 'Irrigazione: {effect} per {min} min',
-    wateredButton: 'Annaffiata',
     waterAll: 'Annaffia tutte',
     water: 'Annaffia l’aiuola',
     upgrade: 'Migliora l’aiuola',

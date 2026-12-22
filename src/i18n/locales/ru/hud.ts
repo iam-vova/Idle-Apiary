@@ -52,7 +52,7 @@ export const hud = {
     build: 'Построить · {price}',
   },
   hints: {
-    build: 'Нажми «Постройки»: тут улей и цветники',
+    build: 'Нажми «Постройки»: тут все постройки',
     rowHive: 'Выбери улей',
     rowFlower: 'Выбери цветник',
     rowBoard: 'Выбери доску заказов',
@@ -249,7 +249,7 @@ export const hud = {
     restored: 'Прогресс восстановлен из резервной копии',
     coins: 'Монеты: {coins}',
     boostAria: 'Мёда вдвое больше ещё {sec} с',
-    boostText: 'Мёд ×2 · {sec} с',
+    boostText: '×2 · {sec} с',
     journey: 'Открыть путь пасечника',
     journeyClaim: 'Открыть путь пасечника: наград ждёт {n}',
     valley: {

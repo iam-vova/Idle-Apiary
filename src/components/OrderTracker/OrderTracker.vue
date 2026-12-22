@@ -36,10 +36,8 @@ const status = computed(() =>
     @click="$emit('open')"
   >
     <i class="game-icon game-icon--board" aria-hidden="true"></i>
-    <span class="order-tracker__text">
-      <b>{{ name }}</b>
-      <small>{{ status }}</small>
-    </span>
+    <!-- в строке — только этап: он и нужен игроку; покупатель — в подсказке и в панели доски -->
+    <span class="order-tracker__text" :title="name">{{ status }}</span>
     <span v-if="!festival" class="order-tracker__dots" aria-hidden="true">
       <i v-for="n in 3" :key="n" :class="{ 'is-done': n < step, 'is-current': n === step }"></i>
     </span>

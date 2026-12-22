@@ -53,7 +53,7 @@ export const hud: Messages['hud'] = {
     build: 'Build · {price}',
   },
   hints: {
-    build: 'Tap “Build”: the hive and flower beds are here',
+    build: 'Tap “Build”: all buildings are here',
     rowHive: 'Pick the hive',
     rowFlower: 'Pick the flower bed',
     rowBoard: 'Pick the order board',
@@ -246,7 +246,7 @@ export const hud: Messages['hud'] = {
     restored: 'Progress restored from a backup',
     coins: 'Coins: {coins}',
     boostAria: 'Double honey for {sec} more s',
-    boostText: 'Honey ×2 · {sec} s',
+    boostText: '×2 · {sec} s',
     journey: 'Open the beekeeper’s journey',
     journeyClaim: 'Open the beekeeper’s journey: {n} rewards waiting',
     valley: {

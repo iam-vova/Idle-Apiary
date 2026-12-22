@@ -53,7 +53,7 @@ export const hud: Messages['hud'] = {
     build: 'Buduj · {price}',
   },
   hints: {
-    build: 'Dotknij „Buduj”: tu są ul i rabaty',
+    build: 'Dotknij „Buduj”: tu są wszystkie budynki',
     rowHive: 'Wybierz ul',
     rowFlower: 'Wybierz rabatę',
     rowBoard: 'Wybierz tablicę zamówień',
@@ -250,7 +250,7 @@ export const hud: Messages['hud'] = {
     restored: 'Postęp przywrócony z kopii zapasowej',
     coins: 'Monety: {coins}',
     boostAria: 'Podwójny miód jeszcze przez {sec} s',
-    boostText: 'Miód ×2 · {sec} s',
+    boostText: '×2 · {sec} s',
     journey: 'Otwórz drogę pszczelarza',
     journeyClaim: 'Otwórz drogę pszczelarza: nagrody czekają ({n})',
     valley: {

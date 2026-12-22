@@ -1,4 +1,4 @@
-// Кнопки в правом верхнем углу: путь пасечника, пауза, звук, служебные ссылки.
+// Кнопки в правом верхнем углу: настройки (там же музыка и звуки) и читы при разработке.
 .game-tools {
   position: absolute;
   right: 24px;
@@ -7,14 +7,11 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  // На телефоне — компактная строка; музыка и звуки остаются в настройках.
+  // На телефоне — компактная строка.
   @media (max-width: 760px), (max-height: 500px) {
     right: 8px;
     top: 8px;
     gap: 4px;
-    &__audio {
-      display: none;
-    }
     .game-button--pill {
       height: 32px;
       padding: 0 8px;

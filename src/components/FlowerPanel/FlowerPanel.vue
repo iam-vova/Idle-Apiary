@@ -92,21 +92,16 @@ const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n'))
         {{ t('hive.flower.waterInfo', { effect, min: minutes(waterDuration) }) }}
       </p>
 
+      <!-- пока полив действует, вместо кнопки — блок с таймером выше; закончился — кнопка снова здесь -->
       <button
-        v-if="!farm.autoWater"
+        v-if="!farm.autoWater && farm.water <= 0"
         class="game-button game-button--primary game-button--wide"
         :class="{ 'game-button--hint': hint === 'water' }"
-        :disabled="!ready || farm.water > 0"
+        :disabled="!ready"
         @click="$emit('water')"
       >
-        {{
-          farm.water > 0
-            ? t('hive.flower.wateredButton')
-            : farm.waterAll
-              ? t('hive.flower.waterAll')
-              : t('hive.flower.water')
-        }}
-        <i v-if="farm.water <= 0" class="game-icon game-icon--water" aria-hidden="true"></i>
+        {{ farm.waterAll ? t('hive.flower.waterAll') : t('hive.flower.water') }}
+        <i class="game-icon game-icon--water" aria-hidden="true"></i>
       </button>
 
       <template v-if="farm.bedUpgrade !== null">

@@ -53,7 +53,7 @@ export const hud: Messages['hud'] = {
     build: 'Construire · {price}',
   },
   hints: {
-    build: 'Touche «\u00a0Construire\u00a0»\u00a0: la ruche et les parterres sont là',
+    build: 'Touche «\u00a0Construire\u00a0»\u00a0: tous les bâtiments sont là',
     rowHive: 'Choisis la ruche',
     rowFlower: 'Choisis le parterre',
     rowBoard: 'Choisis le panneau des commandes',
@@ -248,7 +248,7 @@ export const hud: Messages['hud'] = {
     restored: 'Progression restaurée depuis une sauvegarde',
     coins: 'Pièces\u00a0: {coins}',
     boostAria: 'Miel doublé encore {sec} s',
-    boostText: 'Miel ×2 · {sec} s',
+    boostText: '×2 · {sec} s',
     journey: 'Ouvrir le parcours de l’apiculteur',
     journeyClaim: 'Ouvrir le parcours de l’apiculteur\u00a0: {n} récompenses t’attendent',
     valley: {

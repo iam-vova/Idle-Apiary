@@ -1,10 +1,110 @@
-// Карточка текущего задания обучения.
+// Карточка задания — компактный трекер — значок задания слева (36 px, без рамки и подложки); справа две строки:
+// название мелко и награда, ниже задача крупно и счётчик. Без ленты, полосы и стрелки: нажатие на карточку
+// ведёт к цели. Крестик маленький, область нажатия — 44 px.
+// Карточка не заслоняет пасеку: на большом экране — та же компоновка, чуть крупнее.
 .quest-card {
-  position: relative;
-  padding: 20px 14px 12px;
+  display: grid;
+  // ширина по содержимому: колонка текста не растягивается, справа нет пустоты
+  grid-template-columns: 36px minmax(0, max-content) auto;
+  grid-template-areas:
+    'icon title reward'
+    'icon task count'
+    'steps steps steps';
+  align-items: center;
+  column-gap: 8px;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 7px 14px 8px 10px;
+  border-radius: 14px;
+  &__ribbon,
+  &__row .game-bar,
+  .game-button--go {
+    display: none;
+  }
+  &__row {
+    display: contents;
+  }
+  &__icon {
+    display: block;
+    grid-area: icon;
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+  }
+  &__title {
+    grid-area: title;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font:
+      800 12px/1.25 'Nunito',
+      sans-serif;
+    color: #8a6238;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  &__reward {
+    grid-area: reward;
+    justify-self: end;
+    font-size: 13px;
+    .game-icon {
+      width: 16px;
+      height: 16px;
+    }
+  }
+  // крестик — кружок на правом верхнем углу карточки; область нажатия 44 px
+  &__close {
+    position: absolute;
+    right: -9px;
+    top: -9px;
+    width: 24px;
+    height: 24px;
+    background: #fff3d6;
+    border: 2px solid #8a6238;
+    border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(40, 24, 8, 0.25);
+    // вверх область нажатия почти не выходит: над карточкой — кнопки шапки
+    &::after {
+      position: absolute;
+      inset: -4px -10px -10px;
+      content: '';
+    }
+    .game-icon {
+      width: 10px;
+      height: 10px;
+      opacity: 0.85;
+    }
+  }
+  // длинная задача переносится (до трёх строк), а не обрезается: в ней суть задания
+  &__task {
+    display: -webkit-box;
+    grid-area: task;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.2;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+  &__steps {
+    grid-area: steps;
+    margin-top: 6px;
+    li {
+      height: 4px;
+    }
+  }
+  &__count {
+    display: block;
+    grid-area: count;
+    justify-self: end;
+    font-size: 14px;
+    font-weight: 800;
+  }
   background: #fff3d6;
   border: 2px solid #8a6238;
-  border-radius: 16px;
   box-shadow: 0 5px 12px rgba(40, 24, 8, 0.25);
   // новое задание появляется с золотой вспышкой — его замечают
   animation: quest-card-new 1.6s ease-out;
@@ -16,81 +116,36 @@
     border-color: #2f4a1c;
     background: #e3f0cf;
   }
-  &__title {
-    margin-bottom: 8px;
-    padding-right: 26px;
-    font:
-      400 22px/1.1 'Underdog',
-      'Nunito',
-      sans-serif;
-  }
-  &__ribbon {
-    position: absolute;
-    left: 12px;
-    top: -13px;
-    padding: 2px 12px;
-    font-size: 12px;
-    font-weight: 900;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #fff;
-    text-shadow: 0 1px 0 #2f4a1c;
-    background: #6f9a45;
-    border: 2px solid #2f4a1c;
-    border-radius: 11px;
-  }
-  &__close {
-    position: absolute;
-    right: 2px;
-    top: 2px;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    .game-icon {
-      width: 12px;
-      height: 12px;
-      opacity: 0.7;
-    }
-    &:hover .game-icon {
-      opacity: 1;
-    }
-    &:focus-visible {
-      outline: 3px solid #5a3a1e;
-      outline-offset: -6px;
-      border-radius: 50%;
-    }
-  }
   &__row {
-    display: flex;
     align-items: center;
-    gap: 8px;
   }
   &__reward {
     display: flex;
     flex: none;
     align-items: center;
     gap: 3px;
-    font-size: 15px;
     font-weight: 900;
-    .game-icon {
-      width: 20px;
-      height: 20px;
+  }
+  &__close {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    cursor: pointer;
+    &:hover .game-icon {
+      opacity: 1;
+    }
+    &:focus-visible {
+      outline: 3px solid #5a3a1e;
+      outline-offset: 2px;
     }
   }
   // задания главы — деления: пройденные зелёные, текущее медовое
   &__steps {
     display: flex;
     gap: 4px;
-    margin-top: 8px;
     list-style: none;
     li {
       flex: 1;
-      height: 5px;
       background: #e6d6b0;
       border-radius: 3px;
       transition: background 0.4s ease;
@@ -102,11 +157,29 @@
       }
     }
   }
-  // значок, задача и счётчик — только в компактной карточке телефона
-  &__icon,
-  &__task,
-  &__count {
-    display: none;
+  @media (min-width: 761px) and (min-height: 501px) {
+    grid-template-columns: 44px minmax(0, max-content) auto;
+    column-gap: 10px;
+    max-width: 340px;
+    padding: 9px 16px 10px 12px;
+    &__icon {
+      width: 44px;
+      height: 44px;
+    }
+    &__title {
+      font-size: 13px;
+    }
+    &__task,
+    &__count {
+      font-size: 16px;
+    }
+    &__reward {
+      font-size: 14px;
+      .game-icon {
+        width: 18px;
+        height: 18px;
+      }
+    }
   }
 }
 
@@ -116,113 +189,5 @@
     box-shadow:
       0 0 0 4px #ffd84d,
       0 0 24px 6px rgba(255, 200, 60, 0.7);
-  }
-}
-
-// Телефон: компактный трекер — значок задания слева (36 px, без рамки и подложки); справа две строки:
-// название мелко и награда, ниже задача крупно и счётчик. Без ленты, полосы и стрелки: нажатие на карточку
-// ведёт к цели. Крестик маленький, область нажатия — 44 px.
-@media (max-width: 760px), (max-height: 500px) {
-  .quest-card {
-    display: grid;
-    // ширина по содержимому: колонка текста не растягивается, справа нет пустоты
-    grid-template-columns: 36px minmax(0, max-content) auto;
-    grid-template-areas:
-      'icon title reward'
-      'icon task count'
-      'steps steps steps';
-    align-items: center;
-    column-gap: 8px;
-    width: max-content;
-    max-width: min(320px, calc(100vw - 16px));
-    padding: 7px 14px 8px 10px;
-    border-radius: 14px;
-    &__ribbon,
-    &__row .game-bar,
-    .game-button--go {
-      display: none;
-    }
-    &__row {
-      display: contents;
-    }
-    &__icon {
-      display: block;
-      grid-area: icon;
-      width: 36px;
-      height: 36px;
-      object-fit: contain;
-    }
-    &__title {
-      grid-area: title;
-      min-width: 0;
-      margin: 0;
-      padding: 0;
-      overflow: hidden;
-      font:
-        800 12px/1.25 'Nunito',
-        sans-serif;
-      color: #8a6238;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-    }
-    &__reward {
-      grid-area: reward;
-      justify-self: end;
-      font-size: 13px;
-      .game-icon {
-        width: 16px;
-        height: 16px;
-      }
-    }
-    // крестик — кружок на правом верхнем углу карточки; область нажатия 44 px
-    &__close {
-      position: absolute;
-      right: -9px;
-      top: -9px;
-      width: 24px;
-      height: 24px;
-      background: #fff3d6;
-      border: 2px solid #8a6238;
-      border-radius: 50%;
-      box-shadow: 0 2px 4px rgba(40, 24, 8, 0.25);
-      // вверх область нажатия почти не выходит: над карточкой — кнопки шапки
-      &::after {
-        position: absolute;
-        inset: -4px -10px -10px;
-        content: '';
-      }
-      .game-icon {
-        width: 10px;
-        height: 10px;
-        opacity: 0.85;
-      }
-    }
-    // длинная задача переносится (до трёх строк), а не обрезается: в ней суть задания
-    &__task {
-      display: -webkit-box;
-      grid-area: task;
-      min-width: 0;
-      overflow: hidden;
-      font-size: 14px;
-      font-weight: 800;
-      line-height: 1.2;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 3;
-      line-clamp: 3;
-    }
-    &__steps {
-      grid-area: steps;
-      margin-top: 6px;
-      li {
-        height: 4px;
-      }
-    }
-    &__count {
-      display: block;
-      grid-area: count;
-      justify-self: end;
-      font-size: 14px;
-      font-weight: 800;
-    }
   }
 }

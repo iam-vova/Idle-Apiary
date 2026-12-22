@@ -58,7 +58,6 @@ export const hive: Messages['hive'] = {
     waterLabel: 'Efekt podlewania',
     left: 'Zostało: {time}',
     waterInfo: 'Podlewanie: {effect} przez {min} min',
-    wateredButton: 'Podlana',
     waterAll: 'Podlej wszystkie',
     water: 'Podlej rabatę',
     upgrade: 'Ulepsz rabatę',

@@ -59,7 +59,6 @@ export const hive = {
     waterLabel: 'Действие полива',
     left: 'Осталось {time}',
     waterInfo: 'Полив: {effect} на {min} мин.',
-    wateredButton: 'Полито',
     waterAll: 'Полить всё',
     water: 'Полить цветник',
     upgrade: 'Улучшить цветник',

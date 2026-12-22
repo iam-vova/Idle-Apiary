@@ -53,7 +53,7 @@ export const hud: Messages['hud'] = {
     build: 'İnşa et · {price}',
   },
   hints: {
-    build: '“İnşa et”e dokun: kovan ve tarhlar orada',
+    build: '“İnşa et”e dokun: tüm yapılar orada',
     rowHive: 'Kovanı seç',
     rowFlower: 'Çiçek tarhını seç',
     rowBoard: 'İlan panosunu seç',
@@ -246,7 +246,7 @@ export const hud: Messages['hud'] = {
     restored: 'İlerleme yedekten geri yüklendi',
     coins: 'Altın: {coins}',
     boostAria: 'İki kat bal: {sec} sn kaldı',
-    boostText: 'Bal ×2 · {sec} sn',
+    boostText: '×2 · {sec} sn',
     journey: 'Arıcının yolculuğunu aç',
     journeyClaim: 'Arıcının yolculuğunu aç: {n} ödül bekliyor',
     valley: {

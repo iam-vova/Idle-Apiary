@@ -53,7 +53,7 @@ export const hud: Messages['hud'] = {
     build: 'Costruisci · {price}',
   },
   hints: {
-    build: 'Tocca “Costruisci”: lì trovi l’arnia e le aiuole',
+    build: 'Tocca “Costruisci”: lì trovi tutti gli edifici',
     rowHive: 'Scegli l’arnia',
     rowFlower: 'Scegli l’aiuola',
     rowBoard: 'Scegli la bacheca',
@@ -246,7 +246,7 @@ export const hud: Messages['hud'] = {
     restored: 'Progressi ripristinati da una copia di riserva',
     coins: 'Monete: {coins}',
     boostAria: 'Miele doppio per altri {sec} s',
-    boostText: 'Miele ×2 · {sec} s',
+    boostText: '×2 · {sec} s',
     journey: 'Apri il cammino dell’apicoltore',
     journeyClaim: 'Apri il cammino dell’apicoltore: {n} premi in attesa',
     valley: {

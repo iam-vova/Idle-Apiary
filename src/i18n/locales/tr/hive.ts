@@ -58,7 +58,6 @@ export const hive: Messages['hive'] = {
     waterLabel: 'Sulama etkisi',
     left: 'Kalan: {time}',
     waterInfo: 'Sulama: {effect}, {min} dk boyunca',
-    wateredButton: 'Sulandı',
     waterAll: 'Hepsini sula',
     water: 'Tarhı sula',
     upgrade: 'Tarhı geliştir',
