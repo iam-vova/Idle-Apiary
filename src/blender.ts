@@ -15,11 +15,20 @@ import './styles/game-panel.scss'
 import { createApp } from 'vue'
 import BlenderPilot from './components/BlenderPilot/BlenderPilot.vue'
 import { initLocale, refreshPlatformLocale } from './services/locale'
-import { crazyLoading, initCrazyGames } from './services/crazygames'
+import { crazyLoading, initCrazyGames, onCrazyGames } from './services/crazygames'
 
 initLocale()
 crazyLoading(true)
 // Язык CrazyGames известен после загрузки SDK: если игрок не выбирал язык сам — берём его
-void initCrazyGames().then((sdk) => sdk && refreshPlatformLocale())
+const sdk = initCrazyGames().then((api) => {
+  if (api) refreshPlatformLocale()
+  return api
+})
 
-createApp(BlenderPilot).mount('#app')
+// На CrazyGames игра ждёт SDK (не дольше 6 секунд): облачное сохранение должно попасть в браузер раньше, чем игра
+// его прочитает. Вне CrazyGames — сразу.
+const SDK_WAIT_MS = 6000
+const ready = onCrazyGames()
+  ? Promise.race([sdk, new Promise((resolve) => setTimeout(resolve, SDK_WAIT_MS))])
+  : Promise.resolve()
+void ready.then(() => createApp(BlenderPilot).mount('#app'))
