@@ -43,8 +43,9 @@
     width: 30px;
     height: 30px;
   }
+  // на телефоне верх занят карточкой задания — лента ниже неё
   @media (max-width: 760px), (max-height: 500px) {
-    top: 64px;
+    top: 28%;
     gap: 8px;
     max-width: calc(100% - 24px);
     padding: 8px 14px;

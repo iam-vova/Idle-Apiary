@@ -70,3 +70,42 @@ test('QA-04 | late SDK should observe loading before gameplay', async () => {
     vi.resetModules()
   }
 })
+test('CrazyGames muteAudio: настройка площадки глушит звук и следит за изменением', async () => {
+  vi.resetModules()
+  let script: { onload: () => void } | undefined
+  let listener: ((s: { muteAudio?: boolean }) => void) | undefined
+  vi.stubGlobal('location', { search: '?crazygames' })
+  vi.stubGlobal('document', {
+    createElement: () => ({}),
+    head: { append: (s: { onload: () => void }) => (script = s) },
+  })
+  vi.stubGlobal('window', {
+    CrazyGames: {
+      SDK: {
+        init: async () => {},
+        environment: 'local',
+        game: {
+          settings: { muteAudio: true },
+          addSettingsChangeListener: (l: typeof listener) => (listener = l),
+          loadingStart() {},
+          loadingStop() {},
+          gameplayStart() {},
+          gameplayStop() {},
+        },
+      },
+    },
+  })
+  try {
+    const sdk = await import('./crazygames')
+    const audio = await import('../audio/sfx')
+    const ready = sdk.initCrazyGames()
+    script!.onload()
+    await ready
+    expect(audio.isPlatformMuted()).toBe(true)
+    listener!({ muteAudio: false })
+    expect(audio.isPlatformMuted()).toBe(false)
+  } finally {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  }
+})

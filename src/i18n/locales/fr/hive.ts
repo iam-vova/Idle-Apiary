@@ -58,7 +58,7 @@ export const hive: Messages['hive'] = {
     watered: 'Arrosé\u00a0: {effect}',
     waterLabel: 'Effet de l’arrosage',
     left: 'encore {time}',
-    waterInfo: 'Arrosage\u00a0: {effect} pendant {sec} s',
+    waterInfo: 'Arrosage\u00a0: {effect} pendant {min}\u00a0min',
     wateredButton: 'Arrosé',
     waterAll: 'Tout arroser',
     water: 'Arroser le parterre',

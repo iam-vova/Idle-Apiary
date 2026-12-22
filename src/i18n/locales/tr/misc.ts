@@ -112,6 +112,7 @@ export const misc: Messages['misc'] = {
     creditsThanks: 'Oynadığın için teşekkürler!',
     back: 'Arılığa dön',
     afterNote: 'Arılar çalışmaya devam ediyor, siparişler de gelmeye.',
+    otherStories: 'Diğer bal hikâyeleri',
     held: 'Festival sona erdi',
     stage: 'Aşama {n} / {total}',
     doneText: 'Misafirler mutlu ayrıldı, arılığın artık bütün vadide ünlü.',

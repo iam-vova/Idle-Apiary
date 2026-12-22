@@ -96,7 +96,7 @@ export const buildings: Messages['buildings'] = {
       'Os pedidos dos clientes aparecem no quadro. Aceite um e o apicultor juntará o mel, embalará e entregará ao cliente. Pedidos pagam mais que vender na loja. Melhorias do quadro liberam pedidos de outros méis, depois de cera e velas e, por fim, uma fila de pedidos.',
     festival:
       'Prepare o festival em três etapas: uma degustação de mel, velas do derretedor de cera e um kit de presente festivo — então o festival do mel começa no espaço. Este é o final do jogo.',
-    jar: 'Parte do mel de cada coleta vai para o grande pote; o resto é vendido para fazer o apiário crescer. As marcas de enchimento dão recompensas, e o pote cheio é o objetivo do cenário.',
+    jar: 'Parte do mel de cada coleta vai para o grande pote; o resto é vendido para fazer o apiário crescer. As marcas de enchimento desbloqueiam construções e níveis, e o pote cheio é o objetivo da história.',
     statue:
       'A estátua é esculpida com peças fundidas de barras de cera. As colmeias dão favos — mais abelhas e níveis mais altos, mais favos — e o derretedor de cera os derrete e funde as barras. Com todas as peças prontas, o pano pode ser retirado.',
   },

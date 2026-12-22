@@ -79,7 +79,7 @@ export const orders = {
     nextReward: 'Следующая награда',
     upgrade: 'улучшение',
     full: 'Банка наполнена!',
-    finish: 'Завершить сценарий',
+    finish: 'Завершить историю',
     share: 'Доля мёда в банку',
     forSale: 'На продажу',
     toJar: 'В банку',
@@ -101,11 +101,11 @@ export const orders = {
     time: 'Время:',
     record: 'Новый рекорд!',
     best: 'Лучшее время:',
-    back: 'К сценариям',
+    back: 'К историям',
   },
   /** Награды и открытия большой банки (jar-view). */
   jarItems: {
-    coins: '+{n} монет',
+    coins: 'монеты: +{n}',
     bees: '+{n} пчелы',
     boost: 'Мёда ×2 · {min} мин',
     hive: '+{n} улей',

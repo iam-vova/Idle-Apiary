@@ -96,7 +96,7 @@ export const buildings: Messages['buildings'] = {
       'En el tablón aparecen los pedidos de los clientes. Acepta uno y el apicultor reunirá la miel, la empaquetará y se la entregará al cliente. Los pedidos pagan más que vender en la tienda. Las mejoras del tablón desbloquean pedidos de otras mieles, luego de cera y velas y, por último, una cola de pedidos.',
     festival:
       'Prepara el festival en tres etapas: una degustación de miel, velas del fundidor de cera y un lote de regalo festivo; después comienza el festival de la miel en el recinto. Este es el final del juego.',
-    jar: 'Parte de la miel de cada cosecha va al gran frasco; el resto se vende para hacer crecer el colmenar. Las marcas de llenado dan premios, y llenar el frasco es la meta del escenario.',
+    jar: 'Parte de la miel de cada cosecha va al gran frasco; el resto se vende para hacer crecer el colmenar. Las marcas de llenado desbloquean edificios y niveles, y llenar el frasco es la meta de la historia.',
     statue:
       'La estatua se esculpe con piezas fundidas a partir de barras de cera. Las colmenas dan panales (más abejas y niveles más altos significan más panales) y el fundidor de cera los derrite y funde las barras. Cuando todas las piezas estén listas, podrás retirar la funda.',
   },

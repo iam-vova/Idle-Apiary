@@ -96,7 +96,7 @@ export const buildings: Messages['buildings'] = {
       'Müşteri siparişleri panoda belirir. Birini kabul et, arıcı balı toplayıp paketlesin ve müşteriye teslim etsin. Siparişler dükkânda satmaktan daha çok kazandırır. Pano geliştirmeleri diğer bal türleri için siparişleri, sonra balmumu ve mumları, en sonunda da sipariş sırasını açar.',
     festival:
       'Festivali üç aşamada hazırla: bal tadımı, balmumu eriticiden mumlar ve şenlik hediye seti — ardından alanda bal festivali başlar. Bu, oyunun finali.',
-    jar: 'Her hasattaki balın bir kısmı dev kavanoza gider; kalanı arılığı büyütmek için satılır. Doluluk işaretleri ödül verir, dolu bir kavanoz da senaryonun hedefidir.',
+    jar: 'Her hasattaki balın bir kısmı dev kavanoza gider; kalanı arılığı büyütmek için satılır. Doluluk işaretleri yapıların ve seviyelerin kilidini açar, dolu bir kavanoz da hikâyenin hedefidir.',
     statue:
       'Heykel, balmumu külçelerinden dökülen parçalardan yontulur. Kovanlar petek verir — arı çoğaldıkça ve seviye yükseldikçe petek artar — balmumu eritici de onu eritip külçe döker. Tüm parçalar hazır olunca örtü kaldırılabilir.',
   },

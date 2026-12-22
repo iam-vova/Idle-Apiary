@@ -391,23 +391,69 @@ export function drawSkeleton(
   ctx.scale(at.scale, -at.scale)
   const attachmentOf = (i: number, name: string | null | undefined) =>
     name ? (own?.get(i)?.get(name) ?? data.slots[i]!.attachments.get(name)) : undefined
+  // Матрица холста после переноса и масштаба скелета: дальше каждая картинка ставится одним setTransform
+  // (произведение этой матрицы, кости и смещения картинки) — без пары save/restore на каждую. В конце скелета
+  // внешний restore возвращает и матрицу, и прозрачность, и режим наложения.
+  const base = ctx.getTransform()
+  let lastAlpha = -1,
+    lastOp = ''
   const drawAttachment = (slot: SlotData, att: Attachment, a: number, clipY?: number) => {
     const o = slot.bone * 6
-    ctx.save()
-    ctx.transform(world[o]!, world[o + 2]!, world[o + 1]!, world[o + 3]!, world[o + 4]!, world[o + 5]!)
+    const r = att.region
     if (clipY !== undefined) {
+      // обрез по уровню — редкий случай (банка): по-старому, с сохранением состояния
+      ctx.save()
+      ctx.transform(world[o]!, world[o + 2]!, world[o + 1]!, world[o + 3]!, world[o + 4]!, world[o + 5]!)
       ctx.beginPath()
       ctx.rect(-1e5, -1e5, 2e5, 1e5 + clipY)
       ctx.clip()
+      ctx.translate(att.x, att.y)
+      ctx.rotate((att.rotation * Math.PI) / 180)
+      ctx.scale(att.scaleX, -att.scaleY)
+      ctx.globalAlpha = Math.min(1, a)
+      ctx.globalCompositeOperation = slot.additive ? 'lighter' : 'source-over'
+      ctx.drawImage(att.image ?? image, r.sx, r.sy, r.sw, r.sh, -att.width / 2, -att.height / 2, att.width, att.height)
+      ctx.restore()
+      lastAlpha = -1
+      lastOp = ''
+      return
     }
-    ctx.translate(att.x, att.y)
-    ctx.rotate((att.rotation * Math.PI) / 180)
-    ctx.scale(att.scaleX, -att.scaleY) // картинка атласа — ось Y вниз
-    ctx.globalAlpha = Math.min(1, a)
-    ctx.globalCompositeOperation = slot.additive ? 'lighter' : 'source-over'
-    const r = att.region
+    // кость: (a, b, c, d, e, f) в порядке холста
+    const ka = world[o]!,
+      kb = world[o + 2]!,
+      kc = world[o + 1]!,
+      kd = world[o + 3]!,
+      ke = world[o + 4]!,
+      kf = world[o + 5]!
+    // картинка: перенос, поворот, масштаб (ось Y атласа вниз)
+    const rad = (att.rotation * Math.PI) / 180,
+      cos = Math.cos(rad),
+      sin = Math.sin(rad)
+    const ma = cos * att.scaleX,
+      mb = sin * att.scaleX,
+      mc = sin * att.scaleY,
+      md = -cos * att.scaleY
+    // кость × картинка
+    const pa = ka * ma + kc * mb,
+      pb = kb * ma + kd * mb,
+      pc = ka * mc + kc * md,
+      pd = kb * mc + kd * md,
+      pe = ka * att.x + kc * att.y + ke,
+      pf = kb * att.x + kd * att.y + kf
+    // холст × (кость × картинка)
+    ctx.setTransform(
+      base.a * pa + base.c * pb,
+      base.b * pa + base.d * pb,
+      base.a * pc + base.c * pd,
+      base.b * pc + base.d * pd,
+      base.a * pe + base.c * pf + base.e,
+      base.b * pe + base.d * pf + base.f,
+    )
+    const alphaNow = Math.min(1, a),
+      op = slot.additive ? 'lighter' : 'source-over'
+    if (alphaNow !== lastAlpha) ctx.globalAlpha = lastAlpha = alphaNow
+    if (op !== lastOp) ctx.globalCompositeOperation = lastOp = op
     ctx.drawImage(att.image ?? image, r.sx, r.sy, r.sw, r.sh, -att.width / 2, -att.height / 2, att.width, att.height)
-    ctx.restore()
   }
   data.slots.forEach((slot, i) => {
     const att = attachmentOf(i, shown[i]),

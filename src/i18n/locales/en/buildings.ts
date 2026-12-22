@@ -96,7 +96,7 @@ export const buildings: Messages['buildings'] = {
       'Customer orders appear on the board. Accept one and the beekeeper will gather the honey, pack it and hand it to the customer. Orders pay more than selling at the shop. Board upgrades unlock orders for other honey kinds, then wax and candles, and finally an order queue.',
     festival:
       'Prepare the festival in three stages: a honey tasting, candles from the wax melter and a festive gift set — then the honey festival begins on the grounds. This is the finale of the game.',
-    jar: 'Part of the honey from every harvest goes into the big jar; the rest is sold to grow the apiary. Fill marks give rewards, and a full jar is the goal of the scenario.',
+    jar: 'Part of the honey from every harvest goes into the big jar; the rest is sold to grow the apiary. Fill marks unlock buildings and levels, and a full jar is the goal of the story.',
     statue:
       'The statue is sculpted from parts cast from wax bars. Hives give honeycomb — more bees and higher levels mean more comb — and the wax melter melts it down and casts the bars. Once every part is ready, the cover can come off.',
   },

@@ -58,7 +58,7 @@ export const hive: Messages['hive'] = {
     watered: 'Gegossen: {effect}',
     waterLabel: 'Gießwirkung',
     left: 'noch {time}',
-    waterInfo: 'Gießen: {effect} für {sec} s',
+    waterInfo: 'Gießen: {effect} für {min} Min.',
     wateredButton: 'Gegossen',
     waterAll: 'Alle gießen',
     water: 'Beet gießen',

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { needText } from '../../view-models/errors'
 import { lookIcon } from '../../services/look-icons'
 import { bedKey } from '../../game/model/look-keys'
 import { BUILDING_HELP } from '../../services/building-help'
@@ -115,8 +116,9 @@ const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n'))
           :text="locked ?? upgradeText"
           :price="farm.bedUpgrade"
           :locked="!!locked"
-          :hint="hint === 'bed-care' && !locked"
-          :disabled="!ready || !!locked || farm.coins < farm.bedUpgrade"
+          :warning="farm.bedUpgradeBlock && !locked ? needText(farm.bedUpgradeBlock) : undefined"
+          :hint="hint === 'bed-care' && !locked && !farm.bedUpgradeBlock"
+          :disabled="!ready || !!locked || !!farm.bedUpgradeBlock || farm.coins < farm.bedUpgrade"
           @click="$emit('upgrade')"
         >
           <i class="game-icon game-icon--up-bed" aria-hidden="true"></i>

@@ -66,8 +66,19 @@ function readVolumes(): { sound: number; music: number } {
   }
 }
 
-const sfxGain = () => (enabled ? SFX_VOLUME * volumes.sound : 0)
-const musicGain = () => (musicEnabled ? MUSIC_VOLUME * volumes.music : 0)
+/** Площадка (CrazyGames) просит тишину: главнее кнопок звука и музыки в игре. */
+let platformMuted = false
+const sfxGain = () => (enabled && !platformMuted ? SFX_VOLUME * volumes.sound : 0)
+const musicGain = () => (musicEnabled && !platformMuted ? MUSIC_VOLUME * volumes.music : 0)
+
+export const isPlatformMuted = () => platformMuted
+/** Включить или снять тишину площадки; игровые настройки звука при этом не меняются. */
+export function setPlatformMute(on: boolean) {
+  platformMuted = on
+  if (!ctx) return
+  if (sfxBus) sfxBus.gain.setTargetAtTime(sfxGain(), ctx.currentTime, 0.05)
+  if (musicBus) musicBus.gain.setTargetAtTime(musicGain(), ctx.currentTime, 0.1)
+}
 
 function writeFlag(key: string, on: boolean) {
   try {

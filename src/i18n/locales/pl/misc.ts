@@ -111,6 +111,7 @@ export const misc: Messages['misc'] = {
     creditsThanks: 'Dziękujemy za grę!',
     back: 'Wróć do pasieki',
     afterNote: 'Pszczoły dalej pracują, a zamówienia wciąż napływają.',
+    otherStories: 'Więcej miodowych opowieści',
     held: 'Festiwal się zakończył',
     stage: 'Etap {n} z {total}',
     doneText: 'Goście wrócili do domów zadowoleni, a o twojej pasiece mówi cała dolina.',

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { setMusicTheme } from '../../audio/music'
-import { audioGraph, isMusicOn, musicVolume } from '../../audio/sfx'
+import { audioGraph, isMusicOn, isPlatformMuted, musicVolume } from '../../audio/sfx'
 import { createFestivalShow } from '../../rendering/festival/show'
 import { useLocale } from '../../composables/useLocale'
 
@@ -37,7 +37,7 @@ function updateFade() {
 function connectSound(video: HTMLVideoElement) {
   const graph = audioGraph()
   if (!graph) {
-    video.volume = isMusicOn() ? SONG_GAIN * musicVolume() : 0
+    video.volume = isMusicOn() && !isPlatformMuted() ? SONG_GAIN * musicVolume() : 0
     return
   }
   const source = graph.ctx.createMediaElementSource(video)

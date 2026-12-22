@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { needText } from '../../view-models/errors'
 import { lookIcon } from '../../services/look-icons'
 import { hiveKey } from '../../game/model/look-keys'
 import { BUILDING_HELP } from '../../services/building-help'
@@ -45,9 +46,6 @@ const done = computed(() => full.value && props.farm.hiveUpgrade === null)
 const nectarText = computed(() =>
   t('hive.panel.nectarValue', { value: String(props.farm.nectar), max: String(props.farm.nectarMax) }),
 )
-/** Почему покупка сейчас закрыта: сначала нужно недостающее звено пасеки. */
-const needText = (link: 'hive' | 'bee' | 'flower') =>
-  t(link === 'hive' ? 'misc.errors.needHive' : link === 'bee' ? 'misc.errors.needBee' : 'misc.errors.needFlower')
 const upgradeText = computed(() => hiveUpgradeStats(props.farm).join('\n'))
 /**
  * Совет держится на экране не меньше ADVICE_HOLD_MS: узкое место пасеки меняется каждые несколько секунд

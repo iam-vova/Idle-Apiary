@@ -96,7 +96,7 @@ export const buildings: Messages['buildings'] = {
       'Les commandes des clients apparaissent sur le panneau. Accepte-en une et l’apiculteur rassemblera le miel, l’emballera et le remettra au client. Les commandes rapportent plus que la vente en boutique. Les améliorations du panneau débloquent des commandes d’autres miels, puis de cire et de bougies, et enfin une file de commandes.',
     festival:
       'Prépare le festival en trois étapes\u00a0: une dégustation de miel, des bougies du fondoir à cire et un coffret cadeau festif — puis la fête du miel commence sur le terrain. C’est le final du jeu.',
-    jar: 'Une partie du miel de chaque récolte va dans le grand pot\u00a0; le reste est vendu pour développer le rucher. Les paliers de remplissage donnent des récompenses, et un pot plein est l’objectif du scénario.',
+    jar: 'Une partie du miel de chaque récolte va dans le grand pot\u00a0; le reste est vendu pour développer le rucher. Les paliers de remplissage débloquent des bâtiments et des niveaux, et un pot plein est l’objectif de l’histoire.',
     statue:
       'La statue est sculptée à partir de pièces coulées dans des pains de cire. Les ruches donnent des rayons — plus d’abeilles et de niveaux, plus de rayons — et le fondoir à cire les fait fondre et coule les pains. Quand toutes les pièces sont prêtes, on peut retirer le voile.',
   },

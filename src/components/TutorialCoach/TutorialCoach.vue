@@ -98,8 +98,16 @@ function search() {
   // видимая на экране цель важнее: значок за краем карты, а кнопка той же цели — в открытой панели
   const inside = (el: HTMLElement) => {
     const r = el.getBoundingClientRect()
-    const onScreen =
-      r.right > base.left + 10 && r.left < base.right - 10 && r.bottom > base.top + 10 && r.top < base.bottom - 10
+    // значок на карте должен быть виден целиком — иначе цель «за краем», и камера подводится к ней (away);
+    // кнопке в панели хватает краешка: панель докручивается ниже
+    const onMap = !el.closest('.blender-pilot__sidebar')
+    const margin = onMap ? -1 : 10
+    const onScreen = onMap
+      ? r.left >= base.left - 1 && r.right <= base.right + 1 && r.top >= base.top - 1 && r.bottom <= base.bottom + 1
+      : r.right > base.left + margin &&
+        r.left < base.right - margin &&
+        r.bottom > base.top + margin &&
+        r.top < base.bottom - margin
     if (!onScreen) return false
     // стрелка или значок на карте могут оказаться под открытой панелью — такая цель не видна
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)

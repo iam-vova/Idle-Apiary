@@ -20,6 +20,7 @@ import {
   takeOrder,
   upgradeBoard,
   dropQueued,
+  SLICE_RULES,
 } from '../../game/slice/homestead'
 import { layerOf, secondHive, type SceneSelection } from '../../rendering/blender/farm-layout'
 import { buildSlot, type BuildKind } from '../../game/world/build-sites'
@@ -522,7 +523,7 @@ const festivalCard = computed(() => {
   const have = got ? Object.entries(step.wants).reduce((n, [g, need]) => n + Math.min(need, got[g as Good] ?? 0), 0) : 0
   return {
     title: t('hud.pilot.festival.title'),
-    text: `${festivalStepIndex.value + 1}/${FESTIVAL.steps.length}: ${step.title}`,
+    text: `${festivalStepIndex.value + 1}/${FESTIVAL.steps.length}: ${festivalStepTitle(festivalStepIndex.value)}`,
     progress: have,
     target: want,
     actionText: t('hud.pilot.festival.toGround'),
@@ -567,6 +568,7 @@ const hint = computed(() =>
     buildKind: buildKind.value,
     boardUnread: trade.value.unread,
     boardOrdered: boardState.value !== 'none',
+    honeyByHand: !session.game.shop && honeyBubbles.value.length > 0,
   }),
 )
 const honeyBubbles = computedFromGame(() =>
@@ -576,6 +578,16 @@ const honeyBubbles = computedFromGame(() =>
 const waterBubbles = computedFromGame(() =>
   session.game.flowers.filter((bed) => bed.water <= 0).map((bed) => ({ id: bed.id, point: flowerPoint(bed.id) })),
 )
+/**
+ * На телефоне открытая постройка прячет полосу «Постройки» (шторка отдана объекту): шаг обучения «открой Постройки»
+ * указать было не на что. Когда обучение переходит к такому шагу — постройка закрывается, полоса возвращается.
+ */
+// только при смене задания: сразу после постройки улья (её панель только что открылась) прежнее задание ещё
+// «строить» — подсказка на миг становится «Постройки», и закрывать панель тогда нельзя
+watch(tutorialQuest, (quest, before) => {
+  if (!quest || quest === before || hint.value !== 'build' || !objectOpen.value) return
+  if (window.matchMedia('(max-width: 760px), (max-height: 500px)').matches) closePanel()
+})
 const mapPointer = computed(() => {
   const game = session.game
   if (hint.value === 'map-hive') return game.hives[0] ? hivePoint(game.hives[0].id) : null
@@ -740,7 +752,7 @@ function showJarSales(events: GameEvent[], now: number) {
     if (e.type === 'statuePart') {
       sfx.confetti()
       scene?.celebrate('festival')
-      say(t('hud.pilot.notices.partDone', { title: partOf(e.part).title }))
+      say(t('hud.pilot.notices.partDone', { title: t(`hive.statue.partTitles.${partOf(e.part).id}`) }))
     }
   for (const e of events) {
     if (e.type !== 'honey') continue
@@ -886,6 +898,8 @@ function resetProgress() {
   if (VALLEY_PLAYTEST) return location.reload()
   resetting = true
   for (const key of Object.values(SAVE_KEYS)) localStorage.removeItem(key)
+  // заново — с приветствием пасечника и выбором обучения (раньше пропуск обучения оставался навсегда)
+  if (!JAR) localStorage.removeItem('idle-apiary.onboarding')
   location.reload()
 }
 
@@ -1129,6 +1143,8 @@ function onKey(event: KeyboardEvent) {
   else if (miniOpen.value)
     return // мини-игра закрывается сама — с наградой за набранное, как крестиком
   else if (finale.value) closeFinale()
+  // меню историй поверх идущей игры — как «Продолжить»; на старте (до выбора истории) закрывать нечего
+  else if (scenarioMenu.value && sceneStarted.value) scenarioMenu.value = false
   else if (jarFinale.value) leaveJar()
   else if (settings.value) settings.value = false
   else if (questLog.value) questLog.value = false
@@ -1264,6 +1280,11 @@ function showJarFinale() {
     best: best === undefined ? '' : formatPlayTime(best),
     record: false,
   }
+}
+function finaleToStories() {
+  closeFinale()
+  closePanel()
+  scenarioMenu.value = true
 }
 function leaveJar() {
   jarFinale.value = null
@@ -1557,8 +1578,12 @@ function confirmBuild() {
   const flowersBefore = game.flowers.length,
     hivesBefore = game.hives.length
   const result = RULES.build(session, kind)
-  if (!result.ok) say(kind === 'board' ? t('hud.pilot.boardFailed') : ERROR_TEXT[result.error])
-  else {
+  if (!result.ok) {
+    // доска отказывает без кода: если причина — запас на улей, пчелу или цветник, говорим её, а не «нет монет»
+    const link = kind === 'board' ? commands.starterBlock(game, SLICE_RULES.boardPrice, CONFIG) : null
+    const need = link === 'hive' ? 'needHive' : link === 'bee' ? 'needBee' : link ? 'needFlower' : null
+    say(need ? ERROR_TEXT[need] : kind === 'board' ? t('hud.pilot.boardFailed') : ERROR_TEXT[result.error])
+  } else {
     if (kind !== 'board') sfx.build()
     if (kind === 'board' || kind === 'festival' || kind === 'well' || kind === 'extractor' || kind === 'shop')
       select({ kind })
@@ -2409,7 +2434,7 @@ onBeforeUnmount(() => {
     <AchievementToast v-if="achievementToasts[0]" :key="achievementToasts[0].id" :achievement="achievementToasts[0]" />
     <JarFinale v-if="jarFinale" v-bind="jarFinale" :statue="jar.statue" @close="leaveJar" />
     <FestivalShow v-if="festivalShow" @end="festivalShowEnd" />
-    <FestivalFinale v-if="finale" :stats="finaleStats" @close="closeFinale" />
+    <FestivalFinale v-if="finale" :stats="finaleStats" @close="closeFinale" @stories="finaleToStories" />
   </div>
 </template>
 

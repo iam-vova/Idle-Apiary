@@ -112,6 +112,7 @@ export const misc: Messages['misc'] = {
     creditsThanks: 'Danke fürs Spielen!',
     back: 'Zurück zur Imkerei',
     afterNote: 'Die Bienen arbeiten weiter, und die Aufträge kommen weiter.',
+    otherStories: 'Weitere Honiggeschichten',
     held: 'Das Fest ist vorbei',
     stage: 'Etappe {n} von {total}',
     doneText: 'Die Gäste sind glücklich nach Hause gegangen, und deine Imkerei ist jetzt im ganzen Tal berühmt.',

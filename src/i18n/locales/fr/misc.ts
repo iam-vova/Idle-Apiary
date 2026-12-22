@@ -111,6 +111,7 @@ export const misc: Messages['misc'] = {
     creditsThanks: 'Merci d’avoir joué\u00a0!',
     back: 'Retour au rucher',
     afterNote: 'Les abeilles continuent de travailler, et les commandes d’arriver.',
+    otherStories: 'Autres histoires de miel',
     held: 'La fête est finie',
     stage: 'Étape {n} sur {total}',
     doneText: 'Les invités sont rentrés ravis, et ton rucher est désormais célèbre dans toute la vallée.',

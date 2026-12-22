@@ -14,7 +14,7 @@ export interface FinaleStats {
   beds: number
 }
 const props = defineProps<{ stats: FinaleStats }>()
-defineEmits<{ close: [] }>()
+defineEmits<{ close: []; stories: [] }>()
 const { t } = useLocale()
 
 const time = computed(() => {
@@ -86,6 +86,10 @@ onMounted(() => dialog.value?.focus())
           {{ t('misc.festival.back') }}
         </button>
         <p class="festival-finale__note">{{ t('misc.festival.afterNote') }}</p>
+        <!-- в сборке меню историй открывается только из настроек — после кампании говорим о банке и статуе -->
+        <button class="game-button game-button--wide" @click="$emit('stories')">
+          {{ t('misc.festival.otherStories') }}
+        </button>
       </template>
     </section>
   </div>

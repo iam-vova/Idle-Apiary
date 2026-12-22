@@ -96,7 +96,7 @@ export const buildings: Messages['buildings'] = {
       'Na tablicy pojawiają się zamówienia klientów. Przyjmij jedno, a pszczelarz zbierze miód, zapakuje go i przekaże klientowi. Zamówienia płacą więcej niż sprzedaż w sklepiku. Ulepszenia tablicy otwierają zamówienia na inne miody, potem na wosk i świece, a na końcu kolejkę zamówień.',
     festival:
       'Przygotuj festiwal w trzech etapach: degustacja miodu, świece z topiarki wosku i świąteczny zestaw upominkowy — potem na placu zaczyna się Festiwal Miodu. To finał gry.',
-    jar: 'Część miodu z każdego zbioru trafia do wielkiego słoja, reszta idzie na sprzedaż i rozwój pasieki. Znaczniki napełnienia dają nagrody, a pełny słój to cel scenariusza.',
+    jar: 'Część miodu z każdego zbioru trafia do wielkiego słoja, reszta idzie na sprzedaż i rozwój pasieki. Znaczniki napełnienia odblokowują budynki i poziomy, a pełny słój to cel opowieści.',
     statue:
       'Posąg rzeźbi się z części odlanych z kostek wosku. Ule dają plastry — więcej pszczół i wyższe poziomy to więcej plastrów — a topiarka wosku je topi i odlewa kostki. Gdy wszystkie części będą gotowe, można zdjąć zasłonę.',
   },

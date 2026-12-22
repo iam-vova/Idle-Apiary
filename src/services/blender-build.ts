@@ -1,3 +1,4 @@
+import { needText } from '../view-models/errors'
 import * as commands from '../game/commands/commands'
 import { CONFIG, hiveBees, waterDurationOf, wellPrice } from '../game/model/config'
 import { FESTIVAL, SLICE_RULES, boardPending } from '../game/slice/homestead'
@@ -50,7 +51,7 @@ const cloverTitle = (count: number) =>
  * с главы 4 (сад) — лавка, вторая–четвёртая клумбы клевера, лаванда и колодец; с главы 5 — воскоплавка; с главы 6 — гречиха
  * и площадка фестиваля. festivalGoalsDone — все цели главы 6 выполнены (тогда открывается площадка).
  */
-export function buildOptions(session: BlenderProduction, chapter: number, festivalGoalsDone = false): BuildOption[] {
+function chapterOptions(session: BlenderProduction, chapter: number, festivalGoalsDone: boolean): BuildOption[] {
   const game = session.game
   const free = (kind: BuildKind) => buildSlot(game, kind) !== null
   const clover = game.flowers.filter((f) => f.variety === 'clover').length
@@ -192,16 +193,21 @@ export function buildOptions(session: BlenderProduction, chapter: number, festiv
       locked: stage === 'none' && !festivalGoalsDone ? t('buildings.build.festival.locked') : undefined,
     },
   )
-  // в начале игры покупка, после которой не хватит на улей, пчелу или цветник, — тупик: такая постройка закрыта
+  return options
+}
+
+/**
+ * Постройки главы. В начале игры покупка, после которой не хватит на улей, пчелу или цветник, — тупик: такая
+ * постройка закрыта и подписана (раньше проверка стояла после ранних выходов по главам и в главах 1–5 не работала).
+ */
+export function buildOptions(session: BlenderProduction, chapter: number, festivalGoalsDone = false): BuildOption[] {
+  const game = session.game
+  const options = chapterOptions(session, chapter, festivalGoalsDone)
   for (const o of options) {
     if (o.price === null || o.locked || o.price > game.coins) continue
-    const link = commands.starterBlock(
-      game,
-      o.price,
-      CONFIG,
-      o.kind === 'hive' || o.kind === 'flower' ? o.kind : undefined,
-    )
-    if (link) o.locked = t(`misc.errors.${link === 'hive' ? 'needHive' : link === 'bee' ? 'needBee' : 'needFlower'}`)
+    const buying = o.kind === 'hive' || o.kind === 'flower' ? o.kind : undefined
+    const link = commands.starterBlock(game, o.price, CONFIG, buying)
+    if (link) o.locked = needText(link)
   }
   return options
 }

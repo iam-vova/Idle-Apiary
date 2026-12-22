@@ -96,7 +96,7 @@ export const buildings: Messages['buildings'] = {
       'Am Brett erscheinen Kundenaufträge. Nimm einen an, und der Imker sammelt den Honig, packt ihn und übergibt ihn der Kundschaft. Aufträge bringen mehr als der Verkauf im Laden. Ausbauten schalten Aufträge für andere Honigsorten frei, dann Wachs und Kerzen und schließlich eine Auftragswarteschlange.',
     festival:
       'Bereite das Fest in drei Etappen vor: eine Honigverkostung, Kerzen aus der Wachsschmelze und ein festliches Geschenkset — dann beginnt das Honigfest auf dem Festplatz. Das ist das Finale des Spiels.',
-    jar: 'Ein Teil des Honigs jeder Ernte kommt ins große Glas; der Rest wird verkauft, damit die Imkerei wächst. Füllmarken bringen Belohnungen, und ein volles Glas ist das Ziel der Geschichte.',
+    jar: 'Ein Teil des Honigs jeder Ernte kommt ins große Glas; der Rest wird verkauft, damit die Imkerei wächst. Füllmarken schalten Gebäude und Stufen frei, und ein volles Glas ist das Ziel der Geschichte.',
     statue:
       'Die Statue wird aus Teilen geformt, die aus Wachsbarren gegossen werden. Die Stöcke liefern Waben — mehr Bienen und höhere Stufen heißt mehr Waben — und die Wachsschmelze schmilzt sie und gießt die Barren. Sind alle Teile fertig, kann die Hülle fallen.',
   },

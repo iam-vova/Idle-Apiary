@@ -111,6 +111,7 @@ export const misc: Messages['misc'] = {
     creditsThanks: 'Thank you for playing!',
     back: 'Back to the apiary',
     afterNote: 'The bees keep working, and orders keep coming.',
+    otherStories: 'More honey stories',
     held: 'The festival is over',
     stage: 'Stage {n} of {total}',
     doneText: 'The guests went home happy, and your apiary is now famous across the valley.',

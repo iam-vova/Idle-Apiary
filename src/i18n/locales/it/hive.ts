@@ -57,7 +57,7 @@ export const hive: Messages['hive'] = {
     watered: 'Annaffiata: {effect}',
     waterLabel: 'Effetto dell’irrigazione',
     left: 'mancano {time}',
-    waterInfo: 'Irrigazione: {effect} per {sec} s',
+    waterInfo: 'Irrigazione: {effect} per {min} min',
     wateredButton: 'Annaffiata',
     waterAll: 'Annaffia tutte',
     water: 'Annaffia l’aiuola',

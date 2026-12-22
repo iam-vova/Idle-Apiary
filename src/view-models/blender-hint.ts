@@ -31,6 +31,8 @@ export interface HintContext {
   boardUnread: boolean
   /** Доска уже заказана или стоит: строить её больше не нужно. */
   boardOrdered: boolean
+  /** В ульях есть мёд, а лавки нет: собрать его можно только руками. */
+  honeyByHand?: boolean
 }
 
 /** Задания-постройки: что строить. */
@@ -62,6 +64,9 @@ export function tutorialHint(ctx: HintContext): TutorialHint {
     case 'water':
     case 'harvest':
       return ctx.quest
+    // заказ принят и ждёт мёда: без лавки мёд сам не придёт — показываем, где его собрать
+    case 'order':
+      return ctx.honeyByHand ? 'harvest' : ''
     default:
       return ''
   }

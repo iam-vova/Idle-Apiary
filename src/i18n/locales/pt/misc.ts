@@ -111,6 +111,7 @@ export const misc: Messages['misc'] = {
     creditsThanks: 'Obrigado por jogar!',
     back: 'Voltar ao apiário',
     afterNote: 'As abelhas continuam trabalhando, e os pedidos continuam chegando.',
+    otherStories: 'Mais histórias de mel',
     held: 'O festival terminou',
     stage: 'Etapa {n} de {total}',
     doneText: 'Os visitantes foram embora felizes, e seu apiário agora é famoso em todo o vale.',

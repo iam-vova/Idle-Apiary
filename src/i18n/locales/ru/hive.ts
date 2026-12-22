@@ -93,7 +93,7 @@ export const hive = {
   statue: {
     title: 'Восковой шедевр',
     revealed: 'Статуя открыта!',
-    finish: 'Завершить сценарий',
+    finish: 'Завершить историю',
     reveal: 'Снять покрывало',
     pedestal: 'Заложить постамент',
     pedestalText: 'Основание для статуи у дома',
@@ -105,7 +105,7 @@ export const hive = {
     parts: 'Детали · {done} / {total}',
     partsLabel: 'Готово деталей',
     bars: '{n} брусков',
-    coins: '{n} монет',
+    coins: 'монеты: {n}',
     make: 'Лепить',
     done: 'Готово',
     timeLeft: 'Осталось {sec} сек.',
@@ -119,7 +119,7 @@ export const hive = {
       workshop: 'Требуется воскоплавка ур. {n}',
       parts: 'Сначала остальные детали: ещё {n}',
       wax: 'Не хватает {n}',
-      coins: 'Нужно {n} монет',
+      coins: 'Нужно монет: {n}',
     },
     stage: {
       pedestal: 'Постамент',

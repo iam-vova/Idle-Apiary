@@ -1,3 +1,5 @@
+import { setPlatformMute } from '../audio/sfx'
+
 /**
  * CrazyGames SDK v3: скрипт с их сервера грузится только на CrazyGames (или с ?crazygames для проверки).
  * События загрузки и игры — для замера размера первой загрузки и времени игры; вне CrazyGames — ничего.
@@ -5,7 +7,14 @@
 interface CrazySdk {
   init(): Promise<void>
   environment: 'local' | 'crazygames' | 'disabled'
-  game: { loadingStart(): void; loadingStop(): void; gameplayStart(): void; gameplayStop(): void }
+  game: {
+    loadingStart(): void
+    loadingStop(): void
+    gameplayStart(): void
+    gameplayStop(): void
+    settings?: { muteAudio?: boolean }
+    addSettingsChangeListener?(listener: (settings: { muteAudio?: boolean }) => void): void
+  }
 }
 type SdkWindow = Window & { CrazyGames?: { SDK?: CrazySdk } }
 
@@ -36,13 +45,30 @@ export function initCrazyGames(): Promise<CrazySdk | null> {
           if (!api) return resolve(null)
           api
             .init()
-            .then(() => resolve(api.environment === 'disabled' ? null : api))
+            .then(() => {
+              if (api.environment === 'disabled') return resolve(null)
+              followMute(api)
+              resolve(api)
+            })
             .catch(() => resolve(null))
         }
         script.onerror = () => resolve(null)
         document.head.append(script)
       })
   return sdk
+}
+
+/**
+ * Настройка площадки «без звука» главнее игровых: пока она включена, звук молчит, и кнопки игры его не включают.
+ * Следим и за её изменением.
+ */
+function followMute(api: CrazySdk) {
+  try {
+    setPlatformMute(!!api.game.settings?.muteAudio)
+    api.game.addSettingsChangeListener?.((settings) => setPlatformMute(!!settings?.muteAudio))
+  } catch {
+    // старый SDK без настроек — звук по игровым кнопкам
+  }
 }
 
 // События по порядку: SDK может догрузиться позже — тогда отправятся все, что накопились (загрузка, её конец,

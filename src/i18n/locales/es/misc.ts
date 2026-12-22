@@ -112,6 +112,7 @@ export const misc: Messages['misc'] = {
     creditsThanks: '¡Gracias por jugar!',
     back: 'Volver al colmenar',
     afterNote: 'Las abejas siguen trabajando y los pedidos siguen llegando.',
+    otherStories: 'Más historias de miel',
     held: 'El festival ha terminado',
     stage: 'Etapa {n} de {total}',
     doneText: 'Los visitantes se fueron felices, y tu colmenar ahora es famoso en todo el valle.',

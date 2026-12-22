@@ -2197,8 +2197,39 @@ export async function createBlenderScene(
         ? (height - mapHeight * target.scale) / 2
         : Math.min(0, Math.max(bottom - mapHeight * target.scale, target.y))
   }
+  /**
+   * Масштаб, при котором видны все места построек. На широком экране он не меньше fit (карта на весь экран);
+   * на вертикальном телефоне карта по высоте показывала бы только полосу — тогда мельче fit, хозяйство целиком.
+   */
+  function overview() {
+    let x0 = Infinity,
+      y0 = Infinity,
+      x1 = -Infinity,
+      y1 = -Infinity
+    for (const place of farm.places.values()) {
+      const p = projectPoint({ ...place.anchor, z: 0.6 })
+      x0 = Math.min(x0, p.x)
+      y0 = Math.min(y0, p.y)
+      x1 = Math.max(x1, p.x)
+      y1 = Math.max(y1, p.y)
+    }
+    if (!Number.isFinite(x0)) return null
+    const w = (x1 - x0) * 1.08 + 120,
+      h = (y1 - y0) * 1.08 + 160
+    const scale = Math.min((width - insetRight()) / w, (height - insetBottom()) / h)
+    return { scale: Math.max(minScale(), Math.min(fit, scale)), x: (x0 + x1) / 2, y: (y0 + y1) / 2 }
+  }
+  /** Мельче всего — карта целиком помещается в экран. */
+  const minScale = () => Math.min(fit, Math.min(width / mapWidth, height / mapHeight))
   function resetCamera() {
     startView = false
+    const view = overview()
+    if (view && view.scale < fit) {
+      zoom = view.scale / fit
+      target = { scale: view.scale, x: centerX() - view.x * view.scale, y: centerY() - view.y * view.scale }
+      clampCamera()
+      return
+    }
     zoom = 1
     target = { scale: fit, x: (width - mapWidth * fit) / 2, y: (height - mapHeight * fit) / 2 }
   }
@@ -2270,7 +2301,7 @@ export async function createBlenderScene(
   }
   function changeZoom(value: number, x = width / 2, y = height / 2) {
     const world = { x: (x - target.x) / target.scale, y: (y - target.y) / target.scale }
-    zoom = Math.max(1, Math.min(3, value))
+    zoom = Math.max(minScale() / fit, Math.min(3, value))
     target.scale = fit * zoom
     target.x = x - world.x * target.scale
     target.y = y - world.y * target.scale

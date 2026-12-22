@@ -268,6 +268,11 @@ export function farmView(trade: Homestead, hiveId: number | null, flowerId: numb
     bedPrice: commands.buildingPrice(game, 'flower', cfg, 'clover'),
     hiveUpgrade: upgrade,
     bedUpgrade: bedUpgradePrice(cfg, flower, game.flowers),
+    /** Улучшение цветника сейчас — тупик (не хватит на улей или пчелу): какое звено сначала. */
+    bedUpgradeBlock: (() => {
+      const price = flower ? bedUpgradePrice(cfg, flower, game.flowers) : null
+      return price === null ? null : commands.starterBlock(game, price, cfg)
+    })(),
   }
 }
 export type FarmView = ReturnType<typeof farmView>

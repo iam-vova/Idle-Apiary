@@ -96,7 +96,7 @@ export const buildings: Messages['buildings'] = {
       'Sulla bacheca compaiono gli ordini dei clienti. Accettane uno e l’apicoltore raccoglierà il miele, lo impacchetterà e lo consegnerà al cliente. Gli ordini rendono più della vendita in bottega. Migliorando la bacheca si sbloccano ordini di altre varietà, poi di cera e candele, e infine una coda di ordini.',
     festival:
       'Prepara la festa in tre tappe: una degustazione di miele, le candele della sceratrice e un set regalo festivo. Poi sull’area inizia la festa del miele. È il finale del gioco.',
-    jar: 'Una parte del miele di ogni raccolto va nel grande barattolo; il resto si vende per far crescere l’apiario. Le tacche di riempimento danno premi e un barattolo pieno è l’obiettivo dello scenario.',
+    jar: 'Una parte del miele di ogni raccolto va nel grande barattolo; il resto si vende per far crescere l’apiario. Le tacche di riempimento sbloccano edifici e livelli e un barattolo pieno è l’obiettivo della storia.',
     statue:
       'La statua si scolpisce con parti colate dai panetti di cera. Le arnie danno i favi (più api e livelli più alti, più favi) e la sceratrice li fonde e cola i panetti. Quando tutte le parti sono pronte, si può togliere il telo.',
   },
