@@ -248,7 +248,7 @@ export const hud: Messages['hud'] = {
     restored: 'Progression restaurée depuis une sauvegarde',
     coins: 'Pièces\u00a0: {coins}',
     boostAria: 'Miel doublé encore {sec} s',
-    boostText: '×2 · {sec} s',
+    boostText: '×2 · {time}',
     journey: 'Ouvrir le parcours de l’apiculteur',
     journeyClaim: 'Ouvrir le parcours de l’apiculteur\u00a0: {n} récompenses t’attendent',
     valley: {

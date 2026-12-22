@@ -246,7 +246,7 @@ export const hud: Messages['hud'] = {
     restored: 'İlerleme yedekten geri yüklendi',
     coins: 'Altın: {coins}',
     boostAria: 'İki kat bal: {sec} sn kaldı',
-    boostText: '×2 · {sec} sn',
+    boostText: '×2 · {time}',
     journey: 'Arıcının yolculuğunu aç',
     journeyClaim: 'Arıcının yolculuğunu aç: {n} ödül bekliyor',
     valley: {

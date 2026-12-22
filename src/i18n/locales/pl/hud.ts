@@ -250,7 +250,7 @@ export const hud: Messages['hud'] = {
     restored: 'Postęp przywrócony z kopii zapasowej',
     coins: 'Monety: {coins}',
     boostAria: 'Podwójny miód jeszcze przez {sec} s',
-    boostText: '×2 · {sec} s',
+    boostText: '×2 · {time}',
     journey: 'Otwórz drogę pszczelarza',
     journeyClaim: 'Otwórz drogę pszczelarza: nagrody czekają ({n})',
     valley: {

@@ -70,6 +70,7 @@ import FestivalPanel from '../FestivalPanel/FestivalPanel.vue'
 import WorkshopPanel from '../WorkshopPanel/WorkshopPanel.vue'
 import MelterPanel from '../MelterPanel/MelterPanel.vue'
 import { melterView } from '../../view-models/melter-view'
+import { formatDuration } from '../../view-models/slice-orders'
 import { upgradeBlenderMelter } from '../../services/blender-production'
 import { crazyCompletion, crazyGameplay, crazyHappytime, crazyLoading } from '../../services/crazygames'
 import ShopBar from '../ShopBar/ShopBar.vue'
@@ -2068,7 +2069,7 @@ onBeforeUnmount(() => {
     <GameTools :hide-cheats="VALLEY_PLAYTEST" @settings="settings = true" @cheats="cheatsOpen = !cheatsOpen">
       <span v-if="boost" class="blender-pilot__boost" :aria-label="t('hud.pilot.boostAria', { sec: String(boost) })">
         <i class="game-icon game-icon--jar" aria-hidden="true"></i>
-        {{ t('hud.pilot.boostText', { sec: String(boost) }) }}
+        {{ t('hud.pilot.boostText', { time: formatDuration(boost) }) }}
       </span>
     </GameTools>
     <CheatPanel

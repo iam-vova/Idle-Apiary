@@ -246,7 +246,7 @@ export const hud: Messages['hud'] = {
     restored: 'Progreso restaurado desde una copia de seguridad',
     coins: 'Monedas: {coins}',
     boostAria: 'Miel doble durante {sec} s más',
-    boostText: '×2 · {sec} s',
+    boostText: '×2 · {time}',
     journey: 'Abrir el camino del apicultor',
     journeyClaim: 'Abrir el camino del apicultor: {n} premios esperando',
     valley: {

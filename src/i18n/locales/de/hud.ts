@@ -246,7 +246,7 @@ export const hud: Messages['hud'] = {
     restored: 'Fortschritt aus einer Sicherung wiederhergestellt',
     coins: 'Münzen: {coins}',
     boostAria: 'Doppelter Honig noch {sec} s',
-    boostText: '×2 · {sec} s',
+    boostText: '×2 · {time}',
     journey: 'Den Imkerweg öffnen',
     journeyClaim: 'Den Imkerweg öffnen: {n} Belohnungen warten',
     valley: {

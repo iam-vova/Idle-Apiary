@@ -249,7 +249,7 @@ export const hud = {
     restored: 'Прогресс восстановлен из резервной копии',
     coins: 'Монеты: {coins}',
     boostAria: 'Мёда вдвое больше ещё {sec} с',
-    boostText: '×2 · {sec} с',
+    boostText: '×2 · {time}',
     journey: 'Открыть путь пасечника',
     journeyClaim: 'Открыть путь пасечника: наград ждёт {n}',
     valley: {
