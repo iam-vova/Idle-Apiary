@@ -1,12 +1,5 @@
 import './styles/blender-fonts.scss'
-import '@fontsource/nunito/cyrillic-600.css'
-import '@fontsource/nunito/cyrillic-700.css'
-import '@fontsource/nunito/cyrillic-800.css'
-import '@fontsource/nunito/cyrillic-900.css'
-import '@fontsource/nunito/latin-600.css'
-import '@fontsource/nunito/latin-700.css'
-import '@fontsource/nunito/latin-800.css'
-import '@fontsource/nunito/latin-900.css'
+import './styles/nunito.scss'
 // Общие блоки интерфейса подключаются раньше компонентов: те дополняют их своими классами.
 import './styles/game-icon.scss'
 import './styles/game-bar.scss'
