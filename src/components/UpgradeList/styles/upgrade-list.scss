@@ -31,20 +31,21 @@
     // Миниатюра игровой модели постройки.
     > img {
       flex: none;
-      width: 32px;
-      height: 32px;
+      width: 28px;
+      height: 28px;
       object-fit: contain;
     }
     &:focus-visible {
       outline: 3px solid #5a3a1e;
     }
   }
+  // название и уровень — в одной строке
   &__name {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    min-width: 0;
     line-height: 1.15;
-    b,
-    small {
-      display: block;
-    }
     b {
       font-size: 14px;
       font-weight: 800;
@@ -87,12 +88,16 @@
     }
   }
   &__text {
+    display: flex;
     flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
     min-width: 0;
     line-height: 1.25;
-    b,
     small {
       display: block;
+      flex-basis: 100%;
     }
     b {
       font-size: 13px;
@@ -114,7 +119,7 @@
     align-items: center;
     justify-content: center;
     gap: 5px;
-    min-width: 64px;
+    min-width: 76px;
     min-height: 26px;
     padding: 2px 11px 2px 4px;
     font-size: 16px;
@@ -125,6 +130,25 @@
     .game-icon {
       width: 20px;
       height: 20px;
+    }
+  }
+  // характеристики значками: иконка и прирост
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #4f7a2e;
+      white-space: nowrap;
+    }
+    .game-icon {
+      width: 18px;
+      height: 18px;
     }
   }
 }

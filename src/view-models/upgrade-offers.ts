@@ -17,40 +17,59 @@ export const minutes = (sec: number) => formatNumber(sec / 60, { maximumFraction
 const seconds = (a: number, b: number) => t('hud.upgrades.minutes', { from: minutes(a), to: minutes(b) })
 
 /**
- * Эффект следующего улучшения в одном формате «было → станет» — общий для панелей построек и магазина.
- * Пустой список — улучшать больше нечего.
+ * Характеристика улучшения: полная строка «было → станет» (панели построек, подсказка при наведении)
+ * и короткий значок для магазина — иконка и прирост: «+2» у чисел, «×1,5» у множителей.
  */
-export const hiveUpgradeStats = (farm: FarmView) =>
+export interface StatChip {
+  /** Модификатор game-icon. */
+  icon: string
+  text: string
+  title: string
+}
+const grow = (icon: string, name: string, from: number, to: number): StatChip => ({
+  icon,
+  text: `+${formatNumber(to - from, { maximumFractionDigits: 1 })}`,
+  title: change(name, from, to),
+})
+const factor = (icon: string, name: string, from: number | null, to: number | null): StatChip => ({
+  icon,
+  text: times(to),
+  title: change(name, times(from), times(to)),
+})
+const hiveChips = (farm: FarmView): StatChip[] =>
   farm.nextCrewMax === null
     ? []
     : [
-        change(t('hud.upgrades.stats.crewMax'), farm.crewMax, farm.nextCrewMax),
+        grow('bee', t('hud.upgrades.stats.crewMax'), farm.crewMax, farm.nextCrewMax),
         // Склад мёда после лавки не нужен: мёд сразу уходит в заказ или на продажу.
-        ...(farm.shopOwned ? [] : [change(t('hud.upgrades.stats.honeyMax'), farm.honeyMax, farm.nextHoneyMax!)]),
-        change(t('hud.upgrades.stats.processing'), times(farm.hiveSpeed), times(farm.nextHiveSpeed)),
+        ...(farm.shopOwned ? [] : [grow('jar', t('hud.upgrades.stats.honeyMax'), farm.honeyMax, farm.nextHoneyMax!)]),
+        factor('up-hive', t('hud.upgrades.stats.processing'), farm.hiveSpeed, farm.nextHiveSpeed),
       ]
-export const bedUpgradeStats = (farm: FarmView) =>
+const bedChips = (farm: FarmView): StatChip[] =>
   farm.nextFlowerMax === null
     ? []
     : [
-        change(t('hud.upgrades.stats.nectarPerMin'), farm.flowerRegen, farm.nextFlowerRegen!),
-        change(t('hud.upgrades.stats.nectarMax'), farm.flowerMax, farm.nextFlowerMax),
-        change(t('hud.upgrades.stats.beeSlots'), farm.flowerSlots, farm.nextFlowerSlots!),
+        grow('drop', t('hud.upgrades.stats.nectarPerMin'), farm.flowerRegen, farm.nextFlowerRegen!),
+        grow('flower', t('hud.upgrades.stats.nectarMax'), farm.flowerMax, farm.nextFlowerMax),
+        grow('bee', t('hud.upgrades.stats.beeSlots'), farm.flowerSlots, farm.nextFlowerSlots!),
       ]
-export const workshopUpgradeStats = (farm: FarmView, kind: 'extractor' | 'shop') =>
+const workshopChips = (farm: FarmView, kind: 'extractor' | 'shop'): StatChip[] =>
   kind === 'extractor'
     ? farm.extractorNextSpeed === null
       ? []
-      : [change(t('hud.upgrades.stats.extractorSpeed'), times(farm.extractorSpeed), times(farm.extractorNextSpeed))]
+      : [factor('crank', t('hud.upgrades.stats.extractorSpeed'), farm.extractorSpeed, farm.extractorNextSpeed)]
     : farm.shopNextPriceMultiplier === null
       ? []
-      : [
-          change(
-            t('hud.upgrades.stats.honeyPrice'),
-            times(farm.shopPriceMultiplier),
-            times(farm.shopNextPriceMultiplier),
-          ),
-        ]
+      : [factor('up-price', t('hud.upgrades.stats.honeyPrice'), farm.shopPriceMultiplier, farm.shopNextPriceMultiplier)]
+
+/**
+ * Эффект следующего улучшения в одном формате «было → станет» — общий для панелей построек и магазина.
+ * Пустой список — улучшать больше нечего.
+ */
+export const hiveUpgradeStats = (farm: FarmView) => hiveChips(farm).map((c) => c.title)
+export const bedUpgradeStats = (farm: FarmView) => bedChips(farm).map((c) => c.title)
+export const workshopUpgradeStats = (farm: FarmView, kind: 'extractor' | 'shop') =>
+  workshopChips(farm, kind).map((c) => c.title)
 /** Название и эффект следующей ступени колодца (level — текущая, duration — сколько держится полив сейчас). */
 export function wellUpgrade(level: number, duration: number, all: boolean) {
   const next = CONFIG.wellLevels[level]
@@ -85,6 +104,8 @@ export interface UpgradeRow {
   label: string
   /** Характеристики «было → станет». */
   stats: string[]
+  /** Те же характеристики значками в одну строку (магазин); нет — магазин показывает stats текстом. */
+  chips?: StatChip[]
   price: number
   action: UpgradeAction
 }
@@ -125,6 +146,13 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
         key: `bee:${hive.id}`,
         label: t('hud.upgrades.rows.addBee'),
         stats: [change(t('hud.upgrades.stats.gatherers'), farm.crew, farm.crew + 1)],
+        chips: [
+          {
+            icon: 'bee',
+            text: `${farm.crew}\u00a0→\u00a0${farm.crew + 1}`,
+            title: change(t('hud.upgrades.stats.gatherers'), farm.crew, farm.crew + 1),
+          },
+        ],
         price: farm.beePrice,
         action: { kind: 'bee', hiveId: hive.id },
       })
@@ -133,6 +161,7 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
         key: `hive:${hive.id}`,
         label: t('hive.panel.nextLevel', { n: String(farm.level + 1) }),
         stats: hiveUpgradeStats(farm),
+        chips: hiveChips(farm),
         price: farm.hiveUpgrade,
         action: { kind: 'hive', hiveId: hive.id },
       })
@@ -165,6 +194,7 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
           key: `bed:${bed.id}`,
           label: t('hud.upgrades.rows.upgradeBed'),
           stats: bedUpgradeStats(farm),
+          chips: bedChips(farm),
           price: farm.bedUpgrade,
           action: { kind: 'bed', bedId: bed.id },
         },
@@ -207,6 +237,7 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
           key: 'extractor',
           label: t('hud.upgrades.rows.extractor'),
           stats: workshopUpgradeStats(farm, 'extractor'),
+          chips: workshopChips(farm, 'extractor'),
           price: farm.extractorUpgrade,
           action: { kind: 'extractor' },
         },
@@ -226,6 +257,7 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
           key: 'shop',
           label: t('hud.upgrades.rows.shop'),
           stats: workshopUpgradeStats(farm, 'shop'),
+          chips: workshopChips(farm, 'shop'),
           price: farm.shopUpgrade,
           action: { kind: 'shop' },
         },

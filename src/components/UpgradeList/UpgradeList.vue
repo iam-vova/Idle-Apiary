@@ -36,7 +36,7 @@ const groups = computed(() =>
           <img :src="(card.look && lookIcon(card.look.kind, card.look.key)) ?? ICONS[card.icon]" alt="" />
           <span class="upgrade-list__name">
             <b>{{ card.title }}</b>
-            <small>{{ t('hud.upgradeList.level', { level: String(card.level) }) }}</small>
+            <small>· {{ t('hud.upgradeList.level', { level: String(card.level) }) }}</small>
           </span>
         </button>
         <!-- вся строка — кнопка покупки, как строка улучшения в панели постройки -->
@@ -55,9 +55,18 @@ const groups = computed(() =>
           :disabled="!ready || row.price > coins"
           @click="$emit('buy', row.action)"
         >
+          <!-- название и значки характеристик — одной строкой; полное «было → станет» — при наведении -->
           <span class="upgrade-list__text">
             <b v-if="row.label">{{ row.label }}</b>
-            <small v-for="(stat, i) in row.stats" :key="i">{{ stat }}</small>
+            <span v-if="row.chips" class="upgrade-list__chips">
+              <span v-for="chip in row.chips" :key="chip.icon + chip.title" :title="chip.title">
+                <i class="game-icon" :class="`game-icon--${chip.icon}`" aria-hidden="true"></i>
+                {{ chip.text }}
+              </span>
+            </span>
+            <template v-else>
+              <small v-for="(stat, i) in row.stats" :key="i">{{ stat }}</small>
+            </template>
           </span>
           <span class="upgrade-list__buy">
             <i class="game-icon game-icon--coin" aria-hidden="true"></i>
