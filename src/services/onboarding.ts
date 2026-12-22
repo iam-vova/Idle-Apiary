@@ -52,6 +52,11 @@ export const introOf = (id: IntroId) => ({
   text: t(`hud.intros.${id}.text`),
 })
 
-/** Реплика пасечника в начале главы кампании (номер главы с нуля); главы 1–5. */
-export const chapterLine = (n: number): string | undefined =>
-  n >= 1 && n <= 5 && Number.isInteger(n) ? t(`hud.chapters.c${n as 1 | 2 | 3 | 4 | 5}`) : undefined
+/**
+ * Реплика пасечника в начале главы кампании (номер главы с нуля); главы 1–5.
+ * Во второй главе доска могла появиться раньше — тогда пасечник зовёт не строить её, а принять заказ.
+ */
+export function chapterLine(n: number, board = false): string | undefined {
+  if (n === 1 && board) return t('hud.chapters.c1Board')
+  return n >= 1 && n <= 5 && Number.isInteger(n) ? t(`hud.chapters.c${n as 1 | 2 | 3 | 4 | 5}`) : undefined
+}

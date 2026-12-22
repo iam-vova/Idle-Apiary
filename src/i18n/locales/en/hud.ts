@@ -141,6 +141,7 @@ export const hud: Messages['hud'] = {
   chapterDone: 'Chapter {chapter} complete',
   chapters: {
     c1: 'Time to find buyers! Put up an order board: honey orders come in through it.',
+    c1Board: 'Time to find buyers! Check the order board and take your first honey order.',
     c2: 'The apiary is growing: add bees, upgrade hives, take bigger orders. An extractor will speed up processing.',
     c3: 'A new variety, lavender! The shop fills orders and sells the surplus on its own, and the well keeps beds watered longer.',
     c4: 'Wax workshop: the wax melter turns combs into wax and casts bars and candles for orders.',

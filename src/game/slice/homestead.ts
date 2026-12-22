@@ -11,7 +11,7 @@ import { DEFAULT_HOMESTEAD_MAP, route, sitePoint, type HomesteadMap } from './ma
 export const SLICE_RULES = {
   boardPrice: 15,
   /** Цена улучшения доски до уровня 2, 3, 4. */
-  boardUpgrades: [60, 150, 250] as readonly number[],
+  boardUpgrades: [120, 400, 900] as readonly number[],
   /** Сколько заказов можно держать в очереди за текущим (уровень доски 4). */
   queueSize: 2,
   keeperSpeed: 125,

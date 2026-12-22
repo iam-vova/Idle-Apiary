@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PACK_CLIPS, cellRect, clipSeconds, gatheringState, packingCell, packingSpots } from './packing'
+import { PACK_CLIPS, cellRect, clipFrame, clipSeconds, gatheringState, packingCell, packingSpots } from './packing'
 
 describe('стол упаковки', () => {
   it('ящик при сборе наполняется до двух банок: остальные ставит пасечник', () => {
@@ -20,7 +20,13 @@ describe('стол упаковки', () => {
     expect(packingCell('bare')).toBe(PACK_CLIPS.jars.frames + PACK_CLIPS.wax.frames)
     expect(packingCell('closed')).toBe(95)
     expect(cellRect(13)).toEqual({ sx: 264, sy: 232 })
-    expect(clipSeconds('wax')).toBe(4)
+  })
+  it('после жеста «палец вверх» пасечник стоит с поднятой головой', () => {
+    const c = PACK_CLIPS.jars
+    expect(clipFrame('jars', 0)).toBe(0)
+    expect(clipFrame('jars', (c.thumb + 0.5) / 12)).toBe(c.thumb)
+    expect(clipFrame('jars', clipSeconds('jars') - 0.05)).toBe(c.thumb)
+    expect(clipFrame('jars', clipSeconds('jars') + 10)).toBe(c.stand)
   })
   it('покупатель перед столом, пасечник за ним', () => {
     const s = packingSpots()

@@ -141,6 +141,7 @@ export const hud: Messages['hud'] = {
   chapterDone: 'Capitolo {chapter} completato',
   chapters: {
     c1: 'È ora di trovare clienti! Monta una bacheca: è da lì che arrivano gli ordini di miele.',
+    c1Board: 'È ora di trovare clienti! Guarda la bacheca e accetta il primo ordine di miele.',
     c2: 'L’apiario cresce: aggiungi api, migliora le arnie, accetta ordini più grandi. Uno smielatore velocizzerà la lavorazione.',
     c3: 'Una nuova varietà: la lavanda! La bottega evade gli ordini e vende da sola il miele in più, e il pozzo tiene le aiuole bagnate più a lungo.',
     c4: 'Laboratorio della cera: la sceratrice trasforma i favi in cera e cola panetti e candele per gli ordini.',

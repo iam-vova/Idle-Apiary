@@ -350,7 +350,7 @@ describe('пустая поляна и старые сохранения', () =>
 describe('уровни доски и очередь заказов', () => {
   const queuedSession = () => {
     const s = createBlenderProduction()
-    s.game.coins = 1000
+    s.game.coins = 3000
     expect(buildBoard(s.homestead)).toBe(true)
     for (let i = 0; i < 3; i++) expect(upgradeBoard(s.homestead)).toBe(true)
     const [first, second] = s.game.orders.offers

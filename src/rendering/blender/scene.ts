@@ -35,8 +35,8 @@ import { buyerSkin, createVisitor, farthestEnd, type BuyerSkin, type Visitor } f
 import { onLocaleChange, t } from '../../i18n'
 import {
   PACKING,
-  PACK_CLIPS,
   cellRect,
+  clipFrame,
   clipSeconds,
   gatheringState,
   packingCell,
@@ -926,10 +926,9 @@ export async function createBlenderScene(
       pack?: { clip: PackClip; at?: number }
     }
   >()
-  /** Клип упаковки идёт: пасечник нарисован в нём, а не на Spine. */
+  /** Пасечник за столом нарисован в клипе, а не на Spine: от начала упаковки, пока покупатель не взял ящик. */
   const packingNow = () => {
-    for (const h of handoffs.values())
-      if (h.pack?.at !== undefined && !h.over && seconds - h.pack.at < clipSeconds(h.pack.clip)) return h.pack
+    for (const h of handoffs.values()) if (h.pack?.at !== undefined && !h.over && !h.visit?.v.took) return h.pack
     return null
   }
   /** Что стоит на столе упаковки сейчас. */
@@ -937,9 +936,8 @@ export async function createBlenderScene(
     for (const h of handoffs.values()) {
       if (!h.pack || h.over) continue
       if (h.pack.at === undefined) return packingCell(gatheringState(1))
-      const frame = Math.floor((seconds - h.pack.at) * PACKING.fps)
-      if (frame < PACK_CLIPS[h.pack.clip].frames) return packingCell({ clip: h.pack.clip, frame })
-      return packingCell(h.visit?.v.took ? 'bare' : 'closed')
+      if (h.visit?.v.took) return packingCell('bare')
+      return packingCell({ clip: h.pack.clip, frame: clipFrame(h.pack.clip, seconds - h.pack.at) })
     }
     const crate = interaction.crate
     return packingCell(crate ? gatheringState(crate.fill) : 'bare')

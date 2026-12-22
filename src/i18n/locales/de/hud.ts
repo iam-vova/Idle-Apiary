@@ -141,6 +141,7 @@ export const hud: Messages['hud'] = {
   chapterDone: 'Kapitel {chapter} geschafft',
   chapters: {
     c1: 'Zeit, Kundschaft zu finden! Stell ein Anschlagbrett auf: darüber kommen Honigaufträge rein.',
+    c1Board: 'Zeit, Kundschaft zu finden! Schau aufs Anschlagbrett und nimm den ersten Honigauftrag an.',
     c2: 'Die Imkerei wächst: hol mehr Bienen, bau Stöcke aus, nimm größere Aufträge an. Eine Honigschleuder beschleunigt die Verarbeitung.',
     c3: 'Eine neue Sorte: Lavendel! Der Hofladen erfüllt Aufträge und verkauft den Rest selbst, und der Brunnen hält die Beete länger feucht.',
     c4: 'Wachswerkstatt: Die Wachsschmelze macht aus Waben Wachs und gießt Barren und Kerzen für Aufträge.',

@@ -568,12 +568,22 @@ const hint = computed(() =>
     buildKind: buildKind.value,
     boardUnread: trade.value.unread,
     boardOrdered: boardState.value !== 'none',
-    honeyByHand: !session.game.shop && honeyBubbles.value.length > 0,
+    honeyByHand: !session.game.shop && honeyBubbles.value.length > 0 && !orderHarvestTaught.value,
   }),
 )
 const honeyBubbles = computedFromGame(() =>
   session.game.hives.filter((h) => h.honey > 0).map((h) => ({ id: h.id, honey: h.honey, point: hivePoint(h.id) })),
 )
+/**
+ * В задании «заказ» без лавки подсказка «собери мёд» нужна один раз: собрал — дальше игрок знает сам,
+ * иначе она всплывает после каждого сбора, когда улей снова наполнится.
+ */
+const orderHarvestTaught = ref(wasSeen('order-harvest'))
+watch(hint, (now, before) => {
+  if (before !== 'harvest' || now === 'harvest' || tutorialQuest.value !== 'order') return
+  orderHarvestTaught.value = true
+  markSeen('order-harvest')
+})
 /** Лейки над всеми сухими цветниками: полить можно прямо с карты. */
 const waterBubbles = computedFromGame(() =>
   session.game.flowers.filter((bed) => bed.water <= 0).map((bed) => ({ id: bed.id, point: flowerPoint(bed.id) })),
@@ -684,7 +694,7 @@ let chapterBannerTimer: ReturnType<typeof setTimeout> | undefined
 watch(chapterIndex, (next, before) => {
   if (JAR || VALLEY_PLAYTEST || next <= before) return
   const passed = chapters.value[before]
-  const line = chapterLine(next)
+  const line = chapterLine(next, boardState.value !== 'none')
   if (passed) {
     chapterBanner.value = { chapter: before + 1, name: passed.name }
     sfx.confetti()

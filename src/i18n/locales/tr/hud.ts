@@ -141,6 +141,7 @@ export const hud: Messages['hud'] = {
   chapterDone: 'Bölüm {chapter} tamamlandı',
   chapters: {
     c1: 'Alıcı bulma zamanı! Bir ilan panosu kur: bal siparişleri onun üzerinden gelir.',
+    c1Board: 'Alıcı bulma zamanı! İlan panosuna bak ve ilk bal siparişini kabul et.',
     c2: 'Arılık büyüyor: arı ekle, kovanları geliştir, büyük siparişler al. Süzme makinesi işlemeyi hızlandırır.',
     c3: 'Yeni bir tür: lavanta! Dükkân siparişleri doldurup fazlasını kendi satar, kuyu da tarhları daha uzun sular.',
     c4: 'Balmumu atölyesi: eritici petekleri balmumuna çevirir, siparişler için külçe ve mum döker.',

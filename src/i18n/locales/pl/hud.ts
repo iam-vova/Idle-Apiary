@@ -141,6 +141,7 @@ export const hud: Messages['hud'] = {
   chapterDone: 'Rozdział {chapter} ukończony',
   chapters: {
     c1: 'Czas znaleźć klientów! Postaw tablicę zamówień: przez nią przychodzą zamówienia na miód.',
+    c1Board: 'Czas znaleźć klientów! Zajrzyj na tablicę zamówień i przyjmij pierwsze zamówienie na miód.',
     c2: 'Pasieka rośnie: dodawaj pszczoły, ulepszaj ule, bierz większe zamówienia. Miodarka przyspieszy przetwarzanie.',
     c3: 'Nowy gatunek: lawenda! Sklepik sam realizuje zamówienia i sprzedaje nadwyżki, a studnia dłużej trzyma rabaty podlane.',
     c4: 'Warsztat woskowy: topiarka zamienia plastry w wosk i odlewa kostki oraz świece na zamówienia.',

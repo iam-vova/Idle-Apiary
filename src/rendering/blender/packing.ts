@@ -25,11 +25,16 @@ export const PACKING = {
   table: { x: 0, y: -0.555 } as Ground,
 }
 
-/** Клипы: первые две банки уже в ящике, пасечник ставит остальные; с воском — ещё свеча и брусок. */
+/**
+ * Клипы: первые две банки уже в ящике, пасечник ставит остальные; с воском — ещё свеча и брусок.
+ * thumb — кадр с большим пальцем вверх (держится THUMB_HOLD), stand — пасечник стоит с поднятой головой,
+ * руки на ящике: так он ждёт покупателя.
+ */
 export const PACK_CLIPS = {
-  jars: { start: 0, frames: 40 },
-  wax: { start: 40, frames: 48 },
+  jars: { start: 0, frames: 40, thumb: 37, stand: 35 },
+  wax: { start: 40, frames: 48, thumb: 45, stand: 44 },
 } as const
+const THUMB_HOLD = 1
 export type PackClip = keyof typeof PACK_CLIPS
 const STATES = ['empty', 'jars1', 'jars2', 'jars3', 'jars4', 'full', 'closed'] as const
 export type TableState = 'bare' | (typeof STATES)[number]
@@ -47,8 +52,15 @@ export function cellRect(cell: number) {
   const [w, h] = PACKING.cell
   return { sx: (cell % PACKING.cols) * w, sy: Math.floor(cell / PACKING.cols) * h }
 }
-/** Длительность клипа, секунды. */
-export const clipSeconds = (clip: PackClip) => PACK_CLIPS[clip].frames / PACKING.fps
+/** Сколько идёт упаковка с жестом «палец вверх», секунды; дальше пасечник стоит и ждёт. */
+export const clipSeconds = (clip: PackClip) => (PACK_CLIPS[clip].thumb + 1) / PACKING.fps + THUMB_HOLD
+/** Кадр клипа через time секунд от начала упаковки. */
+export function clipFrame(clip: PackClip, time: number) {
+  const c = PACK_CLIPS[clip],
+    frame = Math.floor(time * PACKING.fps)
+  if (frame <= c.thumb) return Math.max(0, frame)
+  return time < clipSeconds(clip) ? c.thumb : c.stand
+}
 
 /**
  * Ящик, пока мёд для заказа собирается: две последние банки ставит пасечник при упаковке,

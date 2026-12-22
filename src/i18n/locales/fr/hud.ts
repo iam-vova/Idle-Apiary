@@ -142,6 +142,8 @@ export const hud: Messages['hud'] = {
   chapterDone: 'Chapitre {chapter} terminé',
   chapters: {
     c1: 'Il est temps de trouver des clients\u00a0! Installe un panneau des commandes\u00a0: les commandes de miel arrivent par là.',
+    c1Board:
+      'Il est temps de trouver des clients\u00a0! Regarde le panneau des commandes et accepte ta première commande de miel.',
     c2: 'Le rucher grandit\u00a0: ajoute des abeilles, améliore les ruches, prends de plus grosses commandes. Un extracteur accélérera la transformation.',
     c3: 'Une nouvelle variété\u00a0: la lavande\u00a0! La boutique remplit les commandes et vend le surplus toute seule, et le puits garde les parterres arrosés plus longtemps.',
     c4: 'Atelier de cire\u00a0: le fondoir transforme les rayons en cire et coule des pains et des bougies pour les commandes.',
