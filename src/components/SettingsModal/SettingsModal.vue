@@ -47,7 +47,7 @@ const confirming = ref(false)
         </button>
       </header>
 
-      <section class="settings-modal__section">
+      <section class="settings-modal__section settings-modal__section--sound">
         <h3 class="game-panel__label">{{ t('settings.sound') }}</h3>
         <div v-for="s in sliders" :key="s.kind" class="settings-modal__volume">
           <!-- значок — быстрое выключение -->
@@ -77,7 +77,7 @@ const confirming = ref(false)
         </div>
       </section>
 
-      <section class="settings-modal__section">
+      <section class="settings-modal__section settings-modal__section--general">
         <h3 class="game-panel__label">{{ t('settings.general') }}</h3>
         <div class="settings-modal__line settings-modal__line--langs">
           <span>{{ t('settings.language') }}</span>
@@ -97,7 +97,7 @@ const confirming = ref(false)
         </div>
       </section>
 
-      <section class="settings-modal__section">
+      <section class="settings-modal__section settings-modal__section--game">
         <h3 class="game-panel__label">{{ t('settings.game') }}</h3>
         <div class="settings-modal__nav">
           <button v-if="scenarios" class="game-button game-button--plain" @click="$emit('scenarios')">
