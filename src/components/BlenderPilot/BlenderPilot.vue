@@ -685,8 +685,21 @@ function sayKeeper(id: string, text: string) {
   markSeen(id)
   keeperLine.value = text
   clearTimeout(keeperLineTimer)
-  keeperLineTimer = setTimeout(() => (keeperLine.value = ''), 16000)
+  if (!lineWaits.value) keeperLineTimer = setTimeout(() => (keeperLine.value = ''), 16000)
 }
+/**
+ * На телефоне шторка открытой постройки занимает низ экрана, и реплика легла бы поверх её кнопок:
+ * пока шторка открыта, реплика ждёт, а после закрытия показывается ещё 8 с.
+ */
+const lineWaits = computed(
+  () => objectOpen.value && window.matchMedia('(max-width: 760px), (max-height: 500px)').matches,
+)
+watch(lineWaits, (waits) => {
+  if (!keeperLine.value) return
+  clearTimeout(keeperLineTimer)
+  if (waits) return
+  keeperLineTimer = setTimeout(() => (keeperLine.value = ''), 8000)
+})
 /** Глава пройдена: лента с названием, конфетти у дома и звук; реплика пасечника о новой главе — после ленты. */
 const chapterBanner = ref<{ chapter: number; name: string } | null>(null)
 const CHAPTER_BANNER_MS = 3200
@@ -2446,7 +2459,7 @@ onBeforeUnmount(() => {
     />
     <TutorialCoach v-if="coach && root" :root="root" :text="coach.text" :dim="coach.dim" @away="focusHint" />
     <ChapterBanner v-if="chapterBanner" :chapter="chapterBanner.chapter" :name="chapterBanner.name" />
-    <KeeperLine v-if="keeperLine && !intro" :text="keeperLine" @close="keeperLine = ''" />
+    <KeeperLine v-if="keeperLine && !intro && !lineWaits" :text="keeperLine" @close="keeperLine = ''" />
     <KeeperDialog
       v-if="intro && ready && !scenarioMenu"
       :title="introOf(intro).title"

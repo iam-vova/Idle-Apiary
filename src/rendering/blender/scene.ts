@@ -2314,10 +2314,7 @@ export async function createBlenderScene(
         ? (height - mapHeight * target.scale) / 2
         : Math.min(0, Math.max(bottom - mapHeight * target.scale, target.y))
   }
-  /**
-   * Масштаб, при котором видны все места построек, но не мельче minScale: на горизонтальном экране — карта
-   * на весь экран, на вертикальном телефоне — мельче fit, хозяйство целиком.
-   */
+  /** Середина хозяйства (всех мест построек) на карте: на неё «Вся пасека» ставит камеру. */
   function overview() {
     let x0 = Infinity,
       y0 = Infinity,
@@ -2330,28 +2327,21 @@ export async function createBlenderScene(
       x1 = Math.max(x1, p.x)
       y1 = Math.max(y1, p.y)
     }
-    if (!Number.isFinite(x0)) return null
-    const w = (x1 - x0) * 1.08 + 120,
-      h = (y1 - y0) * 1.08 + 160
-    const scale = Math.min((width - insetRight()) / w, (height - insetBottom()) / h)
-    return { scale: Math.max(minScale(), Math.min(fit, scale)), x: (x0 + x1) / 2, y: (y0 + y1) / 2 }
+    return Number.isFinite(x0) ? { x: (x0 + x1) / 2, y: (y0 + y1) / 2 } : null
   }
   /**
-   * Мельче всего: на вертикальном экране карта целиком помещается в экран, на горизонтальном — заполняет его
-   * (иначе сверху и снизу пустые полосы).
+   * Мельче всего — карта на весь экран (fit): мельче вокруг неё появились бы пустые полосы, на телефоне —
+   * сверху и снизу, и по ним ходили бы покупатели за краем карты.
    */
-  const minScale = () => (width < height ? Math.min(fit, width / mapWidth, height / mapHeight) : fit)
+  const minScale = () => fit
   function resetCamera() {
     startView = false
-    const view = overview()
-    if (view && view.scale < fit) {
-      zoom = view.scale / fit
-      target = { scale: view.scale, x: centerX() - view.x * view.scale, y: centerY() - view.y * view.scale }
-      clampCamera()
-      return
-    }
     zoom = 1
-    target = { scale: fit, x: (width - mapWidth * fit) / 2, y: (height - mapHeight * fit) / 2 }
+    const view = overview()
+    target = view
+      ? { scale: fit, x: centerX() - view.x * fit, y: centerY() - view.y * fit }
+      : { scale: fit, x: (width - mapWidth * fit) / 2, y: (height - mapHeight * fit) / 2 }
+    clampCamera()
   }
   function startCamera() {
     startView = true

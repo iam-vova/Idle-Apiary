@@ -109,9 +109,13 @@ function search() {
         r.bottom > base.top + margin &&
         r.top < base.bottom - margin
     if (!onScreen) return false
-    // стрелка или значок на карте могут оказаться под открытой панелью — такая цель не видна
-    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
-    return !top || el.contains(top) || !!top.closest('.blender-pilot__canvas, .map-markers')
+    // стрелка или значок на карте могут оказаться под открытой панелью или карточкой задания — такая цель
+    // не видна; значку на карте мало середины: верх, зашедший под карточку, тоже прячет его
+    const free = (y: number) => {
+      const top = document.elementFromPoint(r.left + r.width / 2, y)
+      return !top || el.contains(top) || !!top.closest('.blender-pilot__canvas, .map-markers')
+    }
+    return free(r.top + r.height / 2) && (!onMap || free(r.top + 3))
   }
   const target = all.find(inside)
   if (target?.matches(':disabled')) return (box.value = null)
