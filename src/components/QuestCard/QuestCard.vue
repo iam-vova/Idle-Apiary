@@ -59,8 +59,8 @@ const { t } = useLocale()
         class="quest-card__reward"
         :aria-label="t('hud.questCard.reward', { reward: String(reward) })"
       >
-        +{{ reward }}
         <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+        +{{ reward }}
       </span>
       <button
         v-if="!done"

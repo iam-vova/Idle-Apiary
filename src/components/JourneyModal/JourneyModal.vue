@@ -119,8 +119,8 @@ function label(quest: ChapterView['quests'][number]) {
                     <span><i v-if="quest.done" class="game-icon game-icon--check" aria-hidden="true"></i></span>
                     {{ label(quest) }}
                     <b v-if="!quest.done || quest.unpaid">
-                      +{{ quest.reward }}
                       <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+                      +{{ quest.reward }}
                     </b>
                   </li>
                 </ul>
@@ -145,8 +145,8 @@ function label(quest: ChapterView['quests'][number]) {
         <button class="game-button game-button--primary" @click="$emit('claim', $event.currentTarget as HTMLElement)">
           {{ claimable > 1 ? t('quests.journey.claimMany', { count: claimable }) : t('quests.journey.claimOne') }}
           <span>
-            +{{ claimTotal }}
             <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+            +{{ claimTotal }}
           </span>
         </button>
       </footer>

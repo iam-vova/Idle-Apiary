@@ -173,8 +173,8 @@ const nextIn = computed(() => {
           <div>
             <small>{{ t('orders.jarPanel.forSale') }} · {{ (1 - jar.share) * 100 }}%</small>
             <b>
-              +{{ coins(jar.coinsPerMin) }}
               <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+              +{{ coins(jar.coinsPerMin) }}
               {{ t('orders.jarPanel.perMin') }}
             </b>
           </div>

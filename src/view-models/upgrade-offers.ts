@@ -18,7 +18,8 @@ const seconds = (a: number, b: number) => t('hud.upgrades.minutes', { from: minu
 
 /**
  * Характеристика улучшения: полная строка «было → станет» (панели построек, подсказка при наведении)
- * и короткий значок для магазина — иконка и прирост: «+2» у чисел, «×1,5» у множителей.
+ * и короткий значок для магазина — иконка и «было→станет»: «8→10», «×1,25→×1,5». Прирост («+2») и один
+ * множитель читались двояко: добавят ли пчёл и коэффициент ли это или прибавка к нему.
  */
 export interface StatChip {
   /** Модификатор game-icon. */
@@ -28,12 +29,12 @@ export interface StatChip {
 }
 const grow = (icon: string, name: string, from: number, to: number): StatChip => ({
   icon,
-  text: `+${formatNumber(to - from, { maximumFractionDigits: 1 })}`,
+  text: `${from}→${to}`,
   title: change(name, from, to),
 })
 const factor = (icon: string, name: string, from: number | null, to: number | null): StatChip => ({
   icon,
-  text: times(to),
+  text: `${times(from)}→${times(to)}`,
   title: change(name, times(from), times(to)),
 })
 const hiveChips = (farm: FarmView): StatChip[] =>
@@ -148,8 +149,8 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
         stats: [change(t('hud.upgrades.stats.gatherers'), farm.crew, farm.crew + 1)],
         chips: [
           {
-            icon: 'bee',
-            text: `${farm.crew}\u00a0→\u00a0${farm.crew + 1}`,
+            icon: 'up-bee',
+            text: `${farm.crew}→${farm.crew + 1}`,
             title: change(t('hud.upgrades.stats.gatherers'), farm.crew, farm.crew + 1),
           },
         ],

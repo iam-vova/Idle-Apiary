@@ -91,24 +91,40 @@
       color: #2c4a14;
     }
   }
+  // оплата: монета перед суммой, как в HUD и магазине; у активного заказа — тихая пометка «после передачи»
   &__pay {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
-    font-size: 14px;
-    font-weight: 800;
-    b {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      margin-left: auto;
-      font-size: 17px;
-      font-weight: 900;
-    }
+    font-size: 17px;
+    font-weight: 900;
     .game-icon {
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
+    }
+    small {
+      font-size: 12px;
+      font-weight: 700;
+      color: #8a6238;
+    }
+  }
+  &__decline {
+    flex: none;
+    padding: 6px 2px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    color: #a2412a;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    &:hover {
+      text-decoration: underline;
+    }
+    &:focus-visible {
+      outline: 3px solid #5a3a1e;
+      border-radius: 6px;
     }
   }
   // этапы — одна строка: кружок и подпись рядом, между этапами чёрточка

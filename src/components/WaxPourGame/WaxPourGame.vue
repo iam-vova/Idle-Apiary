@@ -352,8 +352,9 @@ function close() {
           × {{ shown[item] }}
         </span>
         <template v-if="reward === 'coins'">
-          · {{ amount }}
+          ·
           <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+          {{ amount }}
         </template>
       </p>
       <img

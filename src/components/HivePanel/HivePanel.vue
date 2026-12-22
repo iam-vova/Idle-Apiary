@@ -167,8 +167,8 @@ onBeforeUnmount(() => clearTimeout(adviceTimer))
       >
         {{ farm.honeyReserved || (farm.jar && !farm.wax) ? t('hive.panel.collect') : t('hive.panel.sell') }}
         <span v-if="farm.honeyValue > 0">
-          +{{ farm.honeyValue }}
           <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+          +{{ farm.honeyValue }}
         </span>
         <span v-if="farm.honeyToJar > 0">
           +{{ farm.honeyToJar }}

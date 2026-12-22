@@ -41,6 +41,8 @@ const pips = computed(() =>
 )
 /** «1:20» до прихода покупателя. */
 const waitText = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+/** Свободные предложения первыми, покупатели ещё в пути — после них. */
+const offers = computed(() => [...props.trade.offers].sort((a, b) => Number(a.wait > 0) - Number(b.wait > 0)))
 /** Предложения видны, когда доска свободна или можно взять заказ в очередь. */
 const showOffers = computed(
   () => props.trade.owned && !props.trade.pending && (!props.trade.active || props.trade.canQueue),
@@ -118,21 +120,16 @@ const showOffers = computed(
           </div>
           <footer v-if="!trade.active.festival" class="board-panel__foot">
             <p class="board-panel__pay">
-              {{ t('orders.board.payAfter') }}
-              <b>
-                {{ coins(trade.active.reward) }}
-                <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-              </b>
+              <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+              {{ coins(trade.active.reward) }}
+              <small>{{ t('orders.board.payAfter') }}</small>
             </p>
+            <!-- отказ — тихая текстовая кнопка внутри карточки, пока заказ собирается -->
+            <button v-if="trade.phase === 'gathering'" class="board-panel__decline" @click="$emit('cancel')">
+              {{ t('orders.board.decline') }}
+            </button>
           </footer>
         </article>
-        <button
-          v-if="trade.phase === 'gathering'"
-          class="game-button game-button--plain game-button--danger"
-          @click="$emit('cancel')"
-        >
-          {{ t('orders.board.decline') }}
-        </button>
       </template>
 
       <section v-if="trade.queued.length" class="board-panel__queue" :aria-label="t('orders.board.queueLabel')">
@@ -147,9 +144,9 @@ const showOffers = computed(
             </p>
           </div>
           <footer class="board-panel__foot">
-            <p class="board-panel__pay">
-              {{ t('orders.board.payment', { coins: coins(order.reward) }) }}
+            <p class="board-panel__pay" :aria-label="t('orders.board.payment', { coins: coins(order.reward) })">
               <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+              {{ coins(order.reward) }}
             </p>
             <button
               class="game-button game-button--plain game-button--small"
@@ -163,9 +160,12 @@ const showOffers = computed(
       </section>
 
       <template v-if="showOffers">
-        <h3 class="game-panel__label">{{ trade.active ? t('orders.board.canQueue') : t('orders.board.offers') }}</h3>
+        <!-- заголовок нужен, только когда выше есть другие разделы: иначе хватает «Доступно: N» в шапке -->
+        <h3 v-if="trade.active || trade.queued.length" class="game-panel__label">
+          {{ trade.active ? t('orders.board.canQueue') : t('orders.board.offers') }}
+        </h3>
         <article
-          v-for="(offer, i) in trade.offers"
+          v-for="(offer, i) in offers"
           :key="offer.id"
           class="board-panel__offer"
           :class="{ 'board-panel__offer--waiting': offer.wait > 0 }"
@@ -179,9 +179,9 @@ const showOffers = computed(
             </p>
           </div>
           <footer class="board-panel__foot">
-            <p class="board-panel__pay">
-              {{ t('orders.board.payment', { coins: coins(offer.reward) }) }}
+            <p class="board-panel__pay" :aria-label="t('orders.board.payment', { coins: coins(offer.reward) })">
               <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+              {{ coins(offer.reward) }}
             </p>
             <button
               class="game-button game-button--primary game-button--small"
