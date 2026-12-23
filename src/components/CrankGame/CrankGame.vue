@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import {
+  CRANK_GOOD,
   CRANK_PERFECT,
   CRANK_SECONDS,
   createCrank,
@@ -191,7 +192,7 @@ function close() {
           done
             ? score >= CRANK_PERFECT
               ? t('misc.crank.full')
-              : score >= 0.4
+              : score >= CRANK_GOOD
                 ? t('misc.crank.great')
                 : t('misc.crank.little')
             : started

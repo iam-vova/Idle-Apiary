@@ -6,6 +6,7 @@ import {
   catCoins,
   catchSwarm,
   collectComb,
+  collectCrank,
   eventDelay,
   pickEvent,
   type MapEvent,
@@ -60,6 +61,37 @@ import { hiveThroughput } from '../view-models/hive-status'
  * Действует раз в cadence секунд, награды забирает сразу (rewards) или не получает вовсе.
  * Это замер экономики, а не ощущений: бот не читает текст и не думает над выбором.
  */
+/**
+ * Профиль игрока для замера всей кампании: как часто он действует и крутит медогонку (мёд ×2 на crank секунд
+ * раз в пять минут, как в игре). Пассивный мини-игры не трогает.
+ */
+export const PLAYERS = {
+  passive: { cadence: 20, crank: 0 },
+  normal: { cadence: 10, crank: 45 },
+  active: { cadence: 5, crank: 60 },
+} as const
+let crankSec = 0
+/** Игровая секунда бота: раз в пять минут — медогонка по профилю, затем ход производства. */
+function step(s: ReturnType<typeof createBlenderProduction>) {
+  const g = s.game
+  if (crankSec > 0 && g.extractor && Math.round(g.time) % 300 === 60) collectCrank(g, crankSec)
+  advanceBlenderProduction(s, 1000)
+}
+/** Вся кампания профилем игрока: минуты по главам и итог (до конца праздника). */
+export function campaign(player: keyof typeof PLAYERS) {
+  const { cadence, crank } = PLAYERS[player]
+  crankSec = crank
+  try {
+    const chapters = playthrough(true, cadence).seconds
+    const garden = gardenRun(cadence).seconds
+    const wax = waxRun(cadence).seconds
+    const fest = festivalRun(cadence).finishedAt
+    return { chapters, garden, wax, fest, total: chapters + garden + wax + fest }
+  } finally {
+    crankSec = 0
+  }
+}
+
 /** Сколько заданий в первых трёх главах: бот проходит их, сад — отдельным замером. */
 const THREE_CHAPTERS = chapterStart(3)
 
@@ -249,7 +281,7 @@ export function playthrough(rewards: boolean, cadence: number, onTick?: Tick, in
       }
     }
     onTick?.(s, index < chapterStart(1) ? 'Глава 1' : index < FREE ? 'Глава 2' : 'Глава 3')
-    advanceBlenderProduction(s, 1000)
+    step(s)
   }
   return { done, seconds: last, coins: g.coins, income, steps, session: s }
 }
@@ -351,7 +383,7 @@ export function gardenRun(cadence: number, onTick?: Tick) {
       if (pick && availableCoins(s.homestead) >= pick.price!) pick.act()
     }
     onTick?.(s, 'Глава 4')
-    advanceBlenderProduction(s, 1000)
+    step(s)
   }
   return { done, seconds: done.at(-1)?.at ?? 0, income, coins: g.coins, session: s }
 }
@@ -442,7 +474,7 @@ export function waxRun(cadence: number, onTick?: Tick) {
       if (pick && availableCoins(s.homestead) >= pick.price!) pick.act()
     }
     onTick?.(s, 'Глава 5')
-    advanceBlenderProduction(s, 1000)
+    step(s)
   }
   return { done, seconds: done.at(-1)?.at ?? 0, coins: g.coins, session: s }
 }
@@ -546,7 +578,7 @@ export function festivalRun(cadence: number, onTick?: Tick) {
       if (pick && availableCoins(s.homestead) >= pick.price!) pick.act()
     }
     onTick?.(s, 'Глава 6')
-    advanceBlenderProduction(s, 1000)
+    step(s)
   }
   return { done, builtAt, startedAt, finishedAt, coins: g.coins, session: s }
 }
@@ -704,5 +736,20 @@ describe('простои: как долго игроку нечего решат
     expect(run.done.length).toBe(base.done.length)
     expect(total(probe)).toBeGreaterThan(total(plain) * 0.8)
     expect(visitors.counts.swarm).toBeGreaterThan(0)
+  })
+})
+
+describe('вся кампания разными игроками', () => {
+  // Живой игрок ещё ловит котика, рой и соту и играет в отливку воска — он быстрее бота того же профиля.
+  // Сейчас это замер: длину глав подбираем после живой проверки нового бонуса медогонки (30/45/60 с).
+  it('активный (медогонка каждые 5 минут) — не меньше 70 минут, обычный и пассивный — дольше', () => {
+    const runs = Object.fromEntries((['passive', 'normal', 'active'] as const).map((p) => [p, campaign(p)]))
+    for (const [p, r] of Object.entries(runs))
+      console.info(
+        `${p}: ${clock(r.total)} = ${clock(r.chapters)} + ${clock(r.garden)} + ${clock(r.wax)} + ${clock(r.fest)}`,
+      )
+    expect(runs.active!.total).toBeGreaterThan(70 * 60)
+    expect(runs.normal!.total).toBeGreaterThan(runs.active!.total)
+    expect(runs.passive!.total).toBeGreaterThan(runs.normal!.total)
   })
 })

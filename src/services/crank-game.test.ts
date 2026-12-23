@@ -52,10 +52,11 @@ describe('мини-игра «Медогонка»', () => {
     expect(play(() => true, 3)).toBeLessThan(0.5)
     expect(play(() => false, 3)).toBeLessThan(0.3)
   })
-  it('награда: мимо зоны — 15 с, половина ведра — ~55 с, от 90 % — 90 с', () => {
-    expect(crankBoostSec(0)).toBe(15)
-    expect(crankBoostSec(0.5)).toBe(57)
-    expect(crankBoostSec(0.9)).toBe(90)
-    expect(crankBoostSec(1)).toBe(90)
+  it('награда: обычный результат — 30 с, от 60 % — 45 с, от 90 % — 60 с', () => {
+    expect(crankBoostSec(0)).toBe(30)
+    expect(crankBoostSec(0.5)).toBe(30)
+    expect(crankBoostSec(0.6)).toBe(45)
+    expect(crankBoostSec(0.9)).toBe(60)
+    expect(crankBoostSec(1)).toBe(60)
   })
 })

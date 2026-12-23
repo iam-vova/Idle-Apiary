@@ -6,7 +6,7 @@
  */
 export const CRANK_SECONDS = 12
 /** Ширина зелёной зоны на шкале 0…1 у медогонки 1-го уровня. */
-export const CRANK_ZONE = 0.24
+export const CRANK_ZONE = 0.18
 /**
  * Улучшенная медогонка крутится ровнее: зона шире на 20 % за уровень (3-й — в 1,4 раза).
  * Награда та же — уровень облегчает попадание, а не поднимает потолок.
@@ -64,8 +64,11 @@ export function stepCrank(c: CrankState, dt: number, hold: boolean) {
 export const crankScore = (c: CrankState) => Math.min(1, c.honey / CRANK_SECONDS)
 /** Ведро от этой доли — «идеально»: полные 90 секунд, без требования 100 % (зона плавает). */
 export const CRANK_PERFECT = 0.9
+/** Ведро от этой доли — «хорошо». */
+export const CRANK_GOOD = 0.6
 /**
- * Мёда ×2: начал крутить, но мимо зоны — 15 с; ведро наполовину — ~55 с; от 90 % — 90 с.
+ * Мёда ×2 по результату: обычный — 30 с, хороший (от 60 %) — 45 с, идеальный (от 90 %) — 60 с.
+ * Раз в пять минут это в среднем +10…20 % мёда: бонус заметен, но не сокращает игру вдвое.
  * Не начал (закрыл окно до первого нажатия) — награды нет вовсе: таймер идёт только с нажатия.
  */
-export const crankBoostSec = (score: number) => Math.round(15 + 75 * Math.min(1, Math.max(0, score) / CRANK_PERFECT))
+export const crankBoostSec = (score: number) => (score >= CRANK_PERFECT ? 60 : score >= CRANK_GOOD ? 45 : 30)
