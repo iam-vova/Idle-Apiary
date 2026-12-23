@@ -17,11 +17,18 @@
   &--bee {
     background-image: url('../assets/game-icons/bee.webp');
   }
-  &--hive-bees {
-    background-image: url('../assets/game-icons/hive-bees.webp');
+  // характеристики улучшений — плоский набор с обводкой: читается в 16–24 px
+  &--stat-bee {
+    background-image: url('../assets/game-icons/stat-bee.webp');
   }
-  &--jar-gear {
-    background-image: url('../assets/game-icons/jar-gear.webp');
+  &--stat-capacity {
+    background-image: url('../assets/game-icons/stat-capacity.webp');
+  }
+  &--stat-processing {
+    background-image: url('../assets/game-icons/stat-processing.webp');
+  }
+  &--stat-price {
+    background-image: url('../assets/game-icons/stat-price.webp');
   }
 
   // значки улучшений: постройка со стрелкой, пчела с плюсом, капля с часами, банка с монетой, ручка медогонки

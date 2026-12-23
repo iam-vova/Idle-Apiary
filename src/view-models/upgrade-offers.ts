@@ -45,10 +45,10 @@ export const hiveChips = (farm: FarmView): StatChip[] =>
   farm.nextCrewMax === null
     ? []
     : [
-        grow('hive-bees', t('hud.upgrades.stats.crewMax'), farm.crewMax, farm.nextCrewMax),
+        grow('stat-capacity', t('hud.upgrades.stats.crewMax'), farm.crewMax, farm.nextCrewMax),
         // Склад мёда после лавки не нужен: мёд сразу уходит в заказ или на продажу.
         ...(farm.shopOwned ? [] : [grow('jar', t('hud.upgrades.stats.honeyMax'), farm.honeyMax, farm.nextHoneyMax!)]),
-        factor('jar-gear', t('hud.upgrades.stats.processing'), farm.hiveSpeed, farm.nextHiveSpeed),
+        factor('stat-processing', t('hud.upgrades.stats.processing'), farm.hiveSpeed, farm.nextHiveSpeed),
       ]
 export const bedChips = (farm: FarmView): StatChip[] =>
   farm.nextFlowerMax === null
@@ -65,7 +65,14 @@ export const workshopChips = (farm: FarmView, kind: 'extractor' | 'shop'): StatC
       : [factor('crank', t('hud.upgrades.stats.extractorSpeed'), farm.extractorSpeed, farm.extractorNextSpeed)]
     : farm.shopNextPriceMultiplier === null
       ? []
-      : [factor('up-price', t('hud.upgrades.stats.honeyPrice'), farm.shopPriceMultiplier, farm.shopNextPriceMultiplier)]
+      : [
+          factor(
+            'stat-price',
+            t('hud.upgrades.stats.honeyPrice'),
+            farm.shopPriceMultiplier,
+            farm.shopNextPriceMultiplier,
+          ),
+        ]
 
 /**
  * Эффект следующего улучшения в одном формате «было → станет» — общий для панелей построек и магазина.
@@ -153,7 +160,7 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
         stats: [change(t('hud.upgrades.stats.gatherers'), farm.crew, farm.crew + 1)],
         chips: [
           {
-            icon: 'up-bee',
+            icon: 'stat-bee',
             from: String(farm.crew),
             to: String(farm.crew + 1),
             title: change(t('hud.upgrades.stats.gatherers'), farm.crew, farm.crew + 1),
