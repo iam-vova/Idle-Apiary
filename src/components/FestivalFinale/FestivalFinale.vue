@@ -23,10 +23,10 @@ const props = defineProps<{
 defineEmits<{ close: []; stories: [] }>()
 const { t } = useLocale()
 
-/** Время прохождения — компактно «01:22» (часы:минуты, единицы — в подписи). */
+/** Время прохождения — «1 ч 22 м»: с единицами, двоеточие читалось как минуты и секунды. */
 const time = computed(() => {
   const m = Math.floor(props.stats.seconds / 60)
-  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+  return t('misc.festival.duration', { h: Math.floor(m / 60), m: m % 60 })
 })
 const n = (v: number) => formatNumber(v)
 /** Три главных итога — крупно. */

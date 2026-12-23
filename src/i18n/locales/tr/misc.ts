@@ -95,8 +95,9 @@ export const misc: Messages['misc'] = {
   festival: {
     title: 'Bal festivali',
     finaleTitle: 'Bal festivali!',
+    duration: '{h}\u00a0sa {m}\u00a0dk',
     stats: {
-      time: 'Süre, sa:dk',
+      time: 'Oynama süresi',
       honey: 'Toplanan bal',
       orders: 'Siparişler',
       coins: 'Kazanılan altın',

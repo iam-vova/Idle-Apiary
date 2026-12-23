@@ -94,8 +94,9 @@ export const misc = {
   festival: {
     title: 'Медовый фестиваль',
     finaleTitle: 'Медовый фестиваль!',
+    duration: '{h}\u00a0ч {m}\u00a0м',
     stats: {
-      time: 'Время, ч:мин',
+      time: 'Время прохождения',
       honey: 'Мёда собрано',
       orders: 'Заказы',
       coins: 'Монет заработано',

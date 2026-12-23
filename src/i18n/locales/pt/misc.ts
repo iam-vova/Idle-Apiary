@@ -95,8 +95,9 @@ export const misc: Messages['misc'] = {
   festival: {
     title: 'Festival do mel',
     finaleTitle: 'Festival do mel!',
+    duration: '{h}\u00a0h {m}\u00a0min',
     stats: {
-      time: 'Tempo, h:min',
+      time: 'Tempo de jogo',
       honey: 'Mel coletado',
       orders: 'Pedidos',
       coins: 'Moedas ganhas',

@@ -95,8 +95,9 @@ export const misc: Messages['misc'] = {
   festival: {
     title: 'Festa del miele',
     finaleTitle: 'Festa del miele!',
+    duration: '{h}\u00a0h {m}\u00a0min',
     stats: {
-      time: 'Tempo, h:min',
+      time: 'Tempo di gioco',
       honey: 'Miele raccolto',
       orders: 'Ordini',
       coins: 'Monete guadagnate',
