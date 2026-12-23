@@ -328,7 +328,8 @@ export function refreshOffers(s: Homestead) {
   const produced = VARIETIES.filter((v) => s.game.hives.some((h) => h.variety === v))
   // уровень 1 — только основной сорт; смешанные и другие сорта — с уровня 2
   const made = s.boardLevel >= 2 ? produced : produced.includes(s.variety) ? [s.variety] : produced.slice(0, 1)
-  const fair = isFairSeason(s)
+  const fair = isFairSeason(s),
+    grow = orderGrowth(s)
   for (const offer of s.game.orders.offers) {
     const kind = offerKind(offer.id),
       turn = Math.floor((offer.id - 101) / 3)
@@ -343,15 +344,15 @@ export function refreshOffers(s: Homestead) {
         : {}
     if (fair && kind.name === 'Крупный') {
       // ярмарочный: много мёда одного сорта и дороже — ради него стоит засадить участок под сорт
-      offer.wants = { [variety]: FAIR_ORDER.amount, ...wax }
+      offer.wants = { [variety]: Math.round(FAIR_ORDER.amount * grow), ...waxGrown(wax, grow) }
       offer.reward = Math.round(orderBaseValue(offer.wants, s.config, s.game.shop?.level ?? 0) * FAIR_ORDER.premium)
       continue
     }
-    const amount = kind.amount * (fair ? FAIR_ORDER.scale : 1),
+    const amount = Math.round(kind.amount * (fair ? FAIR_ORDER.scale : 1) * grow),
       half = Math.ceil(amount / 2)
     offer.wants = {
       ...(kind.name === 'Крупный' && second ? { [variety]: half, [second]: amount - half } : { [variety]: amount }),
-      ...wax,
+      ...waxGrown(wax, grow),
     }
     offer.reward = Math.round(orderBaseValue(offer.wants, s.config, s.game.shop?.level ?? 0) * kind.premium)
   }
@@ -361,6 +362,16 @@ export function refreshOffers(s: Homestead) {
  * дороже обычного. Смешанных больших заказов больше нет: выбор — какой сорт растить под ярмарку.
  */
 export const FAIR_ORDER = { scale: 2, amount: 16, premium: 2.1 }
+/**
+ * Заказы растут вместе с пасекой: до ORDER_GROWTH.from пчёл — как есть, дальше крупнее, до max раз
+ * (при per пчёлах сверх from — вдвое). Иначе к концу игры заказ собирается за секунды.
+ */
+export const ORDER_GROWTH = { from: 12, per: 24, max: 2.5 }
+export const orderGrowth = (s: Homestead) =>
+  Math.min(ORDER_GROWTH.max, 1 + Math.max(0, s.game.bees.length - ORDER_GROWTH.from) / ORDER_GROWTH.per)
+/** Изделий из воска прибавляется вдвое медленнее мёда: воскоплавка не успевает за ульями. */
+const waxGrown = (wax: Partial<Record<WaxGood, number>> = {}, grow: number) =>
+  Object.fromEntries(Object.entries(wax).map(([g, n]) => [g, Math.round(n! * (1 + (grow - 1) / 2))]))
 /** Изделия воскоплавки в заказах по виду: малый — свечи, средний — бруски, крупный и ярмарочный — и то и другое. */
 export const WAX_IN_ORDER: Record<string, Partial<Record<WaxGood, number>>> = {
   Малый: { candle: 2 },

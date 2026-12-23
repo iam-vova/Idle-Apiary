@@ -3,8 +3,6 @@ import { CURRENT_VERSION, parse, serialize } from '../game/save/save'
 import { CONFIG } from '../game/model/config'
 import {
   createHomestead,
-  FAIR_ORDER,
-  WAX_IN_ORDER,
   BOARD_MAX_LEVEL,
   FESTIVAL,
   SLICE_RULES,
@@ -229,24 +227,20 @@ export function decodeFarm(raw: string | null): FarmParse {
       Object.entries(FESTIVAL.steps[h.festivalStep]!.wants).every(([k, n]) => o.wants[k as Variety] === n) &&
       Object.entries(o.got).every(([k, n]) => integer(n) && n <= (o.wants[k as Variety] ?? 0))
     const festivalActive = festivalOrder(active) && h.festival === 'built'
-    // Заказ доски — 3, 6 или 9 мёда одного сорта или крупный на два сорта (5 + 4). В сезон ярмарок (открыта гречиха)
-    // ещё вдвое больше (12) и ярмарочный — FAIR_ORDER.amount одного сорта.
-    const fair = game.plots.some((x) => x.id === 'g2' && x.unlocked)
-    const mono = fair ? [3, 6, 9, 12, FAIR_ORDER.amount] : [3, 6, 9]
-    // Изделия воскоплавки — только с ней и только наборами WAX_IN_ORDER.
-    const waxKey = (w: Partial<Record<string, number>>) => `${w.candle ?? 0}:${w.bar ?? 0}`
-    const waxSets = game.melter ? Object.values(WAX_IN_ORDER).map(waxKey) : []
+    // Заказ доски — мёд одного сорта или крупный на два сорта (поровну, ±1). Размеры растут с пасекой (orderGrowth),
+    // поэтому проверяем разумные границы, а не точные числа; изделия воскоплавки — только с ней.
+    const sane = (n: number | undefined) => integer(n) && n! > 0 && n! <= 200
     const validOrder = (o: typeof active) => {
       if (!o || !integer(o.id) || !integer(o.reward) || o.reward <= 0 || typeof o.customer !== 'string') return false
       const all = Object.entries(o.wants)
       const wants = all.filter(([v]) => ['clover', 'lavender', 'buckwheat'].includes(v))
       const goods = Object.fromEntries(all.filter(([v]) => v === 'candle' || v === 'bar'))
-      const amounts = wants.map(([, n]) => n).sort()
+      const amounts = wants.map(([, n]) => n).sort((a, b) => (a ?? 0) - (b ?? 0))
       return (
         all.length === wants.length + Object.keys(goods).length &&
-        (!Object.keys(goods).length || waxSets.includes(waxKey(goods))) &&
-        ((wants.length === 1 && mono.includes(amounts[0]!)) ||
-          (wants.length === 2 && amounts[0] === 4 && amounts[1] === 5)) &&
+        (!Object.keys(goods).length || (!!game.melter && Object.values(goods).every((n) => sane(n) && n! <= 40))) &&
+        ((wants.length === 1 && sane(amounts[0])) ||
+          (wants.length === 2 && sane(amounts[0]) && sane(amounts[1]) && amounts[1]! - amounts[0]! <= 1)) &&
         Object.entries(o.got).every(([k, n]) => integer(n) && n <= (o.wants[k as Variety] ?? -1))
       )
     }
@@ -332,7 +326,7 @@ export function decodeFarm(raw: string | null): FarmParse {
           object(r) &&
           integer(r.id) &&
           typeof r.customer === 'string' &&
-          [...mono, 9, FESTIVAL_AMOUNT].includes(r.amount) &&
+          (sane(r.amount) || r.amount === FESTIVAL_AMOUNT) &&
           integer(r.reward) &&
           number(r.seconds) &&
           number(r.produced) &&
