@@ -28,7 +28,7 @@
     justify-items: center;
     width: min(420px, 100%);
     max-height: 100%;
-    padding: 28px 24px 22px;
+    padding: 28px clamp(12px, 5vw, 24px) 22px;
     overflow: auto;
     color: #4a2a10;
     text-align: center;
@@ -76,7 +76,12 @@
     width: 52px;
     height: 52px;
     filter: drop-shadow(0 4px 6px rgb(60 30 0 / 35%));
-    animation: festival-finale-cup 2.4s ease-in-out infinite;
+  }
+  // первое окончание: кубок выпрыгивает и покачивается; при повторном открытии стоит спокойно
+  &--first &__cup {
+    animation:
+      festival-finale-pop 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) both 0.3s,
+      festival-finale-cup 2.4s ease-in-out infinite 1s;
   }
   &__title {
     margin: 0;
@@ -85,6 +90,12 @@
   }
   &__lead {
     margin: 0;
+  }
+  &__done {
+    margin: -4px 0 0;
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1.2;
   }
   // три главных итога — крупные плитки
   &__highlights {
@@ -108,26 +119,47 @@
     }
     dd {
       margin: 0;
-      font-size: 18px;
+      // на узком экране и длинных переводах («1 Std. 22 Min.») число мельче и переносится
+      font-size: clamp(13px, 4.1vw, 18px);
       font-weight: 900;
+      line-height: 1.15;
       font-variant-numeric: tabular-nums;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
     }
     dt {
       font-size: 11px;
       font-weight: 700;
       line-height: 1.2;
       opacity: 0.8;
+      overflow-wrap: anywhere;
+      hyphens: auto;
     }
   }
-  // сорта мёда — одна строка банок с числами
+  // сорта мёда — «из них» под плиткой мёда: та же подложка и язычок к ней
   &__varieties {
+    position: relative;
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
-    gap: 16px;
-    margin: 0;
-    padding: 0;
+    gap: 4px 14px;
+    margin: -2px 0 0;
+    padding: 6px 12px;
     list-style: none;
+    background: rgb(255 255 255 / 70%);
+    border: 2px solid #e2c58a;
+    border-radius: 12px;
+    &::before {
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      width: 14px;
+      height: 14px;
+      content: '';
+      background: #fffaf0;
+      border-top: 2px solid #e2c58a;
+      border-left: 2px solid #e2c58a;
+      transform: translateX(-50%) rotate(45deg);
+    }
     li {
       display: flex;
       align-items: center;
@@ -188,6 +220,13 @@
     margin: 0;
     font-size: 13px;
     opacity: 0.8;
+  }
+}
+
+@keyframes festival-finale-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-25deg);
   }
 }
 

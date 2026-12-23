@@ -501,7 +501,17 @@ function startFestivalIntro() {
 }
 function festivalShowEnd() {
   festivalShow.value = false
-  // итоги — снимок на момент первой победы: при повторном открытии время и счёт не «уезжают»
+  openFinale()
+}
+/**
+ * Окно итогов. Итоги — снимок на момент первой победы: при повторном открытии время и счёт не «уезжают».
+ * У сохранений, где праздник прошёл до появления снимка, он делается при первом открытии итогов.
+ */
+/** Итоги открыты впервые (сразу после праздника): кубок, конфетти и отбивка. */
+const finaleFirst = ref(false)
+function openFinale() {
+  finaleFirst.value = !finaleSnapshot.value
+  if (finaleFirst.value) sfx.finale()
   if (!finaleSnapshot.value) {
     finaleSnapshot.value = liveFinaleStats.value
     try {
@@ -2455,7 +2465,7 @@ onBeforeUnmount(() => {
           :busy="!festivalOrder && (!!session.game.orders.active || trade.phase !== 'idle')"
           :ready="ready"
           @start="beginFestival"
-          @finale="finale = true"
+          @finale="openFinale"
           @close="closePanel"
         />
         <KeeperPanel v-else-if="selected?.kind === 'keeper'" :advice="advice" @show="showAdvice" @close="closePanel" />
@@ -2542,7 +2552,13 @@ onBeforeUnmount(() => {
     <AchievementToast v-if="achievementToasts[0]" :key="achievementToasts[0].id" :achievement="achievementToasts[0]" />
     <JarFinale v-if="jarFinale" v-bind="jarFinale" :statue="jar.statue" @close="leaveJar" />
     <FestivalShow v-if="festivalShow" @end="festivalShowEnd" />
-    <FestivalFinale v-if="finale" :stats="finaleStats" @close="closeFinale" @stories="finaleToStories" />
+    <FestivalFinale
+      v-if="finale"
+      :stats="finaleStats"
+      :first="finaleFirst"
+      @close="closeFinale"
+      @stories="finaleToStories"
+    />
   </div>
 </template>
 

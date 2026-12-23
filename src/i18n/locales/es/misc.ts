@@ -95,12 +95,10 @@ export const misc: Messages['misc'] = {
   festival: {
     title: 'Festival de la miel',
     finaleTitle: '¡Festival de la miel!',
-    finaleLead:
-      'Visitantes de todo el valle prueban tu miel. Un claro vacío se ha convertido en un verdadero colmenar.',
     hoursMinutes: '{h} h {m} min',
     minutes: '{m} min',
     stats: {
-      time: 'Tiempo en la granja',
+      time: 'Tiempo de juego',
       honey: 'Miel recolectada',
       orders: 'Pedidos completados',
       coins: 'Monedas ganadas',
@@ -108,11 +106,9 @@ export const misc: Messages['misc'] = {
       bees: 'Abejas',
       beds: 'Parcelas de flores',
     },
-    next: 'Seguir jugando',
-    creditsDone: '“El Pequeño Colmenar” completado',
-    creditsThanks: '¡Gracias por jugar!',
+    creditsDone: '¡Historia “El Pequeño Colmenar” completada!',
+    finaleMore: 'Tu colmenar prospera, y aún queda mucho por delante.',
     back: 'Volver al colmenar',
-    afterNote: 'Las abejas siguen trabajando y los pedidos siguen llegando.',
     otherStories: 'Más historias de miel',
     held: 'El festival ha terminado',
     stage: 'Etapa {n} de {total}',

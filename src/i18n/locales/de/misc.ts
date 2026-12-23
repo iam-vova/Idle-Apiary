@@ -95,12 +95,10 @@ export const misc: Messages['misc'] = {
   festival: {
     title: 'Honigfest',
     finaleTitle: 'Honigfest!',
-    finaleLead:
-      'Gäste aus dem ganzen Tal kosten deinen Honig. Aus einer leeren Lichtung ist eine echte Imkerei geworden.',
     hoursMinutes: '{h} Std. {m} Min.',
     minutes: '{m} Min.',
     stats: {
-      time: 'Zeit auf dem Hof',
+      time: 'Spielzeit',
       honey: 'Gesammelter Honig',
       orders: 'Erledigte Aufträge',
       coins: 'Verdiente Münzen',
@@ -108,11 +106,9 @@ export const misc: Messages['misc'] = {
       bees: 'Bienen',
       beds: 'Blumenbeete',
     },
-    next: 'Weiterspielen',
-    creditsDone: '„Die kleine Imkerei“ abgeschlossen',
-    creditsThanks: 'Danke fürs Spielen!',
+    creditsDone: 'Geschichte „Die kleine Imkerei“ abgeschlossen!',
+    finaleMore: 'Deine Imkerei blüht, und es wartet noch viel Spannendes.',
     back: 'Zurück zur Imkerei',
-    afterNote: 'Die Bienen arbeiten weiter, und die Aufträge kommen weiter.',
     otherStories: 'Weitere Honiggeschichten',
     held: 'Das Fest ist vorbei',
     stage: 'Etappe {n} von {total}',

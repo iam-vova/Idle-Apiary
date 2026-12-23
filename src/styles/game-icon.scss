@@ -6,6 +6,9 @@
   height: 24px;
   background: center / contain no-repeat;
 
+  &--clock {
+    background-image: url('../assets/game-icons/clock.webp');
+  }
   &--coin {
     background-image: url('../assets/game-icons/coin.webp');
   }

@@ -15,7 +15,11 @@ export interface FinaleStats {
   hives: number
   beds: number
 }
-const props = defineProps<{ stats: FinaleStats }>()
+const props = defineProps<{
+  stats: FinaleStats
+  /** Первое окончание фестиваля: кубок появляется, конфетти. Повторное открытие — спокойный экран. */
+  first?: boolean
+}>()
 defineEmits<{ close: []; stories: [] }>()
 const { t } = useLocale()
 
@@ -27,7 +31,7 @@ const time = computed(() => {
 const n = (v: number) => formatNumber(v)
 /** Три главных итога — крупно. */
 const highlights = computed(() => [
-  { icon: 'star', label: t('misc.festival.stats.time'), value: time.value },
+  { icon: 'clock', label: t('misc.festival.stats.time'), value: time.value },
   { icon: 'jar', label: t('misc.festival.stats.honey'), value: n(props.stats.honey) },
   { icon: 'coin', label: t('misc.festival.stats.coins'), value: n(props.stats.coins) },
 ])
@@ -56,14 +60,19 @@ const confetti = Array.from({ length: 48 }, (_, i) => ({
   color: COLORS[i % COLORS.length],
   tilt: `${(i * 47) % 360}deg`,
 }))
-const page = ref<'stats' | 'credits'>('stats')
 const dialog = ref<HTMLElement>()
 onMounted(() => dialog.value?.focus())
 </script>
 
 <template>
-  <div class="festival-finale" role="dialog" aria-modal="true" aria-labelledby="festival-finale-title">
-    <div class="festival-finale__confetti" aria-hidden="true">
+  <div
+    class="festival-finale"
+    :class="{ 'festival-finale--first': first }"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="festival-finale-title"
+  >
+    <div v-if="first" class="festival-finale__confetti" aria-hidden="true">
       <i
         v-for="(c, i) in confetti"
         :key="i"
@@ -86,48 +95,36 @@ onMounted(() => dialog.value?.focus())
         <i class="game-icon game-icon--trophy festival-finale__cup"></i>
       </div>
       <h2 id="festival-finale-title" class="festival-finale__title">{{ t('misc.festival.finaleTitle') }}</h2>
-      <template v-if="page === 'stats'">
-        <p class="festival-finale__lead">
-          {{ t('misc.festival.finaleLead') }}
-        </p>
-        <dl class="festival-finale__highlights">
-          <div v-for="h in highlights" :key="h.label">
-            <i class="game-icon" :class="`game-icon--${h.icon}`" aria-hidden="true"></i>
-            <dd>{{ h.value }}</dd>
-            <dt>{{ h.label }}</dt>
-          </div>
-        </dl>
-        <ul class="festival-finale__varieties">
-          <li v-for="v in varieties" :key="v.icon" :title="v.name">
-            <i class="game-icon" :class="`game-icon--${v.icon}`" aria-hidden="true"></i>
-            <span class="festival-finale__sr">{{ v.name }}</span>
-            {{ v.value }}
-          </li>
-        </ul>
-        <dl class="festival-finale__stats">
-          <div v-for="line in lines" :key="line.label" class="festival-finale__line">
-            <dt>{{ line.label }}</dt>
-            <dd>{{ line.value }}</dd>
-          </div>
-        </dl>
-        <button class="game-button game-button--build game-button--wide" @click="page = 'credits'">
-          {{ t('misc.festival.next') }}
-        </button>
-      </template>
-      <template v-else>
-        <div class="festival-finale__credits">
-          <p>{{ t('misc.festival.creditsDone') }}</p>
-          <p>{{ t('misc.festival.creditsThanks') }}</p>
+      <p class="festival-finale__done">{{ t('misc.festival.creditsDone') }}</p>
+      <dl class="festival-finale__highlights">
+        <div v-for="h in highlights" :key="h.label">
+          <i class="game-icon" :class="`game-icon--${h.icon}`" aria-hidden="true"></i>
+          <dd>{{ h.value }}</dd>
+          <dt>{{ h.label }}</dt>
         </div>
-        <button class="game-button game-button--build game-button--wide" @click="$emit('close')">
-          {{ t('misc.festival.back') }}
-        </button>
-        <p class="festival-finale__note">{{ t('misc.festival.afterNote') }}</p>
-        <!-- в сборке меню историй открывается только из настроек — после кампании говорим о банке и статуе -->
-        <button class="game-button game-button--wide" @click="$emit('stories')">
-          {{ t('misc.festival.otherStories') }}
-        </button>
-      </template>
+      </dl>
+      <!-- сорта — «из них» под плиткой мёда: язычок указывает на неё -->
+      <ul class="festival-finale__varieties">
+        <li v-for="v in varieties" :key="v.icon" :title="v.name">
+          <i class="game-icon" :class="`game-icon--${v.icon}`" aria-hidden="true"></i>
+          <span class="festival-finale__sr">{{ v.name }}</span>
+          {{ v.value }}
+        </li>
+      </ul>
+      <dl class="festival-finale__stats">
+        <div v-for="line in lines" :key="line.label" class="festival-finale__line">
+          <dt>{{ line.label }}</dt>
+          <dd>{{ line.value }}</dd>
+        </div>
+      </dl>
+      <p class="festival-finale__lead">{{ t('misc.festival.finaleMore') }}</p>
+      <!-- впереди ещё две истории: главное действие — к ним, остаться на пасеке — второстепенное -->
+      <button class="game-button game-button--build game-button--wide" @click="$emit('stories')">
+        {{ t('misc.festival.otherStories') }}
+      </button>
+      <button class="game-button game-button--plain game-button--wide" @click="$emit('close')">
+        {{ t('misc.festival.back') }}
+      </button>
     </section>
   </div>
 </template>
