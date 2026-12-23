@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useLocale } from '../../composables/useLocale'
 import { formatNumber, type MessageKey } from '../../i18n'
 import festivalIcon from '../../assets/building-icons/festival.webp'
+import garland from '../../assets/festival/garland.webp'
 
 export interface FinaleStats {
   /** Игровое время, секунды. */
@@ -49,8 +50,6 @@ const lines = computed(() => [
   { label: t('misc.festival.stats.bees'), value: n(props.stats.bees) },
   { label: t('misc.festival.stats.beds'), value: n(props.stats.beds) },
 ])
-// Флажки гирлянды над окном
-const FLAGS = ['#e86a8f', '#ffd45e', '#7cc46b', '#9b7fd6', '#f2a62b']
 // Конфетти — разные цвета, задержки и места; только картинка.
 const COLORS = ['#ffd45e', '#f2a62b', '#e86a8f', '#9b7fd6', '#7cc46b', '#fff1cf']
 const confetti = Array.from({ length: 48 }, (_, i) => ({
@@ -89,9 +88,7 @@ onMounted(() => dialog.value?.focus())
       <header class="festival-finale__head">
         <!-- праздник: гирлянда, площадка фестиваля и кубок -->
         <div class="festival-finale__hero" aria-hidden="true">
-          <span class="festival-finale__garland">
-            <i v-for="k in 11" :key="k" :style="{ background: FLAGS[k % FLAGS.length] }"></i>
-          </span>
+          <img class="festival-finale__garland" :src="garland" alt="" />
           <img class="festival-finale__stage" :src="festivalIcon" alt="" />
           <i class="game-icon game-icon--trophy festival-finale__cup"></i>
         </div>
