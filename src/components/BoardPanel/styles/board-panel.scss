@@ -132,17 +132,15 @@
   &__steps {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: space-evenly;
     gap: 3px;
     padding: 4px 8px;
     background: #f6e2b3;
     border: 2px solid #d3b27c;
     border-radius: 14px;
-    // три равные части, этап по центру своей: порядок задают номера в кружках, разделители не нужны
+    // равные промежутки между этапами и до краёв: порядок задают номера в кружках, разделители не нужны
     li {
       display: flex;
-      flex: 1;
-      justify-content: center;
       align-items: center;
       gap: 4px;
       min-width: 0;
