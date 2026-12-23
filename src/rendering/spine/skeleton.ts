@@ -65,6 +65,11 @@ export interface Pose {
    * низ полупрозрачного слота (стекло банки над подставкой).
    */
   blend?: Record<string, { attachment: string; alpha: number; clipY?: number }>
+  /**
+   * Сдвиг вложения слота вниз (единицы скелета) с обрезом по его же неподвижному силуэту: поверхность опускается,
+   * а края и дно остаются на месте (мёд в банке между кадрами уровня).
+   */
+  shift?: Record<string, number>
   /** Множитель прозрачности слота поверх клипа (стекло банки — сквозь него видно, что за ним). */
   alpha?: Record<string, number>
   bones?: Record<string, Partial<Record<'x' | 'y' | 'rotation' | 'scaleX' | 'scaleY', number>>>
@@ -282,6 +287,16 @@ function sample(keys: Key[], time: number): [number, number] {
  * смотрит вверх. skip — слоты, которые уже есть в неподвижном слое (тело постройки, тень под ней);
  * skin — именованный скин (вид по уровню и сорту); pose — поправки игры поверх клипа (уровень мёда в банке).
  */
+/** Холст для сдвинутого кадра (см. Pose.shift): один на всё приложение, растёт до нужного размера. */
+let shifted: HTMLCanvasElement | null = null
+function shiftCanvas(w: number, h: number) {
+  shifted ??= document.createElement('canvas')
+  if (shifted.width < w || shifted.height < h) {
+    shifted.width = Math.max(shifted.width, w)
+    shifted.height = Math.max(shifted.height, h)
+  }
+  return shifted
+}
 export function drawSkeleton(
   ctx: CanvasRenderingContext2D,
   data: SkeletonData,
@@ -379,9 +394,23 @@ export function drawSkeleton(
   const base = ctx.getTransform()
   let lastAlpha = -1,
     lastOp = ''
-  const drawAttachment = (slot: SlotData, att: Attachment, a: number, clipY?: number) => {
+  const drawAttachment = (slot: SlotData, att: Attachment, a: number, clipY?: number, shift?: number) => {
     const o = slot.bone * 6
     const r = att.region
+    // сдвинутый кадр собирается на отдельном холсте: картинка ниже на shift, обрезанная по несдвинутой
+    let src: CanvasImageSource = att.image ?? image,
+      sx = r.sx,
+      sy = r.sy
+    if (shift) {
+      const c = shiftCanvas(r.sw, r.sh),
+        g = c.getContext('2d')!
+      g.globalCompositeOperation = 'copy'
+      g.drawImage(src, r.sx, r.sy, r.sw, r.sh, 0, (shift * r.sh) / att.height, r.sw, r.sh)
+      g.globalCompositeOperation = 'destination-in'
+      g.drawImage(src, r.sx, r.sy, r.sw, r.sh, 0, 0, r.sw, r.sh)
+      src = c
+      sx = sy = 0
+    }
     if (clipY !== undefined) {
       // обрез по уровню — редкий случай (банка): по-старому, с сохранением состояния
       ctx.save()
@@ -435,7 +464,7 @@ export function drawSkeleton(
       op = slot.additive ? 'lighter' : 'source-over'
     if (alphaNow !== lastAlpha) ctx.globalAlpha = lastAlpha = alphaNow
     if (op !== lastOp) ctx.globalCompositeOperation = lastOp = op
-    ctx.drawImage(att.image ?? image, r.sx, r.sy, r.sw, r.sh, -att.width / 2, -att.height / 2, att.width, att.height)
+    ctx.drawImage(src, sx, sy, r.sw, r.sh, -att.width / 2, -att.height / 2, att.width, att.height)
   }
   data.slots.forEach((slot, i) => {
     const att = attachmentOf(i, shown[i]),
@@ -445,7 +474,7 @@ export function drawSkeleton(
       over = extra && attachmentOf(i, extra.attachment)
     // обрезанный по уровню кадр — под основным: поверхность нижнего кадра остаётся видна
     if (over && extra.clipY !== undefined) drawAttachment(slot, over, clipAlpha[i]! * extra.alpha, extra.clipY)
-    drawAttachment(slot, att, a)
+    drawAttachment(slot, att, a, undefined, pose?.shift?.[slot.name])
     if (over && extra.clipY === undefined && extra.alpha > 0.003) drawAttachment(slot, over, a * extra.alpha)
   })
   ctx.restore()

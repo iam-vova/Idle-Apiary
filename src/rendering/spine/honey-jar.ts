@@ -20,8 +20,8 @@ export function loadHoneyJar() {
   return loading
 }
 /**
- * Мёд до доли fill (0…1). Кадры мёда — через 5 %: между соседними нижний рисуется целиком, верхний — поверх, непрозрачно,
- * но только до поднимающейся линии уровня, поэтому мёд растёт плавно и без полупрозрачных слоёв.
+ * Мёд до доли fill (0…1). Кадры мёда — через 5 %: между соседними рисуется верхний, опущенный до текущего уровня
+ * и обрезанный по своему силуэту, поэтому мёд растёт плавно и без полупрозрачных слоёв.
  */
 export function honeyPose(fill: number): Pose {
   const pos = Math.min(1, Math.max(0, fill)) * (meta.levels.length - 1),
@@ -50,11 +50,14 @@ export function honeyPose(fill: number): Pose {
         feed: { scaleY: hi.feedScaleY },
       },
     }
+  // верхний кадр, опущенный до текущего уровня и обрезанный по своему силуэту: поверхность — честный эллипс,
+  // а не плоский срез поверх нижнего кадра (по краям торчали углы)
+  const top = mix(lo.honeyTop, hi.honeyTop)
   return {
-    slots: { honey: lo.attachment },
-    blend: { honey: { attachment: hi.attachment, alpha: 1, clipY: mix(lo.honeyTop, hi.honeyTop) } },
+    slots: { honey: hi.attachment },
+    shift: { honey: hi.honeyTop - top },
     bones: {
-      surface: { y: mix(lo.honeyTop, hi.honeyTop) },
+      surface: { y: top },
       impact: { x: mix(lo.impactX, hi.impactX), y: mix(lo.impactY - lo.honeyTop, hi.impactY - hi.honeyTop) },
       feed: { scaleY: mix(lo.feedScaleY, hi.feedScaleY) },
     },
