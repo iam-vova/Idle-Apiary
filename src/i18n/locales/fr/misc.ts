@@ -95,12 +95,10 @@ export const misc: Messages['misc'] = {
   festival: {
     title: 'Fête du miel',
     finaleTitle: 'Fête du miel\u00a0!',
-    hoursMinutes: '{h} h {m} min',
-    minutes: '{m} min',
     stats: {
-      time: 'Temps de jeu',
+      time: 'Temps, h:min',
       honey: 'Miel récolté',
-      orders: 'Commandes remplies',
+      orders: 'Commandes',
       coins: 'Pièces gagnées',
       hives: 'Ruches',
       bees: 'Abeilles',
@@ -109,7 +107,7 @@ export const misc: Messages['misc'] = {
     creditsDone: 'Histoire «\u00a0Le Petit Rucher\u00a0» terminée\u00a0!',
     finaleMore: 'Ton rucher prospère, et bien d’autres aventures t’attendent.',
     back: 'Retour au rucher',
-    otherStories: 'Autres histoires de miel',
+    otherStories: 'Nouvelles histoires',
     held: 'La fête est finie',
     stage: 'Étape {n} sur {total}',
     doneText: 'Les invités sont rentrés ravis, et ton rucher est désormais célèbre dans toute la vallée.',

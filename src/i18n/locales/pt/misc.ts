@@ -95,12 +95,10 @@ export const misc: Messages['misc'] = {
   festival: {
     title: 'Festival do mel',
     finaleTitle: 'Festival do mel!',
-    hoursMinutes: '{h} h {m} min',
-    minutes: '{m} min',
     stats: {
-      time: 'Tempo de jogo',
+      time: 'Tempo, h:min',
       honey: 'Mel coletado',
-      orders: 'Pedidos concluídos',
+      orders: 'Pedidos',
       coins: 'Moedas ganhas',
       hives: 'Colmeias',
       bees: 'Abelhas',
@@ -109,7 +107,7 @@ export const misc: Messages['misc'] = {
     creditsDone: 'História “O Pequeno Apiário” concluída!',
     finaleMore: 'Seu apiário prospera, e ainda há muito pela frente.',
     back: 'Voltar ao apiário',
-    otherStories: 'Mais histórias de mel',
+    otherStories: 'Novas histórias',
     held: 'O festival terminou',
     stage: 'Etapa {n} de {total}',
     doneText: 'Os visitantes foram embora felizes, e seu apiário agora é famoso em todo o vale.',

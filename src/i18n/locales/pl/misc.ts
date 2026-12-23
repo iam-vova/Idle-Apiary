@@ -95,12 +95,10 @@ export const misc: Messages['misc'] = {
   festival: {
     title: 'Festiwal Miodu',
     finaleTitle: 'Festiwal Miodu!',
-    hoursMinutes: '{h} godz. {m} min',
-    minutes: '{m} min',
     stats: {
-      time: 'Czas gry',
+      time: 'Czas, h:min',
       honey: 'Zebrany miód',
-      orders: 'Wykonane zamówienia',
+      orders: 'Zamówienia',
       coins: 'Zarobione monety',
       hives: 'Ule',
       bees: 'Pszczoły',
@@ -109,7 +107,7 @@ export const misc: Messages['misc'] = {
     creditsDone: 'Opowieść „Mała pasieka” ukończona!',
     finaleMore: 'Twoja pasieka kwitnie, a przed tobą jeszcze wiele ciekawego.',
     back: 'Wróć do pasieki',
-    otherStories: 'Więcej miodowych opowieści',
+    otherStories: 'Nowe opowieści',
     held: 'Festiwal się zakończył',
     stage: 'Etap {n} z {total}',
     doneText: 'Goście wrócili do domów zadowoleni, a o twojej pasiece mówi cała dolina.',

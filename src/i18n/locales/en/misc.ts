@@ -95,12 +95,10 @@ export const misc: Messages['misc'] = {
   festival: {
     title: 'Honey festival',
     finaleTitle: 'Honey festival!',
-    hoursMinutes: '{h} h {m} min',
-    minutes: '{m} min',
     stats: {
-      time: 'Playthrough time',
+      time: 'Time, h:min',
       honey: 'Honey gathered',
-      orders: 'Orders completed',
+      orders: 'Orders',
       coins: 'Coins earned',
       hives: 'Hives',
       bees: 'Bees',
@@ -109,7 +107,7 @@ export const misc: Messages['misc'] = {
     creditsDone: '“The Little Apiary” story complete!',
     finaleMore: 'Your apiary is thriving, and there is much more ahead.',
     back: 'Back to the apiary',
-    otherStories: 'More honey stories',
+    otherStories: 'New stories',
     held: 'The festival is over',
     stage: 'Stage {n} of {total}',
     doneText: 'The guests went home happy, and your apiary is now famous across the valley.',

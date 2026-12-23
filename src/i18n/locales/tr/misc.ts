@@ -95,12 +95,10 @@ export const misc: Messages['misc'] = {
   festival: {
     title: 'Bal festivali',
     finaleTitle: 'Bal festivali!',
-    hoursMinutes: '{h} sa {m} dk',
-    minutes: '{m} dk',
     stats: {
-      time: 'Oynama süresi',
+      time: 'Süre, sa:dk',
       honey: 'Toplanan bal',
-      orders: 'Tamamlanan sipariş',
+      orders: 'Siparişler',
       coins: 'Kazanılan altın',
       hives: 'Kovanlar',
       bees: 'Arılar',
@@ -109,7 +107,7 @@ export const misc: Messages['misc'] = {
     creditsDone: '“Küçük Arılık” hikâyesi tamamlandı!',
     finaleMore: 'Arılığın gelişiyor, ama önünde daha çok şey var.',
     back: 'Arılığa dön',
-    otherStories: 'Diğer bal hikâyeleri',
+    otherStories: 'Yeni hikâyeler',
     held: 'Festival sona erdi',
     stage: 'Aşama {n} / {total}',
     doneText: 'Misafirler mutlu ayrıldı, arılığın artık bütün vadide ünlü.',

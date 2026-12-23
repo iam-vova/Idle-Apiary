@@ -23,10 +23,10 @@ const props = defineProps<{
 defineEmits<{ close: []; stories: [] }>()
 const { t } = useLocale()
 
+/** Время прохождения — компактно «01:22» (часы:минуты, единицы — в подписи). */
 const time = computed(() => {
-  const m = Math.floor(props.stats.seconds / 60),
-    h = Math.floor(m / 60)
-  return h ? t('misc.festival.hoursMinutes', { h, m: m % 60 }) : t('misc.festival.minutes', { m })
+  const m = Math.floor(props.stats.seconds / 60)
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 })
 const n = (v: number) => formatNumber(v)
 /** Три главных итога — крупно. */
