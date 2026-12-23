@@ -501,14 +501,37 @@ function startFestivalIntro() {
 }
 function festivalShowEnd() {
   festivalShow.value = false
+  // итоги — снимок на момент первой победы: при повторном открытии время и счёт не «уезжают»
+  if (!finaleSnapshot.value) {
+    finaleSnapshot.value = liveFinaleStats.value
+    try {
+      localStorage.setItem(FINALE_KEY, JSON.stringify(finaleSnapshot.value))
+    } catch {
+      // приватный режим — итоги покажутся текущими
+    }
+  }
   finale.value = true
 }
-const finaleStats = computedFromGame((): FinaleStats => {
+/** Итоги фестиваля, сохранённые при первой победе (вместе с прогрессом: стираются при «Начать заново»). */
+const FINALE_KEY = 'idle-apiary.festival-stats'
+const finaleSnapshot = ref<FinaleStats | null>(
+  (() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(FINALE_KEY) ?? 'null') as FinaleStats | null
+      return saved && typeof saved.seconds === 'number' && Array.isArray(saved.honeyByVariety) ? saved : null
+    } catch {
+      return null
+    }
+  })(),
+)
+const finaleStats = computed(() => finaleSnapshot.value ?? liveFinaleStats.value)
+const liveFinaleStats = computedFromGame((): FinaleStats => {
   const g = session.game
   return {
     seconds: g.time,
     honey: g.stats.honeyProduced,
     honeyByVariety: VARIETIES.map((v) => ({
+      variety: v,
       name: t(`hive.varieties.${v}.honey` as MessageKey),
       amount: g.stats.honeyByVariety[v],
     })),
@@ -958,6 +981,7 @@ function resetProgress() {
   if (VALLEY_PLAYTEST) return location.reload()
   resetting = true
   for (const key of Object.values(SAVE_KEYS)) localStorage.removeItem(key)
+  if (!JAR) localStorage.removeItem(FINALE_KEY)
   // заново — с приветствием пасечника и выбором обучения (раньше пропуск обучения оставался навсегда)
   if (!JAR) localStorage.removeItem('idle-apiary.onboarding')
   location.reload()

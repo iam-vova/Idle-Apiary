@@ -38,10 +38,45 @@
     outline: none;
     box-shadow: 0 16px 40px rgb(40 20 0 / 45%);
   }
-  &__star {
-    width: 56px;
-    height: 56px;
-    margin-top: -4px;
+  // гирлянда флажков, площадка фестиваля и кубок перед ней
+  &__hero {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 112px;
+    margin-top: -8px;
+  }
+  &__garland {
+    position: absolute;
+    top: 0;
+    left: -8px;
+    right: -8px;
+    display: flex;
+    justify-content: space-between;
+    height: 26px;
+    border-top: 2px solid #8a5326;
+    border-radius: 0 0 50% 50% / 0 0 18px 18px;
+    i {
+      width: 16px;
+      height: 20px;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
+  }
+  &__stage {
+    width: 104px;
+    height: 104px;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 8px rgb(60 30 0 / 30%));
+  }
+  &__cup {
+    position: absolute;
+    bottom: -4px;
+    left: calc(50% + 30px);
+    width: 52px;
+    height: 52px;
+    filter: drop-shadow(0 4px 6px rgb(60 30 0 / 35%));
+    animation: festival-finale-cup 2.4s ease-in-out infinite;
   }
   &__title {
     margin: 0;
@@ -51,8 +86,71 @@
   &__lead {
     margin: 0;
   }
+  // три главных итога — крупные плитки
+  &__highlights {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    margin: 0;
+    > div {
+      display: grid;
+      justify-items: center;
+      gap: 2px;
+      padding: 8px 4px;
+      background: rgb(255 255 255 / 70%);
+      border: 2px solid #e2c58a;
+      border-radius: 14px;
+    }
+    .game-icon {
+      width: 30px;
+      height: 30px;
+    }
+    dd {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    dt {
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
+      opacity: 0.8;
+    }
+  }
+  // сорта мёда — одна строка банок с числами
+  &__varieties {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+    .game-icon {
+      width: 26px;
+      height: 26px;
+    }
+  }
+  &__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  // остальное — мелко, в две колонки
   &__stats {
     display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px;
     width: 100%;
     margin: 0;
@@ -60,7 +158,9 @@
   &__line {
     display: flex;
     justify-content: space-between;
-    padding: 6px 10px;
+    gap: 6px;
+    padding: 4px 10px;
+    font-size: 14px;
     background: rgb(255 255 255 / 55%);
     border-radius: 10px;
     dt {
@@ -91,6 +191,12 @@
   }
 }
 
+@keyframes festival-finale-cup {
+  50% {
+    transform: translateY(-4px) rotate(-4deg);
+  }
+}
+
 @keyframes festival-finale-fall {
   to {
     transform: translateY(110vh) rotate(720deg);
@@ -100,5 +206,8 @@
 @media (prefers-reduced-motion: reduce) {
   .festival-finale__confetti {
     display: none;
+  }
+  .festival-finale__cup {
+    animation: none;
   }
 }
