@@ -21,15 +21,17 @@
       animation: festival-finale-fall linear infinite;
     }
   }
+  // окно — шапка, прокручиваемые итоги и закреплённые кнопки
   &__card {
     position: relative;
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 12px;
-    justify-items: center;
+    align-items: center;
     width: min(420px, 100%);
     max-height: 100%;
     padding: 28px clamp(12px, 5vw, 24px) 22px;
-    overflow: auto;
+    overflow: hidden;
     color: #4a2a10;
     text-align: center;
     background: linear-gradient(#fff6dc, #f7e2b0);
@@ -90,6 +92,69 @@
   }
   &__lead {
     margin: 0;
+  }
+  &__body {
+    display: grid;
+    flex: 0 1 auto;
+    gap: 12px;
+    justify-items: center;
+    width: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(138 98 56 / 45%) transparent;
+  }
+  &__actions {
+    display: grid;
+    flex: none;
+    gap: 8px;
+    width: 100%;
+  }
+  // невысокий экран (iPhone SE, ноутбук в окне): меньше шапка и отступы, без лишней фразы — кнопки всегда на виду
+  @media (max-height: 700px) {
+    &__card {
+      gap: 9px;
+      padding-top: 20px;
+      padding-bottom: 16px;
+    }
+    &__hero {
+      height: 73px;
+      margin-top: -4px;
+    }
+    &__garland {
+      height: 18px;
+      i {
+        width: 12px;
+        height: 14px;
+      }
+    }
+    &__stage {
+      width: 68px;
+      height: 68px;
+    }
+    &__cup {
+      width: 36px;
+      height: 36px;
+      left: calc(50% + 20px);
+    }
+    &__title {
+      font-size: 26px;
+    }
+    &__done {
+      font-size: 15px;
+    }
+    &__body {
+      gap: 9px;
+    }
+    &__lead {
+      display: none;
+    }
+    &__highlights > div {
+      padding: 5px 4px;
+    }
+    &__varieties {
+      padding: 4px 10px;
+    }
   }
   &__done {
     margin: -4px 0 0;

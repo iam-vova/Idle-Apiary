@@ -96,35 +96,40 @@ onMounted(() => dialog.value?.focus())
       </div>
       <h2 id="festival-finale-title" class="festival-finale__title">{{ t('misc.festival.finaleTitle') }}</h2>
       <p class="festival-finale__done">{{ t('misc.festival.creditsDone') }}</p>
-      <dl class="festival-finale__highlights">
-        <div v-for="h in highlights" :key="h.label">
-          <i class="game-icon" :class="`game-icon--${h.icon}`" aria-hidden="true"></i>
-          <dd>{{ h.value }}</dd>
-          <dt>{{ h.label }}</dt>
-        </div>
-      </dl>
-      <!-- сорта — «из них» под плиткой мёда: язычок указывает на неё -->
-      <ul class="festival-finale__varieties">
-        <li v-for="v in varieties" :key="v.icon" :title="v.name">
-          <i class="game-icon" :class="`game-icon--${v.icon}`" aria-hidden="true"></i>
-          <span class="festival-finale__sr">{{ v.name }}</span>
-          {{ v.value }}
-        </li>
-      </ul>
-      <dl class="festival-finale__stats">
-        <div v-for="line in lines" :key="line.label" class="festival-finale__line">
-          <dt>{{ line.label }}</dt>
-          <dd>{{ line.value }}</dd>
-        </div>
-      </dl>
-      <p class="festival-finale__lead">{{ t('misc.festival.finaleMore') }}</p>
-      <!-- впереди ещё две истории: главное действие — к ним, остаться на пасеке — второстепенное -->
-      <button class="game-button game-button--build game-button--wide" @click="$emit('stories')">
-        {{ t('misc.festival.otherStories') }}
-      </button>
-      <button class="game-button game-button--plain game-button--wide" @click="$emit('close')">
-        {{ t('misc.festival.back') }}
-      </button>
+      <!-- итоги прокручиваются сами, если окну не хватает высоты; кнопки ниже всегда видны -->
+      <div class="festival-finale__body">
+        <dl class="festival-finale__highlights">
+          <div v-for="h in highlights" :key="h.label">
+            <i class="game-icon" :class="`game-icon--${h.icon}`" aria-hidden="true"></i>
+            <dd>{{ h.value }}</dd>
+            <dt>{{ h.label }}</dt>
+          </div>
+        </dl>
+        <!-- сорта — «из них» под плиткой мёда: язычок указывает на неё -->
+        <ul class="festival-finale__varieties">
+          <li v-for="v in varieties" :key="v.icon" :title="v.name">
+            <i class="game-icon" :class="`game-icon--${v.icon}`" aria-hidden="true"></i>
+            <span class="festival-finale__sr">{{ v.name }}</span>
+            {{ v.value }}
+          </li>
+        </ul>
+        <dl class="festival-finale__stats">
+          <div v-for="line in lines" :key="line.label" class="festival-finale__line">
+            <dt>{{ line.label }}</dt>
+            <dd>{{ line.value }}</dd>
+          </div>
+        </dl>
+        <p class="festival-finale__lead">{{ t('misc.festival.finaleMore') }}</p>
+      </div>
+      <footer class="festival-finale__actions">
+        <!-- впереди ещё две истории: главное действие — к ним, остаться на пасеке — второстепенное -->
+        <button class="game-button game-button--build game-button--wide" @click="$emit('stories')">
+          {{ t('misc.festival.otherStories') }}
+        </button>
+        <button class="game-button game-button--plain game-button--wide" @click="$emit('close')">
+          {{ t('misc.festival.back') }}
+        </button>
+      </footer>
     </section>
   </div>
 </template>
