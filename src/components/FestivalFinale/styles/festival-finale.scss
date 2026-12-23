@@ -52,7 +52,7 @@
   // тканевая гирлянда с провисающей верёвкой (картинка в мягком 3D, как палатка)
   &__garland {
     position: absolute;
-    top: -6px;
+    top: -24px;
     left: -10px;
     width: calc(100% + 20px);
     height: auto;
@@ -122,6 +122,9 @@
     &__hero {
       height: 73px;
       margin-top: -4px;
+    }
+    &__garland {
+      top: -14px;
     }
     &__stage {
       width: 68px;
