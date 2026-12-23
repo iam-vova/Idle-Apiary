@@ -43,6 +43,8 @@ export type SceneSelection =
   | { kind: 'house' }
 export interface FarmInteraction {
   selection: SceneSelection | null
+  /** Постройка под карточкой магазина улучшений, на которую навели: такое же кольцо, как у выбранной. */
+  hover?: SceneSelection | null
   building: boolean
   siteChosen: boolean
   buildKind?: BuildKind

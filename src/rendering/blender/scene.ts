@@ -1748,14 +1748,13 @@ export async function createBlenderScene(
       (c.height / mask.height) * mask.renderHeight,
     )
   }
-  const selectionKey = () => {
-    const s = interaction.selection
+  const keyOf = (s: SceneSelection | null | undefined) => {
     if (!s || s.kind === 'site') return '-'
     return 'id' in s ? `${s.kind}${s.id}` : s.kind
   }
+  const selectionKey = () => `${keyOf(interaction.selection)}/${keyOf(interaction.hover)}`
   /** Где лежит эллипс выделения и какого он размера (в метрах). */
-  function selectedPoint(): { point: Point3; radius: number } | null {
-    const s = interaction.selection
+  function selectedPoint(s = interaction.selection): { point: Point3; radius: number } | null {
     if (!s || s.kind === 'site' || !production) return null
     // Чуть назад и уже: впереди слева от доски на земле нарисована тележка, круг не должен на неё заходить.
     if (s.kind === 'board') return { point: { ...farm.board, y: farm.board.y + 0.25 }, radius: 0.8 }
@@ -1776,6 +1775,8 @@ export async function createBlenderScene(
   function drawSelection(context: CanvasRenderingContext2D) {
     const selected = selectedPoint()
     if (selected) drawRing(context, selected.point, selected.radius)
+    const hover = keyOf(interaction.hover) !== keyOf(interaction.selection) && selectedPoint(interaction.hover)
+    if (hover) drawRing(context, hover.point, hover.radius)
   }
   /** Кольцо под пасечником: каждый кадр по его текущей позиции, под фигурами актёров. */
   function drawKeeperSelection() {

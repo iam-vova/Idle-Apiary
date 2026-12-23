@@ -7,7 +7,7 @@ import { groupTitle, UPGRADE_GROUPS, type UpgradeAction, type UpgradeCard } from
 import { useLocale } from '../../composables/useLocale'
 
 const props = defineProps<{ cards: UpgradeCard[]; coins: number; ready: boolean }>()
-defineEmits<{ open: [action: UpgradeAction]; buy: [action: UpgradeAction] }>()
+defineEmits<{ open: [action: UpgradeAction]; buy: [action: UpgradeAction]; hover: [action: UpgradeAction | null] }>()
 const { t } = useLocale()
 
 const groups = computed(() =>
@@ -27,7 +27,14 @@ const groups = computed(() =>
     </div>
     <section v-for="group in groups" :key="group.id" class="upgrade-list__group">
       <h3 class="game-panel__label">{{ group.title }}</h3>
-      <article v-for="card in group.cards" :key="card.key" class="upgrade-list__card">
+      <!-- наведение на карточку подсвечивает её постройку на карте -->
+      <article
+        v-for="card in group.cards"
+        :key="card.key"
+        class="upgrade-list__card"
+        @mouseenter="$emit('hover', card.target)"
+        @mouseleave="$emit('hover', null)"
+      >
         <button
           class="upgrade-list__head"
           :aria-label="t('hud.upgradeList.show', { title: card.title })"

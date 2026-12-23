@@ -34,6 +34,7 @@ defineEmits<{
   close: []
   open: [action: UpgradeAction]
   upgrade: [action: UpgradeAction]
+  hover: [action: UpgradeAction | null]
   goals: []
 }>()
 
@@ -105,6 +106,7 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
         :ready="ready"
         @open="$emit('open', $event)"
         @buy="$emit('upgrade', $event)"
+        @hover="$emit('hover', $event)"
       />
       <template v-else>
         <RowButton

@@ -345,6 +345,17 @@ function openShop(tab: 'build' | 'upgrades') {
   shopTab.value = tab
 }
 /** Строка улучшения: камера к постройке и её панель (покупка — в самой панели или кнопкой с ценой). */
+/** Постройка под карточкой магазина, на которую навели: подсвечена на карте кольцом, как выбранная. */
+const hovered = ref<SceneSelection | null>(null)
+function hoverUpgrade(action: UpgradeAction | null) {
+  hovered.value = !action
+    ? null
+    : action.kind === 'hive' || action.kind === 'bee'
+      ? { kind: 'hive', id: action.hiveId }
+      : action.kind === 'bed'
+        ? { kind: 'flower', id: action.bedId }
+        : { kind: action.kind === 'statueMelter' ? 'extractor' : action.kind }
+}
 function openUpgrade(action: UpgradeAction) {
   const game = session.game
   if (action.kind === 'hive' || action.kind === 'bee') {
@@ -371,6 +382,7 @@ const buildUnavailable = computed(() => {
 })
 /** Справа две карточки: магазин (под его кнопками) и отдельно — выбранный объект. */
 const shopOpen = computed(() => buildMenu.value || building.value)
+watch(shopOpen, (open) => open || (hovered.value = null))
 const objectOpen = computed(() => panelOpen.value && !shopOpen.value)
 const panelOpen = computed(
   () => buildMenu.value || building.value || jarOpen.value || (!!selected.value && selected.value.kind !== 'site'),
@@ -875,6 +887,7 @@ function syncProduction() {
 function syncInteraction() {
   scene?.setInteraction({
     selection: selected.value,
+    hover: hovered.value,
     building: building.value,
     siteChosen: siteChosen.value,
     buildKind: buildKind.value,
@@ -925,7 +938,7 @@ function commit() {
   syncInteraction()
   persist()
 }
-watch([selected, building, siteChosen, buildKind, revision], syncInteraction)
+watch([selected, hovered, building, siteChosen, buildKind, revision], syncInteraction)
 
 // --- Сохранение ---
 let resetting = false
@@ -2324,6 +2337,7 @@ onBeforeUnmount(() => {
             @pick="openBuild"
             @open="openUpgrade"
             @upgrade="act"
+            @hover="hoverUpgrade"
             @confirm="confirmBuild"
             @close="closePanel"
             @goals="openGoals"
