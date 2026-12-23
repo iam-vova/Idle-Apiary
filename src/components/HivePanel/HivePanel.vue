@@ -9,7 +9,7 @@ import { perMinute, type FarmView } from '../../view-models/blender-farm'
 import type { TutorialHint } from '../../view-models/blender-hint'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
-import { hiveUpgradeStats } from '../../view-models/upgrade-offers'
+import { hiveChips, hiveUpgradeStats } from '../../view-models/upgrade-offers'
 import { useLocale } from '../../composables/useLocale'
 
 const props = withDefaults(
@@ -206,6 +206,7 @@ onBeforeUnmount(() => clearTimeout(adviceTimer))
         v-if="farm.hiveUpgrade !== null"
         :title="t('hive.panel.nextLevel', { n: String(farm.level + 1) })"
         :text="locked ?? upgradeText"
+        :chips="locked ? undefined : hiveChips(farm)"
         :price="farm.hiveUpgrade"
         :locked="!!locked"
         :warning="farm.hiveUpgradeBlock && !locked ? needText(farm.hiveUpgradeBlock) : undefined"

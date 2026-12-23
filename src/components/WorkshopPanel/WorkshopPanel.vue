@@ -7,7 +7,7 @@ import { BUILDING_ICONS } from '../../services/building-icons'
 import { perMinute, type FarmView } from '../../view-models/blender-farm'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
-import { workshopUpgradeStats } from '../../view-models/upgrade-offers'
+import { workshopChips, workshopUpgradeStats } from '../../view-models/upgrade-offers'
 import { formatNumber } from '../../i18n'
 import { useLocale } from '../../composables/useLocale'
 
@@ -96,6 +96,7 @@ const pips = computed(() => ({
         v-if="price !== null"
         :title="extractor ? t('hud.upgrades.rows.extractor') : t('hud.upgrades.rows.shop')"
         :text="locked ?? nextEffect"
+        :chips="locked ? undefined : workshopChips(farm, extractor ? 'extractor' : 'shop')"
         :price="price"
         :locked="!!locked"
         :disabled="!ready || !!locked || farm.coins < price"

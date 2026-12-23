@@ -43,7 +43,6 @@ export const orders: Messages['orders'] = {
     stage: 'Adım {step} / 3',
     collectedLabel: 'Sipariş için toplanan',
     collected: 'Toplanan: {collected} / {amount}',
-    collectedDone: 'Sipariş hazır',
     payAfter: 'teslimde',
     decline: 'Reddet',
     queueLabel: 'Sipariş sırası',

@@ -24,29 +24,33 @@ const seconds = (a: number, b: number) => t('hud.upgrades.minutes', { from: minu
 export interface StatChip {
   /** Модификатор game-icon. */
   icon: string
-  text: string
+  /** Было и станет — в магазине «станет» выделено цветом. */
+  from: string
+  to: string
   title: string
 }
 const grow = (icon: string, name: string, from: number, to: number): StatChip => ({
   icon,
-  text: `${from}→${to}`,
+  from: String(from),
+  to: String(to),
   title: change(name, from, to),
 })
 const factor = (icon: string, name: string, from: number | null, to: number | null): StatChip => ({
   icon,
-  text: `${times(from)}→${times(to)}`,
+  from: times(from),
+  to: times(to),
   title: change(name, times(from), times(to)),
 })
-const hiveChips = (farm: FarmView): StatChip[] =>
+export const hiveChips = (farm: FarmView): StatChip[] =>
   farm.nextCrewMax === null
     ? []
     : [
-        grow('bee', t('hud.upgrades.stats.crewMax'), farm.crewMax, farm.nextCrewMax),
+        grow('hive-bees', t('hud.upgrades.stats.crewMax'), farm.crewMax, farm.nextCrewMax),
         // Склад мёда после лавки не нужен: мёд сразу уходит в заказ или на продажу.
         ...(farm.shopOwned ? [] : [grow('jar', t('hud.upgrades.stats.honeyMax'), farm.honeyMax, farm.nextHoneyMax!)]),
-        factor('up-hive', t('hud.upgrades.stats.processing'), farm.hiveSpeed, farm.nextHiveSpeed),
+        factor('jar-gear', t('hud.upgrades.stats.processing'), farm.hiveSpeed, farm.nextHiveSpeed),
       ]
-const bedChips = (farm: FarmView): StatChip[] =>
+export const bedChips = (farm: FarmView): StatChip[] =>
   farm.nextFlowerMax === null
     ? []
     : [
@@ -54,7 +58,7 @@ const bedChips = (farm: FarmView): StatChip[] =>
         grow('flower', t('hud.upgrades.stats.nectarMax'), farm.flowerMax, farm.nextFlowerMax),
         grow('bee', t('hud.upgrades.stats.beeSlots'), farm.flowerSlots, farm.nextFlowerSlots!),
       ]
-const workshopChips = (farm: FarmView, kind: 'extractor' | 'shop'): StatChip[] =>
+export const workshopChips = (farm: FarmView, kind: 'extractor' | 'shop'): StatChip[] =>
   kind === 'extractor'
     ? farm.extractorNextSpeed === null
       ? []
@@ -150,7 +154,8 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
         chips: [
           {
             icon: 'up-bee',
-            text: `${farm.crew}→${farm.crew + 1}`,
+            from: String(farm.crew),
+            to: String(farm.crew + 1),
             title: change(t('hud.upgrades.stats.gatherers'), farm.crew, farm.crew + 1),
           },
         ],

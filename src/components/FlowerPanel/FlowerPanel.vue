@@ -11,7 +11,7 @@ import { formatDuration } from '../../view-models/slice-orders'
 import { minutes } from '../../view-models/upgrade-offers'
 import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
-import { bedUpgradeStats } from '../../view-models/upgrade-offers'
+import { bedChips, bedUpgradeStats } from '../../view-models/upgrade-offers'
 import { fixed } from '../../view-models/melter-view'
 import { CONFIG } from '../../game/model/config'
 import { useLocale } from '../../composables/useLocale'
@@ -109,6 +109,7 @@ const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n'))
         <RowButton
           :title="t('hive.flower.upgrade')"
           :text="locked ?? upgradeText"
+          :chips="locked ? undefined : bedChips(farm)"
           :price="farm.bedUpgrade"
           :locked="!!locked"
           :warning="farm.bedUpgradeBlock && !locked ? needText(farm.bedUpgradeBlock) : undefined"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { StatChip } from '../../view-models/upgrade-offers'
 import { coins } from '../../view-models/blender-farm'
 // Булевы пропсы Vue без значения по умолчанию превращаются в false: цену показываем, пока её явно не скрыли.
 withDefaults(
@@ -17,6 +18,8 @@ withDefaults(
     hint?: boolean
     /** Закрыто до главы или отметки цели: вместо цены замок. */
     locked?: boolean
+    /** Характеристики со значками (как в магазине) — вместо text, строкой на каждую. */
+    chips?: StatChip[]
   }>(),
   { showPrice: true },
 )
@@ -29,7 +32,15 @@ withDefaults(
       <b>{{ title }}</b>
       <small>
         <slot name="text">
-          <span v-for="line in text.split('\n')" :key="line">{{ line }}</span>
+          <template v-if="chips?.length">
+            <span v-for="chip in chips" :key="chip.title" class="row-button__chip">
+              <i class="game-icon" :class="`game-icon--${chip.icon}`" aria-hidden="true"></i>
+              {{ chip.title }}
+            </span>
+          </template>
+          <template v-else>
+            <span v-for="line in text.split('\n')" :key="line">{{ line }}</span>
+          </template>
         </slot>
       </small>
       <em v-if="warning">{{ warning }}</em>

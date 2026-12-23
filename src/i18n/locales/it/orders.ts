@@ -43,7 +43,6 @@ export const orders: Messages['orders'] = {
     stage: 'Fase {step} di 3',
     collectedLabel: 'Raccolto per l’ordine',
     collected: '{collected} di {amount} raccolti',
-    collectedDone: 'Ordine completo',
     payAfter: 'alla consegna',
     decline: 'Rifiuta',
     queueLabel: 'Coda degli ordini',

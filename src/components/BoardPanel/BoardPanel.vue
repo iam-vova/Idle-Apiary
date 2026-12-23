@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BUILDING_HELP } from '../../services/building-help'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { GOODS_ICONS } from '../../services/goods-icons'
 import { coins, type TradeView } from '../../view-models/blender-farm'
@@ -42,7 +42,25 @@ const pips = computed(() =>
 /** «1:20» до прихода покупателя. */
 const waitText = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
 /** Свободные предложения первыми, покупатели ещё в пути — после них. */
-const offers = computed(() => [...props.trade.offers].sort((a, b) => Number(a.wait > 0) - Number(b.wait > 0)))
+// Порядок запоминаем: карточка, у которой кончился таймер, остаётся на месте и не прыгает под пальцем.
+// Новые свободные встают перед ожидающими, новые ожидающие — в конец.
+const order = ref<number[]>([])
+watch(
+  () => props.trade.offers.map((o) => o.id).join(),
+  () => {
+    const ids = new Set(props.trade.offers.map((o) => o.id))
+    const kept = order.value.filter((id) => ids.has(id))
+    for (const o of props.trade.offers)
+      if (!kept.includes(o.id)) {
+        const firstWaiting = kept.findIndex((id) => (props.trade.offers.find((x) => x.id === id)?.wait ?? 0) > 0)
+        if (o.wait > 0 || firstWaiting < 0) kept.push(o.id)
+        else kept.splice(firstWaiting, 0, o.id)
+      }
+    order.value = kept
+  },
+  { immediate: true },
+)
+const offers = computed(() => order.value.map((id) => props.trade.offers.find((o) => o.id === id)!).filter(Boolean))
 /** Предложения видны, когда доска свободна или можно взять заказ в очередь. */
 const showOffers = computed(
   () => props.trade.owned && !props.trade.pending && (!props.trade.active || props.trade.canQueue),
@@ -91,13 +109,9 @@ const showOffers = computed(
               {{ row.got }} / {{ row.want }}
             </span>
           </p>
-          <!-- собрано — вместо полосы короткая зелёная отметка -->
-          <p v-if="trade.active.collected >= trade.active.amount" class="board-panel__ready">
-            <i class="game-icon game-icon--check" aria-hidden="true"></i>
-            {{ t('orders.board.collectedDone') }}
-          </p>
+          <!-- полоса — только пока идёт сбор: при упаковке и передаче этап виден в строке этапов -->
           <div
-            v-else
+            v-if="trade.phase === 'gathering'"
             class="game-bar"
             role="progressbar"
             :aria-label="t('orders.board.collectedLabel')"
@@ -125,7 +139,7 @@ const showOffers = computed(
               <small>{{ t('orders.board.payAfter') }}</small>
             </p>
             <!-- отказ — тихая текстовая кнопка внутри карточки, пока заказ собирается -->
-            <button v-if="trade.phase === 'gathering'" class="board-panel__decline" @click="$emit('cancel')">
+            <button v-if="trade.phase === 'gathering'" class="board-panel__quiet" @click="$emit('cancel')">
               {{ t('orders.board.decline') }}
             </button>
           </footer>
@@ -134,9 +148,17 @@ const showOffers = computed(
 
       <section v-if="trade.queued.length" class="board-panel__queue" :aria-label="t('orders.board.queueLabel')">
         <h3 class="game-panel__label">{{ t('orders.board.queue') }}</h3>
-        <article v-for="order in trade.queued" :key="order.id" class="board-panel__offer">
+        <!-- очередь выполняется по порядку: номер перед покупателем -->
+        <article
+          v-for="(order, i) in trade.queued"
+          :key="order.id"
+          class="board-panel__offer board-panel__offer--queued"
+        >
           <div class="board-panel__offer-body">
-            <h3>{{ order.customer }}</h3>
+            <h3>
+              <span class="board-panel__turn">{{ i + 1 }}</span>
+              {{ order.customer }}
+            </h3>
             <p v-for="row in order.rows" :key="row.variety" class="board-panel__want">
               <img v-if="row.wax" class="board-panel__good" :src="GOODS_ICONS[row.wax]" alt="" />
               <i v-else class="game-icon" :class="`game-icon--honey-${row.variety}`" aria-hidden="true"></i>
@@ -149,7 +171,7 @@ const showOffers = computed(
               {{ coins(order.reward) }}
             </p>
             <button
-              class="game-button game-button--plain game-button--small"
+              class="board-panel__quiet"
               :aria-label="t('orders.board.unqueueLabel', { customer: order.customer })"
               @click="$emit('drop', order.id)"
             >

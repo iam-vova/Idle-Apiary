@@ -61,7 +61,8 @@ const groups = computed(() =>
             <span v-if="row.chips" class="upgrade-list__chips">
               <span v-for="chip in row.chips" :key="chip.icon + chip.title" :title="chip.title">
                 <i class="game-icon" :class="`game-icon--${chip.icon}`" aria-hidden="true"></i>
-                {{ chip.text }}
+                {{ chip.from }}→
+                <b>{{ chip.to }}</b>
               </span>
             </span>
             <template v-else>

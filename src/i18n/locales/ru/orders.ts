@@ -46,7 +46,6 @@ export const orders = {
     stage: 'Этап {step} из 3',
     collectedLabel: 'Собрано для заказа',
     collected: 'Собрано {collected} из {amount}',
-    collectedDone: 'Заказ собран',
     payAfter: 'после передачи',
     decline: 'Отказаться',
     queueLabel: 'Очередь заказов',

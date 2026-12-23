@@ -56,6 +56,17 @@
     small > span {
       display: block;
     }
+    // строка со значком характеристики — тем же, что в магазине улучшений
+    .row-button__chip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      .game-icon {
+        flex: none;
+        width: 16px;
+        height: 16px;
+      }
+    }
     em {
       font-size: 12px;
       font-weight: 800;
