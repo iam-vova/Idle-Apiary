@@ -26,7 +26,10 @@ withDefaults(
 </script>
 
 <template>
-  <button class="row-button game-button" :class="{ 'row-button--picked': picked, 'game-button--hint': hint }">
+  <button
+    class="row-button game-button"
+    :class="{ 'row-button--picked': picked, 'game-button--hint': hint, 'row-button--chips': chips?.length }"
+  >
     <slot />
     <span class="row-button__text">
       <b>{{ title }}</b>
@@ -35,7 +38,8 @@ withDefaults(
           <template v-if="chips?.length">
             <span v-for="chip in chips" :key="chip.title" class="row-button__chip">
               <i class="game-icon" :class="`game-icon--${chip.icon}`" aria-hidden="true"></i>
-              {{ chip.title }}
+              <span class="row-button__chip-name">{{ chip.name }}</span>
+              <span class="row-button__chip-value">{{ chip.from }} → {{ chip.to }}</span>
             </span>
           </template>
           <template v-else>

@@ -24,6 +24,8 @@ const seconds = (a: number, b: number) => t('hud.upgrades.minutes', { from: minu
 export interface StatChip {
   /** Модификатор game-icon. */
   icon: string
+  /** Название характеристики (панели построек: слева, значение — справа). */
+  name: string
   /** Было и станет — в магазине «станет» выделено цветом. */
   from: string
   to: string
@@ -31,12 +33,14 @@ export interface StatChip {
 }
 const grow = (icon: string, name: string, from: number, to: number): StatChip => ({
   icon,
+  name,
   from: String(from),
   to: String(to),
   title: change(name, from, to),
 })
 const factor = (icon: string, name: string, from: number | null, to: number | null): StatChip => ({
   icon,
+  name,
   from: times(from),
   to: times(to),
   title: change(name, times(from), times(to)),
@@ -47,22 +51,24 @@ export const hiveChips = (farm: FarmView): StatChip[] =>
     : [
         grow('stat-capacity', t('hud.upgrades.stats.crewMax'), farm.crewMax, farm.nextCrewMax),
         // Склад мёда после лавки не нужен: мёд сразу уходит в заказ или на продажу.
-        ...(farm.shopOwned ? [] : [grow('jar', t('hud.upgrades.stats.honeyMax'), farm.honeyMax, farm.nextHoneyMax!)]),
+        ...(farm.shopOwned
+          ? []
+          : [grow('stat-honey', t('hud.upgrades.stats.honeyMax'), farm.honeyMax, farm.nextHoneyMax!)]),
         factor('stat-processing', t('hud.upgrades.stats.processing'), farm.hiveSpeed, farm.nextHiveSpeed),
       ]
 export const bedChips = (farm: FarmView): StatChip[] =>
   farm.nextFlowerMax === null
     ? []
     : [
-        grow('drop', t('hud.upgrades.stats.nectarPerMin'), farm.flowerRegen, farm.nextFlowerRegen!),
-        grow('flower', t('hud.upgrades.stats.nectarMax'), farm.flowerMax, farm.nextFlowerMax),
-        grow('bee', t('hud.upgrades.stats.beeSlots'), farm.flowerSlots, farm.nextFlowerSlots!),
+        grow('stat-nectar-rate', t('hud.upgrades.stats.nectarPerMin'), farm.flowerRegen, farm.nextFlowerRegen!),
+        grow('stat-nectar-max', t('hud.upgrades.stats.nectarMax'), farm.flowerMax, farm.nextFlowerMax),
+        grow('stat-slots', t('hud.upgrades.stats.beeSlots'), farm.flowerSlots, farm.nextFlowerSlots!),
       ]
 export const workshopChips = (farm: FarmView, kind: 'extractor' | 'shop'): StatChip[] =>
   kind === 'extractor'
     ? farm.extractorNextSpeed === null
       ? []
-      : [factor('crank', t('hud.upgrades.stats.extractorSpeed'), farm.extractorSpeed, farm.extractorNextSpeed)]
+      : [factor('stat-extractor', t('hud.upgrades.stats.extractorSpeed'), farm.extractorSpeed, farm.extractorNextSpeed)]
     : farm.shopNextPriceMultiplier === null
       ? []
       : [
@@ -161,6 +167,7 @@ export function upgradeCards(trade: Homestead, festival: boolean, caps?: Upgrade
         chips: [
           {
             icon: 'stat-bee',
+            name: t('hud.upgrades.stats.gatherers'),
             from: String(farm.crew),
             to: String(farm.crew + 1),
             title: change(t('hud.upgrades.stats.gatherers'), farm.crew, farm.crew + 1),

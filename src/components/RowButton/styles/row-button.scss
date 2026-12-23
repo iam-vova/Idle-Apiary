@@ -30,6 +30,21 @@
   &:disabled &__price {
     background: #8a7658;
   }
+  // характеристики значками — крупный значок слева не нужен, место отдано строкам
+  &--chips > .game-icon,
+  &--chips > img {
+    display: none;
+  }
+  &__chip-name {
+    flex: 1;
+    min-width: 0;
+  }
+  &__chip-value {
+    flex: none;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
   &--picked {
     color: #2c3d18;
     background: #e3f0cf;
@@ -56,11 +71,12 @@
     small > span {
       display: block;
     }
-    // строка со значком характеристики — тем же, что в магазине улучшений
+    // строка характеристики: значок (как в магазине), название слева, «было → станет» справа
     .row-button__chip {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
+      padding: 1px 0;
       .game-icon {
         flex: none;
         width: 20px;
