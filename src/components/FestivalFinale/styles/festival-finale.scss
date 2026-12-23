@@ -93,6 +93,15 @@
   &__lead {
     margin: 0;
   }
+  // шапка: праздник, заголовок и строка о завершении истории
+  &__head {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    width: 100%;
+  }
   &__body {
     display: grid;
     flex: 0 1 auto;
@@ -143,6 +152,7 @@
     &__done {
       font-size: 15px;
     }
+    &__head,
     &__body {
       gap: 9px;
     }
@@ -292,6 +302,37 @@
     margin: 0;
     font-size: 13px;
     opacity: 0.8;
+  }
+  // альбомный телефон (широко и низко): две колонки — слева праздник и заголовок, справа итоги, кнопки в ряд
+  @media (orientation: landscape) and (max-height: 560px) {
+    &__card {
+      display: grid;
+      grid-template-areas:
+        'head body'
+        'actions actions';
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      column-gap: 18px;
+      align-items: center;
+      width: min(760px, 100%);
+      padding: 14px 18px;
+    }
+    &__head {
+      grid-area: head;
+      align-self: center;
+    }
+    &__body {
+      grid-area: body;
+      align-self: stretch;
+      align-content: safe center;
+    }
+    &__actions {
+      grid-area: actions;
+      grid-template-columns: 1fr 1fr;
+    }
+    &__lead {
+      display: none;
+    }
   }
 }
 

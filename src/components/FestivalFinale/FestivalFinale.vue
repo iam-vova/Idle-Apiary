@@ -86,16 +86,18 @@ onMounted(() => dialog.value?.focus())
       ></i>
     </div>
     <section ref="dialog" class="festival-finale__card" tabindex="-1">
-      <!-- праздник: гирлянда, площадка фестиваля и кубок -->
-      <div class="festival-finale__hero" aria-hidden="true">
-        <span class="festival-finale__garland">
-          <i v-for="k in 11" :key="k" :style="{ background: FLAGS[k % FLAGS.length] }"></i>
-        </span>
-        <img class="festival-finale__stage" :src="festivalIcon" alt="" />
-        <i class="game-icon game-icon--trophy festival-finale__cup"></i>
-      </div>
-      <h2 id="festival-finale-title" class="festival-finale__title">{{ t('misc.festival.finaleTitle') }}</h2>
-      <p class="festival-finale__done">{{ t('misc.festival.creditsDone') }}</p>
+      <header class="festival-finale__head">
+        <!-- праздник: гирлянда, площадка фестиваля и кубок -->
+        <div class="festival-finale__hero" aria-hidden="true">
+          <span class="festival-finale__garland">
+            <i v-for="k in 11" :key="k" :style="{ background: FLAGS[k % FLAGS.length] }"></i>
+          </span>
+          <img class="festival-finale__stage" :src="festivalIcon" alt="" />
+          <i class="game-icon game-icon--trophy festival-finale__cup"></i>
+        </div>
+        <h2 id="festival-finale-title" class="festival-finale__title">{{ t('misc.festival.finaleTitle') }}</h2>
+        <p class="festival-finale__done">{{ t('misc.festival.creditsDone') }}</p>
+      </header>
       <!-- итоги прокручиваются сами, если окну не хватает высоты; кнопки ниже всегда видны -->
       <div class="festival-finale__body">
         <dl class="festival-finale__highlights">
