@@ -2527,6 +2527,18 @@ export async function createBlenderScene(
           return
         }
       }
+      // Стол упаковки у доски открывает доску, как и сама доска: овал по столу с ящиком
+      if (boardVisible()) {
+        const table = projectPoint({ ...packing.table, z: 0.45 }),
+          m = frame.width / frame.ortho,
+          dx = (x - table.x) / (m * 1.0),
+          dy = (y - table.y) / (m * 0.7)
+        if (dx * dx + dy * dy <= 1) {
+          onSelect({ kind: 'board' })
+          pointer = null
+          return
+        }
+      }
       // Сверху вниз: доска перед всеми, затем постройки от ближних к дальним.
       const candidates: { mask: ReturnType<typeof hitMask>; selection: SceneSelection }[] = []
       for (const item of placed()) {
