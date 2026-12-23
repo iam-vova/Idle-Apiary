@@ -64,11 +64,11 @@ export function stepCrank(c: CrankState, dt: number, hold: boolean) {
 export const crankScore = (c: CrankState) => Math.min(1, c.honey / CRANK_SECONDS)
 /** Ведро от этой доли — «идеально»: полные 90 секунд, без требования 100 % (зона плавает). */
 export const CRANK_PERFECT = 0.9
-/** Ведро от этой доли — «хорошо». */
+/** Ведро от этой доли — «хорошо» (подпись в конце игры). */
 export const CRANK_GOOD = 0.6
 /**
- * Мёда ×2 по результату: обычный — 30 с, хороший (от 60 %) — 45 с, идеальный (от 90 %) — 60 с.
- * Раз в пять минут это в среднем +10…20 % мёда: бонус заметен, но не сокращает игру вдвое.
+ * Мёда ×2 по результату, плавно: пустое ведро — 30 с, дальше каждая доля ведра добавляет секунды,
+ * от 90 % — 60 с. Раз в пять минут это в среднем +10…20 % мёда: бонус заметен, но не сокращает игру вдвое.
  * Не начал (закрыл окно до первого нажатия) — награды нет вовсе: таймер идёт только с нажатия.
  */
-export const crankBoostSec = (score: number) => (score >= CRANK_PERFECT ? 60 : score >= CRANK_GOOD ? 45 : 30)
+export const crankBoostSec = (score: number) => Math.round(30 + 30 * Math.min(1, Math.max(0, score) / CRANK_PERFECT))
