@@ -58,7 +58,10 @@ const { t } = useLocale()
             <span class="melter-panel__recipe">
               <img :src="RAW_ICONS.wax" :alt="t('hive.melter.wax')" :title="t('hive.melter.waxPerItem')" />
               {{ g.wax }}
-              <span class="melter-panel__time">{{ t('hive.melter.castTime', { sec: String(g.time) }) }}</span>
+              <span class="melter-panel__time">
+                <i class="game-icon game-icon--stat-time" aria-hidden="true"></i>
+                {{ t('hive.melter.castTime', { sec: String(g.time) }) }}
+              </span>
             </span>
             <span
               class="game-bar game-bar--thin melter-panel__cast"
@@ -79,17 +82,20 @@ const { t } = useLocale()
         v-if="melter.upgrade"
         :title="melter.upgrade.title"
         text=""
+        :chips="
+          melter.upgrade.lines.map((l) => ({
+            icon: 'stat-wax-yield',
+            name: l.label,
+            from: String(l.from),
+            to: String(l.to),
+            title: `${l.label}: ${l.from} → ${l.to}`,
+          }))
+        "
         :price="melter.upgrade.price"
         :disabled="!ready || coins < melter.upgrade.price"
         @click="$emit('upgrade')"
       >
         <img :src="MELTER_UPGRADE_ICONS[melter.upgrade.icon]" alt="" />
-        <template #text>
-          <span v-for="line in melter.upgrade.lines" :key="line.label">
-            {{ line.label }}: {{ line.from }} →
-            <strong class="melter-panel__new">{{ line.to }}</strong>
-          </span>
-        </template>
       </RowButton>
     </div>
   </div>

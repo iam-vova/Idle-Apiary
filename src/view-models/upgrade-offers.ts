@@ -1,13 +1,14 @@
 import { CONFIG, type Variety } from '../game/model/config'
 import { bedKey, extractorKey, hiveKey, shopKey, type LookKind } from '../game/model/look-keys'
 import type { Homestead } from '../game/slice/homestead'
-import { formatNumber, getLocale, t } from '../i18n'
+import { formatNumber, t } from '../i18n'
 import { farmView, type FarmView } from './blender-farm'
 import { statueMelterView } from './statue-view'
 import { melterView } from './melter-view'
 
 // Десятичный разделитель по языку: «×1,5» в русском, «×1.5» в английском.
-const times = (v: number | null) => `×${getLocale() === 'ru' ? String(v).replace('.', ',') : String(v)}`
+// множитель по правилам языка: «×2,25» в русском и немецком, «×2.25» в английском
+const times = (v: number | null) => `×${v === null ? '' : formatNumber(v, { maximumFractionDigits: 2 })}`
 
 // Неразрывные пробелы вокруг стрелки: «было → станет» не разрывается при переносе строки.
 const change = (name: string, from: number | string, to: number | string) => `${name}: ${from}\u00a0→\u00a0${to}`

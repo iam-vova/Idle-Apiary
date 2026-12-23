@@ -2,10 +2,11 @@ import { combYield, MELTER_RULES, melterPrice, meltRate, nextWaxGood, WAX_GOODS 
 import { CONFIG, type Config } from '../game/model/config'
 import { hiveThroughput } from './hive-status'
 import type { GameState, WaxGood } from '../game/model/state'
-import { getLocale, t, type MessageKey } from '../i18n'
+import { formatNumber, t, type MessageKey } from '../i18n'
 
 /** Число с одной десятой: в русском — с запятой. */
-export const fixed = (n: number) => (getLocale() === 'ru' ? String(n).replace('.', ',') : String(n))
+/** Дробное число по правилам языка: «0,25» в русском и немецком, «0.25» в английском. */
+export const fixed = (n: number) => formatNumber(n, { maximumFractionDigits: 2 })
 
 /** Названия уровней воскоплавки — по порядку MELTER_TITLES ядра. */
 const MELTER_TITLE_KEYS = [

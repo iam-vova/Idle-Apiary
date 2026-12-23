@@ -39,7 +39,10 @@ withDefaults(
             <span v-for="chip in chips" :key="chip.title" class="row-button__chip">
               <i class="game-icon" :class="`game-icon--${chip.icon}`" aria-hidden="true"></i>
               <span class="row-button__chip-name">{{ chip.name }}</span>
-              <span class="row-button__chip-value">{{ chip.from }} → {{ chip.to }}</span>
+              <span class="row-button__chip-value">
+                {{ chip.from }} →
+                <strong>{{ chip.to }}</strong>
+              </span>
             </span>
           </template>
           <template v-else>

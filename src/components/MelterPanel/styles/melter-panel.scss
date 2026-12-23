@@ -44,9 +44,16 @@
     }
   }
   &__time {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
     margin-left: 10px;
     font-weight: 600;
     color: #8a6a47;
+    .game-icon {
+      width: 16px;
+      height: 16px;
+    }
   }
   &__stock {
     flex: none;
@@ -60,9 +67,5 @@
   // набирается воск на изделие — янтарная полоска; отливка — обычная
   &__cast--wax .game-bar__fill {
     background: #e0a43a;
-  }
-  &__new {
-    font-weight: 800;
-    color: #3f7a1e;
   }
 }

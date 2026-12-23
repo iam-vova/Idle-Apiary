@@ -55,12 +55,20 @@ const pips = computed(() => ({
       <!-- что делает постройка — в «?»; здесь только цифры -->
       <div class="game-panel__chips">
         <div>
-          <i class="game-icon" :class="extractor ? 'game-icon--crank' : 'game-icon--shop'" aria-hidden="true"></i>
+          <i
+            class="game-icon"
+            :class="extractor ? 'game-icon--stat-extractor' : 'game-icon--stat-price'"
+            aria-hidden="true"
+          ></i>
           <b>×{{ formatNumber(extractor ? farm.extractorSpeed : farm.shopPriceMultiplier) }}</b>
           <small>{{ extractor ? t('buildings.workshop.extractorStat') : t('buildings.workshop.shopStat') }}</small>
         </div>
         <div>
-          <i class="game-icon" :class="extractor ? 'game-icon--jar' : 'game-icon--coin'" aria-hidden="true"></i>
+          <i
+            class="game-icon"
+            :class="extractor ? 'game-icon--stat-honey' : 'game-icon--stat-income'"
+            aria-hidden="true"
+          ></i>
           <b>{{ extractor ? perMinute(farm.farmHoneyPerMin) : formatNumber(Math.round(farm.incomePerMin)) }}</b>
           <small>{{ extractor ? t('buildings.workshop.honeyPerMin') : t('buildings.workshop.incomePerMin') }}</small>
         </div>

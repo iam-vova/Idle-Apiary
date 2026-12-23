@@ -58,12 +58,12 @@ const lockedText = computed(() => t('buildings.well.locked', { unlock: props.unl
     <div class="game-panel__scroll">
       <div class="game-panel__chips">
         <div>
-          <i class="game-icon game-icon--water" aria-hidden="true"></i>
+          <i class="game-icon game-icon--stat-water-time" aria-hidden="true"></i>
           <b>{{ auto ? t('buildings.well.auto') : minutes(duration) }}</b>
           <small>{{ auto ? t('buildings.well.watering') : t('buildings.well.minutesWatering') }}</small>
         </div>
         <div>
-          <i class="game-icon game-icon--flower" aria-hidden="true"></i>
+          <i class="game-icon game-icon--stat-water-all" aria-hidden="true"></i>
           <b>{{ all || auto ? t('buildings.well.bedsAll') : t('buildings.well.bedsOne') }}</b>
           <small>{{ all || auto ? t('buildings.well.bedsAllUnit') : t('buildings.well.bedsOneUnit') }}</small>
         </div>
