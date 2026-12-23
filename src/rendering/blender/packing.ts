@@ -39,8 +39,8 @@ export type TableState = 'bare' | (typeof STATES)[number]
 const STATE_START = 88
 /**
  * Ожидание покупателя: intro кадров пасечник опускает руку на ящик, дальше цикл loop кадров —
- * смотрит на покупателя, машет ему, снова кладёт руку на ящик. rest — кадры цикла, где обе руки на ящике:
- * с них можно начать передачу без скачка позы.
+ * смотрит на покупателя, машет ему, снова кладёт руку на ящик. rest — кадры цикла, где обе руки на ящике
+ * (от rest[0] до конца и от начала до rest[1]): в них он ждёт, а машет один раз — подошедшему покупателю.
  */
 export const WAIT_CLIP = { start: 96, intro: 12, loop: 48, rest: [36, 6] as [number, number] }
 /** Передача: берёт ящик и протягивает покупателю; на кадре handoff ящик у покупателя, потом машет вслед. */
@@ -63,19 +63,38 @@ export const clipSeconds = (clip: PackClip) => PACK_CLIPS[clip].frames / PACKING
 /** Кадр клипа упаковки через time секунд от начала. */
 export const clipFrame = (clip: PackClip, time: number) =>
   Math.max(0, Math.min(PACK_CLIPS[clip].frames - 1, Math.floor(time * PACKING.fps)))
-/** Кадр ожидания (номер в клипе) через time секунд. */
-export function waitFrame(time: number) {
+/** Кадры цикла с руками на ящике подряд (36…47, 0…5): пока покупатель идёт, пасечник ждёт в них, не маша. */
+const REST = [
+  ...Array.from({ length: WAIT_CLIP.loop - WAIT_CLIP.rest[0] }, (_, i) => WAIT_CLIP.rest[0] + i),
+  ...Array.from({ length: WAIT_CLIP.rest[1] }, (_, i) => i),
+]
+/** Взмах — от конца ожидания (кадр rest[1]) до начала (rest[0]): один раз, когда покупатель подошёл. */
+const WAVE = WAIT_CLIP.rest[0] - WAIT_CLIP.rest[1]
+/** Место в ожидании через time секунд: туда-обратно по REST (без взмаха). */
+const restIndex = (f: number) => {
+  const period = 2 * (REST.length - 1),
+    k = (f - WAIT_CLIP.intro) % period
+  return k < REST.length ? k : period - k
+}
+/**
+ * Кадр ожидания (номер в клипе) через time секунд: вступление, потом спокойное ожидание руками на ящике;
+ * wave — секунд с начала взмаха (машет один раз подошедшему покупателю).
+ */
+export function waitFrame(time: number, wave?: number) {
   const f = Math.max(0, Math.floor(time * PACKING.fps))
-  return f < WAIT_CLIP.intro ? f : WAIT_CLIP.intro + ((f - WAIT_CLIP.intro) % WAIT_CLIP.loop)
+  if (f < WAIT_CLIP.intro) return f
+  if (wave !== undefined)
+    return WAIT_CLIP.intro + WAIT_CLIP.rest[1] + Math.min(WAVE, Math.floor(Math.max(0, wave) * PACKING.fps))
+  return WAIT_CLIP.intro + REST[restIndex(f)]!
 }
-/** Обе руки на ящике — можно начинать передачу. */
-export function waitAtRest(time: number) {
-  const f = waitFrame(time)
-  if (f < WAIT_CLIP.intro) return false
-  const u = f - WAIT_CLIP.intro
-  return u >= WAIT_CLIP.rest[0] || u < WAIT_CLIP.rest[1]
+/** Можно начать взмах без скачка позы: ожидание дошло до последних кадров перед взмахом. */
+export function waveReady(time: number) {
+  const f = Math.floor(time * PACKING.fps)
+  return f >= WAIT_CLIP.intro && restIndex(f) >= REST.length - 3
 }
-export const waitCell = (time: number) => WAIT_CLIP.start + waitFrame(time)
+/** Взмах закончен, руки снова на ящике — можно передавать. */
+export const waveDone = (wave: number) => Math.floor(wave * PACKING.fps) >= WAVE
+export const waitCell = (time: number, wave?: number) => WAIT_CLIP.start + waitFrame(time, wave)
 export const giveCell = (frame: number) => GIVE_CLIP.start + Math.max(0, Math.min(GIVE_CLIP.frames - 1, frame))
 
 /**

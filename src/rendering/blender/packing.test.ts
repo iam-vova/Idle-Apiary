@@ -10,9 +10,10 @@ import {
   giveCell,
   packingCell,
   packingSpots,
-  waitAtRest,
   waitCell,
   waitFrame,
+  waveDone,
+  waveReady,
 } from './packing'
 
 describe('стол упаковки', () => {
@@ -39,15 +40,25 @@ describe('стол упаковки', () => {
     expect(clipSeconds('wax')).toBe(4)
     expect(clipFrame('jars', 99)).toBe(39)
   })
-  it('ожидание: вступление один раз, потом цикл; передача — только когда руки на ящике', () => {
+  it('ожидание: вступление, потом спокойно руками на ящике (без взмахов); машет один раз — подошедшему покупателю', () => {
     const at = (frame: number) => (frame + 0.5) / 12
     expect(waitFrame(at(5))).toBe(5)
-    expect(waitFrame(at(12 + 48 + 3))).toBe(15)
     expect(waitCell(at(0))).toBe(WAIT_CLIP.start)
-    expect(waitAtRest(at(5))).toBe(false)
-    expect(waitAtRest(at(12 + 2))).toBe(true)
-    expect(waitAtRest(at(12 + 20))).toBe(false)
-    expect(waitAtRest(at(12 + 40))).toBe(true)
+    // сколько ни жди — только кадры с руками на ящике
+    const [from, to] = WAIT_CLIP.rest
+    for (let f = 12; f < 12 + 200; f++) {
+      const u = waitFrame(at(f)) - 12
+      expect(u >= from || u < to).toBe(true)
+    }
+    // начать взмах можно лишь у его начала, чтобы поза не прыгнула
+    const ready = Array.from({ length: 80 }, (_, f) => f + 12).filter((f) => waveReady(at(f)))
+    expect(ready.length).toBeGreaterThan(0)
+    for (const f of ready) expect(waitFrame(at(f)) - 12).toBeGreaterThanOrEqual(to - 3)
+    // взмах идёт от rest[1] до rest[0] один раз и кончается руками на ящике
+    expect(waitFrame(at(100), 0) - 12).toBe(to)
+    expect(waitFrame(at(100), 99) - 12).toBe(from)
+    expect(waveDone((from - to - 1) / 12)).toBe(false)
+    expect(waveDone((from - to) / 12)).toBe(true)
   })
   it('покупатель перед столом, пасечник за ним', () => {
     const s = packingSpots()

@@ -41,7 +41,8 @@ import {
   gatheringState,
   GIVE_CLIP,
   giveCell,
-  waitAtRest,
+  waveDone,
+  waveReady,
   waitCell,
   packingCell,
   packingSpots,
@@ -928,7 +929,7 @@ export async function createBlenderScene(
      * Стол у доски, секунды сцены: at — взялся за упаковку, wait — ждёт покупателя, give — передаёт ящик,
      * took — покупатель взял его (с этого кадра клип передачи идёт дальше), done — отпустили пасечника.
      */
-    pack?: { clip: PackClip; at?: number; wait?: number; give?: number; took?: number; done?: boolean }
+    pack?: { clip: PackClip; at?: number; wait?: number; wave?: number; give?: number; took?: number; done?: boolean }
   }
   const handoffs = new Map<number, Handoff>()
   type Pack = NonNullable<Handoff['pack']>
@@ -949,15 +950,15 @@ export async function createBlenderScene(
       if (!p || h.over || p.done) continue
       if (p.at === undefined) return packingCell(gatheringState(1))
       if (p.give !== undefined) return giveCell(giveFrame(p))
-      if (p.wait !== undefined) return waitCell(seconds - p.wait)
+      if (p.wait !== undefined) return waitCell(seconds - p.wait, p.wave === undefined ? undefined : seconds - p.wave)
       return packingCell({ clip: p.clip, frame: clipFrame(p.clip, seconds - p.at) })
     }
     const crate = interaction.crate
     return packingCell(crate ? gatheringState(crate.fill) : 'bare')
   }
   /**
-   * Ход пасечника за столом, каждый кадр, пока он там: упаковка → ожидание (машет покупателю) →
-   * передача, когда покупатель подошёл и руки пасечника на ящике. true — отпустить пасечника.
+   * Ход пасечника за столом, каждый кадр, пока он там: упаковка → спокойное ожидание → один взмах подошедшему
+   * покупателю → передача. true — отпустить пасечника.
    */
   function packStep(h: Handoff, p: Pack) {
     if (h.over) return true
@@ -969,9 +970,14 @@ export async function createBlenderScene(
     const v = h.visit?.v
     if (p.give === undefined) {
       p.wait ??= p.at + clipSeconds(p.clip)
-      if (v?.waiting && v.paid && waitAtRest(seconds - p.wait)) {
-        p.give = seconds
-        v.hand()
+      // покупатель подошёл и заплатил: пасечник машет ему один раз и протягивает ящик
+      if (v?.waiting && v.paid) {
+        if (p.wave === undefined) {
+          if (waveReady(seconds - p.wait)) p.wave = seconds
+        } else if (waveDone(seconds - p.wave)) {
+          p.give = seconds
+          v.hand()
+        }
       }
       return false
     }
