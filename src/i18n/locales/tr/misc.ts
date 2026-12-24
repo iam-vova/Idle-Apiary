@@ -253,4 +253,12 @@ export const misc: Messages['misc'] = {
     arrived: 'Nadir bir arı geldi: {name}!',
     settled: '{name} bir kovana yerleşti!',
   },
+  /** Свободная игра: что пасека заработала без игрока. */
+  away: {
+    title: 'Sen yokken',
+    time: 'Yokluk süresi',
+    coins: 'Kazanç',
+    hives: 'Kovanlar balla dolu. Topla!',
+    take: 'Al',
+  },
 }

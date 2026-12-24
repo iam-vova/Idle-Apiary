@@ -253,4 +253,12 @@ export const misc: Messages['misc'] = {
     arrived: 'Eine seltene Biene ist da: {name}!',
     settled: '{name} ist in einen Stock gezogen!',
   },
+  /** Свободная игра: что пасека заработала без игрока. */
+  away: {
+    title: 'Während du weg warst',
+    time: 'Weg für',
+    coins: 'Verdient',
+    hives: 'Die Stöcke sind voller Honig. Ernte ihn!',
+    take: 'Einsammeln',
+  },
 }

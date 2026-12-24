@@ -65,6 +65,9 @@ import BuildPanel from '../BuildPanel/BuildPanel.vue'
 import FlowerPanel from '../FlowerPanel/FlowerPanel.vue'
 import GameTools from '../GameTools/GameTools.vue'
 import BeeBook from '../BeeBook/BeeBook.vue'
+import AwayReport from '../AwayReport/AwayReport.vue'
+import { awayMs, stampAway } from '../../services/away'
+import { awayCoins } from '../../view-models/away'
 import { discoverBee, discoverHoney, loadCollection, type BeeKind } from '../../services/bee-collection'
 import { bookCells, rareCandidates } from '../../view-models/bee-book'
 import type { RareBeeKind } from '../../game/model/state'
@@ -981,6 +984,8 @@ watch([selected, hovered, building, siteChosen, buildKind, revision], syncIntera
 let resetting = false
 function persist() {
   if (!persistence || resetting) return
+  // отметка «игрок здесь»: пока вкладка скрыта, автосохранение её не трогает — иначе отлучка не насчитается
+  if (!document.hidden) stampAway(SCENARIO)
   if (JAR) persistence.persist(encodeJar(session, GOAL))
   else
     persistence.persist(
@@ -1149,7 +1154,15 @@ const rareName = (kind: RareBeeKind) => t(`misc.book.bees.${kind}.name` as Messa
 function rareTick() {
   if (VALLEY_PLAYTEST || rareFlying || session.game.time < rareAt) return
   // в загрузке, катсцене, на итогах, в книге и в скрытой вкладке — не сейчас
-  if (!sceneStarted.value || loadingShown.value || cutscene.value || !!jarFinale.value || bookOpen.value) return
+  if (
+    !sceneStarted.value ||
+    loadingShown.value ||
+    cutscene.value ||
+    !!jarFinale.value ||
+    bookOpen.value ||
+    !!away.value
+  )
+    return
   if (document.hidden) return
   const pool = rareCandidates(session.game)
   // золотая — всегда первой: с неё начинается знакомство с книгой
@@ -1184,6 +1197,33 @@ function catchRare(kind: RareBeeKind) {
   // впервые — страница книги после вспышки; уже знакомая — просто поселилась в улье
   if (first) setTimeout(() => !disposed && openBook(kind), 900)
   else say(t('misc.book.settled', { name: rareName(kind) }))
+}
+// --- Свободная игра: «Пока вас не было» ---
+// После фестиваля (или финала истории) пасека работает и без игрока: вернулся — лавка заработала вполсилы
+// (view-models/away), ульи полны мёда. Игровое время при этом не идёт — рекорды и главы не меняются.
+const away = ref<{ time: string; coins: number } | null>(null)
+let awayChecked = false
+/** Отлучка до этого запуска — снята сразу: первое же автосохранение ставит отметку «игрок здесь». */
+const awayAtLoad = awayMs(SCENARIO)
+const freePlay = () =>
+  JAR ? (GOAL === 'jar' ? jar.value.done : !!session.game.statue?.revealed) : session.homestead.festival === 'done'
+function checkAway(ms = awayMs(SCENARIO)) {
+  if (VALLEY_PLAYTEST || away.value || !freePlay()) return
+  const report = awayCoins(farm.value.incomePerMin, ms)
+  stampAway(SCENARIO)
+  if (!report) return
+  session.game.coins += report.coins
+  session.game.stats.coinsEarned += report.coins
+  for (const hive of session.game.hives) hive.honey = Math.max(hive.honey, honeyCapacity(CONFIG, hive))
+  away.value = { time: formatPlayTime(report.ms), coins: report.coins }
+  revision.value++
+  persist()
+}
+/** Первый кадр сцены после загрузки — проверить отлучку (дальше — при возврате во вкладку). */
+function awayTick() {
+  if (awayChecked || !sceneStarted.value || loadingShown.value || cutscene.value) return
+  awayChecked = true
+  checkAway(awayAtLoad)
 }
 function say(text: string) {
   notice.value = text
@@ -1979,6 +2019,7 @@ function step(now: number) {
   previous = now
   syncProduction()
   rareTick()
+  awayTick()
   // Финиш банки ловится по переходу «не полна → полна» между кадрами, а не внутри кадра: мёд может долиться и по
   // нажатию (сбор рукой), а jar кэшируется по revision — внутри одного кадра переход тогда не виден и праздника не было.
   // Первый кадр только запоминает состояние: полная банка из сохранения праздник не повторяет.
@@ -2106,12 +2147,16 @@ async function mountScene() {
 function onVisibility() {
   previous = null
   tabHidden.value = document.hidden
-  if (document.hidden) persist()
+  if (document.hidden) {
+    persist()
+    stampAway(SCENARIO)
+  } else checkAway()
 }
 onMounted(() => {
   if (sceneStarted.value) void mountScene()
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('pagehide', persist)
+  window.addEventListener('pagehide', () => stampAway(SCENARIO))
   window.addEventListener('keydown', onKey)
   document.addEventListener('click', onButtonClick, true)
   saveTimer = setInterval(persist, 15_000)
@@ -2660,6 +2705,7 @@ onBeforeUnmount(() => {
       @close="achievementsOpen = false"
     />
     <AchievementToast v-if="achievementToasts[0]" :key="achievementToasts[0].id" :achievement="achievementToasts[0]" />
+    <AwayReport v-if="away" v-bind="away" @close="away = null" />
     <BeeBook v-if="bookOpen" :fresh="bookFresh" :guests="bookGuests" @close="closeBook" />
     <JarFinale
       v-if="jarFinale"

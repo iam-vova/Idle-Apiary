@@ -253,4 +253,12 @@ export const misc: Messages['misc'] = {
     arrived: 'Przyleciała rzadka pszczoła: {name}!',
     settled: '{name} zamieszkała w ulu!',
   },
+  /** Свободная игра: что пасека заработала без игрока. */
+  away: {
+    title: 'Gdy cię nie było',
+    time: 'Nie było cię',
+    coins: 'Zarobiono',
+    hives: 'Ule są pełne miodu. Zbierz go!',
+    take: 'Odbierz',
+  },
 }

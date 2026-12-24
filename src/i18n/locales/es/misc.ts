@@ -253,4 +253,12 @@ export const misc: Messages['misc'] = {
     arrived: '¡Ha llegado una abeja rara: {name}!',
     settled: '¡{name} se mudó a una colmena!',
   },
+  /** Свободная игра: что пасека заработала без игрока. */
+  away: {
+    title: 'Mientras no estabas',
+    time: 'Ausente',
+    coins: 'Ganado',
+    hives: 'Las colmenas están llenas de miel. ¡Recógela!',
+    take: 'Recoger',
+  },
 }
