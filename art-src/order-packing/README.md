@@ -6,8 +6,10 @@
 - `newclips.py` — позы: `wait` (12 кадров вступления + цикл 48: смотрит на покупателя, машет) и
   `handover` (30 кадров: протягивает ящик, кадр 13 — ящик у покупателя, машет вслед).
 - `prev.py wait 0 20 …` — быстрый черновой рендер кадров для проверки поз.
-- `full.py` — чистовой рендер всех кадров в Frames/W и Frames/H (400 px/м, как остальные клипы).
+- `rig.py` — замена rig.py комплекта: рука с пятью пальцами (большой и четыре; безымянный и мизинец гнутся вслед за средним).
+- `all.py` — чистовой рендер всех клипов пасечника (J, K, W, H) в Frames (400 px/м), около 14 с на кадр.
+- `full.py` — чистовой рендер только W и H.
 - `deliver.py` — уменьшение до 100 px/м по слоям (как deliver.cjs).
-- `assemble.py` — атлас игры src/assets/blender/packing/packing(-half).webp.
+- `assemble.py` — атлас игры из Out всех клипов (J, K, W, H) и статичных состояний комплекта: src/assets/blender/packing/packing(-half).webp.
 
 Сборка рендерера: `clang++ -O3 -march=native -ffast-math -std=c++20 -pthread trace.cpp -o ray3d -lz`.

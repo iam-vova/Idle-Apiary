@@ -9,8 +9,8 @@ def comp(paths):
     return b
 order=['Shadow','Table','Parcel','Character']
 frames=[]
-for clip,n in (('KeeperJars',40),('Keeper',48)):
-    for i in range(n): frames.append(comp([f'{G}/{clip}/{L}/{i:02d}.png' for L in order]))
+for clip,n in (('J',40),('K',48)):
+    for i in range(n): frames.append(comp([f'/tmp/rig/Out/{clip}/{L}/{i:02d}.png' for L in order]))
 for st in ('TableOnly','Empty','Jars1','Jars2','Jars3','Jars4','Full','Closed'):
     frames.append(comp([f'{G}/Static/{st}/{L}.png' for L in ('Shadow','Table','Parcel')]))
 for clip,n in (('W',60),('H',30)):
