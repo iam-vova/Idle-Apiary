@@ -96,6 +96,7 @@ export const orders: Messages['orders'] = {
     record: 'Yeni rekor!',
     done: '“{name}” hikâyesi tamamlandı!',
     bestLabel: 'Kişisel rekor',
+    toStories: 'Hikâyelere dön',
   },
   jarItems: {
     coins: '+{n} altın',

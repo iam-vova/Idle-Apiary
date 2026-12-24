@@ -96,6 +96,7 @@ export const orders: Messages['orders'] = {
     record: 'Nuovo record!',
     done: 'Storia “{name}” completata!',
     bestLabel: 'Record personale',
+    toStories: 'Alle storie',
   },
   jarItems: {
     coins: '+{n} monete',

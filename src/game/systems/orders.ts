@@ -1,5 +1,5 @@
 import { takeComb } from '../slice/statue'
-import { grantJarRewards } from '../slice/jar'
+import { goalRules, grantJarRewards } from '../slice/jar'
 import { goodValue, isWaxGood } from '../slice/melter'
 import { CONFIG, marketHoneyPrice, VARIETIES, type Config, type Variety } from '../model/config'
 import { emit } from '../commands/events'
@@ -82,9 +82,14 @@ export function collectHoney(state: GameState, hive: Hive, by: 'hand' | 'shop', 
   if (order && toOrder > 0) order.got[v] = (order.got[v] ?? 0) + toOrder
   // «Большая банка»: доля мёда уходит в банку; дробный остаток копится, чтобы 25% от 1 мёда не терялись.
   let toJar = 0
-  if (state.jar) {
+  // полная банка больше не принимает мёд: всё, что не ушло в заказ, продаётся
+  if (state.jar && state.jar.filled < goalRules(state.jar).target) {
     state.jar.carry += (amount - toOrder) * state.jar.share
-    toJar = Math.min(amount - toOrder, Math.floor(state.jar.carry + 1e-9))
+    toJar = Math.min(
+      amount - toOrder,
+      Math.floor(state.jar.carry + 1e-9),
+      goalRules(state.jar).target - state.jar.filled,
+    )
     state.jar.carry -= toJar
     state.jar.filled += toJar
     grantJarRewards(state, cfg)

@@ -20,6 +20,8 @@ const props = defineProps<{
   stats: FinaleStats
   /** Первое окончание фестиваля: кубок появляется, конфетти. Повторное открытие — спокойный экран. */
   first?: boolean
+  /** Все истории пройдены: «К историям» вместо «Новые истории». */
+  allDone?: boolean
 }>()
 defineEmits<{ close: []; stories: [] }>()
 const { t } = useLocale()
@@ -123,7 +125,7 @@ onMounted(() => dialog.value?.focus())
       <footer class="festival-finale__actions">
         <!-- впереди ещё две истории: главное действие — к ним, остаться на пасеке — второстепенное -->
         <button class="game-button game-button--build game-button--wide" @click="$emit('stories')">
-          {{ t('misc.festival.otherStories') }}
+          {{ allDone ? t('orders.jarFinale.toStories') : t('misc.festival.otherStories') }}
         </button>
         <button class="game-button game-button--plain game-button--wide" @click="$emit('close')">
           {{ t('misc.festival.back') }}

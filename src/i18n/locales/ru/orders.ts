@@ -99,6 +99,7 @@ export const orders = {
     record: 'Новый рекорд!',
     done: 'История «{name}» завершена!',
     bestLabel: 'Личный рекорд',
+    toStories: 'К историям',
   },
   /** Награды и открытия большой банки (jar-view). */
   jarItems: {

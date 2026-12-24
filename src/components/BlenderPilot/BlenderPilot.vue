@@ -1337,7 +1337,11 @@ const wellCap = computed(() => {
   }
 })
 /** Банка наполнена: рекорд, праздник у банки и итог. Проверяется в игровом цикле. */
-const jarFinale = ref<{ time: string; best: string; record: boolean } | null>(null)
+// время хранится в миллисекундах и форматируется при показе: на текущем языке, даже если его сменили после финиша
+type GoalResult = { timeMs: number; bestMs?: number; record: boolean }
+const jarFinale = ref<GoalResult | null>(null)
+/** Все три истории пройдены: кнопка итогов ведёт «К историям», а не к «Новым историям». */
+const storiesDone = computed(() => (['apiary', 'jar', 'statue'] as ScenarioId[]).every((id) => records.value[id]))
 function finishJar() {
   sfx.confetti()
   // Банка: финиш — полная банка; полюбоваться ею, потом итоги. Статуя: детали готовы, но финиш — снятие покрывала
@@ -1359,22 +1363,21 @@ function recordGoal() {
   records.value = recordFinish(GOAL, session.elapsedMs)
   if (session.game.jar) session.game.jar.finishedMs = session.elapsedMs
   jarResult = {
-    time: formatPlayTime(session.elapsedMs),
-    best: formatPlayTime(records.value[GOAL]!.bestMs),
+    timeMs: session.elapsedMs,
+    bestMs: records.value[GOAL]!.bestMs,
     record: before === undefined || session.elapsedMs < before,
   }
   checkAchievements()
 }
-let jarResult: { time: string; best: string; record: boolean } | null = null
+let jarResult: GoalResult | null = null
 function showJarFinale() {
   cutscene.value = false
   // итог поверх чистой карты: панель статуи или банки справа закрывается
   closePanel()
-  const best = records.value[GOAL]?.bestMs
   // после перезагрузки итога в памяти нет — время берётся из записанного финиша, а не растущее текущее
   jarFinale.value = jarResult ?? {
-    time: formatPlayTime(session.game.jar?.finishedMs ?? session.elapsedMs),
-    best: best === undefined ? '' : formatPlayTime(best),
+    timeMs: session.game.jar?.finishedMs ?? session.elapsedMs,
+    bestMs: records.value[GOAL]?.bestMs,
     record: false,
   }
 }
@@ -1849,6 +1852,8 @@ function checkpoint() {
   const { board, phase, receipts, festival, festivalStep } = session.homestead
   return `${board}:${boardPending(session.homestead)}:${phase}:${receipts[0]?.id ?? ''}:${festival}:${festivalStep}`
 }
+/** Банка была полной в прошлом кадре (null — ещё ни одного кадра). */
+let jarSeenDone: boolean | null = null
 function step(now: number) {
   if (disposed) return
   const before = checkpoint()
@@ -1856,7 +1861,6 @@ function step(now: number) {
   const festivalBefore = session.homestead.festival
   const festivalStepBefore = session.homestead.festivalStep
   const receiptId = session.homestead.receipts[0]?.id
-  const jarWasDone = JAR && jar.value.done
   // игра стоит по тем же условиям, что видит SDK (gameRunning); document.hidden — сразу, не дожидаясь события
   if (previous !== null && gameRunning.value && !document.hidden) {
     const order = orderSnapshot()
@@ -1887,8 +1891,15 @@ function step(now: number) {
   }
   previous = now
   syncProduction()
-  if (JAR && !jarWasDone && jar.value.done) finishJar()
-  else if (JAR) noteJarUnlock()
+  // Финиш банки ловится по переходу «не полна → полна» между кадрами, а не внутри кадра: мёд может долиться и по
+  // нажатию (сбор рукой), а jar кэшируется по revision — внутри одного кадра переход тогда не виден и праздника не было.
+  // Первый кадр только запоминает состояние: полная банка из сохранения праздник не повторяет.
+  const jarDone = JAR && jarView(session.game, session.homestead.config).done
+  if (jarSeenDone === null) jarSeenDone = jarDone
+  if (JAR && jarDone && !jarSeenDone) {
+    jarSeenDone = true
+    finishJar()
+  } else if (JAR) noteJarUnlock()
   // задания и их награды — только в кампании: у банки и статуи своих заданий нет, а стартовый улей засчитывал бы
   // задание кампании и давал +5 при каждом входе
   if (!JAR && !VALLEY_PLAYTEST && quests.advance(now)) persist()
@@ -2555,12 +2566,22 @@ onBeforeUnmount(() => {
       @close="achievementsOpen = false"
     />
     <AchievementToast v-if="achievementToasts[0]" :key="achievementToasts[0].id" :achievement="achievementToasts[0]" />
-    <JarFinale v-if="jarFinale" v-bind="jarFinale" :statue="jar.statue" @stories="leaveJar" @close="jarFinale = null" />
+    <JarFinale
+      v-if="jarFinale"
+      :time="formatPlayTime(jarFinale.timeMs)"
+      :best="jarFinale.bestMs === undefined ? '' : formatPlayTime(jarFinale.bestMs)"
+      :record="jarFinale.record"
+      :statue="jar.statue"
+      :all-done="storiesDone"
+      @stories="leaveJar"
+      @close="jarFinale = null"
+    />
     <FestivalShow v-if="festivalShow" @end="festivalShowEnd" />
     <FestivalFinale
       v-if="finale"
       :stats="finaleStats"
       :first="finaleFirst"
+      :all-done="storiesDone"
       @close="closeFinale"
       @stories="finaleToStories"
     />

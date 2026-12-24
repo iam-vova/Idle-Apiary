@@ -6,6 +6,7 @@ import { checkInvariants } from '../systems/invariants'
 import { CURRENT_VERSION, parse } from '../save/save'
 import { slotOf } from '../world/slots'
 import { tick } from '../systems/simulation'
+import { JAR_RULES } from '../slice/jar'
 
 const run = (state: ReturnType<typeof initializeGame>, ticks: number) => {
   for (let i = 0; i < ticks; i++) {
@@ -295,5 +296,25 @@ describe('v8 → v9: компактный двор', () => {
     expect(s.flowers.every((f) => f.level === 1 && slotOf(f))).toBe(true)
     expect(s.coins).toBe(coins + 600 + 3 * CONFIG.prices.flower) // роща (4-я поляна) и три клеверные грядки
     expect(checkInvariants(s)).toEqual([])
+  })
+})
+
+describe('полная большая банка', () => {
+  it('мёд больше не льётся в банку, а продаётся весь', () => {
+    const state = initializeGame(0)
+    state.jar = { filled: JAR_RULES.target, share: 0.5, carry: 0, price: 1 } as NonNullable<typeof state.jar>
+    const hive = state.hives[0]!
+    hive.honey = 10
+    expect(harvestHive(state, hive.id)).toBe(10 * CONFIG.honeyPrice)
+    expect(state.jar.filled).toBe(JAR_RULES.target)
+  })
+
+  it('последняя порция доливает банку ровно до краёв, остаток продаётся', () => {
+    const state = initializeGame(0)
+    state.jar = { filled: JAR_RULES.target - 2, share: 1, carry: 0, price: 1 } as NonNullable<typeof state.jar>
+    const hive = state.hives[0]!
+    hive.honey = 10
+    expect(harvestHive(state, hive.id)).toBe(8 * CONFIG.honeyPrice)
+    expect(state.jar.filled).toBe(JAR_RULES.target)
   })
 })

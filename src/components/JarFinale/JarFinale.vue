@@ -8,7 +8,14 @@ import jarArt from '../../assets/finale/jar.webp'
  * Итог истории «Большая банка» или «Восковой шедевр» — в одном стиле с финалом фестиваля:
  * иллюстрация, заголовок, строка о завершении, две плитки (время и личный рекорд) и те же две кнопки.
  */
-const props = defineProps<{ time: string; best: string; record: boolean; statue?: boolean }>()
+const props = defineProps<{
+  time: string
+  best: string
+  record: boolean
+  statue?: boolean
+  /** Все истории пройдены: «К историям» вместо «Новые истории». */
+  allDone?: boolean
+}>()
 defineEmits<{ close: []; stories: [] }>()
 const { t } = useLocale()
 const name = computed(() => (props.statue ? t('orders.jarCard.statue') : t('orders.jarCard.jar')))
@@ -64,7 +71,7 @@ onMounted(() => dialog.value?.focus())
       </dl>
       <footer class="jar-finale__actions">
         <button class="game-button game-button--build game-button--wide" @click="$emit('stories')">
-          {{ t('misc.festival.otherStories') }}
+          {{ allDone ? t('orders.jarFinale.toStories') : t('misc.festival.otherStories') }}
         </button>
         <button class="game-button game-button--plain game-button--wide" @click="$emit('close')">
           {{ t('misc.festival.back') }}
