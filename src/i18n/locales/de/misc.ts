@@ -177,8 +177,36 @@ export const misc: Messages['misc'] = {
     },
     soon: 'Bald',
     bees: {
-      common: { name: 'Waldbiene', about: 'Sammelt Nektar von den Blüten und bringt ihn in den Stock.' },
-      golden: { name: 'Goldbiene', about: 'Bringt bei jedem dritten Flug doppelt so viel Nektar.' },
+      common: {
+        name: 'Waldbiene',
+        about: 'Sammelt Nektar von den Blüten und bringt ihn in den Stock.',
+        hint: 'Lebt von Anfang an in der Imkerei.',
+      },
+      golden: {
+        name: 'Goldbiene',
+        about: 'Bringt bei jedem dritten Flug doppelt so viel Nektar.',
+        hint: 'Kommt in deinen ersten Minuten in der Imkerei.',
+      },
+      scout: {
+        name: 'Späherbiene',
+        about: 'Findet bei jedem vierten Flug Münzen.',
+        hint: 'Taucht auf, wenn die Imkerei ein paar Bestellungen erfüllt hat.',
+      },
+      lavender: {
+        name: 'Lavendelbiene',
+        about: 'Bringt im Lavendelstock jeden zweiten Flug doppelt so viel Nektar.',
+        hint: 'Kommt, wenn es einen Lavendelstock und ein Lavendelbeet gibt.',
+      },
+      buckwheat: {
+        name: 'Buchweizenbiene',
+        about: 'Bringt im Buchweizenstock jeden zweiten Flug doppelt so viel Nektar.',
+        hint: 'Kommt, wenn es einen Buchweizenstock und ein Buchweizenbeet gibt.',
+      },
+      wax: {
+        name: 'Wachsbiene',
+        about: 'Bringt bei jedem dritten Flug eine Wabe für Wachs.',
+        hint: 'Kommt, wenn die Wachsschmelze arbeitet.',
+      },
     },
     found: 'Entdeckt',
     unknown: 'Noch nicht gefunden',
@@ -186,7 +214,7 @@ export const misc: Messages['misc'] = {
     fresh: 'Neuer Fund!',
     all: 'Alle Bienen',
     close: 'Schließen',
-    arrived: 'Eine Goldbiene ist auf einem Blumenbeet gelandet!',
-    settled: 'Die Goldbiene ist in einen Stock gezogen!',
+    arrived: 'Eine seltene Biene ist da: {name}!',
+    settled: '{name} ist in einen Stock gezogen!',
   },
 }

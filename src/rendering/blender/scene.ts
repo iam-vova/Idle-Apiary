@@ -1,6 +1,6 @@
 import cottageUrl from '../../assets/blender/cottage/cottage.webp'
 import { project, type Point3 } from './flight'
-import type { GameState } from '../../game/model/state'
+import type { GameState, RareBeeKind } from '../../game/model/state'
 import { centerOf } from '../../game/world/grid'
 import { honeyJarMeta, honeyJarPage, honeyPose, loadHoneyJar } from '../spine/honey-jar'
 import { loadWaxStatue, statueSkin, waxStatueMeta, waxStatuePage } from '../spine/wax-statue'
@@ -1438,6 +1438,7 @@ export async function createBlenderScene(
     x: number
     y: number
     dir: 'E' | 'W'
+    look: RareLook
     onCatch: (screen: { x: number; y: number }) => void
     onLeave: () => void
   }
@@ -1445,9 +1446,19 @@ export async function createBlenderScene(
   const GOLD_IN = 4,
     GOLD_STAY = 25,
     GOLD_OUT = 4,
-    GOLD_SCALE = 1.9,
-    /** Обычная пчела в золоте: тёмные полоски становятся медовыми, жёлтые — ярче. */
-    GOLD_FILTER = 'sepia(1) saturate(2.6) brightness(1.2) hue-rotate(-6deg)'
+    GOLD_SCALE = 1.9
+  /**
+   * Вид редкой пчелы на карте: та же игровая пчела в своём цвете (filter) и со своим сиянием (glow — r, g, b).
+   * Золотая: тёмные полоски становятся медовыми, жёлтые — ярче.
+   */
+  type RareLook = { filter: string; glow: string }
+  const RARE_LOOKS: Record<RareBeeKind, RareLook> = {
+    golden: { filter: 'sepia(1) saturate(2.6) brightness(1.2) hue-rotate(-6deg)', glow: '255, 222, 110' },
+    scout: { filter: 'hue-rotate(100deg) saturate(0.8) brightness(1.1)', glow: '170, 235, 200' },
+    lavender: { filter: 'hue-rotate(250deg) saturate(0.9) brightness(1.1)', glow: '210, 170, 255' },
+    buckwheat: { filter: 'hue-rotate(-24deg) brightness(0.8) saturate(1.2)', glow: '235, 160, 100' },
+    wax: { filter: 'saturate(0.35) brightness(1.25)', glow: '255, 244, 210' },
+  }
   const SWARM_BEES = 14,
     SWARM_SCATTER_SEC = 1
   const CAUGHT_SEC = 2.2,
@@ -1673,9 +1684,9 @@ export async function createBlenderScene(
     const r = 1.05 * m
     const glow = g.createRadialGradient(b.x, b.y, 0, b.x, b.y, r)
     const pulse = 0.85 + Math.sin(b.t * 5) * 0.12
-    glow.addColorStop(0, `rgba(255, 232, 130, ${pulse * (1 - fade)})`)
-    glow.addColorStop(0.45, `rgba(255, 200, 60, ${0.45 * (1 - fade)})`)
-    glow.addColorStop(1, 'rgba(255, 210, 90, 0)')
+    glow.addColorStop(0, `rgba(${b.look.glow}, ${pulse * (1 - fade)})`)
+    glow.addColorStop(0.45, `rgba(${b.look.glow}, ${0.45 * (1 - fade)})`)
+    glow.addColorStop(1, `rgba(${b.look.glow}, 0)`)
     g.fillStyle = glow
     g.fillRect(b.x - r, b.y - r, r * 2, r * 2)
     const bee = skeleton('bee', beeSpine.load),
@@ -1684,7 +1695,7 @@ export async function createBlenderScene(
     g.save()
     g.globalAlpha = 1 - fade
     // та же пчела, что над ульями, только крупнее и в золоте
-    g.filter = GOLD_FILTER
+    g.filter = b.look.filter
     const clip = `fly-${b.dir}`
     drawSkeleton(
       g,
@@ -2981,15 +2992,17 @@ export async function createBlenderScene(
       coverActor(p.x - 0.25 * m, p.y - 0.25 * m, 0.5 * m, 0.5 * m)
       ctx!.save()
       ctx!.globalAlpha = pose.opacity
-      // золотая пчела, поселившаяся в улье: тот же полёт, но в золоте и с мягким сиянием
-      const golden = production?.goldenBee?.beeId === i
-      if (golden) {
+      // редкая пчела, поселившаяся в улье: тот же полёт, но в своём цвете и с мягким сиянием
+      const rare = production?.rareBees?.find((b) => b.beeId === i),
+        golden = !!rare
+      if (rare) {
+        const look = RARE_LOOKS[rare.kind]
         const glow = ctx!.createRadialGradient(p.x, p.y, 0, p.x, p.y, 0.32 * m)
-        glow.addColorStop(0, 'rgba(255, 222, 110, 0.55)')
-        glow.addColorStop(1, 'rgba(255, 210, 90, 0)')
+        glow.addColorStop(0, `rgba(${look.glow}, 0.55)`)
+        glow.addColorStop(1, `rgba(${look.glow}, 0)`)
         ctx!.fillStyle = glow
         ctx!.fillRect(p.x - 0.32 * m, p.y - 0.32 * m, 0.64 * m, 0.64 * m)
-        ctx!.filter = GOLD_FILTER
+        ctx!.filter = look.filter
       }
       const clip = `${pose.phase === 'collecting' ? 'hover' : 'fly'}-${dir}`
       drawSkeleton(
@@ -3175,10 +3188,10 @@ export async function createBlenderScene(
       return true
     },
     /**
-     * Золотая пчела прилетает к случайному цветнику и кружит над ним. onLeave — улетела непойманной.
+     * Редкая пчела прилетает к случайному цветнику и кружит у него. onLeave — улетела непойманной.
      * false — она уже здесь, цветников нет или сцена не видна.
      */
-    launchGoldenBee(onCatch: (screen: { x: number; y: number }) => void, onLeave: () => void) {
+    launchRareBee(kind: RareBeeKind, onCatch: (screen: { x: number; y: number }) => void, onLeave: () => void) {
       const beds = production?.flowers ?? []
       if (gold || !width || !beds.length) return false
       const bed = beds[Math.floor(Math.random() * beds.length)]!
@@ -3205,6 +3218,7 @@ export async function createBlenderScene(
         x: start.x,
         y: start.y,
         dir: fromLeft ? 'E' : 'W',
+        look: RARE_LOOKS[kind],
         onCatch,
         onLeave,
       }
@@ -3212,7 +3226,7 @@ export async function createBlenderScene(
       return true
     },
     /** Где сейчас золотая пчела (экран): для подсказки и камеры; null — её нет. */
-    goldenBeePoint() {
+    rareBeePoint() {
       return gold && gold.caught === null
         ? { x: camera.x + gold.x * camera.scale, y: camera.y + gold.y * camera.scale }
         : null

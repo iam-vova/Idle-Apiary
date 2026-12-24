@@ -16,6 +16,10 @@ import branch from '../../assets/book/book-branch.webp'
 import flowers from '../../assets/book/book-flowers.webp'
 import commonBee from '../../assets/book/bee-common.webp'
 import goldenBee from '../../assets/book/bee-golden.webp'
+import scoutBee from '../../assets/book/bee-scout.webp'
+import lavenderBee from '../../assets/book/bee-lavender.webp'
+import buckwheatBee from '../../assets/book/bee-buckwheat.webp'
+import waxBee from '../../assets/book/bee-wax.webp'
 import iconBees from '../../assets/book/icon-bees.webp'
 import iconFlowers from '../../assets/book/icon-flowers.webp'
 import iconHoney from '../../assets/book/icon-honey.webp'
@@ -30,7 +34,25 @@ const props = defineProps<{ fresh?: BeeKind | null }>()
 defineEmits<{ close: [] }>()
 const { t } = useLocale()
 
-const ART: Record<BeeKind, string> = { common: commonBee, golden: goldenBee }
+const ART: Record<BeeKind, string> = {
+  common: commonBee,
+  golden: goldenBee,
+  scout: scoutBee,
+  lavender: lavenderBee,
+  buckwheat: buckwheatBee,
+  wax: waxBee,
+}
+/**
+ * Живая пчела: у золотой свой скин, остальные редкие пока — обычный скин в своём цвете (временно, до своих скинов
+ * в Spine; портреты в сотах перекрашены так же).
+ */
+const SKIN: Partial<Record<BeeKind, string>> = { golden: 'golden' }
+const TINT: Partial<Record<BeeKind, string>> = {
+  scout: 'hue-rotate(100deg) saturate(0.6)',
+  lavender: 'hue-rotate(250deg) saturate(0.6)',
+  buckwheat: 'hue-rotate(-24deg) brightness(0.75)',
+  wax: 'saturate(0.35) brightness(1.12)',
+}
 const TABS = [
   { id: 'bees', icon: iconBees },
   { id: 'flowers', icon: iconFlowers },
@@ -104,6 +126,7 @@ function draw(now: number) {
   }
   // скелет 600 × 565 единиц с запасом на взмахи, начало координат над низом на 210: вписать по центру
   const s = Math.min(w / 600, h / 565) * 1.12
+  g.filter = TINT[kind] ?? 'none'
   drawSkeleton(
     g,
     data,
@@ -112,8 +135,9 @@ function draw(now: number) {
     anim === 'idle' ? time % duration : time,
     { x: w / 2, y: h / 2 + 72.5 * s, scale: s },
     undefined,
-    kind,
+    SKIN[kind] ?? 'common',
   )
+  g.filter = 'none'
 }
 // на другой пчеле — снова спокойное парение
 watch(selected, () => play('idle'))
@@ -220,7 +244,10 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
           <div class="bee-book__hero">
             <img class="bee-book__portrait bee-book__portrait--unknown" :src="unknownBee" alt="" />
           </div>
-          <p class="bee-book__about">{{ t('misc.book.hint') }}</p>
+          <!-- известный вид — подсказка, где его искать; пустое место — общая -->
+          <p class="bee-book__about">
+            {{ current.kind ? t(`misc.book.bees.${current.kind}.hint` as MessageKey) : t('misc.book.hint') }}
+          </p>
         </template>
       </section>
 

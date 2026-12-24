@@ -177,8 +177,36 @@ export const misc: Messages['misc'] = {
     },
     soon: 'Próximamente',
     bees: {
-      common: { name: 'Abeja del bosque', about: 'Recoge néctar de las flores y lo lleva a la colmena.' },
-      golden: { name: 'Abeja dorada', about: 'Cada tercer vuelo trae una ración doble de néctar.' },
+      common: {
+        name: 'Abeja del bosque',
+        about: 'Recoge néctar de las flores y lo lleva a la colmena.',
+        hint: 'Vive en el colmenar desde el principio.',
+      },
+      golden: {
+        name: 'Abeja dorada',
+        about: 'Cada tercer vuelo trae una ración doble de néctar.',
+        hint: 'Llega en tus primeros minutos en el colmenar.',
+      },
+      scout: {
+        name: 'Abeja exploradora',
+        about: 'Encuentra monedas cada cuatro vuelos.',
+        hint: 'Aparece cuando el colmenar ha completado varios pedidos.',
+      },
+      lavender: {
+        name: 'Abeja de lavanda',
+        about: 'En una colmena de lavanda, un vuelo de cada dos trae ración doble de néctar.',
+        hint: 'Llega cuando hay una colmena y un arriate de lavanda.',
+      },
+      buckwheat: {
+        name: 'Abeja de alforfón',
+        about: 'En una colmena de alforfón, un vuelo de cada dos trae ración doble de néctar.',
+        hint: 'Llega cuando hay una colmena y un arriate de alforfón.',
+      },
+      wax: {
+        name: 'Abeja de cera',
+        about: 'Trae un panal para cera cada tres vuelos.',
+        hint: 'Llega cuando funciona el fundidor de cera.',
+      },
     },
     found: 'Descubierta',
     unknown: 'Aún no encontrada',
@@ -186,7 +214,7 @@ export const misc: Messages['misc'] = {
     fresh: '¡Nuevo hallazgo!',
     all: 'Todas las abejas',
     close: 'Cerrar',
-    arrived: '¡Una abeja dorada se ha posado en un arriate!',
-    settled: '¡La abeja dorada se mudó a una colmena!',
+    arrived: '¡Ha llegado una abeja rara: {name}!',
+    settled: '¡{name} se mudó a una colmena!',
   },
 }

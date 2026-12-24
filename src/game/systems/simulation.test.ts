@@ -4,7 +4,8 @@ import { addBee, addFlower, addHive, createEmptyState, initializeGame } from '..
 import { checkInvariants } from './invariants'
 import type { GameState } from '../model/state'
 import { objectDistance as distance } from '../world/grid'
-import { GOLDEN_BEE_EVERY, tick } from './simulation'
+import { tick } from './simulation'
+import { RARE_RULES } from './rare-bees'
 
 const DT = CONFIG.simulationDtMs / 1000
 /** Нектара за рейс и нектара на единицу мёда — тесты считают в этих единицах, а не в «штуках». */
@@ -278,12 +279,43 @@ describe('золотая пчела', () => {
     }
     const plain = singleBeeSetup(4, 3, cfg)
     const gold = singleBeeSetup(4, 3, cfg)
-    gold.state.goldenBee = { beeId: gold.bee.id, trips: 0 }
+    gold.state.rareBees = [{ kind: 'golden', beeId: gold.bee.id, trips: 0 }]
     run(plain.state, 600, cfg)
     run(gold.state, 600, cfg)
     const trips = plain.state.stats.nectarDelivered / cfg.beeCapacity
     expect(trips).toBeGreaterThan(5)
-    expect(gold.state.goldenBee.trips).toBe(trips)
-    expect(gold.state.stats.nectarDelivered).toBe((trips + Math.floor(trips / GOLDEN_BEE_EVERY)) * cfg.beeCapacity)
+    expect(gold.state.rareBees[0]!.trips).toBe(trips)
+    expect(gold.state.stats.nectarDelivered).toBe(
+      (trips + Math.floor(trips / RARE_RULES.golden.every)) * cfg.beeCapacity,
+    )
+  })
+})
+
+describe('редкие пчёлы', () => {
+  const cfg: Config = {
+    ...CONFIG,
+    hiveLevels: [{ nectar: 10_000, honey: 0, speed: 1, bees: 6 }],
+    flowerCapacity: 10_000,
+  }
+  it('разведчица каждым четвёртым рейсом находит монеты', () => {
+    const { state, bee } = singleBeeSetup(4, 3, cfg)
+    state.rareBees = [{ kind: 'scout', beeId: bee.id, trips: 0 }]
+    run(state, 600, cfg)
+    const trips = state.rareBees[0]!.trips
+    expect(trips).toBeGreaterThan(5)
+    expect(state.coins).toBe(Math.floor(trips / RARE_RULES.scout.every) * cfg.honeyPrice * RARE_RULES.scout.coins!)
+  })
+  it('лавандовая удваивает нектар только в лавандовом улье', () => {
+    const own = singleBeeSetup(4, 3, cfg),
+      other = singleBeeSetup(4, 3, cfg)
+    own.hive.variety = own.flower.variety = 'lavender'
+    other.hive.variety = other.flower.variety = 'clover'
+    own.state.rareBees = [{ kind: 'lavender', beeId: own.bee.id, trips: 0 }]
+    other.state.rareBees = [{ kind: 'lavender', beeId: other.bee.id, trips: 0 }]
+    run(own.state, 600, cfg)
+    run(other.state, 600, cfg)
+    const trips = own.state.rareBees[0]!.trips
+    expect(other.state.stats.nectarDelivered).toBe(other.state.rareBees[0]!.trips * cfg.beeCapacity)
+    expect(own.state.stats.nectarDelivered).toBe((trips + Math.floor(trips / 2)) * cfg.beeCapacity)
   })
 })

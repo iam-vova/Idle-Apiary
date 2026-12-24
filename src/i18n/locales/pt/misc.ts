@@ -177,8 +177,36 @@ export const misc: Messages['misc'] = {
     },
     soon: 'Em breve',
     bees: {
-      common: { name: 'Abelha da floresta', about: 'Recolhe néctar das flores e leva-o para a colmeia.' },
-      golden: { name: 'Abelha dourada', about: 'A cada três voos traz uma porção dupla de néctar.' },
+      common: {
+        name: 'Abelha da floresta',
+        about: 'Recolhe néctar das flores e leva-o para a colmeia.',
+        hint: 'Vive no apiário desde o início.',
+      },
+      golden: {
+        name: 'Abelha dourada',
+        about: 'A cada três voos traz uma porção dupla de néctar.',
+        hint: 'Chega nos seus primeiros minutos no apiário.',
+      },
+      scout: {
+        name: 'Abelha batedora',
+        about: 'Encontra moedas a cada quatro voos.',
+        hint: 'Aparece quando o apiário já entregou algumas encomendas.',
+      },
+      lavender: {
+        name: 'Abelha da lavanda',
+        about: 'Numa colmeia de lavanda, um voo em cada dois traz porção dupla de néctar.',
+        hint: 'Chega quando há uma colmeia e um canteiro de lavanda.',
+      },
+      buckwheat: {
+        name: 'Abelha do trigo-sarraceno',
+        about: 'Numa colmeia de trigo-sarraceno, um voo em cada dois traz porção dupla de néctar.',
+        hint: 'Chega quando há uma colmeia e um canteiro de trigo-sarraceno.',
+      },
+      wax: {
+        name: 'Abelha da cera',
+        about: 'A cada três voos traz um favo para cera.',
+        hint: 'Chega quando a fundição de cera está a trabalhar.',
+      },
     },
     found: 'Descoberta',
     unknown: 'Ainda não encontrada',
@@ -186,7 +214,7 @@ export const misc: Messages['misc'] = {
     fresh: 'Nova descoberta!',
     all: 'Todas as abelhas',
     close: 'Fechar',
-    arrived: 'Uma abelha dourada pousou num canteiro!',
-    settled: 'A abelha dourada mudou-se para uma colmeia!',
+    arrived: 'Chegou uma abelha rara: {name}!',
+    settled: '{name} mudou-se para uma colmeia!',
   },
 }

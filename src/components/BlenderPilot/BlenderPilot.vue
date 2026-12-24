@@ -66,7 +66,8 @@ import FlowerPanel from '../FlowerPanel/FlowerPanel.vue'
 import GameTools from '../GameTools/GameTools.vue'
 import BeeBook from '../BeeBook/BeeBook.vue'
 import { discoverBee, loadCollection, type BeeKind } from '../../services/bee-collection'
-import { bookCells } from '../../view-models/bee-book'
+import { bookCells, rareCandidates } from '../../view-models/bee-book'
+import type { RareBeeKind } from '../../game/model/state'
 import HivePanel from '../HivePanel/HivePanel.vue'
 import WellPanel from '../WellPanel/WellPanel.vue'
 import FestivalPanel from '../FestivalPanel/FestivalPanel.vue'
@@ -1030,9 +1031,9 @@ function cheat(kind: Cheat) {
     return
   }
   if (kind === 'golden') {
+    // чит: следующая редкая пчела прилетает сейчас
     cheatsOpen.value = false
-    goldenAt = 0
-    if (session.game.goldenBee) delete session.game.goldenBee
+    rareAt = 0
     return
   }
   if (kind === 'cat' || kind === 'swarm' || kind === 'comb') {
@@ -1108,10 +1109,11 @@ function skipChapter() {
   if (JAR) return say(t('hud.pilot.notices.noChapters'))
   if (!quests.skipChapter()) say(t('hud.pilot.notices.lastChapter'))
 }
-// --- «Книга пасеки» и золотая пчела ---
-// Золотая пчела прилетает в каждом прохождении: первый раз через 3–5 минут игры, пропустили — снова через 2–3 минуты.
-// Поймали — она поселяется в улье (одна из пчёл становится золотой и иногда приносит двойной нектар), а в первый раз
-// ещё и открывается страница книги. Коллекция общая для всех историй, бонус — только в этом прохождении.
+// --- «Книга пасеки» и редкие пчёлы ---
+// Редкие пчёлы прилетают сами, по одной: первая (золотая) — через 3–5 минут игры, следующие — раз в 2,5–4 минуты,
+// каждая — когда выполнено её условие (rareCandidates). Пропустили — та же снова через 2–3 минуты.
+// Поймали — она поселяется в улье (одна из пчёл становится особенной, способность — game/systems/rare-bees), а впервые
+// найденная ещё и открывает страницу книги. Коллекция общая для всех историй, пчёлы в ульях — только в этом прохождении.
 const bookOpen = ref(false)
 const bookFresh = ref<BeeKind | null>(null)
 const collectionRev = ref(0)
@@ -1132,36 +1134,48 @@ function closeBook() {
   collectionRev.value++
 }
 const between = (min: number, max: number) => min + Math.random() * (max - min)
-let goldenAt = session.game.time + between(180, 300)
-let goldenFlying = false
-function goldenTick() {
-  if (VALLEY_PLAYTEST || goldenFlying || session.game.goldenBee || session.game.time < goldenAt) return
-  // в загрузке, катсцене, на итогах и в скрытой вкладке — не сейчас
-  if (!sceneStarted.value || loadingShown.value || cutscene.value || !!jarFinale.value || document.hidden) return
-  if (!session.game.bees.length || !scene?.launchGoldenBee(catchGolden, goldenLeft)) {
-    goldenAt = session.game.time + 30
+let rareAt = session.game.time + between(180, 300)
+/** Кто сейчас летает над пасекой (null — никого). */
+let rareFlying: RareBeeKind | null = null
+const rareName = (kind: RareBeeKind) => t(`misc.book.bees.${kind}.name` as MessageKey)
+function rareTick() {
+  if (VALLEY_PLAYTEST || rareFlying || session.game.time < rareAt) return
+  // в загрузке, катсцене, на итогах, в книге и в скрытой вкладке — не сейчас
+  if (!sceneStarted.value || loadingShown.value || cutscene.value || !!jarFinale.value || bookOpen.value) return
+  if (document.hidden) return
+  const pool = rareCandidates(session.game)
+  // золотая — всегда первой: с неё начинается знакомство с книгой
+  const kind = pool.includes('golden') ? 'golden' : pool[Math.floor(Math.random() * pool.length)]
+  if (!kind || !session.game.bees.length || !scene?.launchRareBee(kind, () => catchRare(kind), rareLeft)) {
+    rareAt = session.game.time + 30
     return
   }
-  goldenFlying = true
-  say(t('misc.book.arrived'))
+  rareFlying = kind
+  say(t('misc.book.arrived', { name: rareName(kind) }))
 }
-function goldenLeft() {
-  goldenFlying = false
-  goldenAt = session.game.time + between(120, 180)
+function rareLeft() {
+  rareFlying = null
+  rareAt = session.game.time + between(120, 180)
 }
-function catchGolden() {
-  goldenFlying = false
-  const bees = session.game.bees
+function catchRare(kind: RareBeeKind) {
+  rareFlying = null
+  rareAt = session.game.time + between(150, 240)
+  // лавандовая и гречишная селятся в улей своего сорта — там работает их способность
+  const home = session.game.hives.filter((h) => h.variety === kind)
+  const bees = session.game.bees.filter(
+    (b) =>
+      (!home.length || home.some((h) => h.id === b.hiveId)) && !session.game.rareBees?.some((r) => r.beeId === b.id),
+  )
   if (!bees.length) return
-  session.game.goldenBee = { beeId: bees[Math.floor(Math.random() * bees.length)]!.id, trips: 0 }
+  ;(session.game.rareBees ??= []).push({ kind, beeId: bees[Math.floor(Math.random() * bees.length)]!.id, trips: 0 })
   sfx.goldenComb()
-  const first = discoverBee('golden')
+  const first = discoverBee(kind)
   collectionRev.value++
   revision.value++
   persist()
-  // впервые — страница книги после золотой вспышки; уже знакомая — просто поселилась в улье
-  if (first) setTimeout(() => !disposed && openBook('golden'), 900)
-  else say(t('misc.book.settled'))
+  // впервые — страница книги после вспышки; уже знакомая — просто поселилась в улье
+  if (first) setTimeout(() => !disposed && openBook(kind), 900)
+  else say(t('misc.book.settled', { name: rareName(kind) }))
 }
 function say(text: string) {
   notice.value = text
@@ -1955,7 +1969,7 @@ function step(now: number) {
   }
   previous = now
   syncProduction()
-  goldenTick()
+  rareTick()
   // Финиш банки ловится по переходу «не полна → полна» между кадрами, а не внутри кадра: мёд может долиться и по
   // нажатию (сбор рукой), а jar кэшируется по revision — внутри одного кадра переход тогда не виден и праздника не было.
   // Первый кадр только запоминает состояние: полная банка из сохранения праздник не повторяет.

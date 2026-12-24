@@ -177,8 +177,36 @@ export const misc: Messages['misc'] = {
     },
     soon: 'Wkrótce',
     bees: {
-      common: { name: 'Pszczoła leśna', about: 'Zbiera nektar z kwiatów i zanosi go do ula.' },
-      golden: { name: 'Złota pszczoła', about: 'Co trzeci lot przynosi podwójną porcję nektaru.' },
+      common: {
+        name: 'Pszczoła leśna',
+        about: 'Zbiera nektar z kwiatów i zanosi go do ula.',
+        hint: 'Mieszka w pasiece od samego początku.',
+      },
+      golden: {
+        name: 'Złota pszczoła',
+        about: 'Co trzeci lot przynosi podwójną porcję nektaru.',
+        hint: 'Przylatuje w pierwszych minutach w pasiece.',
+      },
+      scout: {
+        name: 'Pszczoła zwiadowczyni',
+        about: 'Co czwarty lot znajduje monety.',
+        hint: 'Pojawia się, gdy pasieka zrealizuje kilka zamówień.',
+      },
+      lavender: {
+        name: 'Pszczoła lawendowa',
+        about: 'W lawendowym ulu co drugi lot przynosi podwójną porcję nektaru.',
+        hint: 'Przylatuje, gdy w pasiece jest lawendowy ul i rabata.',
+      },
+      buckwheat: {
+        name: 'Pszczoła gryczana',
+        about: 'W gryczanym ulu co drugi lot przynosi podwójną porcję nektaru.',
+        hint: 'Przylatuje, gdy w pasiece jest gryczany ul i rabata.',
+      },
+      wax: {
+        name: 'Pszczoła woskowa',
+        about: 'Co trzeci lot przynosi plaster na wosk.',
+        hint: 'Przylatuje, gdy działa topiarka wosku.',
+      },
     },
     found: 'Odkryta',
     unknown: 'Jeszcze nieodkryta',
@@ -186,7 +214,7 @@ export const misc: Messages['misc'] = {
     fresh: 'Nowe znalezisko!',
     all: 'Wszystkie pszczoły',
     close: 'Zamknij',
-    arrived: 'Na rabacie wylądowała złota pszczoła!',
-    settled: 'Złota pszczoła zamieszkała w ulu!',
+    arrived: 'Przyleciała rzadka pszczoła: {name}!',
+    settled: '{name} zamieszkała w ulu!',
   },
 }

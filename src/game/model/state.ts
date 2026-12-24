@@ -155,11 +155,8 @@ export interface GameState {
   stats: Stats
   /** Золотая сота / медогонка: до этой секунды игрового времени (time) мёда ×2 — из того же нектара вдвое больше и вдвое быстрее. */
   boostUntil?: number
-  /**
-   * Золотая пчела из «Книги пасеки»: пойманная на карте поселяется в улье — одна из его пчёл становится золотой.
-   * Каждый GOLDEN_BEE_EVERY-й её рейс приносит двойную порцию нектара (если в улье есть место). trips — рейсы с поимки.
-   */
-  goldenBee?: { beeId: Id; trips: number }
+  /** Редкие пчёлы «Книги пасеки», поселившиеся в ульях в этом прохождении (способности — systems/rare-bees). */
+  rareBees?: RareBee[]
   /** Сценарий «Большая банка»: часть мёда лавка не продаёт, а заливает в банку. Нет — обычная игра. */
   jar?: JarState
   /** Сценарий «Восковой шедевр»: постамент, мастерская, воск и детали статуи. */
@@ -203,6 +200,15 @@ export interface StatueState {
 }
 
 /** filled — мёда в банке; share — доля мёда в банку (0…1); carry — дробный остаток доли между сборами. */
+/** Виды редких пчёл: обычная лесная — не редкая. */
+export type RareBeeKind = 'golden' | 'scout' | 'lavender' | 'buckwheat' | 'wax'
+/** Редкая пчела в улье: beeId — какая из пчёл особенная, trips — её рейсы с нектаром с поимки. */
+export interface RareBee {
+  kind: RareBeeKind
+  beeId: Id
+  trips: number
+}
+
 export interface JarState {
   filled: number
   share: number

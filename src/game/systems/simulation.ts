@@ -16,9 +16,7 @@ import { addComb, stepStatue } from '../slice/statue'
 import { addMelterComb, stepMelter } from '../slice/melter'
 import type { Bee, FlowerBed, GameState, Hive, Id } from '../model/state'
 import { centerOf, distance, objectDistance } from '../world/grid'
-
-/** Золотая пчела приносит двойную порцию каждым таким по счёту рейсом. */
-export const GOLDEN_BEE_EVERY = 3
+import { rareTrip } from './rare-bees'
 
 /** Допуск на накопление ошибки float (0.2 × 5 ≠ 1.0 ровно). */
 const EPS = 1e-9
@@ -112,15 +110,10 @@ function advanceBee(
       hive.reservedNectar -= bee.carryingNectar
       hive.nectar += bee.carryingNectar
       state.stats.nectarDelivered += bee.carryingNectar
-      // золотая пчела: иногда двойная порция — вторая ложится, только если в улье есть место
-      const gold = state.goldenBee
-      if (gold?.beeId === bee.id && bee.carryingNectar > 0 && ++gold.trips % GOLDEN_BEE_EVERY === 0) {
-        const extra = Math.min(bee.carryingNectar, nectarCapacity(cfg, hive) - hive.nectar - hive.reservedNectar)
-        if (extra > 0) {
-          hive.nectar += extra
-          state.stats.nectarDelivered += extra
-        }
-      }
+      // редкая пчела из книги: её способность (двойной нектар, монеты, соты)
+      if (bee.carryingNectar > 0)
+        for (const rare of state.rareBees ?? [])
+          if (rare.beeId === bee.id) rareTrip(state, rare, hive, bee.carryingNectar, cfg)
       bee.carryingNectar = 0
       bee.legFrom = null
       bee.state = 'Idle'

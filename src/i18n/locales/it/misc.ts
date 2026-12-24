@@ -177,8 +177,36 @@ export const misc: Messages['misc'] = {
     },
     soon: 'In arrivo',
     bees: {
-      common: { name: 'Ape del bosco', about: 'Raccoglie il nettare dai fiori e lo porta all’alveare.' },
-      golden: { name: 'Ape dorata', about: 'Ogni terzo volo porta una doppia razione di nettare.' },
+      common: {
+        name: 'Ape del bosco',
+        about: 'Raccoglie il nettare dai fiori e lo porta all’alveare.',
+        hint: 'Vive nell’apiario fin dall’inizio.',
+      },
+      golden: {
+        name: 'Ape dorata',
+        about: 'Ogni terzo volo porta una doppia razione di nettare.',
+        hint: 'Arriva nei tuoi primi minuti all’apiario.',
+      },
+      scout: {
+        name: 'Ape esploratrice',
+        about: 'Trova monete ogni quattro voli.',
+        hint: 'Compare quando l’apiario ha evaso alcuni ordini.',
+      },
+      lavender: {
+        name: 'Ape della lavanda',
+        about: 'In un alveare di lavanda, un volo su due porta una doppia razione di nettare.',
+        hint: 'Arriva quando c’è un alveare e un’aiuola di lavanda.',
+      },
+      buckwheat: {
+        name: 'Ape del grano saraceno',
+        about: 'In un alveare di grano saraceno, un volo su due porta una doppia razione di nettare.',
+        hint: 'Arriva quando c’è un alveare e un’aiuola di grano saraceno.',
+      },
+      wax: {
+        name: 'Ape della cera',
+        about: 'Porta un favo per la cera ogni tre voli.',
+        hint: 'Arriva quando la fonderia della cera è in funzione.',
+      },
     },
     found: 'Scoperta',
     unknown: 'Non ancora trovata',
@@ -186,7 +214,7 @@ export const misc: Messages['misc'] = {
     fresh: 'Nuova scoperta!',
     all: 'Tutte le api',
     close: 'Chiudi',
-    arrived: 'Un’ape dorata si è posata su un’aiuola!',
-    settled: 'L’ape dorata si è trasferita in un alveare!',
+    arrived: 'È arrivata un’ape rara: {name}!',
+    settled: '{name} si è trasferita in un alveare!',
   },
 }

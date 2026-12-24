@@ -177,8 +177,36 @@ export const misc: Messages['misc'] = {
     },
     soon: 'Bientôt',
     bees: {
-      common: { name: 'Abeille des bois', about: 'Butine le nectar des fleurs et le rapporte à la ruche.' },
-      golden: { name: 'Abeille dorée', about: 'Un vol sur trois rapporte une double ration de nectar.' },
+      common: {
+        name: 'Abeille des bois',
+        about: 'Butine le nectar des fleurs et le rapporte à la ruche.',
+        hint: 'Vit au rucher depuis le tout début.',
+      },
+      golden: {
+        name: 'Abeille dorée',
+        about: 'Un vol sur trois rapporte une double ration de nectar.',
+        hint: 'Arrive dans vos premières minutes au rucher.',
+      },
+      scout: {
+        name: 'Abeille éclaireuse',
+        about: 'Trouve des pièces tous les quatre vols.',
+        hint: 'Apparaît quand le rucher a livré quelques commandes.',
+      },
+      lavender: {
+        name: 'Abeille de lavande',
+        about: 'Dans une ruche de lavande, un vol sur deux rapporte une double ration de nectar.',
+        hint: 'Arrive quand le rucher a une ruche et un parterre de lavande.',
+      },
+      buckwheat: {
+        name: 'Abeille de sarrasin',
+        about: 'Dans une ruche de sarrasin, un vol sur deux rapporte une double ration de nectar.',
+        hint: 'Arrive quand le rucher a une ruche et un parterre de sarrasin.',
+      },
+      wax: {
+        name: 'Abeille de cire',
+        about: 'Rapporte un rayon pour la cire tous les trois vols.',
+        hint: 'Arrive quand la fonderie de cire travaille.',
+      },
     },
     found: 'Découverte',
     unknown: 'Pas encore trouvée',
@@ -186,7 +214,7 @@ export const misc: Messages['misc'] = {
     fresh: 'Nouvelle découverte\u00a0!',
     all: 'Toutes les abeilles',
     close: 'Fermer',
-    arrived: 'Une abeille dorée s’est posée sur un parterre\u00a0!',
-    settled: 'L’abeille dorée s’est installée dans une ruche\u00a0!',
+    arrived: 'Une abeille rare est arrivée\u00a0: {name}\u00a0!',
+    settled: '{name} s’est installée dans une ruche\u00a0!',
   },
 }

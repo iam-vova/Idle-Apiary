@@ -177,8 +177,36 @@ export const misc: Messages['misc'] = {
     },
     soon: 'Coming soon',
     bees: {
-      common: { name: 'Forest bee', about: 'Gathers nectar from flowers and carries it to the hive.' },
-      golden: { name: 'Golden bee', about: 'Every third flight brings back a double portion of nectar.' },
+      common: {
+        name: 'Forest bee',
+        about: 'Gathers nectar from flowers and carries it to the hive.',
+        hint: 'Lives at the apiary from the very start.',
+      },
+      golden: {
+        name: 'Golden bee',
+        about: 'Every third flight brings back a double portion of nectar.',
+        hint: 'Arrives in your first minutes at the apiary.',
+      },
+      scout: {
+        name: 'Scout bee',
+        about: 'Finds coins on every fourth flight.',
+        hint: 'Shows up once the apiary has filled a few orders.',
+      },
+      lavender: {
+        name: 'Lavender bee',
+        about: 'In a lavender hive, every other flight brings a double portion of nectar.',
+        hint: 'Arrives when the apiary has a lavender hive and bed.',
+      },
+      buckwheat: {
+        name: 'Buckwheat bee',
+        about: 'In a buckwheat hive, every other flight brings a double portion of nectar.',
+        hint: 'Arrives when the apiary has a buckwheat hive and bed.',
+      },
+      wax: {
+        name: 'Wax bee',
+        about: 'Brings a honeycomb for wax on every third flight.',
+        hint: 'Arrives when the wax melter is running.',
+      },
     },
     found: 'Discovered',
     unknown: 'Not found yet',
@@ -186,7 +214,7 @@ export const misc: Messages['misc'] = {
     fresh: 'New find!',
     all: 'All bees',
     close: 'Close',
-    arrived: 'A golden bee has landed on a flower bed!',
-    settled: 'The golden bee moved into a hive!',
+    arrived: 'A rare bee has arrived: {name}!',
+    settled: '{name} moved into a hive!',
   },
 }

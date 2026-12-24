@@ -177,8 +177,36 @@ export const misc: Messages['misc'] = {
     },
     soon: 'Yakında',
     bees: {
-      common: { name: 'Orman arısı', about: 'Çiçeklerden nektar toplar ve kovana taşır.' },
-      golden: { name: 'Altın arı', about: 'Her üçüncü uçuşta iki kat nektar getirir.' },
+      common: {
+        name: 'Orman arısı',
+        about: 'Çiçeklerden nektar toplar ve kovana taşır.',
+        hint: 'Arılıkta en baştan beri yaşar.',
+      },
+      golden: {
+        name: 'Altın arı',
+        about: 'Her üçüncü uçuşta iki kat nektar getirir.',
+        hint: 'Arılıktaki ilk dakikalarında gelir.',
+      },
+      scout: {
+        name: 'Kâşif arı',
+        about: 'Her dördüncü uçuşta para bulur.',
+        hint: 'Arılık birkaç sipariş tamamlayınca ortaya çıkar.',
+      },
+      lavender: {
+        name: 'Lavanta arısı',
+        about: 'Lavanta kovanında iki uçuştan birinde iki kat nektar getirir.',
+        hint: 'Arılıkta lavanta kovanı ve tarhı olunca gelir.',
+      },
+      buckwheat: {
+        name: 'Karabuğday arısı',
+        about: 'Karabuğday kovanında iki uçuştan birinde iki kat nektar getirir.',
+        hint: 'Arılıkta karabuğday kovanı ve tarhı olunca gelir.',
+      },
+      wax: {
+        name: 'Balmumu arısı',
+        about: 'Her üçüncü uçuşta balmumu için bir petek getirir.',
+        hint: 'Balmumu eritici çalışınca gelir.',
+      },
     },
     found: 'Keşfedildi',
     unknown: 'Henüz bulunmadı',
@@ -186,7 +214,7 @@ export const misc: Messages['misc'] = {
     fresh: 'Yeni keşif!',
     all: 'Tüm arılar',
     close: 'Kapat',
-    arrived: 'Bir çiçek tarhına altın arı kondu!',
-    settled: 'Altın arı bir kovana yerleşti!',
+    arrived: 'Nadir bir arı geldi: {name}!',
+    settled: '{name} bir kovana yerleşti!',
   },
 }
