@@ -135,15 +135,47 @@ export function unlockAudio() {
     musicBus.gain.value = musicGain()
     musicBus.connect(ctx.destination)
     loadSamples()
+    // Браузер сам останавливает звук: Safari при прерывании («interrupted» — другое приложение, наушники, сон),
+    // Chrome — при смене устройства вывода. Как только контекст встал, а вкладка видна, будим его снова.
+    ctx.onstatechange = () => sync()
   }
-  if (ctx.state === 'suspended') void ctx.resume()
+  retries = 0
+  sync()
+}
+
+/** Вкладка скрыта: звук на паузе, чтобы не звучать в фоне. */
+let hidden = false
+/** Переход suspend/resume ещё идёт: следующий запустится по его окончании, иначе они перебивают друг друга. */
+let switching = false
+/** Повторы подряд без успеха: браузер может не отпускать звук до жеста — тогда ждём клика или смены вкладки. */
+let retries = 0
+/**
+ * Приводит контекст к нужному состоянию: работает, пока вкладка видна, и стоит в скрытой. Раньше сравнивали только
+ * с «suspended»: быстрое переключение вкладок (suspend ещё не закончился, а вкладка уже видна) и состояние
+ * «interrupted» в Safari оставляли игру без звука до следующего клика, а то и насовсем.
+ */
+function sync() {
+  if (!ctx || switching || ctx.state === 'closed') return
+  const running = ctx.state === 'running'
+  if (running !== hidden) {
+    retries = 0
+    return
+  }
+  switching = true
+  void (hidden ? ctx.suspend() : ctx.resume())
+    .catch(() => {})
+    .finally(() => {
+      switching = false
+      // за время перехода вкладку могли снова показать или скрыть
+      if (ctx && (ctx.state === 'running') === hidden && retries++ < 5) setTimeout(sync, 200)
+    })
 }
 
 /** Скрытая вкладка — тишина, чтобы не звучать в фоне. */
-export function suspendAudio(hidden: boolean) {
-  if (!ctx) return
-  if (hidden && ctx.state === 'running') void ctx.suspend()
-  if (!hidden && ctx.state === 'suspended') void ctx.resume()
+export function suspendAudio(isHidden: boolean) {
+  hidden = isHidden
+  retries = 0
+  sync()
 }
 
 function tone(freq: number, dur: number, type: OscillatorType = 'triangle', vol = 0.25, slide = 0, delay = 0) {
