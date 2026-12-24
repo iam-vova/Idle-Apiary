@@ -2127,8 +2127,9 @@ onBeforeUnmount(() => {
     />
 
     <div class="blender-pilot__goals">
+      <!-- статуя открыта — цель достигнута, плашка прогресса больше не нужна -->
       <JarCard
-        v-if="JAR"
+        v-if="JAR && !statue?.revealed"
         :jar="jar"
         :statue="statue"
         :tip="!jar.statue && !session.game.jar?.opened"
