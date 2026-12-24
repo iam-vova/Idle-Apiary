@@ -11,7 +11,7 @@ import { BLENDER_QUESTS, blenderQuest, chapterStart } from '../view-models/blend
 
 /** Сад (глава 4) проверяется отдельным замером в blender-pacing. */
 const THREE_CHAPTERS = chapterStart(3)
-import { buildBoard, boardPending, takeOrder } from '../game/slice/homestead'
+import { buildBoard, boardPending, offerKind, takeOrder } from '../game/slice/homestead'
 import { harvestHive } from '../game/commands/commands'
 import { checkInvariants } from '../game/systems/invariants'
 
@@ -55,7 +55,7 @@ describe('first chapter with normal earnings and periodic reloads', () => {
           case 'big-order': {
             if (s.homestead.phase !== 'idle') break
             const offers = s.game.orders.offers
-            const offer = goal.id === 'big-order' ? offers.find((o) => o.wants.clover === 9) : offers[0]
+            const offer = goal.id === 'big-order' ? offers.find((o) => offerKind(o.id).name === 'Крупный') : offers[0]
             if (offer) takeOrder(s.homestead, offer.id)
             break
           }

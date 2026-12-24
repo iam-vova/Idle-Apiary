@@ -227,7 +227,7 @@ export function decodeFarm(raw: string | null): FarmParse {
       Object.entries(FESTIVAL.steps[h.festivalStep]!.wants).every(([k, n]) => o.wants[k as Variety] === n) &&
       Object.entries(o.got).every(([k, n]) => integer(n) && n <= (o.wants[k as Variety] ?? 0))
     const festivalActive = festivalOrder(active) && h.festival === 'built'
-    // Заказ доски — мёд одного сорта или крупный на два сорта (поровну, ±1). Размеры растут с пасекой (orderGrowth),
+    // Заказ доски — мёд от одного до трёх сортов в любой пропорции. Размеры растут с пасекой (orderGrowth),
     // поэтому проверяем разумные границы, а не точные числа; изделия воскоплавки — только с ней.
     const sane = (n: number | undefined) => integer(n) && n! > 0 && n! <= 200
     const validOrder = (o: typeof active) => {
@@ -235,12 +235,11 @@ export function decodeFarm(raw: string | null): FarmParse {
       const all = Object.entries(o.wants)
       const wants = all.filter(([v]) => ['clover', 'lavender', 'buckwheat'].includes(v))
       const goods = Object.fromEntries(all.filter(([v]) => v === 'candle' || v === 'bar'))
-      const amounts = wants.map(([, n]) => n).sort((a, b) => (a ?? 0) - (b ?? 0))
       return (
         all.length === wants.length + Object.keys(goods).length &&
         (!Object.keys(goods).length || (!!game.melter && Object.values(goods).every((n) => sane(n) && n! <= 40))) &&
-        ((wants.length === 1 && sane(amounts[0])) ||
-          (wants.length === 2 && sane(amounts[0]) && sane(amounts[1]) && amounts[1]! - amounts[0]! <= 1)) &&
+        wants.length >= 1 &&
+        wants.every(([, n]) => sane(n)) &&
         Object.entries(o.got).every(([k, n]) => integer(n) && n <= (o.wants[k as Variety] ?? -1))
       )
     }

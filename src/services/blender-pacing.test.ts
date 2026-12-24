@@ -49,6 +49,7 @@ import {
   buildFestival,
   startFestival,
   FAIR_ORDER,
+  offerKind,
 } from '../game/slice/homestead'
 import * as commands from '../game/commands/commands'
 import { melterPrice } from '../game/slice/melter'
@@ -165,7 +166,7 @@ export function playthrough(rewards: boolean, cadence: number, onTick?: Tick, in
       return
     }
     const offer = big
-      ? g.orders.offers.find((o) => o.wants.clover === 9)
+      ? g.orders.offers.find((o) => offerKind(o.id).name === 'Крупный')
       : [...g.orders.offers].sort((a, b) => (a.wants.clover ?? 0) - (b.wants.clover ?? 0))[0]
     if (offer) takeOrder(s.homestead, offer.id)
     else wait('нет подходящего заказа')

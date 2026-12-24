@@ -321,8 +321,24 @@ const startOfferWait = (s: Homestead, id: number) => {
 /** Вид заказа по номеру: номера на доске идут так, что все три вида всегда разные. */
 export const offerKind = (id: number) => OFFER_KINDS[(((id - 101) % 3) + 3) % 3]!
 /**
+ * Случайное число 0…1 для заказа: зависит только от номера заказа и «соли», поэтому предложение не меняется
+ * при каждом пересчёте доски и одинаково после загрузки сохранения (вся симуляция без Math.random).
+ */
+const roll = (id: number, salt: number) => {
+  let h = Math.imul(id ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(salt + 1, 0xc2b2ae35)
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d)
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39)
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296
+}
+const pick = <T>(list: readonly T[], r: number) => list[Math.floor(r * list.length)]!
+/** Множитель объёма: заказы одного вида то чуть меньше, то чуть больше, в среднем как раньше. */
+const JITTER = [0.75, 0.9, 1, 1, 1.1, 1.25]
+/** Крупный не бывает меньше своего объёма: на нём держится цель «крупный заказ» первой главы. */
+const JITTER_LARGE = [1, 1, 1.1, 1.2]
+/**
  * Предложения доски. Сорт — из тех, что делают ульи: пока все ульи одного сорта, заказы только на него;
- * появился второй — сорта чередуются, крупный заказ берёт два сорта.
+ * появился второй — сорта выпадают случайно, средний иногда, а крупный всегда берёт несколько сортов
+ * в случайной пропорции. Изделия из воска тоже выпадают случайно (WAX_IN_ORDER — средний набор).
  */
 export function refreshOffers(s: Homestead) {
   const produced = VARIETIES.filter((v) => s.game.hives.some((h) => h.variety === v))
@@ -332,28 +348,39 @@ export function refreshOffers(s: Homestead) {
     grow = orderGrowth(s)
   for (const offer of s.game.orders.offers) {
     const kind = offerKind(offer.id),
-      turn = Math.floor((offer.id - 101) / 3)
-    const variety = made.length ? made[turn % made.length]! : s.variety
-    const second = made.length > 1 ? made[(turn + 1) % made.length]! : null
-    // с воскоплавкой заказы просят и изделия из воска: у каждого вида свои
+      id = offer.id
+    const variety = made.length ? pick(made, roll(id, 0)) : s.variety
+    // с воскоплавкой заказы просят и изделия из воска
     const wax =
-      s.game.melter && s.boardLevel >= 3
-        ? fair && kind.name === 'Крупный'
-          ? WAX_IN_ORDER.fair
-          : WAX_IN_ORDER[kind.name]
-        : {}
+      s.game.melter && s.boardLevel >= 3 ? randomWax(id, fair && kind.name === 'Крупный' ? 'fair' : kind.name) : {}
     if (fair && kind.name === 'Крупный') {
       // ярмарочный: много мёда одного сорта и дороже — ради него стоит засадить участок под сорт
       offer.wants = { [variety]: Math.round(FAIR_ORDER.amount * grow), ...waxGrown(wax, grow) }
       offer.reward = Math.round(orderBaseValue(offer.wants, s.config, s.game.shop?.level ?? 0) * FAIR_ORDER.premium)
       continue
     }
-    const amount = Math.round(kind.amount * (fair ? FAIR_ORDER.scale : 1) * grow),
-      half = Math.ceil(amount / 2)
-    offer.wants = {
-      ...(kind.name === 'Крупный' && second ? { [variety]: half, [second]: amount - half } : { [variety]: amount }),
-      ...waxGrown(wax, grow),
-    }
+    const amount = Math.max(
+      2,
+      Math.round(
+        kind.amount *
+          pick(kind.name === 'Крупный' ? JITTER_LARGE : JITTER, roll(id, 1)) *
+          (fair ? FAIR_ORDER.scale : 1) *
+          grow,
+      ),
+    )
+    // сколько сортов: малый — один; средний — иногда два; крупный — два, при трёх и больше сортах иногда три
+    const others = made.filter((v) => v !== variety)
+    const count =
+      kind.name === 'Крупный'
+        ? 1 + Math.min(others.length, roll(id, 2) < 0.35 ? 2 : 1)
+        : kind.name === 'Средний' && roll(id, 2) < 0.4
+          ? 1 + Math.min(others.length, 1)
+          : 1
+    const sorts = [
+      variety,
+      ...others.sort((a, b) => roll(id, 10 + VARIETIES.indexOf(a)) - roll(id, 10 + VARIETIES.indexOf(b))),
+    ]
+    offer.wants = { ...splitHoney(id, sorts.slice(0, count), amount), ...waxGrown(wax, grow) }
     offer.reward = Math.round(orderBaseValue(offer.wants, s.config, s.game.shop?.level ?? 0) * kind.premium)
   }
 }
@@ -372,7 +399,34 @@ export const orderGrowth = (s: Homestead) =>
 /** Изделий из воска прибавляется вдвое медленнее мёда: воскоплавка не успевает за ульями. */
 const waxGrown = (wax: Partial<Record<WaxGood, number>> = {}, grow: number) =>
   Object.fromEntries(Object.entries(wax).map(([g, n]) => [g, Math.round(n! * (1 + (grow - 1) / 2))]))
-/** Изделия воскоплавки в заказах по виду: малый — свечи, средний — бруски, крупный и ярмарочный — и то и другое. */
+/** Мёд amount на несколько сортов в случайной пропорции, каждому не меньше двух банок. */
+function splitHoney(id: number, sorts: Variety[], amount: number) {
+  const weights = sorts.map((_, i) => 0.6 + roll(id, 20 + i)),
+    total = weights.reduce((a, b) => a + b, 0)
+  const wants: Partial<Record<Variety, number>> = {}
+  let left = amount
+  sorts.forEach((v, i) => {
+    const rest = sorts.length - 1 - i
+    const n =
+      i === sorts.length - 1 ? left : Math.max(2, Math.min(left - 2 * rest, Math.round((amount * weights[i]!) / total)))
+    wants[v] = n
+    left -= n
+  })
+  return wants
+}
+/**
+ * Случайный набор изделий из воска с тем же числом штук, что в WAX_IN_ORDER: свечи и бруски делятся как выпадет,
+ * а число штук чуть плавает. Малый иногда обходится без воска, тогда мёда в нём столько же.
+ */
+function randomWax(id: number, kind: string): Partial<Record<WaxGood, number>> {
+  const base = WAX_IN_ORDER[kind] ?? {}
+  const total = Object.values(base).reduce((a, b) => a + b!, 0)
+  if (!total || (kind === 'Малый' && roll(id, 30) < 0.25)) return {}
+  const n = Math.max(1, total + pick([-1, 0, 0, 1], roll(id, 31)))
+  const candles = Math.round(n * roll(id, 32))
+  return { ...(candles ? { candle: candles } : {}), ...(n - candles ? { bar: n - candles } : {}) }
+}
+/** Средний набор изделий воскоплавки в заказе по виду (сколько штук; свечи и бруски делятся случайно в randomWax). */
 export const WAX_IN_ORDER: Record<string, Partial<Record<WaxGood, number>>> = {
   Малый: { candle: 2 },
   Средний: { bar: 3 },
