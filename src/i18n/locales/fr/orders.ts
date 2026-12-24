@@ -91,14 +91,11 @@ export const orders: Messages['orders'] = {
     tip: 'Touche pour choisir la part de miel qui va au pot',
   },
   jarFinale: {
-    statueLabel: 'Statue terminée',
-    jarLabel: 'Pot rempli',
     statue: 'La statue est terminée\u00a0!',
     jar: 'Le pot est plein\u00a0!',
-    time: 'Temps\u00a0:',
     record: 'Nouveau record\u00a0!',
-    best: 'Meilleur temps\u00a0:',
-    back: 'Retour aux scénarios',
+    done: 'Histoire «\u00a0{name}\u00a0» terminée\u00a0!',
+    bestLabel: 'Record personnel',
   },
   jarItems: {
     coins: '+{n} pièces',

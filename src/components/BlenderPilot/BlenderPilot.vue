@@ -1368,6 +1368,8 @@ function recordGoal() {
 let jarResult: { time: string; best: string; record: boolean } | null = null
 function showJarFinale() {
   cutscene.value = false
+  // итог поверх чистой карты: панель статуи или банки справа закрывается
+  closePanel()
   const best = records.value[GOAL]?.bestMs
   // после перезагрузки итога в памяти нет — время берётся из записанного финиша, а не растущее текущее
   jarFinale.value = jarResult ?? {
@@ -2127,15 +2129,17 @@ onBeforeUnmount(() => {
     />
 
     <div class="blender-pilot__goals">
-      <!-- статуя открыта — цель достигнута, плашка прогресса больше не нужна -->
-      <JarCard
-        v-if="JAR && !statue?.revealed"
-        :jar="jar"
-        :statue="statue"
-        :tip="!jar.statue && !session.game.jar?.opened"
-        :unlocked="jarUnlocked"
-        @open="openJar"
-      />
+      <!-- в историях банки и статуи заданий нет; статуя открыта — цель достигнута, плашка прогресса больше не нужна -->
+      <template v-if="JAR">
+        <JarCard
+          v-if="!statue?.revealed"
+          :jar="jar"
+          :statue="statue"
+          :tip="!jar.statue && !session.game.jar?.opened"
+          :unlocked="jarUnlocked"
+          @open="openJar"
+        />
+      </template>
       <Transition v-else name="blender-pilot-pop">
         <QuestCard
           v-if="VALLEY_PLAYTEST && !guideHidden"
@@ -2551,7 +2555,7 @@ onBeforeUnmount(() => {
       @close="achievementsOpen = false"
     />
     <AchievementToast v-if="achievementToasts[0]" :key="achievementToasts[0].id" :achievement="achievementToasts[0]" />
-    <JarFinale v-if="jarFinale" v-bind="jarFinale" :statue="jar.statue" @close="leaveJar" />
+    <JarFinale v-if="jarFinale" v-bind="jarFinale" :statue="jar.statue" @stories="leaveJar" @close="jarFinale = null" />
     <FestivalShow v-if="festivalShow" @end="festivalShowEnd" />
     <FestivalFinale
       v-if="finale"

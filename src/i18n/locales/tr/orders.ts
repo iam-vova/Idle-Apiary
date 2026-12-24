@@ -91,14 +91,11 @@ export const orders: Messages['orders'] = {
     tip: 'Kavanoza ne kadar bal gideceğini seçmek için dokun',
   },
   jarFinale: {
-    statueLabel: 'Heykel tamamlandı',
-    jarLabel: 'Kavanoz doldu',
     statue: 'Heykel tamamlandı!',
     jar: 'Kavanoz doldu!',
-    time: 'Süre:',
     record: 'Yeni rekor!',
-    best: 'En iyi süre:',
-    back: 'Senaryolara dön',
+    done: '“{name}” hikâyesi tamamlandı!',
+    bestLabel: 'Kişisel rekor',
   },
   jarItems: {
     coins: '+{n} altın',

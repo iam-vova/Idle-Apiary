@@ -91,14 +91,11 @@ export const orders: Messages['orders'] = {
     tip: 'Tippe, um zu wählen, wie viel Honig ins Glas geht',
   },
   jarFinale: {
-    statueLabel: 'Statue fertig',
-    jarLabel: 'Glas gefüllt',
     statue: 'Die Statue ist fertig!',
     jar: 'Das Glas ist voll!',
-    time: 'Zeit:',
     record: 'Neuer Rekord!',
-    best: 'Bestzeit:',
-    back: 'Zurück zu den Szenarien',
+    done: 'Geschichte „{name}“ abgeschlossen!',
+    bestLabel: 'Persönlicher Rekord',
   },
   jarItems: {
     coins: '+{n} Münzen',

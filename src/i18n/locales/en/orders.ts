@@ -91,14 +91,11 @@ export const orders: Messages['orders'] = {
     tip: 'Tap to choose how much honey goes to the jar',
   },
   jarFinale: {
-    statueLabel: 'Statue complete',
-    jarLabel: 'Jar filled',
     statue: 'Statue complete!',
     jar: 'The jar is full!',
-    time: 'Time:',
     record: 'New record!',
-    best: 'Best time:',
-    back: 'Back to scenarios',
+    done: '“{name}” story complete!',
+    bestLabel: 'Personal best',
   },
   jarItems: {
     coins: '+{n} coins',

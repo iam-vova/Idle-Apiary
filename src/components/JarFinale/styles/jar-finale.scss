@@ -1,40 +1,179 @@
-// Финал «Большой банки»: затемнение и карточка с временем прохождения.
+// Итог «Большой банки» и «Воскового шедевра»: тот же облик, что у финала фестиваля (окно, заголовок, плитки, кнопки).
 .jar-finale {
   position: fixed;
   inset: 0;
   z-index: 40;
   display: grid;
   place-items: center;
-  background: rgba(40, 24, 8, 0.45);
-  &__card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    width: min(320px, 90vw);
-    padding: 20px;
-    text-align: center;
-    img {
-      width: 96px;
-      height: 96px;
-      object-fit: contain;
-    }
-    h2 {
-      margin: 0;
-      font:
-        400 26px/1.1 'Underdog',
-        'Nunito',
-        sans-serif;
-      color: #4a2f17;
-    }
-    p {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 700;
-      color: #6b4a2a;
+  padding: 20px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, rgb(255 220 140 / 25%), rgb(40 25 5 / 55%));
+  &__confetti {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    i {
+      position: absolute;
+      top: -20px;
+      width: 9px;
+      height: 14px;
+      border-radius: 2px;
+      animation: jar-finale-fall linear infinite;
     }
   }
-  &__record {
-    color: #2c4a14 !important;
+  &__card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    width: min(380px, 100%);
+    max-height: 100%;
+    padding: 22px clamp(12px, 5vw, 24px) 22px;
+    overflow: auto;
+    color: #4a2a10;
+    text-align: center;
+    background: linear-gradient(#fff6dc, #f7e2b0);
+    border: 4px solid #8a5326;
+    border-radius: 24px;
+    outline: none;
+    box-shadow: 0 16px 40px rgb(40 20 0 / 45%);
+  }
+  // статуя или банка крупно, за ней медленно вращаются лучи
+  &__hero {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 100%;
+    height: 168px;
+  }
+  &__rays {
+    position: absolute;
+    width: 230px;
+    height: 230px;
+    background: repeating-conic-gradient(rgb(255 214 120 / 55%) 0deg 12deg, transparent 12deg 30deg);
+    border-radius: 50%;
+    mask: radial-gradient(circle, #000 30%, transparent 70%);
+    animation: jar-finale-spin 24s linear infinite;
+  }
+  &__art {
+    position: relative;
+    height: 160px;
+    width: auto;
+    filter: drop-shadow(0 8px 10px rgb(60 30 0 / 30%));
+    animation: jar-finale-pop 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) both 0.15s;
+  }
+  &__title {
+    margin: 0;
+    font-size: clamp(28px, 6vw, 38px);
+    line-height: 1.05;
+  }
+  &__done {
+    margin: -4px 0 0;
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1.2;
+  }
+  // две плитки: значок, число, подпись — как у итогов фестиваля
+  &__tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    > div {
+      display: grid;
+      justify-items: center;
+      row-gap: 2px;
+      padding: 8px 4px;
+      background: rgb(255 255 255 / 70%);
+      border: 2px solid #e2c58a;
+      border-radius: 14px;
+    }
+    .game-icon {
+      width: 30px;
+      height: 30px;
+    }
+    dd {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+    dt {
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
+      opacity: 0.8;
+    }
+  }
+  // новый рекорд — зелёная плитка
+  &__tile--record {
+    background: #eaf5d8 !important;
+    border-color: #9cc36b !important;
+    dt {
+      color: #2c4a14;
+      opacity: 1;
+    }
+  }
+  &__actions {
+    display: grid;
+    flex: none;
+    gap: 8px;
+    width: 100%;
+  }
+  @media (max-height: 640px) {
+    &__card {
+      gap: 9px;
+      padding-top: 14px;
+      padding-bottom: 16px;
+    }
+    &__hero {
+      height: 110px;
+    }
+    &__rays {
+      width: 160px;
+      height: 160px;
+    }
+    &__art {
+      height: 104px;
+    }
+    &__title {
+      font-size: 26px;
+    }
+    &__done {
+      font-size: 15px;
+    }
+  }
+}
+
+@keyframes jar-finale-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes jar-finale-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes jar-finale-fall {
+  to {
+    transform: translateY(110vh) rotate(720deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jar-finale__confetti {
+    display: none;
+  }
+  .jar-finale__rays,
+  .jar-finale__art {
+    animation: none;
   }
 }

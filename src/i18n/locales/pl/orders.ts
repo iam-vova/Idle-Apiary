@@ -91,14 +91,11 @@ export const orders: Messages['orders'] = {
     tip: 'Dotknij, by wybrać, ile miodu trafia do słoja',
   },
   jarFinale: {
-    statueLabel: 'Posąg gotowy',
-    jarLabel: 'Słój napełniony',
     statue: 'Posąg gotowy!',
     jar: 'Słój jest pełny!',
-    time: 'Czas:',
     record: 'Nowy rekord!',
-    best: 'Najlepszy czas:',
-    back: 'Wróć do scenariuszy',
+    done: 'Opowieść „{name}” ukończona!',
+    bestLabel: 'Rekord osobisty',
   },
   jarItems: {
     coins: '+{n} monet',

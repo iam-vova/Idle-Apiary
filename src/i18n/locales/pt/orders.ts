@@ -91,14 +91,11 @@ export const orders: Messages['orders'] = {
     tip: 'Toque para escolher quanto mel vai para o pote',
   },
   jarFinale: {
-    statueLabel: 'Estátua concluída',
-    jarLabel: 'Pote cheio',
     statue: 'Estátua concluída!',
     jar: 'O pote está cheio!',
-    time: 'Tempo:',
     record: 'Novo recorde!',
-    best: 'Melhor tempo:',
-    back: 'Voltar aos cenários',
+    done: 'História “{name}” concluída!',
+    bestLabel: 'Recorde pessoal',
   },
   jarItems: {
     coins: '+{n} moedas',

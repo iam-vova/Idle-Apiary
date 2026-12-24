@@ -1,34 +1,76 @@
 <script setup lang="ts">
-import { BUILDING_ICONS } from '../../services/building-icons'
+import { computed, onMounted, ref } from 'vue'
 import { useLocale } from '../../composables/useLocale'
+import statueArt from '../../assets/finale/statue.webp'
+import jarArt from '../../assets/finale/jar.webp'
 
-/** Цель достигнута (банка наполнена или статуя готова): время прохождения и лучшее время. */
-defineProps<{ time: string; best: string; record: boolean; statue?: boolean }>()
-defineEmits<{ close: [] }>()
+/**
+ * Итог истории «Большая банка» или «Восковой шедевр» — в одном стиле с финалом фестиваля:
+ * иллюстрация, заголовок, строка о завершении, две плитки (время и личный рекорд) и те же две кнопки.
+ */
+const props = defineProps<{ time: string; best: string; record: boolean; statue?: boolean }>()
+defineEmits<{ close: []; stories: [] }>()
 const { t } = useLocale()
+const name = computed(() => (props.statue ? t('orders.jarCard.statue') : t('orders.jarCard.jar')))
+// первое прохождение без прежнего рекорда — рекорд и есть это время
+const best = computed(() => (props.record || !props.best ? props.time : props.best))
+const COLORS = ['#ffd45e', '#f2a62b', '#e86a8f', '#9b7fd6', '#7cc46b', '#fff1cf']
+const confetti = Array.from({ length: 36 }, (_, i) => ({
+  left: `${(i * 37) % 100}%`,
+  delay: `${((i * 0.29) % 3).toFixed(2)}s`,
+  duration: `${(3.2 + ((i * 0.53) % 2.4)).toFixed(2)}s`,
+  color: COLORS[i % COLORS.length],
+  tilt: `${(i * 47) % 360}deg`,
+}))
+const dialog = ref<HTMLElement>()
+onMounted(() => dialog.value?.focus())
 </script>
 
 <template>
-  <div
-    class="jar-finale"
-    role="dialog"
-    aria-modal="true"
-    :aria-label="statue ? t('orders.jarFinale.statueLabel') : t('orders.jarFinale.jarLabel')"
-  >
-    <div class="jar-finale__card game-panel">
-      <img :src="statue ? BUILDING_ICONS.statue : BUILDING_ICONS.jar" alt="" />
-      <h2>{{ statue ? t('orders.jarFinale.statue') : t('orders.jarFinale.jar') }}</h2>
-      <p>
-        {{ t('orders.jarFinale.time') }}
-        <b>{{ time }}</b>
-      </p>
-      <p v-if="record" class="jar-finale__record">{{ t('orders.jarFinale.record') }}</p>
-      <p v-else>
-        {{ t('orders.jarFinale.best') }}
-        <b>{{ best }}</b>
-      </p>
-      <button class="game-button game-button--build" @click="$emit('close')">{{ t('orders.jarFinale.back') }}</button>
+  <div class="jar-finale" role="dialog" aria-modal="true" aria-labelledby="jar-finale-title">
+    <div class="jar-finale__confetti" aria-hidden="true">
+      <i
+        v-for="(c, i) in confetti"
+        :key="i"
+        :style="{
+          left: c.left,
+          animationDelay: c.delay,
+          animationDuration: c.duration,
+          background: c.color,
+          rotate: c.tilt,
+        }"
+      ></i>
     </div>
+    <section ref="dialog" class="jar-finale__card" tabindex="-1">
+      <div class="jar-finale__hero" aria-hidden="true">
+        <i class="jar-finale__rays"></i>
+        <img class="jar-finale__art" :src="statue ? statueArt : jarArt" alt="" />
+      </div>
+      <h2 id="jar-finale-title" class="jar-finale__title">
+        {{ statue ? t('orders.jarFinale.statue') : t('orders.jarFinale.jar') }}
+      </h2>
+      <p class="jar-finale__done">{{ t('orders.jarFinale.done', { name }) }}</p>
+      <dl class="jar-finale__tiles">
+        <div>
+          <i class="game-icon game-icon--clock" aria-hidden="true"></i>
+          <dd>{{ time }}</dd>
+          <dt>{{ t('misc.festival.stats.time') }}</dt>
+        </div>
+        <div :class="{ 'jar-finale__tile--record': record }">
+          <i class="game-icon game-icon--trophy" aria-hidden="true"></i>
+          <dd>{{ best }}</dd>
+          <dt>{{ record ? t('orders.jarFinale.record') : t('orders.jarFinale.bestLabel') }}</dt>
+        </div>
+      </dl>
+      <footer class="jar-finale__actions">
+        <button class="game-button game-button--build game-button--wide" @click="$emit('stories')">
+          {{ t('misc.festival.otherStories') }}
+        </button>
+        <button class="game-button game-button--plain game-button--wide" @click="$emit('close')">
+          {{ t('misc.festival.back') }}
+        </button>
+      </footer>
+    </section>
   </div>
 </template>
 
