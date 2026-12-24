@@ -51,7 +51,12 @@ export function useAudioControls() {
   window.addEventListener('pointerdown', start)
   window.addEventListener('touchend', start)
   document.addEventListener('visibilitychange', onVisibility)
+  // в iframe портала visibilitychange приходит не всегда: возврат фокуса и страница из кэша тоже будят звук
+  window.addEventListener('focus', onVisibility)
+  window.addEventListener('pageshow', onVisibility)
   onBeforeUnmount(() => {
+    window.removeEventListener('focus', onVisibility)
+    window.removeEventListener('pageshow', onVisibility)
     window.removeEventListener('pointerdown', start)
     window.removeEventListener('touchend', start)
     document.removeEventListener('visibilitychange', onVisibility)
