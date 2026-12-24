@@ -65,7 +65,7 @@ import BuildPanel from '../BuildPanel/BuildPanel.vue'
 import FlowerPanel from '../FlowerPanel/FlowerPanel.vue'
 import GameTools from '../GameTools/GameTools.vue'
 import BeeBook from '../BeeBook/BeeBook.vue'
-import { discoverBee, loadCollection, type BeeKind } from '../../services/bee-collection'
+import { discoverBee, discoverHoney, loadCollection, type BeeKind } from '../../services/bee-collection'
 import { bookCells, rareCandidates } from '../../view-models/bee-book'
 import type { RareBeeKind } from '../../game/model/state'
 import HivePanel from '../HivePanel/HivePanel.vue'
@@ -1123,7 +1123,15 @@ const bookNew = computed(() => {
   const c = loadCollection()
   return bookCells(c.bees, c.seen).some((cell) => cell.fresh)
 })
+/** Гости в книге: кого игрок хоть раз ловил (счётчики достижений общие для всех историй). */
+const bookGuests = computed(() => {
+  void revision.value
+  const a = achievements.value
+  return [a.cats && 'cat', a.swarms && 'swarm', a.combs && 'comb'].filter((g): g is string => !!g)
+})
 function openBook(fresh: BeeKind | null = null) {
+  // сорта мёда этого прохождения — в книгу (раз в секунду это делает и игровой цикл)
+  discoverHoney(VARIETIES.filter((v) => session.game.stats.honeyByVariety[v] > 0))
   closePanel()
   bookFresh.value = fresh
   bookOpen.value = true
@@ -1966,6 +1974,7 @@ function step(now: number) {
   if (now - achievementCheckedAt > 1000 && sceneStarted.value && !loadingShown.value) {
     achievementCheckedAt = now
     checkAchievements()
+    discoverHoney(VARIETIES.filter((v) => session.game.stats.honeyByVariety[v] > 0))
   }
   previous = now
   syncProduction()
@@ -2651,7 +2660,7 @@ onBeforeUnmount(() => {
       @close="achievementsOpen = false"
     />
     <AchievementToast v-if="achievementToasts[0]" :key="achievementToasts[0].id" :achievement="achievementToasts[0]" />
-    <BeeBook v-if="bookOpen" :fresh="bookFresh" @close="closeBook" />
+    <BeeBook v-if="bookOpen" :fresh="bookFresh" :guests="bookGuests" @close="closeBook" />
     <JarFinale
       v-if="jarFinale"
       :time="formatPlayTime(jarFinale.timeMs)"

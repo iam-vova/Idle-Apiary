@@ -208,6 +208,42 @@ export const misc: Messages['misc'] = {
         hint: 'Balmumu eritici çalışınca gelir.',
       },
     },
+    honey: {
+      clover: {
+        about: 'Açık renkli ve yumuşak, yaz çayırı kokar. Her arılık onunla başlar.',
+        hint: 'Yonca tarhlarının yanındaki kovanlar yapar.',
+      },
+      lavender: {
+        about: 'Mis kokulu, hafif buruk. Çayır balından daha değerlidir.',
+        hint: 'Lavanta kovanı ve lavanta tarhı gerekir.',
+      },
+      buckwheat: {
+        about: 'Koyu ve yoğun, güçlü tatlı. Arılığın en değerli balı.',
+        hint: 'Karabuğday kovanı ve karabuğday tarhı gerekir.',
+      },
+    },
+    guests: {
+      cat: {
+        name: 'Arı kedi',
+        about: 'Çizgili kostümüyle arılığın üstünden uçar. Yakalarsan hediye getirir.',
+        hint: 'Bazen arılığın üstünden uçar. Ona dokun!',
+      },
+      swarm: {
+        name: 'Yabani oğul',
+        about: 'Küçük bir yabani arı bulutu. Yakalarsan biri seninle kalır.',
+        hint: 'Bazen altın bir bulut gibi arılığın üstünden geçer.',
+      },
+      comb: {
+        name: 'Altın petek',
+        about: 'Bir kovanın yanında kısa süre belirir ve bal yapımını hızlandırır.',
+        hint: 'Bazen bir kovanın yanında belirir. Zamanında fark et!',
+      },
+    },
+    unknownHoney: 'Henüz bulunmadı',
+    foundHoney: 'Keşfedildi',
+    unknownGuest: 'Henüz görülmedi',
+    foundGuest: 'Görüldü',
+    back: 'Listeye dön',
     found: 'Keşfedildi',
     unknown: 'Henüz bulunmadı',
     hint: 'Nadir arılar arılığa kendiliğinden gelir. Çiçek tarhlarına göz kulak ol!',

@@ -208,6 +208,42 @@ export const misc: Messages['misc'] = {
         hint: 'Arriva quando la fonderia della cera è in funzione.',
       },
     },
+    honey: {
+      clover: {
+        about: 'Chiaro e delicato, profuma di prato estivo. Ogni apiario comincia da qui.',
+        hint: 'Lo producono gli alveari vicino alle aiuole di trifoglio.',
+      },
+      lavender: {
+        about: 'Profumato, leggermente amarognolo. Vale più del miele di prato.',
+        hint: 'Servono un alveare e un’aiuola di lavanda.',
+      },
+      buckwheat: {
+        about: 'Scuro e denso, dal gusto deciso. Il miele più prezioso dell’apiario.',
+        hint: 'Servono un alveare e un’aiuola di grano saraceno.',
+      },
+    },
+    guests: {
+      cat: {
+        name: 'Gatto ape',
+        about: 'Sorvola l’apiario con un costume a righe. Prendilo e porterà un regalo.',
+        hint: 'A volte sorvola l’apiario. Toccalo!',
+      },
+      swarm: {
+        name: 'Sciame selvatico',
+        about: 'Una nuvoletta di api selvatiche. Prendila e una resterà con te.',
+        hint: 'A volte passa sull’apiario come una nuvola dorata.',
+      },
+      comb: {
+        name: 'Favo dorato',
+        about: 'Compare per poco accanto a un alveare e accelera il miele.',
+        hint: 'A volte compare accanto a un alveare. Notalo in tempo!',
+      },
+    },
+    unknownHoney: 'Non ancora trovato',
+    foundHoney: 'Scoperto',
+    unknownGuest: 'Non ancora incontrato',
+    foundGuest: 'Incontrato',
+    back: 'Torna all’elenco',
     found: 'Scoperta',
     unknown: 'Non ancora trovata',
     hint: 'Le api rare arrivano da sole all’apiario. Tieni d’occhio le aiuole!',

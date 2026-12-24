@@ -208,6 +208,42 @@ export const misc: Messages['misc'] = {
         hint: 'Arrives when the wax melter is running.',
       },
     },
+    honey: {
+      clover: {
+        about: 'Light and gentle, with the scent of a summer meadow. Every apiary starts with it.',
+        hint: 'Made by hives next to clover beds.',
+      },
+      lavender: {
+        about: 'Fragrant, with a slight bitterness. Worth more than meadow honey.',
+        hint: 'Needs a lavender hive and a lavender bed.',
+      },
+      buckwheat: {
+        about: 'Dark and thick, with a bold taste. The most valuable honey of the apiary.',
+        hint: 'Needs a buckwheat hive and a buckwheat bed.',
+      },
+    },
+    guests: {
+      cat: {
+        name: 'Bee cat',
+        about: 'Flies over the apiary in a striped costume. Catch it for a gift.',
+        hint: 'Sometimes flies over the apiary. Tap it!',
+      },
+      swarm: {
+        name: 'Wild swarm',
+        about: 'A little cloud of wild bees. Catch it and one of them stays with you.',
+        hint: 'Sometimes drifts over the apiary like a golden cloud.',
+      },
+      comb: {
+        name: 'Golden comb',
+        about: 'Appears by a hive for a short while and speeds up honey making.',
+        hint: 'Sometimes appears next to a hive. Spot it in time!',
+      },
+    },
+    unknownHoney: 'Not found yet',
+    foundHoney: 'Discovered',
+    unknownGuest: 'Not met yet',
+    foundGuest: 'Met',
+    back: 'Back to list',
     found: 'Discovered',
     unknown: 'Not found yet',
     hint: 'Rare bees come to the apiary on their own. Keep an eye on the flower beds!',

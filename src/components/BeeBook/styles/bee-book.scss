@@ -88,9 +88,12 @@
     width: 100%;
     height: 19%;
     padding: 0;
-    cursor: default;
+    cursor: pointer;
     background: none;
     border: 0;
+    &:disabled {
+      cursor: default;
+    }
     &::before {
       position: absolute;
       inset: -3% -6% -3% -17%;
@@ -210,9 +213,11 @@
       animation: bee-book-fresh 1.4s ease-in-out infinite;
     }
   }
+  // не найдено: плоский коричневый силуэт той же картинки — у пчёл, мёда и гостей одинаково
   &__silhouette {
     width: 65% !important;
-    opacity: 0.45;
+    opacity: 0.4;
+    filter: brightness(0) sepia(1) saturate(3) hue-rotate(-15deg) brightness(0.55);
   }
   &__question {
     position: absolute !important;
@@ -276,7 +281,12 @@
     &--unknown {
       height: 75%;
       top: 12%;
-      opacity: 0.5;
+      opacity: 0.4;
+      filter: brightness(0) sepia(1) saturate(3) hue-rotate(-15deg) brightness(0.55);
+      animation: none;
+    }
+    // банка мёда стоит, не парит
+    &--still {
       animation: none;
     }
   }
@@ -351,15 +361,45 @@
   // узкий экран: одна страница — соты или карточка вида
   @media (max-aspect-ratio: 1 / 1) {
     &__book {
-      width: min(93vw, 60dvh);
+      width: min(93vw, 56dvh);
       aspect-ratio: 2 / 3;
-      margin: 0;
+      margin: 0 0 15cqw;
     }
     &__paper {
       background-image: url('../../../assets/book/book-page.webp');
     }
+    // закладки — рядом кружков под книгой
     &__tabs {
-      display: none;
+      top: 101.5%;
+      left: 0;
+      z-index: 1;
+      flex-direction: row;
+      gap: 3cqw;
+      justify-content: center;
+      width: 100%;
+      height: 13cqw;
+    }
+    &__tab {
+      width: 13cqw;
+      height: 13cqw;
+      cursor: pointer;
+      background: #fff3d2;
+      border: 0.8cqw solid #c98a3e;
+      border-radius: 50%;
+      &::before {
+        display: none;
+      }
+      img {
+        left: 0;
+        width: 66%;
+      }
+      &--active {
+        background: #ffd65a;
+        border-color: #b8740f;
+      }
+      &:disabled {
+        display: none;
+      }
     }
     &__title {
       top: -5%;

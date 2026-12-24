@@ -208,6 +208,42 @@ export const misc: Messages['misc'] = {
         hint: 'Kommt, wenn die Wachsschmelze arbeitet.',
       },
     },
+    honey: {
+      clover: {
+        about: 'Hell und zart, mit dem Duft einer Sommerwiese. Damit beginnt jede Imkerei.',
+        hint: 'Entsteht in Stöcken neben Kleebeeten.',
+      },
+      lavender: {
+        about: 'Duftend, mit leicht herber Note. Mehr wert als Wiesenhonig.',
+        hint: 'Braucht einen Lavendelstock und ein Lavendelbeet.',
+      },
+      buckwheat: {
+        about: 'Dunkel und dickflüssig, mit kräftigem Geschmack. Der wertvollste Honig der Imkerei.',
+        hint: 'Braucht einen Buchweizenstock und ein Buchweizenbeet.',
+      },
+    },
+    guests: {
+      cat: {
+        name: 'Bienenkatze',
+        about: 'Fliegt im gestreiften Kostüm über die Imkerei. Fang sie, dann bringt sie ein Geschenk.',
+        hint: 'Fliegt manchmal über die Imkerei. Tippe sie an!',
+      },
+      swarm: {
+        name: 'Wilder Schwarm',
+        about: 'Ein Wölkchen wilder Bienen. Fang es, und eine Biene bleibt bei dir.',
+        hint: 'Zieht manchmal wie eine goldene Wolke über die Imkerei.',
+      },
+      comb: {
+        name: 'Goldene Wabe',
+        about: 'Erscheint kurz an einem Stock und beschleunigt die Honigherstellung.',
+        hint: 'Erscheint manchmal an einem Stock. Entdecke sie rechtzeitig!',
+      },
+    },
+    unknownHoney: 'Noch nicht gefunden',
+    foundHoney: 'Entdeckt',
+    unknownGuest: 'Noch nicht getroffen',
+    foundGuest: 'Getroffen',
+    back: 'Zur Liste',
     found: 'Entdeckt',
     unknown: 'Noch nicht gefunden',
     hint: 'Seltene Bienen kommen von selbst zur Imkerei. Behalte die Blumenbeete im Blick!',

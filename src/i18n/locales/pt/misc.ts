@@ -208,6 +208,42 @@ export const misc: Messages['misc'] = {
         hint: 'Chega quando a fundição de cera está a trabalhar.',
       },
     },
+    honey: {
+      clover: {
+        about: 'Claro e suave, com aroma de prado de verão. Todo o apiário começa com ele.',
+        hint: 'Feito pelas colmeias junto aos canteiros de trevo.',
+      },
+      lavender: {
+        about: 'Perfumado, levemente amargo. Vale mais do que o mel de prado.',
+        hint: 'Precisa de uma colmeia e de um canteiro de lavanda.',
+      },
+      buckwheat: {
+        about: 'Escuro e espesso, de sabor intenso. O mel mais valioso do apiário.',
+        hint: 'Precisa de uma colmeia e de um canteiro de trigo-sarraceno.',
+      },
+    },
+    guests: {
+      cat: {
+        name: 'Gato abelha',
+        about: 'Sobrevoa o apiário com um fato às riscas. Apanhe-o e ele traz um presente.',
+        hint: 'Às vezes sobrevoa o apiário. Toque nele!',
+      },
+      swarm: {
+        name: 'Enxame selvagem',
+        about: 'Uma nuvenzinha de abelhas selvagens. Apanhe-a e uma fica consigo.',
+        hint: 'Às vezes passa sobre o apiário como uma nuvem dourada.',
+      },
+      comb: {
+        name: 'Favo dourado',
+        about: 'Aparece por pouco tempo junto a uma colmeia e acelera o mel.',
+        hint: 'Às vezes aparece junto a uma colmeia. Repare a tempo!',
+      },
+    },
+    unknownHoney: 'Ainda não encontrado',
+    foundHoney: 'Descoberto',
+    unknownGuest: 'Ainda não visto',
+    foundGuest: 'Visto',
+    back: 'Voltar à lista',
     found: 'Descoberta',
     unknown: 'Ainda não encontrada',
     hint: 'As abelhas raras vêm sozinhas ao apiário. Fique de olho nos canteiros!',

@@ -208,6 +208,42 @@ export const misc: Messages['misc'] = {
         hint: 'Llega cuando funciona el fundidor de cera.',
       },
     },
+    honey: {
+      clover: {
+        about: 'Claro y suave, con aroma a prado de verano. Todo colmenar empieza con ella.',
+        hint: 'La hacen las colmenas junto a los arriates de trébol.',
+      },
+      lavender: {
+        about: 'Aromática, con un toque amargo. Vale más que la miel de pradera.',
+        hint: 'Necesita una colmena y un arriate de lavanda.',
+      },
+      buckwheat: {
+        about: 'Oscura y espesa, de sabor intenso. La miel más valiosa del colmenar.',
+        hint: 'Necesita una colmena y un arriate de alforfón.',
+      },
+    },
+    guests: {
+      cat: {
+        name: 'Gato abeja',
+        about: 'Sobrevuela el colmenar con un disfraz a rayas. Atrápalo y traerá un regalo.',
+        hint: 'A veces sobrevuela el colmenar. ¡Tócalo!',
+      },
+      swarm: {
+        name: 'Enjambre salvaje',
+        about: 'Una nubecita de abejas salvajes. Atrápala y una se quedará contigo.',
+        hint: 'A veces flota sobre el colmenar como una nube dorada.',
+      },
+      comb: {
+        name: 'Panal dorado',
+        about: 'Aparece un rato junto a una colmena y acelera la miel.',
+        hint: 'A veces aparece junto a una colmena. ¡Encuéntralo a tiempo!',
+      },
+    },
+    unknownHoney: 'Aún no encontrada',
+    foundHoney: 'Descubierta',
+    unknownGuest: 'Aún no visto',
+    foundGuest: 'Visto',
+    back: 'A la lista',
     found: 'Descubierta',
     unknown: 'Aún no encontrada',
     hint: 'Las abejas raras llegan solas al colmenar. ¡Vigila los arriates!',

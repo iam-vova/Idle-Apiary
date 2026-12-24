@@ -208,6 +208,42 @@ export const misc: Messages['misc'] = {
         hint: 'Arrive quand la fonderie de cire travaille.',
       },
     },
+    honey: {
+      clover: {
+        about: 'Clair et doux, au parfum de prairie d’été. Tout rucher commence par lui.',
+        hint: 'Produit par les ruches près des parterres de trèfle.',
+      },
+      lavender: {
+        about: 'Parfumé, légèrement amer. Vaut plus que le miel de prairie.',
+        hint: 'Il faut une ruche et un parterre de lavande.',
+      },
+      buckwheat: {
+        about: 'Sombre et épais, au goût prononcé. Le miel le plus précieux du rucher.',
+        hint: 'Il faut une ruche et un parterre de sarrasin.',
+      },
+    },
+    guests: {
+      cat: {
+        name: 'Chat-abeille',
+        about: 'Survole le rucher en costume rayé. Attrapez-le et il apportera un cadeau.',
+        hint: 'Survole parfois le rucher. Touchez-le\u00a0!',
+      },
+      swarm: {
+        name: 'Essaim sauvage',
+        about: 'Un petit nuage d’abeilles sauvages. Attrapez-le et l’une d’elles restera.',
+        hint: 'Passe parfois au-dessus du rucher comme un nuage doré.',
+      },
+      comb: {
+        name: 'Rayon doré',
+        about: 'Apparaît un moment près d’une ruche et accélère le miel.',
+        hint: 'Apparaît parfois près d’une ruche. Repérez-le à temps\u00a0!',
+      },
+    },
+    unknownHoney: 'Pas encore trouvé',
+    foundHoney: 'Découvert',
+    unknownGuest: 'Pas encore vu',
+    foundGuest: 'Rencontré',
+    back: 'Retour à la liste',
     found: 'Découverte',
     unknown: 'Pas encore trouvée',
     hint: 'Les abeilles rares viennent seules au rucher. Surveillez les parterres\u00a0!',

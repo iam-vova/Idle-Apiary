@@ -208,6 +208,42 @@ export const misc: Messages['misc'] = {
         hint: 'Przylatuje, gdy działa topiarka wosku.',
       },
     },
+    honey: {
+      clover: {
+        about: 'Jasny i delikatny, pachnie letnią łąką. Od niego zaczyna się każda pasieka.',
+        hint: 'Robią go ule przy rabatach z koniczyną.',
+      },
+      lavender: {
+        about: 'Aromatyczny, z lekką goryczką. Droższy od łąkowego.',
+        hint: 'Potrzebny lawendowy ul i rabata z lawendą.',
+      },
+      buckwheat: {
+        about: 'Ciemny i gęsty, o wyrazistym smaku. Najcenniejszy miód pasieki.',
+        hint: 'Potrzebny gryczany ul i rabata z gryką.',
+      },
+    },
+    guests: {
+      cat: {
+        name: 'Kot pszczółka',
+        about: 'Przelatuje nad pasieką w pasiastym stroju. Złap go, a przyniesie prezent.',
+        hint: 'Czasem przelatuje nad pasieką. Dotknij go!',
+      },
+      swarm: {
+        name: 'Dziki rój',
+        about: 'Chmurka dzikich pszczół. Złap ją, a jedna zostanie z tobą.',
+        hint: 'Czasem przepływa nad pasieką jak złota chmurka.',
+      },
+      comb: {
+        name: 'Złoty plaster',
+        about: 'Na chwilę pojawia się przy ulu i przyspiesza miód.',
+        hint: 'Czasem pojawia się przy jednym z uli. Zauważ go w porę!',
+      },
+    },
+    unknownHoney: 'Jeszcze nieodkryty',
+    foundHoney: 'Odkryty',
+    unknownGuest: 'Jeszcze niespotkany',
+    foundGuest: 'Spotkany',
+    back: 'Do listy',
     found: 'Odkryta',
     unknown: 'Jeszcze nieodkryta',
     hint: 'Rzadkie pszczoły same przylatują do pasieki. Zerkaj na rabaty!',

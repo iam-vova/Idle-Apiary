@@ -7,16 +7,22 @@ const KEY = 'idle-apiary.collection'
 import type { BeeKind } from '../view-models/bee-book'
 
 export type { BeeKind }
-type Collection = { bees: BeeKind[]; seen: BeeKind[] }
+/** honey — сорта мёда, которые пасека уже варила (в любом прохождении). */
+type Collection = { bees: BeeKind[]; seen: BeeKind[]; honey: string[] }
 
 export function loadCollection(): Collection {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Collection> | null
     const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is BeeKind => typeof x === 'string') : [])
     // обычная пчела есть у всех с самого начала
-    return { bees: [...new Set<BeeKind>(['common', ...list(raw?.bees)])], seen: list(raw?.seen) }
+    const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+    return {
+      bees: [...new Set<BeeKind>(['common', ...list(raw?.bees)])],
+      seen: list(raw?.seen),
+      honey: strings(raw?.honey),
+    }
   } catch {
-    return { bees: ['common'], seen: [] }
+    return { bees: ['common'], seen: [], honey: [] }
   }
 }
 
@@ -42,5 +48,14 @@ export function markBeeSeen(kind: BeeKind) {
   const c = loadCollection()
   if (c.seen.includes(kind)) return
   c.seen.push(kind)
+  save(c)
+}
+
+/** Сорта мёда, сваренные в этом прохождении, — в книгу (раз найденный сорт остаётся в ней навсегда). */
+export function discoverHoney(varieties: readonly string[]) {
+  const c = loadCollection()
+  const fresh = varieties.filter((v) => !c.honey.includes(v))
+  if (!fresh.length) return
+  c.honey.push(...fresh)
   save(c)
 }

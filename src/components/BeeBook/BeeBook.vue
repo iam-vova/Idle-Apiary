@@ -2,7 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocale } from '../../composables/useLocale'
 import { loadCollection, markBeeSeen, type BeeKind } from '../../services/bee-collection'
-import { BOOK_SLOTS, bookCells } from '../../view-models/bee-book'
+import { bookCells } from '../../view-models/bee-book'
+import { VARIETIES } from '../../game/model/config'
 import { bookBeePage, loadBookBee } from '../../rendering/spine/book-bee'
 import { drawSkeleton, type SkeletonData } from '../../rendering/spine/skeleton'
 import type { MessageKey } from '../../i18n'
@@ -25,12 +26,23 @@ import iconFlowers from '../../assets/book/icon-flowers.webp'
 import iconHoney from '../../assets/book/icon-honey.webp'
 import iconVisitors from '../../assets/book/icon-visitors.webp'
 import iconAchievements from '../../assets/book/icon-achievements.webp'
+import jarArt from '../../assets/finale/jar.webp'
+import catArt from '../../assets/book/guest-cat.webp'
+import swarmArt from '../../assets/book/guest-swarm.webp'
+import combArt from '../../assets/map-events/golden-comb.webp'
+import honeyClover from '../../assets/game-icons/honey-clover.webp'
+import honeyLavender from '../../assets/game-icons/honey-lavender.webp'
+import honeyBuckwheat from '../../assets/game-icons/honey-buckwheat.webp'
 
 /**
  * «Книга пасеки»: на широком экране разворот (соты видов слева, выбранный вид справа), на узком — одна страница:
  * соты или карточка вида с кнопкой «Все пчёлы». fresh — только что найденный вид: книга открывается на нём.
  */
-const props = defineProps<{ fresh?: BeeKind | null }>()
+const props = defineProps<{
+  fresh?: BeeKind | null
+  /** Гости, которых игрок уже ловил (из счётчиков достижений): cat, swarm, comb. */
+  guests?: readonly string[]
+}>()
 defineEmits<{ close: [] }>()
 const { t } = useLocale()
 
@@ -53,37 +65,127 @@ const TINT: Partial<Record<BeeKind, string>> = {
   buckwheat: 'hue-rotate(-24deg) brightness(0.75)',
   wax: 'saturate(0.35) brightness(1.12)',
 }
-const TABS = [
-  { id: 'bees', icon: iconBees },
-  { id: 'flowers', icon: iconFlowers },
-  { id: 'honey', icon: iconHoney },
-  { id: 'visitors', icon: iconVisitors },
-  { id: 'achievements', icon: iconAchievements },
-] as const
+type TabId = 'bees' | 'flowers' | 'honey' | 'visitors' | 'achievements'
+/** Разделы книги; растения и достижения — позже. */
+const TABS: { id: TabId; icon: string; open: boolean }[] = [
+  { id: 'bees', icon: iconBees, open: true },
+  { id: 'flowers', icon: iconFlowers, open: false },
+  { id: 'honey', icon: iconHoney, open: true },
+  { id: 'visitors', icon: iconVisitors, open: true },
+  { id: 'achievements', icon: iconAchievements, open: false },
+]
+/** Запись раздела: сота и страница. live — живая пчела Spine вместо картинки (раздел пчёл). */
+interface Entry {
+  key: string
+  found: boolean
+  fresh: boolean
+  cell: string
+  art: string
+  tint?: string
+  rare?: boolean
+  live?: BeeKind
+  name: string
+  about: string
+  hint: string
+}
+const HONEY_ICON: Record<string, string> = { clover: honeyClover, lavender: honeyLavender, buckwheat: honeyBuckwheat }
+/** Цвет мёда в банке: луговой — как есть, лавандовый светлее, гречишный тёмный. */
+const HONEY_TINT: Record<string, string> = {
+  lavender: 'saturate(0.55) brightness(1.15)',
+  buckwheat: 'brightness(0.72) saturate(1.25) hue-rotate(-10deg)',
+}
+const GUEST_ART: Record<string, string> = { cat: catArt, swarm: swarmArt, comb: combArt }
+/** «Найдено / ещё нет» по разделу: в русском у пчелы, мёда и гостя разный род. */
+const STATE: Record<TabId, { found: string; unknown: string }> = {
+  bees: { found: 'misc.book.found', unknown: 'misc.book.unknown' },
+  flowers: { found: 'misc.book.found', unknown: 'misc.book.unknown' },
+  honey: { found: 'misc.book.foundHoney', unknown: 'misc.book.unknownHoney' },
+  visitors: { found: 'misc.book.foundGuest', unknown: 'misc.book.unknownGuest' },
+  achievements: { found: 'misc.book.found', unknown: 'misc.book.unknown' },
+}
 
 const collection = ref(loadCollection())
-const cells = computed(() => bookCells(collection.value.bees, collection.value.seen))
-const rows = computed(() => [cells.value.slice(0, 3), cells.value.slice(3, 5), cells.value.slice(5, BOOK_SLOTS)])
-const foundCount = computed(() => cells.value.filter((c) => c.found).length)
-/** Выбранная сота: вид или пустое место (номер). */
+const tab = ref<TabId>('bees')
+const tt = (key: string) => t(key as MessageKey)
+const nameOf = (kind: BeeKind) => tt(`misc.book.bees.${kind}.name`)
+const entries = computed<Entry[]>(() => {
+  if (tab.value === 'honey')
+    return VARIETIES.map((v) => ({
+      key: v,
+      found: collection.value.honey.includes(v),
+      fresh: false,
+      cell: HONEY_ICON[v]!,
+      art: jarArt,
+      tint: HONEY_TINT[v],
+      name: tt(`hive.varieties.${v}.honey`),
+      about: tt(`misc.book.honey.${v}.about`),
+      hint: tt(`misc.book.honey.${v}.hint`),
+    }))
+  if (tab.value === 'visitors')
+    return ['cat', 'swarm', 'comb'].map((g) => ({
+      key: g,
+      found: !!props.guests?.includes(g),
+      fresh: false,
+      cell: GUEST_ART[g]!,
+      art: GUEST_ART[g]!,
+      rare: g !== 'cat',
+      name: tt(`misc.book.guests.${g}.name`),
+      about: tt(`misc.book.guests.${g}.about`),
+      hint: tt(`misc.book.guests.${g}.hint`),
+    }))
+  return bookCells(collection.value.bees, collection.value.seen).map((c, i) => ({
+    key: c.kind ?? `empty-${i}`,
+    found: c.found,
+    fresh: c.fresh,
+    cell: c.kind ? ART[c.kind] : unknownBee,
+    art: c.kind ? ART[c.kind] : unknownBee,
+    rare: !!c.kind && c.kind !== 'common',
+    live: c.kind ?? undefined,
+    name: c.kind ? nameOf(c.kind) : '',
+    about: c.kind ? tt(`misc.book.bees.${c.kind}.about`) : '',
+    hint: c.kind ? tt(`misc.book.bees.${c.kind}.hint`) : t('misc.book.hint'),
+  }))
+})
+/** Соты разворота: пчёлы — 3 + 2 + 3, мёд и гости — одним рядом. */
+const rows = computed(() =>
+  tab.value === 'bees'
+    ? [
+        [0, 1, 2],
+        [3, 4],
+        [5, 6, 7],
+      ]
+    : [entries.value.map((_, i) => i)],
+)
+const foundCount = computed(() => entries.value.filter((c) => c.found).length)
+/** Выбранная сота раздела (номер); книга открывается на только что найденной пчеле или на золотой. */
 const selected = ref<number>(
   Math.max(
     0,
-    cells.value.findIndex((c) => c.kind === (props.fresh ?? 'golden') && c.found),
+    bookCells(collection.value.bees, collection.value.seen).findIndex(
+      (c) => c.kind === (props.fresh ?? 'golden') && c.found,
+    ),
   ),
 )
-const current = computed(() => cells.value[selected.value]!)
-/** Узкий экран: показана карточка вида (иначе соты). */
+const current = computed(() => entries.value[selected.value] ?? entries.value[0]!)
+/** Узкий экран: показана карточка записи (иначе соты). */
 const detail = ref(!!props.fresh)
 const freshShown = ref(props.fresh ?? null)
-
-const nameOf = (kind: BeeKind) => t(`misc.book.bees.${kind}.name` as MessageKey)
+function openTab(id: TabId) {
+  tab.value = id
+  // в новом разделе — первая найденная запись
+  selected.value = Math.max(
+    0,
+    entries.value.findIndex((e) => e.found),
+  )
+  detail.value = false
+  freshShown.value = null
+}
 function choose(i: number) {
   selected.value = i
   detail.value = true
-  const kind = cells.value[i]?.kind
-  if (kind && cells.value[i]!.found) {
-    markBeeSeen(kind)
+  const e = entries.value[i]
+  if (e?.live && e.found) {
+    markBeeSeen(e.live)
     collection.value = loadCollection()
   }
 }
@@ -102,7 +204,7 @@ function play(name: string) {
 function draw(now: number) {
   frame = requestAnimationFrame(draw)
   const canvas = live.value,
-    kind = current.value.kind
+    kind = current.value.live
   if (!canvas || !data || !image || !kind || !current.value.found) return
   const dpr = Math.min(devicePixelRatio || 1, 2),
     w = canvas.clientWidth,
@@ -143,7 +245,7 @@ function draw(now: number) {
 watch(selected, () => play('idle'))
 onMounted(() => {
   // открытая сразу страница вида — уже просмотрена
-  const kind = current.value.kind
+  const kind = current.value.live
   if (kind && current.value.found) markBeeSeen(kind)
   const img = new Image()
   img.src = bookBeePage
@@ -164,15 +266,19 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
     <div class="bee-book__book" :class="{ 'bee-book__book--detail': detail }">
       <div class="bee-book__tabs">
         <button
-          v-for="(tab, i) in TABS"
-          :key="tab.id"
+          v-for="item in TABS"
+          :key="item.id"
           class="bee-book__tab"
-          :class="{ 'bee-book__tab--active': i === 0 }"
-          :disabled="i > 0"
-          :title="i > 0 ? `${t(`misc.book.tabs.${tab.id}`)} · ${t('misc.book.soon')}` : t(`misc.book.tabs.${tab.id}`)"
-          :aria-label="t(`misc.book.tabs.${tab.id}`)"
+          :class="{ 'bee-book__tab--active': item.id === tab }"
+          :disabled="!item.open"
+          :aria-pressed="item.id === tab"
+          :title="
+            item.open ? tt(`misc.book.tabs.${item.id}`) : `${tt(`misc.book.tabs.${item.id}`)} · ${t('misc.book.soon')}`
+          "
+          :aria-label="tt(`misc.book.tabs.${item.id}`)"
+          @click="openTab(item.id)"
         >
-          <img :src="tab.icon" alt="" />
+          <img :src="item.icon" alt="" />
         </button>
       </div>
       <div class="bee-book__paper"></div>
@@ -185,76 +291,81 @@ onBeforeUnmount(() => cancelAnimationFrame(frame))
       </button>
 
       <section class="bee-book__page bee-book__page--list">
-        <h2 class="bee-book__heading">{{ t('misc.book.tabs.bees') }}</h2>
-        <p class="bee-book__sub">{{ t('misc.book.progress', { n: String(foundCount), total: String(BOOK_SLOTS) }) }}</p>
+        <h2 class="bee-book__heading">{{ tt(`misc.book.tabs.${tab}`) }}</h2>
+        <p class="bee-book__sub">
+          {{ t('misc.book.progress', { n: String(foundCount), total: String(entries.length) }) }}
+        </p>
         <div class="bee-book__cells">
-          <div v-for="(row, r) in rows" :key="r" class="bee-book__row">
+          <div v-for="(row, r) in rows" :key="`${tab}-${r}`" class="bee-book__row">
             <button
-              v-for="(cell, c) in row"
-              :key="c"
+              v-for="i in row"
+              :key="entries[i]!.key"
               class="bee-book__cell"
-              :class="{
-                'bee-book__cell--found': cell.found,
-                'bee-book__cell--fresh': cell.fresh,
-              }"
-              :aria-pressed="selected === (r === 0 ? 0 : r === 1 ? 3 : 5) + c"
-              :aria-label="cell.kind && cell.found ? nameOf(cell.kind) : t('misc.book.unknown')"
-              @click="choose((r === 0 ? 0 : r === 1 ? 3 : 5) + c)"
+              :class="{ 'bee-book__cell--found': entries[i]!.found, 'bee-book__cell--fresh': entries[i]!.fresh }"
+              :aria-pressed="selected === i"
+              :aria-label="entries[i]!.found ? entries[i]!.name : tt(STATE[tab].unknown)"
+              @click="choose(i)"
             >
-              <img v-if="cell.kind && cell.found" :src="ART[cell.kind]" alt="" />
+              <img v-if="entries[i]!.found" :src="entries[i]!.cell" alt="" />
               <template v-else>
-                <img class="bee-book__silhouette" :src="unknownBee" alt="" />
+                <img class="bee-book__silhouette" :src="entries[i]!.cell" alt="" />
                 <img class="bee-book__question" :src="unknownIcon" alt="" />
               </template>
             </button>
           </div>
         </div>
         <div class="bee-book__progress" aria-hidden="true">
-          <i :style="{ width: `${(foundCount / BOOK_SLOTS) * 100}%` }"></i>
+          <i :style="{ width: `${(foundCount / entries.length) * 100}%` }"></i>
         </div>
       </section>
 
       <section class="bee-book__page bee-book__page--detail" aria-live="polite">
-        <template v-if="current.kind && current.found">
-          <p v-if="freshShown === current.kind" class="bee-book__fresh">{{ t('misc.book.fresh') }}</p>
-          <h2 class="bee-book__heading">{{ nameOf(current.kind) }}</h2>
-          <div class="bee-book__hero" :class="{ 'bee-book__hero--rare': current.kind !== 'common' }">
-            <img v-show="!ready" class="bee-book__portrait" :src="ART[current.kind]" alt="" />
+        <template v-if="current.found">
+          <p v-if="current.live && freshShown === current.live" class="bee-book__fresh">{{ t('misc.book.fresh') }}</p>
+          <h2 class="bee-book__heading">{{ current.name }}</h2>
+          <div class="bee-book__hero" :class="{ 'bee-book__hero--rare': current.rare }">
+            <img
+              v-show="!current.live || !ready"
+              class="bee-book__portrait"
+              :class="{ 'bee-book__portrait--still': !current.live }"
+              :src="current.art"
+              :style="current.tint ? { filter: current.tint } : undefined"
+              alt=""
+            />
             <canvas
+              v-if="current.live"
               v-show="ready"
               ref="live"
               class="bee-book__live"
-              :aria-label="nameOf(current.kind)"
+              :aria-label="current.name"
               @click="play('curious')"
             ></canvas>
-            <template v-if="current.kind !== 'common'">
+            <template v-if="current.rare">
               <img class="bee-book__shine" :src="sparkle" alt="" />
               <img class="bee-book__shine bee-book__shine--2" :src="sparkle" alt="" />
               <img class="bee-book__shine bee-book__shine--3" :src="sparkle" alt="" />
             </template>
           </div>
-          <p class="bee-book__about">{{ t(`misc.book.bees.${current.kind}.about` as MessageKey) }}</p>
+          <p class="bee-book__about">{{ current.about }}</p>
           <p class="bee-book__tag">
             <img :src="check" alt="" />
-            {{ t('misc.book.found') }}
+            {{ tt(STATE[tab].found) }}
           </p>
         </template>
         <template v-else>
-          <h2 class="bee-book__heading">{{ t('misc.book.unknown') }}</h2>
+          <h2 class="bee-book__heading">{{ tt(STATE[tab].unknown) }}</h2>
           <div class="bee-book__hero">
-            <img class="bee-book__portrait bee-book__portrait--unknown" :src="unknownBee" alt="" />
+            <img class="bee-book__portrait bee-book__portrait--unknown" :src="current.cell" alt="" />
           </div>
-          <!-- известный вид — подсказка, где его искать; пустое место — общая -->
-          <p class="bee-book__about">
-            {{ current.kind ? t(`misc.book.bees.${current.kind}.hint` as MessageKey) : t('misc.book.hint') }}
-          </p>
+          <!-- известная запись — подсказка, где её искать; пустое место — общая -->
+          <p class="bee-book__about">{{ current.hint }}</p>
         </template>
       </section>
 
       <img class="bee-book__flowers" :src="flowers" alt="" />
       <img class="bee-book__branch" :src="branch" alt="" />
       <button class="bee-book__nav game-button game-button--build" @click="detail = false">
-        {{ t('misc.book.all') }}
+        {{ tab === 'bees' ? t('misc.book.all') : t('misc.book.back') }}
       </button>
     </div>
   </div>
