@@ -34,6 +34,7 @@ export const misc: Messages['misc'] = {
     cat: 'Wypuść kota',
     swarm: 'Dziki rój',
     comb: 'Złoty plaster',
+    golden: 'Złota pszczoła',
     crank: 'Minigra: Miodarka',
     wax: 'Minigra: Odlewanie wosku',
     buyer: 'Kupiec po paczkę',
@@ -162,5 +163,30 @@ export const misc: Messages['misc'] = {
       locked: 'Otworzy się po „Małej pasiece”',
       soon: 'Wkrótce',
     },
+  },
+  /** «Книга пасеки»: коллекция видов пчёл. */
+  book: {
+    title: 'Księga pasieki',
+    progress: 'Odkryto {n} z {total}',
+    tabs: {
+      bees: 'Pszczoły',
+      flowers: 'Rośliny',
+      honey: 'Miód',
+      visitors: 'Goście',
+      achievements: 'Osiągnięcia',
+    },
+    soon: 'Wkrótce',
+    bees: {
+      common: { name: 'Pszczoła leśna', about: 'Zbiera nektar z kwiatów i zanosi go do ula.' },
+      golden: { name: 'Złota pszczoła', about: 'Co trzeci lot przynosi podwójną porcję nektaru.' },
+    },
+    found: 'Odkryta',
+    unknown: 'Jeszcze nieodkryta',
+    hint: 'Rzadkie pszczoły same przylatują do pasieki. Zerkaj na rabaty!',
+    fresh: 'Nowe znalezisko!',
+    all: 'Wszystkie pszczoły',
+    close: 'Zamknij',
+    arrived: 'Na rabacie wylądowała złota pszczoła!',
+    settled: 'Złota pszczoła zamieszkała w ulu!',
   },
 }

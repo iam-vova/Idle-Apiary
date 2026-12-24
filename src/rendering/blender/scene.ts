@@ -1425,6 +1425,29 @@ export async function createBlenderScene(
     onCatch: (screen: { x: number; y: number }) => void
   }
   let swarm: SwarmFlight | null = null
+  /**
+   * Золотая пчела из «Книги пасеки»: прилетает из-за края экрана к цветнику, кружит над ним GOLD_STAY секунд
+   * и улетает. Щелчок — поймана: золотая вспышка, onCatch решает, что дальше (книга, улей).
+   */
+  type GoldFlight = {
+    t: number
+    from: { x: number; y: number }
+    at: { x: number; y: number }
+    to: { x: number; y: number }
+    caught: number | null
+    x: number
+    y: number
+    dir: 'E' | 'W'
+    onCatch: (screen: { x: number; y: number }) => void
+    onLeave: () => void
+  }
+  let gold: GoldFlight | null = null
+  const GOLD_IN = 4,
+    GOLD_STAY = 25,
+    GOLD_OUT = 4,
+    GOLD_SCALE = 1.9,
+    /** Обычная пчела в золоте: тёмные полоски становятся медовыми, жёлтые — ярче. */
+    GOLD_FILTER = 'sepia(1) saturate(2.6) brightness(1.2) hue-rotate(-6deg)'
   const SWARM_BEES = 14,
     SWARM_SCATTER_SEC = 1
   const CAUGHT_SEC = 2.2,
@@ -1501,7 +1524,7 @@ export async function createBlenderScene(
     g.setTransform(1, 0, 0, 1, 0, 0)
     if (catPainted) g.clearRect(0, 0, catCanvas.width, catCanvas.height)
     catPainted = false
-    if (!cat && !swarm && !sparks.length) return
+    if (!cat && !swarm && !gold && !sparks.length) return
     catPainted = true
     g.setTransform(dpr * camera.scale, 0, 0, dpr * camera.scale, dpr * camera.x, dpr * camera.y)
     g.imageSmoothingEnabled = true
@@ -1597,12 +1620,102 @@ export async function createBlenderScene(
       g.restore()
     }
     if (swarm) drawSwarm(g, dt, m)
+    if (gold) drawGold(g, dt, m)
     for (const p of sparks) {
       g.globalAlpha = Math.min(1, p.life)
       drawSpark(p.x, p.y, p.size, p.kind)
     }
     g.globalAlpha = 1
     invalidation.invalidateActors()
+  }
+  function drawGold(g: CanvasRenderingContext2D, dt: number, m: number) {
+    const b = gold!
+    b.t += dt
+    if (b.caught !== null) b.caught += dt
+    if (b.caught === null ? b.t > GOLD_IN + GOLD_STAY + GOLD_OUT : b.caught > CAUGHT_SEC) {
+      if (b.caught === null) b.onLeave()
+      gold = null
+      return
+    }
+    const ease = (u: number) => u * u * (3 - 2 * u)
+    if (b.caught !== null) {
+      // поймана: взмывает вверх и тает в золотых искрах
+      b.y -= dt * 2.4 * m
+    } else if (b.t < GOLD_IN) {
+      const u = ease(b.t / GOLD_IN)
+      b.x = b.from.x + (b.at.x - b.from.x) * u
+      b.y = b.from.y + (b.at.y - b.from.y) * u - Math.sin(u * Math.PI) * 1.2 * m
+      b.dir = b.at.x >= b.from.x ? 'E' : 'W'
+    } else if (b.t < GOLD_IN + GOLD_STAY) {
+      // кружит над цветником восьмёркой
+      const k = b.t - GOLD_IN
+      const dx = Math.sin(k * 0.9) * 0.55 * m
+      b.x = b.at.x + dx
+      b.y = b.at.y + Math.sin(k * 1.8) * 0.18 * m + Math.sin(k * 3.1) * 0.05 * m
+      b.dir = Math.cos(k * 0.9) >= 0 ? 'E' : 'W'
+    } else {
+      const u = ease((b.t - GOLD_IN - GOLD_STAY) / GOLD_OUT)
+      b.x = b.at.x + (b.to.x - b.at.x) * u
+      b.y = b.at.y + (b.to.y - b.at.y) * u - Math.sin(u * Math.PI) * 1.2 * m
+      b.dir = b.to.x >= b.at.x ? 'E' : 'W'
+    }
+    const fade = b.caught === null ? 0 : Math.max(0, (b.caught / CAUGHT_SEC - 0.4) / 0.6)
+    // золотые искры за пчелой — заметна издалека
+    if (b.caught === null && Math.random() < dt * 9)
+      sparks.push({
+        x: b.x + (Math.random() - 0.5) * 0.5 * m,
+        y: b.y + (Math.random() - 0.3) * 0.3 * m,
+        vy: 0.3 * m,
+        life: 0.9 + Math.random() * 0.5,
+        kind: 'star',
+        size: (0.06 + Math.random() * 0.05) * m,
+      })
+    const r = 1.05 * m
+    const glow = g.createRadialGradient(b.x, b.y, 0, b.x, b.y, r)
+    const pulse = 0.85 + Math.sin(b.t * 5) * 0.12
+    glow.addColorStop(0, `rgba(255, 232, 130, ${pulse * (1 - fade)})`)
+    glow.addColorStop(0.45, `rgba(255, 200, 60, ${0.45 * (1 - fade)})`)
+    glow.addColorStop(1, 'rgba(255, 210, 90, 0)')
+    g.fillStyle = glow
+    g.fillRect(b.x - r, b.y - r, r * 2, r * 2)
+    const bee = skeleton('bee', beeSpine.load),
+      beeImage = pic(beeSpine.page)
+    if (!bee || !beeImage) return
+    g.save()
+    g.globalAlpha = 1 - fade
+    // та же пчела, что над ульями, только крупнее и в золоте
+    g.filter = GOLD_FILTER
+    const clip = `fly-${b.dir}`
+    drawSkeleton(
+      g,
+      bee,
+      beeImage,
+      clip,
+      looped(bee, clip, b.t * 1.3),
+      { x: b.x, y: b.y, scale: (m / 400) * BEE_SCALE * GOLD_SCALE },
+      noSlots,
+      b.dir,
+    )
+    g.restore()
+  }
+  /** Поймал ли щелчок (в координатах карты) золотую пчелу. Цель крупнее самой пчелы: она мелкая и вертлявая. */
+  function catchGold(x: number, y: number) {
+    if (!gold || gold.caught !== null) return false
+    const m = frame.width / frame.ortho
+    if (Math.hypot(x - gold.x, y - gold.y) > 1.1 * m) return false
+    gold.caught = 0
+    for (let i = 0; i < 10; i++)
+      sparks.push({
+        x: gold.x,
+        y: gold.y,
+        vx: Math.cos((i / 10) * Math.PI * 2) * 1.4 * m,
+        vy: Math.sin((i / 10) * Math.PI * 2) * 1.4 * m,
+        life: 0.9 + Math.random() * 0.4,
+        kind: i % 2 ? 'star' : 'flower',
+        size: (0.1 + Math.random() * 0.05) * m,
+      })
+    gold.onCatch({ x: camera.x + gold.x * camera.scale, y: camera.y + gold.y * camera.scale })
+    return true
   }
   const swarmRadius = () => (frame.width / frame.ortho) * 0.9
   function drawSwarm(g: CanvasRenderingContext2D, dt: number, m: number) {
@@ -2500,7 +2613,7 @@ export async function createBlenderScene(
       const rect = canvas.getBoundingClientRect()
       const x = (event.clientX - rect.left - camera.x) / camera.scale,
         y = (event.clientY - rect.top - camera.y) / camera.scale
-      if (catchCat(x, y) || catchSwarm(x, y)) {
+      if (catchCat(x, y) || catchSwarm(x, y) || catchGold(x, y)) {
         pointer = null
         return
       }
@@ -2868,6 +2981,16 @@ export async function createBlenderScene(
       coverActor(p.x - 0.25 * m, p.y - 0.25 * m, 0.5 * m, 0.5 * m)
       ctx!.save()
       ctx!.globalAlpha = pose.opacity
+      // золотая пчела, поселившаяся в улье: тот же полёт, но в золоте и с мягким сиянием
+      const golden = production?.goldenBee?.beeId === i
+      if (golden) {
+        const glow = ctx!.createRadialGradient(p.x, p.y, 0, p.x, p.y, 0.32 * m)
+        glow.addColorStop(0, 'rgba(255, 222, 110, 0.55)')
+        glow.addColorStop(1, 'rgba(255, 210, 90, 0)')
+        ctx!.fillStyle = glow
+        ctx!.fillRect(p.x - 0.32 * m, p.y - 0.32 * m, 0.64 * m, 0.64 * m)
+        ctx!.filter = GOLD_FILTER
+      }
       const clip = `${pose.phase === 'collecting' ? 'hover' : 'fly'}-${dir}`
       drawSkeleton(
         ctx!,
@@ -2875,7 +2998,7 @@ export async function createBlenderScene(
         beeImage,
         clip,
         looped(bee, clip, seconds + i * 0.137),
-        { x: p.x, y: p.y, scale: (m / 400) * BEE_SCALE },
+        { x: p.x, y: p.y, scale: (m / 400) * BEE_SCALE * (golden ? 1.25 : 1) },
         noSlots,
         dir,
       )
@@ -3050,6 +3173,49 @@ export async function createBlenderScene(
       }
       invalidation.invalidateActors()
       return true
+    },
+    /**
+     * Золотая пчела прилетает к случайному цветнику и кружит над ним. onLeave — улетела непойманной.
+     * false — она уже здесь, цветников нет или сцена не видна.
+     */
+    launchGoldenBee(onCatch: (screen: { x: number; y: number }) => void, onLeave: () => void) {
+      const beds = production?.flowers ?? []
+      if (gold || !width || !beds.length) return false
+      const bed = beds[Math.floor(Math.random() * beds.length)]!
+      const place = farm.places.get(layerOf(bed) ?? '')
+      if (!place) return false
+      skeleton('bee', beeSpine.load)
+      pic(beeSpine.page)
+      // кружит у цветника сбоку: над серединой висят значки полива и сбора, они перехватили бы нажатие
+      const m = frame.width / frame.ortho,
+        center = projectPoint({ ...place.anchor, z: 1 }),
+        at = { x: center.x + 1.5 * m, y: center.y - 0.2 * m }
+      const left = -camera.x / camera.scale,
+        right = (width - camera.x) / camera.scale,
+        top = -camera.y / camera.scale
+      const pad = (frame.width / frame.ortho) * 1.5
+      const fromLeft = at.x > (left + right) / 2
+      const start = { x: fromLeft ? left - pad : right + pad, y: top + (at.y - top) * 0.4 }
+      gold = {
+        t: 0,
+        from: start,
+        at,
+        to: { x: fromLeft ? right + pad : left - pad, y: top - pad },
+        caught: null,
+        x: start.x,
+        y: start.y,
+        dir: fromLeft ? 'E' : 'W',
+        onCatch,
+        onLeave,
+      }
+      invalidation.invalidateActors()
+      return true
+    },
+    /** Где сейчас золотая пчела (экран): для подсказки и камеры; null — её нет. */
+    goldenBeePoint() {
+      return gold && gold.caught === null
+        ? { x: camera.x + gold.x * camera.scale, y: camera.y + gold.y * camera.scale }
+        : null
     },
     /** Где сейчас голова покупателя, на которого нажали последним; null — ушёл с карты. */
     tappedBuyerPoint() {

@@ -34,6 +34,7 @@ export const misc: Messages['misc'] = {
     cat: 'Soltar o gato',
     swarm: 'Enxame selvagem',
     comb: 'Favo dourado',
+    golden: 'Abelha dourada',
     crank: 'Minijogo: Centrífuga',
     wax: 'Minijogo: Fundição de cera',
     buyer: 'Comprador para um pacote',
@@ -162,5 +163,30 @@ export const misc: Messages['misc'] = {
       locked: 'Libera após “O Pequeno Apiário”',
       soon: 'Em breve',
     },
+  },
+  /** «Книга пасеки»: коллекция видов пчёл. */
+  book: {
+    title: 'Livro do apiário',
+    progress: '{n} de {total} descobertas',
+    tabs: {
+      bees: 'Abelhas',
+      flowers: 'Plantas',
+      honey: 'Mel',
+      visitors: 'Visitantes',
+      achievements: 'Conquistas',
+    },
+    soon: 'Em breve',
+    bees: {
+      common: { name: 'Abelha da floresta', about: 'Recolhe néctar das flores e leva-o para a colmeia.' },
+      golden: { name: 'Abelha dourada', about: 'A cada três voos traz uma porção dupla de néctar.' },
+    },
+    found: 'Descoberta',
+    unknown: 'Ainda não encontrada',
+    hint: 'As abelhas raras vêm sozinhas ao apiário. Fique de olho nos canteiros!',
+    fresh: 'Nova descoberta!',
+    all: 'Todas as abelhas',
+    close: 'Fechar',
+    arrived: 'Uma abelha dourada pousou num canteiro!',
+    settled: 'A abelha dourada mudou-se para uma colmeia!',
   },
 }

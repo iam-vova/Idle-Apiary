@@ -1,7 +1,8 @@
 /**
  * Свой проигрыватель Spine-экспорта (JSON 4.x + .atlas) для Canvas 2D — без официальных библиотек Spine.
  * Умеет то, что есть в наших файлах: кости (сдвиг, поворот, масштаб; наследование только положения — onlyTranslation), слоты с прозрачностью и additive,
- * прямоугольные вложения из атласа, скины (вложение ищется в скине, затем в default); таймлайны rotate / translate / scale костей, alpha и смены вложения
+ * прямоугольные вложения из атласа, скины (вложение ищется в скине, затем в default); таймлайны rotate / translate / scale костей
+ * (и раздельные по осям), alpha и смены вложения
  * слотов, линейно или ступенькой. Сетки, IK и деформация не поддерживаются — встретятся, будут пропущены.
  */
 
@@ -50,7 +51,11 @@ interface SlotData {
 type Key = { time: number; a: number; b: number; stepped: boolean }
 interface Animation {
   duration: number
-  bones: { bone: number; kind: 'rotate' | 'translate' | 'scale'; keys: Key[] }[]
+  bones: {
+    bone: number
+    kind: 'rotate' | 'translate' | 'scale' | 'translatex' | 'translatey' | 'scalex' | 'scaley'
+    keys: Key[]
+  }[]
   slots: { slot: number; keys: Key[] }[]
   /** Смена вложения слота — ступенькой: имя или null. */
   swaps: { slot: number; keys: { time: number; name: string | null }[] }[]
@@ -199,12 +204,13 @@ export function parseSkeleton(json: any, atlas: Map<string, Region>): SkeletonDa
     for (const [bone, timelines] of Object.entries<any>(anim.bones ?? {})) {
       const index = boneIndex.get(bone)
       if (index === undefined) continue
-      for (const kind of ['rotate', 'translate', 'scale'] as const) {
+      // Spine 4.2 пишет и раздельные оси: translatex / scaley и т. п. — одно значение value
+      for (const kind of ['rotate', 'translate', 'scale', 'translatex', 'translatey', 'scalex', 'scaley'] as const) {
         if (!timelines[kind]) continue
         const keys =
-          kind === 'rotate'
-            ? keysOf(timelines[kind], 'value', null, 0)
-            : keysOf(timelines[kind], 'x', 'y', kind === 'scale' ? 1 : 0)
+          kind === 'translate' || kind === 'scale'
+            ? keysOf(timelines[kind], 'x', 'y', kind === 'scale' ? 1 : 0)
+            : keysOf(timelines[kind], 'value', null, kind.startsWith('scale') ? 1 : 0)
         out.bones.push({ bone: index, kind, keys })
       }
     }
@@ -322,10 +328,13 @@ export function drawSkeleton(
       else if (t.kind === 'translate') {
         bone.x = setup.x + a
         bone.y = setup.y + b
-      } else {
+      } else if (t.kind === 'scale') {
         bone.scaleX = setup.scaleX * a
         bone.scaleY = setup.scaleY * b
-      }
+      } else if (t.kind === 'translatex') bone.x = setup.x + a
+      else if (t.kind === 'translatey') bone.y = setup.y + a
+      else if (t.kind === 'scalex') bone.scaleX = setup.scaleX * a
+      else bone.scaleY = setup.scaleY * a
     }
     for (const t of anim.slots) alpha[t.slot] = sample(t.keys, time)[0]
     for (const t of anim.swaps) {

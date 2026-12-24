@@ -1,0 +1,107 @@
+{
+  "bee-common": {
+    "src": "assets/bee-common.webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "bee-golden-map": {
+    "src": "assets/bee-golden-map.webp",
+    "width": 256,
+    "height": 256
+  },
+  "bee-golden": {
+    "src": "assets/bee-golden.webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "bee-unknown": {
+    "src": "assets/bee-unknown.webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "book-branch": {
+    "src": "assets/book-branch.webp",
+    "width": 512,
+    "height": 512
+  },
+  "book-check": {
+    "src": "assets/book-check.webp",
+    "width": 256,
+    "height": 256
+  },
+  "book-close": {
+    "src": "assets/book-close.webp",
+    "width": 256,
+    "height": 256
+  },
+  "book-closed": {
+    "src": "assets/book-closed.webp",
+    "width": 512,
+    "height": 512
+  },
+  "book-flowers": {
+    "src": "assets/book-flowers.webp",
+    "width": 512,
+    "height": 512
+  },
+  "book-open": {
+    "src": "assets/book-open.webp",
+    "width": 2048,
+    "height": 1536
+  },
+  "book-page": {
+    "src": "assets/book-page.webp",
+    "width": 1024,
+    "height": 1536
+  },
+  "book-sparkle": {
+    "src": "assets/book-sparkle.webp",
+    "width": 256,
+    "height": 256
+  },
+  "book-tab-active": {
+    "src": "assets/book-tab-active.webp",
+    "width": 256,
+    "height": 256
+  },
+  "book-tab": {
+    "src": "assets/book-tab.webp",
+    "width": 256,
+    "height": 256
+  },
+  "book-title": {
+    "src": "assets/book-title.webp",
+    "width": 768,
+    "height": 384
+  },
+  "icon-achievements": {
+    "src": "assets/icon-achievements.webp",
+    "width": 256,
+    "height": 256
+  },
+  "icon-bees": {
+    "src": "assets/icon-bees.webp",
+    "width": 256,
+    "height": 256
+  },
+  "icon-flowers": {
+    "src": "assets/icon-flowers.webp",
+    "width": 256,
+    "height": 256
+  },
+  "icon-honey": {
+    "src": "assets/icon-honey.webp",
+    "width": 256,
+    "height": 256
+  },
+  "icon-unknown": {
+    "src": "assets/icon-unknown.webp",
+    "width": 256,
+    "height": 256
+  },
+  "icon-visitors": {
+    "src": "assets/icon-visitors.webp",
+    "width": 256,
+    "height": 256
+  }
+}

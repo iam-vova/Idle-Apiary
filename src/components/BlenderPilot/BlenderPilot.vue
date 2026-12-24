@@ -64,6 +64,9 @@ import BoardPanel from '../BoardPanel/BoardPanel.vue'
 import BuildPanel from '../BuildPanel/BuildPanel.vue'
 import FlowerPanel from '../FlowerPanel/FlowerPanel.vue'
 import GameTools from '../GameTools/GameTools.vue'
+import BeeBook from '../BeeBook/BeeBook.vue'
+import { discoverBee, loadCollection, type BeeKind } from '../../services/bee-collection'
+import { bookCells } from '../../view-models/bee-book'
 import HivePanel from '../HivePanel/HivePanel.vue'
 import WellPanel from '../WellPanel/WellPanel.vue'
 import FestivalPanel from '../FestivalPanel/FestivalPanel.vue'
@@ -1026,6 +1029,12 @@ function cheat(kind: Cheat) {
     miniOpen.value = kind
     return
   }
+  if (kind === 'golden') {
+    cheatsOpen.value = false
+    goldenAt = 0
+    if (session.game.goldenBee) delete session.game.goldenBee
+    return
+  }
   if (kind === 'cat' || kind === 'swarm' || kind === 'comb') {
     cheatsOpen.value = false
     if (!launchEvent(kind)) say(t('hud.pilot.notices.guestOnMap'))
@@ -1098,6 +1107,61 @@ async function startNearEnd() {
 function skipChapter() {
   if (JAR) return say(t('hud.pilot.notices.noChapters'))
   if (!quests.skipChapter()) say(t('hud.pilot.notices.lastChapter'))
+}
+// --- «Книга пасеки» и золотая пчела ---
+// Золотая пчела прилетает в каждом прохождении: первый раз через 3–5 минут игры, пропустили — снова через 2–3 минуты.
+// Поймали — она поселяется в улье (одна из пчёл становится золотой и иногда приносит двойной нектар), а в первый раз
+// ещё и открывается страница книги. Коллекция общая для всех историй, бонус — только в этом прохождении.
+const bookOpen = ref(false)
+const bookFresh = ref<BeeKind | null>(null)
+const collectionRev = ref(0)
+/** На кнопке книги — точка, пока находку не посмотрели. */
+const bookNew = computed(() => {
+  void collectionRev.value
+  const c = loadCollection()
+  return bookCells(c.bees, c.seen).some((cell) => cell.fresh)
+})
+function openBook(fresh: BeeKind | null = null) {
+  closePanel()
+  bookFresh.value = fresh
+  bookOpen.value = true
+}
+function closeBook() {
+  bookOpen.value = false
+  bookFresh.value = null
+  collectionRev.value++
+}
+const between = (min: number, max: number) => min + Math.random() * (max - min)
+let goldenAt = session.game.time + between(180, 300)
+let goldenFlying = false
+function goldenTick() {
+  if (VALLEY_PLAYTEST || goldenFlying || session.game.goldenBee || session.game.time < goldenAt) return
+  // в загрузке, катсцене, на итогах и в скрытой вкладке — не сейчас
+  if (!sceneStarted.value || loadingShown.value || cutscene.value || !!jarFinale.value || document.hidden) return
+  if (!session.game.bees.length || !scene?.launchGoldenBee(catchGolden, goldenLeft)) {
+    goldenAt = session.game.time + 30
+    return
+  }
+  goldenFlying = true
+  say(t('misc.book.arrived'))
+}
+function goldenLeft() {
+  goldenFlying = false
+  goldenAt = session.game.time + between(120, 180)
+}
+function catchGolden() {
+  goldenFlying = false
+  const bees = session.game.bees
+  if (!bees.length) return
+  session.game.goldenBee = { beeId: bees[Math.floor(Math.random() * bees.length)]!.id, trips: 0 }
+  sfx.goldenComb()
+  const first = discoverBee('golden')
+  collectionRev.value++
+  revision.value++
+  persist()
+  // впервые — страница книги после золотой вспышки; уже знакомая — просто поселилась в улье
+  if (first) setTimeout(() => !disposed && openBook('golden'), 900)
+  else say(t('misc.book.settled'))
 }
 function say(text: string) {
   notice.value = text
@@ -1891,6 +1955,7 @@ function step(now: number) {
   }
   previous = now
   syncProduction()
+  goldenTick()
   // Финиш банки ловится по переходу «не полна → полна» между кадрами, а не внутри кадра: мёд может долиться и по
   // нажатию (сбор рукой), а jar кэшируется по revision — внутри одного кадра переход тогда не виден и праздника не было.
   // Первый кадр только запоминает состояние: полная банка из сохранения праздник не повторяет.
@@ -2126,7 +2191,13 @@ onBeforeUnmount(() => {
       </button>
     </div>
     <!-- справа сверху — временные эффекты и настройки; слева — экономика, глава и заказ -->
-    <GameTools :hide-cheats="VALLEY_PLAYTEST" @settings="settings = true" @cheats="cheatsOpen = !cheatsOpen">
+    <GameTools
+      :hide-cheats="VALLEY_PLAYTEST"
+      :book-new="bookNew"
+      @book="openBook()"
+      @settings="settings = true"
+      @cheats="cheatsOpen = !cheatsOpen"
+    >
       <span v-if="boost" class="blender-pilot__boost" :aria-label="t('hud.pilot.boostAria', { sec: String(boost) })">
         <i class="game-icon game-icon--jar" aria-hidden="true"></i>
         {{ t('hud.pilot.boostText', { time: formatDuration(boost) }) }}
@@ -2566,6 +2637,7 @@ onBeforeUnmount(() => {
       @close="achievementsOpen = false"
     />
     <AchievementToast v-if="achievementToasts[0]" :key="achievementToasts[0].id" :achievement="achievementToasts[0]" />
+    <BeeBook v-if="bookOpen" :fresh="bookFresh" @close="closeBook" />
     <JarFinale
       v-if="jarFinale"
       :time="formatPlayTime(jarFinale.timeMs)"

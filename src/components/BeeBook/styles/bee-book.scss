@@ -1,0 +1,495 @@
+// «Книга пасеки»: разворот 4:3 на широком экране, одна страница 2:3 на узком. Размеры — в долях ширины книги (cqw).
+.bee-book {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  color: #542d13;
+  background: rgb(26 40 20 / 55%);
+  &__book {
+    position: relative;
+    width: min(86vw, 112dvh, 1100px);
+    aspect-ratio: 4 / 3;
+    margin-top: 4dvh;
+    container-type: inline-size;
+    filter: drop-shadow(0 0.8cqw 0.8cqw rgb(36 20 2 / 40%));
+    animation: bee-book-open 0.3s ease-out both;
+  }
+  img {
+    display: block;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  &__paper {
+    position: absolute;
+    inset: 0;
+    background: url('../../../assets/book/book-open.webp') center / 100% 100%;
+  }
+  &__title {
+    position: absolute;
+    top: -6%;
+    left: 32%;
+    display: grid;
+    place-items: center;
+    width: 36%;
+    height: 18%;
+    img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    b {
+      position: relative;
+      margin-top: 4%;
+      font-size: 3.1cqw;
+      font-weight: 900;
+      color: #6a3814;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+  }
+  &__close {
+    position: absolute;
+    top: -2%;
+    right: -1%;
+    z-index: 2;
+    width: 6.5cqw;
+    min-width: 40px;
+    padding: 0;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    img {
+      width: 100%;
+    }
+    &:hover img {
+      transform: scale(1.06);
+    }
+  }
+  // закладки разделов справа, за страницами: открыт пока только раздел пчёл
+  &__tabs {
+    position: absolute;
+    top: 14%;
+    left: 97%;
+    z-index: -1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 9%;
+    height: 70%;
+  }
+  &__tab {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 19%;
+    padding: 0;
+    cursor: default;
+    background: none;
+    border: 0;
+    &::before {
+      position: absolute;
+      inset: -3% -6% -3% -17%;
+      content: '';
+      background: url('../../../assets/book/book-tab.webp') center / 100% 100%;
+    }
+    img {
+      position: relative;
+      left: 4%;
+      width: 55%;
+    }
+    &:disabled img {
+      opacity: 0.55;
+      filter: saturate(0.4);
+    }
+    &--active::before {
+      background-image: url('../../../assets/book/book-tab-active.webp');
+    }
+  }
+  &__page {
+    position: absolute;
+    top: 14%;
+    bottom: 9%;
+    width: 39%;
+    text-align: center;
+    &--list {
+      left: 6%;
+    }
+    &--detail {
+      right: 6%;
+    }
+  }
+  &__heading {
+    margin: 0;
+    font-size: 3.4cqw;
+    font-weight: 900;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+  &__sub {
+    margin: 0.65cqw 0;
+    font-size: 1.85cqw;
+    font-weight: 700;
+    color: #885623;
+  }
+  &__cells {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 3.3cqw;
+  }
+  &__row {
+    display: flex;
+    gap: 0.7cqw;
+    justify-content: center;
+    & + & {
+      margin-top: -2.38cqw;
+    }
+  }
+  // сота: шестиугольник с рамкой; найденный вид — цветной, пустое место — силуэт с вопросом
+  &__cell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 11.3cqw;
+    height: 12.8cqw;
+    padding: 0;
+    cursor: pointer;
+    background: linear-gradient(#d7ad6a, #ae6d34);
+    border: 0;
+    &,
+    &::before {
+      clip-path: polygon(
+        47% 1%,
+        53% 1%,
+        97% 22%,
+        100% 26%,
+        100% 74%,
+        97% 78%,
+        53% 99%,
+        47% 99%,
+        3% 78%,
+        0 74%,
+        0 26%,
+        3% 22%
+      );
+    }
+    &::before {
+      position: absolute;
+      inset: 0.23cqw;
+      content: '';
+      background: linear-gradient(#eece9d, #f7dfb7);
+    }
+    img {
+      position: relative;
+      width: 83%;
+      transition: transform 0.15s;
+    }
+    &--found {
+      background: #95612d;
+      &::before {
+        background: #fff5d4;
+      }
+    }
+    &:hover img {
+      transform: scale(1.06);
+    }
+    &[aria-pressed='true'] {
+      background: #a5630b;
+      &::before {
+        inset: 0.36cqw;
+        background: radial-gradient(#fffbd5, #ffd358 61%, #ffac1a 65%);
+      }
+    }
+    // новая находка ещё не открыта в книге: сота мягко мерцает
+    &--fresh {
+      animation: bee-book-fresh 1.4s ease-in-out infinite;
+    }
+  }
+  &__silhouette {
+    width: 65% !important;
+    opacity: 0.45;
+  }
+  &__question {
+    position: absolute !important;
+    top: 39%;
+    left: 36%;
+    width: 28% !important;
+    opacity: 0.85;
+  }
+  &__progress {
+    width: 70%;
+    height: 1.55cqw;
+    margin: 3.7cqw auto 0;
+    background: #ddb881;
+    border: 0.22cqw solid #9a5e23;
+    border-radius: 4cqw;
+    box-shadow:
+      inset 0 0.25cqw 0.2cqw rgb(136 87 33 / 27%),
+      0 0.15cqw #fffbe6;
+    i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(#ffea71, #ffb518 65%, #ef9713);
+      border-radius: 4cqw;
+    }
+  }
+  &__fresh {
+    position: absolute;
+    top: -2.2cqw;
+    left: 50%;
+    margin: 0;
+    padding: 0.3cqw 1.4cqw;
+    font-size: 1.6cqw;
+    font-weight: 900;
+    color: #fff;
+    white-space: nowrap;
+    background: linear-gradient(#ffc93c, #f09a12);
+    border-radius: 2cqw;
+    box-shadow: 0 0.2cqw 0 #b86b06;
+    transform: translateX(-50%);
+    animation: bee-book-pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both 0.2s;
+  }
+  &__hero {
+    position: relative;
+    height: 27cqw;
+    margin: 1cqw auto 2cqw;
+    &--rare {
+      background: radial-gradient(ellipse closest-side, rgb(255 207 83 / 66%), rgb(255 219 95 / 30%) 63%, transparent);
+    }
+  }
+  // портрет вписан в высоту блока и стоит по центру: не наезжает на текст на узких страницах
+  &__portrait {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    margin: 0 auto;
+    filter: drop-shadow(0 1cqw 0.85cqw rgb(172 103 34 / 25%));
+    // живая пчела: мягко парит
+    animation: bee-book-hover 2.6s ease-in-out infinite;
+    &--unknown {
+      height: 75%;
+      top: 12%;
+      opacity: 0.5;
+      animation: none;
+    }
+  }
+  &__live {
+    position: absolute;
+    inset: -14% -10% -4%;
+    width: 120%;
+    height: 118%;
+    cursor: pointer;
+  }
+  &__shine {
+    position: absolute;
+    top: 36%;
+    left: 7%;
+    width: 11%;
+    animation: bee-book-twinkle 1.8s ease-in-out infinite;
+    &--2 {
+      top: 6%;
+      left: 79%;
+      width: 9%;
+      animation-delay: 0.6s;
+    }
+    &--3 {
+      top: 65%;
+      left: 84%;
+      width: 7%;
+      animation-delay: 1.2s;
+    }
+  }
+  &__about {
+    width: 90%;
+    margin: 0 auto;
+    font-size: 2.12cqw;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #69421e;
+    text-wrap: balance;
+  }
+  &__tag {
+    display: inline-flex;
+    gap: 0.55cqw;
+    align-items: center;
+    margin: 1.1cqw 0 0;
+    font-size: 1.85cqw;
+    font-weight: 800;
+    color: #48651a;
+    img {
+      width: 2.6cqw;
+    }
+  }
+  &__flowers,
+  &__branch {
+    position: absolute;
+    bottom: 4.1%;
+    width: 14%;
+    max-height: 16%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  &__flowers {
+    right: 3.8%;
+    object-position: right bottom;
+  }
+  &__branch {
+    left: 3.8%;
+    object-position: left bottom;
+  }
+  &__nav {
+    display: none !important;
+  }
+
+  // узкий экран: одна страница — соты или карточка вида
+  @media (max-aspect-ratio: 1 / 1) {
+    &__book {
+      width: min(93vw, 60dvh);
+      aspect-ratio: 2 / 3;
+      margin: 0;
+    }
+    &__paper {
+      background-image: url('../../../assets/book/book-page.webp');
+    }
+    &__tabs {
+      display: none;
+    }
+    &__title {
+      top: -5%;
+      left: 12.5%;
+      width: 75%;
+      height: 21%;
+      b {
+        font-size: 6.8cqw;
+      }
+    }
+    &__close {
+      top: -3%;
+      right: -2%;
+      width: 12cqw;
+    }
+    &__page {
+      top: 17%;
+      bottom: 10%;
+      left: 7.5%;
+      width: 85%;
+    }
+    .bee-book__book--detail .bee-book__page--list,
+    .bee-book__book:not(.bee-book__book--detail) .bee-book__page--detail {
+      display: none;
+    }
+    &__heading {
+      font-size: 7.3cqw;
+    }
+    &__sub,
+    &__about,
+    &__tag {
+      margin-top: 2cqw;
+      font-size: 4.9cqw;
+    }
+    &__about {
+      width: 100%;
+    }
+    &__cells {
+      margin-top: 5cqw;
+    }
+    &__row {
+      gap: 1.4cqw;
+      & + & {
+        margin-top: -5.2cqw;
+      }
+    }
+    &__cell {
+      width: 23.5cqw;
+      height: 26.65cqw;
+      &::before {
+        inset: 0.55cqw;
+      }
+      &[aria-pressed='true']::before {
+        inset: 0.9cqw;
+      }
+    }
+    &__progress {
+      height: 3.6cqw;
+      margin-top: 7cqw;
+      border-width: 0.6cqw;
+    }
+    &__hero {
+      height: 50cqw;
+      margin-top: 3cqw;
+    }
+    &__tag {
+      gap: 1.2cqw;
+      img {
+        width: 6cqw;
+      }
+    }
+    &__fresh {
+      top: -5cqw;
+      font-size: 4cqw;
+      padding: 0.6cqw 3cqw;
+    }
+    &__book--detail &__nav {
+      position: absolute;
+      top: 85%;
+      left: 20%;
+      display: block !important;
+      width: 60%;
+    }
+    &__flowers,
+    &__branch {
+      bottom: 4%;
+      width: 18%;
+    }
+  }
+}
+
+@keyframes bee-book-open {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes bee-book-hover {
+  50% {
+    transform: translateY(-3%) rotate(-2deg);
+  }
+}
+
+@keyframes bee-book-twinkle {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7) rotate(20deg);
+  }
+}
+
+@keyframes bee-book-pop {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.3);
+  }
+}
+
+@keyframes bee-book-fresh {
+  50% {
+    filter: brightness(1.15) drop-shadow(0 0 0.8cqw #ffd04a);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bee-book__book,
+  .bee-book__portrait,
+  .bee-book__shine,
+  .bee-book__fresh,
+  .bee-book__cell--fresh {
+    animation: none;
+  }
+}

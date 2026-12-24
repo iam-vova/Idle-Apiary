@@ -34,6 +34,7 @@ export const misc: Messages['misc'] = {
     cat: 'Soltar al gato',
     swarm: 'Enjambre silvestre',
     comb: 'Panal dorado',
+    golden: 'Abeja dorada',
     crank: 'Minijuego: Extractor',
     wax: 'Minijuego: Fundido de cera',
     buyer: 'Comprador para un paquete',
@@ -162,5 +163,30 @@ export const misc: Messages['misc'] = {
       locked: 'Se desbloquea tras “El Pequeño Colmenar”',
       soon: 'Próximamente',
     },
+  },
+  /** «Книга пасеки»: коллекция видов пчёл. */
+  book: {
+    title: 'Libro del colmenar',
+    progress: '{n} de {total} descubiertas',
+    tabs: {
+      bees: 'Abejas',
+      flowers: 'Plantas',
+      honey: 'Miel',
+      visitors: 'Visitantes',
+      achievements: 'Logros',
+    },
+    soon: 'Próximamente',
+    bees: {
+      common: { name: 'Abeja del bosque', about: 'Recoge néctar de las flores y lo lleva a la colmena.' },
+      golden: { name: 'Abeja dorada', about: 'Cada tercer vuelo trae una ración doble de néctar.' },
+    },
+    found: 'Descubierta',
+    unknown: 'Aún no encontrada',
+    hint: 'Las abejas raras llegan solas al colmenar. ¡Vigila los arriates!',
+    fresh: '¡Nuevo hallazgo!',
+    all: 'Todas las abejas',
+    close: 'Cerrar',
+    arrived: '¡Una abeja dorada se ha posado en un arriate!',
+    settled: '¡La abeja dorada se mudó a una colmena!',
   },
 }

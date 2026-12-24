@@ -4,7 +4,7 @@ import { addBee, addFlower, addHive, createEmptyState, initializeGame } from '..
 import { checkInvariants } from './invariants'
 import type { GameState } from '../model/state'
 import { objectDistance as distance } from '../world/grid'
-import { tick } from './simulation'
+import { GOLDEN_BEE_EVERY, tick } from './simulation'
 
 const DT = CONFIG.simulationDtMs / 1000
 /** Нектара за рейс и нектара на единицу мёда — тесты считают в этих единицах, а не в «штуках». */
@@ -266,5 +266,24 @@ describe('детерминизм', () => {
     run(a, 5000)
     run(b, 5000)
     expect(a).toEqual(b)
+  })
+})
+
+describe('золотая пчела', () => {
+  it('каждым третьим рейсом приносит двойную порцию нектара', () => {
+    const cfg: Config = {
+      ...CONFIG,
+      hiveLevels: [{ nectar: 10_000, honey: 0, speed: 1, bees: 6 }],
+      flowerCapacity: 10_000,
+    }
+    const plain = singleBeeSetup(4, 3, cfg)
+    const gold = singleBeeSetup(4, 3, cfg)
+    gold.state.goldenBee = { beeId: gold.bee.id, trips: 0 }
+    run(plain.state, 600, cfg)
+    run(gold.state, 600, cfg)
+    const trips = plain.state.stats.nectarDelivered / cfg.beeCapacity
+    expect(trips).toBeGreaterThan(5)
+    expect(gold.state.goldenBee.trips).toBe(trips)
+    expect(gold.state.stats.nectarDelivered).toBe((trips + Math.floor(trips / GOLDEN_BEE_EVERY)) * cfg.beeCapacity)
   })
 })

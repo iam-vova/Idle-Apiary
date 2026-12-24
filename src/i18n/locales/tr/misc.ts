@@ -34,6 +34,7 @@ export const misc: Messages['misc'] = {
     cat: 'Kediyi sal',
     swarm: 'Yabani oğul',
     comb: 'Altın petek',
+    golden: 'Altın arı',
     crank: 'Mini oyun: Süzme makinesi',
     wax: 'Mini oyun: Balmumu dökümü',
     buyer: 'Paket için alıcı',
@@ -162,5 +163,30 @@ export const misc: Messages['misc'] = {
       locked: '“Küçük Arılık” sonrası açılır',
       soon: 'Yakında',
     },
+  },
+  /** «Книга пасеки»: коллекция видов пчёл. */
+  book: {
+    title: 'Arılık Kitabı',
+    progress: '{total} türden {n} tanesi bulundu',
+    tabs: {
+      bees: 'Arılar',
+      flowers: 'Bitkiler',
+      honey: 'Bal',
+      visitors: 'Ziyaretçiler',
+      achievements: 'Başarılar',
+    },
+    soon: 'Yakında',
+    bees: {
+      common: { name: 'Orman arısı', about: 'Çiçeklerden nektar toplar ve kovana taşır.' },
+      golden: { name: 'Altın arı', about: 'Her üçüncü uçuşta iki kat nektar getirir.' },
+    },
+    found: 'Keşfedildi',
+    unknown: 'Henüz bulunmadı',
+    hint: 'Nadir arılar arılığa kendiliğinden gelir. Çiçek tarhlarına göz kulak ol!',
+    fresh: 'Yeni keşif!',
+    all: 'Tüm arılar',
+    close: 'Kapat',
+    arrived: 'Bir çiçek tarhına altın arı kondu!',
+    settled: 'Altın arı bir kovana yerleşti!',
   },
 }

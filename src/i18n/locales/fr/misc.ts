@@ -34,6 +34,7 @@ export const misc: Messages['misc'] = {
     cat: 'Lâcher le chat',
     swarm: 'Essaim sauvage',
     comb: 'Rayon doré',
+    golden: 'Abeille dorée',
     crank: 'Mini-jeu\u00a0: Extracteur',
     wax: 'Mini-jeu\u00a0: Coulée de cire',
     buyer: 'Client pour un colis',
@@ -162,5 +163,30 @@ export const misc: Messages['misc'] = {
       locked: 'Se débloque après «\u00a0Le Petit Rucher\u00a0»',
       soon: 'Bientôt',
     },
+  },
+  /** «Книга пасеки»: коллекция видов пчёл. */
+  book: {
+    title: 'Livre du rucher',
+    progress: '{n} sur {total} découvertes',
+    tabs: {
+      bees: 'Abeilles',
+      flowers: 'Plantes',
+      honey: 'Miel',
+      visitors: 'Visiteurs',
+      achievements: 'Succès',
+    },
+    soon: 'Bientôt',
+    bees: {
+      common: { name: 'Abeille des bois', about: 'Butine le nectar des fleurs et le rapporte à la ruche.' },
+      golden: { name: 'Abeille dorée', about: 'Un vol sur trois rapporte une double ration de nectar.' },
+    },
+    found: 'Découverte',
+    unknown: 'Pas encore trouvée',
+    hint: 'Les abeilles rares viennent seules au rucher. Surveillez les parterres\u00a0!',
+    fresh: 'Nouvelle découverte\u00a0!',
+    all: 'Toutes les abeilles',
+    close: 'Fermer',
+    arrived: 'Une abeille dorée s’est posée sur un parterre\u00a0!',
+    settled: 'L’abeille dorée s’est installée dans une ruche\u00a0!',
   },
 }

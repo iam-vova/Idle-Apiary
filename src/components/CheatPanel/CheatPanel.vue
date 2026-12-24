@@ -16,6 +16,7 @@ export type Cheat =
   | 'cat'
   | 'swarm'
   | 'comb'
+  | 'golden'
   | 'crank'
   | 'wax'
   | 'buyer'
@@ -64,6 +65,9 @@ const { t } = useLocale()
       </button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'comb')">
         {{ t('misc.cheats.comb') }}
+      </button>
+      <button class="game-button game-button--plain" @click="$emit('cheat', 'golden')">
+        {{ t('misc.cheats.golden') }}
       </button>
       <button class="game-button game-button--plain" @click="$emit('cheat', 'crank')">
         {{ t('misc.cheats.crank') }}

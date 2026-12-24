@@ -34,6 +34,7 @@ export const misc: Messages['misc'] = {
     cat: 'Libera il gatto',
     swarm: 'Sciame selvatico',
     comb: 'Favo d’oro',
+    golden: 'Ape dorata',
     crank: 'Minigioco: Smielatore',
     wax: 'Minigioco: Colata di cera',
     buyer: 'Cliente per un pacco',
@@ -162,5 +163,30 @@ export const misc: Messages['misc'] = {
       locked: 'Si sblocca dopo “Il Piccolo Apiario”',
       soon: 'Presto',
     },
+  },
+  /** «Книга пасеки»: коллекция видов пчёл. */
+  book: {
+    title: 'Libro dell’apiario',
+    progress: '{n} di {total} scoperte',
+    tabs: {
+      bees: 'Api',
+      flowers: 'Piante',
+      honey: 'Miele',
+      visitors: 'Visitatori',
+      achievements: 'Obiettivi',
+    },
+    soon: 'In arrivo',
+    bees: {
+      common: { name: 'Ape del bosco', about: 'Raccoglie il nettare dai fiori e lo porta all’alveare.' },
+      golden: { name: 'Ape dorata', about: 'Ogni terzo volo porta una doppia razione di nettare.' },
+    },
+    found: 'Scoperta',
+    unknown: 'Non ancora trovata',
+    hint: 'Le api rare arrivano da sole all’apiario. Tieni d’occhio le aiuole!',
+    fresh: 'Nuova scoperta!',
+    all: 'Tutte le api',
+    close: 'Chiudi',
+    arrived: 'Un’ape dorata si è posata su un’aiuola!',
+    settled: 'L’ape dorata si è trasferita in un alveare!',
   },
 }

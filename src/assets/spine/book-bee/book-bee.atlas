@@ -1,0 +1,28 @@
+book-bee.webp
+size: 1024, 1024
+filter: Linear, Linear
+pma: false
+common-body
+  bounds: 4, 4, 384, 302
+common-head
+  bounds: 398, 4, 319, 315
+common-wing
+  bounds: 732, 4, 276, 242
+golden-body
+  bounds: 4, 344, 384, 304
+golden-head
+  bounds: 398, 344, 320, 318
+golden-wing
+  bounds: 732, 344, 276, 242
+feeler
+  bounds: 4, 684, 130, 141
+foot
+  bounds: 144, 684, 94, 69
+eye
+  bounds: 254, 684, 85, 115
+smile
+  bounds: 354, 684, 120, 68
+blink
+  bounds: 484, 684, 120, 68
+glint
+  bounds: 624, 684, 100, 100

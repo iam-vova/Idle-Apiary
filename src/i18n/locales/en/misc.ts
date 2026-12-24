@@ -34,6 +34,7 @@ export const misc: Messages['misc'] = {
     cat: 'Release the cat',
     swarm: 'Wild swarm',
     comb: 'Golden comb',
+    golden: 'Golden bee',
     crank: 'Mini-game: Extractor',
     wax: 'Mini-game: Wax casting',
     buyer: 'Buyer for a parcel',
@@ -162,5 +163,30 @@ export const misc: Messages['misc'] = {
       locked: 'Unlocks after “The Little Apiary”',
       soon: 'Coming soon',
     },
+  },
+  /** «Книга пасеки»: коллекция видов пчёл. */
+  book: {
+    title: 'Apiary Book',
+    progress: '{n} of {total} found',
+    tabs: {
+      bees: 'Bees',
+      flowers: 'Plants',
+      honey: 'Honey',
+      visitors: 'Visitors',
+      achievements: 'Achievements',
+    },
+    soon: 'Coming soon',
+    bees: {
+      common: { name: 'Forest bee', about: 'Gathers nectar from flowers and carries it to the hive.' },
+      golden: { name: 'Golden bee', about: 'Every third flight brings back a double portion of nectar.' },
+    },
+    found: 'Discovered',
+    unknown: 'Not found yet',
+    hint: 'Rare bees come to the apiary on their own. Keep an eye on the flower beds!',
+    fresh: 'New find!',
+    all: 'All bees',
+    close: 'Close',
+    arrived: 'A golden bee has landed on a flower bed!',
+    settled: 'The golden bee moved into a hive!',
   },
 }

@@ -34,6 +34,7 @@ export const misc: Messages['misc'] = {
     cat: 'Katze freilassen',
     swarm: 'Wilder Schwarm',
     comb: 'Goldene Wabe',
+    golden: 'Goldbiene',
     crank: 'Minispiel: Honigschleuder',
     wax: 'Minispiel: Wachsguss',
     buyer: 'Kundschaft für ein Paket',
@@ -162,5 +163,30 @@ export const misc: Messages['misc'] = {
       locked: 'Öffnet sich nach „Die kleine Imkerei“',
       soon: 'Bald verfügbar',
     },
+  },
+  /** «Книга пасеки»: коллекция видов пчёл. */
+  book: {
+    title: 'Imkerbuch',
+    progress: '{n} von {total} entdeckt',
+    tabs: {
+      bees: 'Bienen',
+      flowers: 'Pflanzen',
+      honey: 'Honig',
+      visitors: 'Gäste',
+      achievements: 'Erfolge',
+    },
+    soon: 'Bald',
+    bees: {
+      common: { name: 'Waldbiene', about: 'Sammelt Nektar von den Blüten und bringt ihn in den Stock.' },
+      golden: { name: 'Goldbiene', about: 'Bringt bei jedem dritten Flug doppelt so viel Nektar.' },
+    },
+    found: 'Entdeckt',
+    unknown: 'Noch nicht gefunden',
+    hint: 'Seltene Bienen kommen von selbst zur Imkerei. Behalte die Blumenbeete im Blick!',
+    fresh: 'Neuer Fund!',
+    all: 'Alle Bienen',
+    close: 'Schließen',
+    arrived: 'Eine Goldbiene ist auf einem Blumenbeet gelandet!',
+    settled: 'Die Goldbiene ist in einen Stock gezogen!',
   },
 }

@@ -7,6 +7,28 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  // «Книга пасеки»: обложка книги вместо значка; новая находка — золотая точка
+  &__book {
+    position: relative;
+    img {
+      width: 74%;
+      height: 74%;
+      object-fit: contain;
+    }
+    &--new::after {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 12px;
+      height: 12px;
+      content: '';
+      background: #ffb51c;
+      border: 2px solid #fff6dc;
+      border-radius: 50%;
+      box-shadow: 0 0 6px #ffcf4a;
+      animation: game-tools-new 1.4s ease-in-out infinite;
+    }
+  }
   // На телефоне — компактная строка.
   @media (max-width: 760px), (max-height: 500px) {
     right: 8px;
@@ -26,5 +48,11 @@
         height: 18px;
       }
     }
+  }
+}
+
+@keyframes game-tools-new {
+  50% {
+    transform: scale(1.25);
   }
 }
