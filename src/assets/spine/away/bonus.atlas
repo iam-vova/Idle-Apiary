@@ -1,0 +1,13 @@
+bonus.webp
+size: 980,474
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+return/clock
+  bounds: 4,4,418,466
+return/coin
+  bounds: 430,4,440,453
+effects/shine
+  bounds: 878,4,98,122
+

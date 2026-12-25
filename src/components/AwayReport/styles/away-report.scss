@@ -1,97 +1,188 @@
-// «С возвращением!»: та же карточка, что у итогов историй, но тише — без конфетти.
+// «С возвращением!»: компактная карточка (около 306 × 300), картинка выглядывает над верхним краем.
 .away-report {
   position: fixed;
   inset: 0;
   z-index: 40;
   display: grid;
   place-items: center;
-  padding: 20px;
-  background: rgb(40 25 5 / 45%);
+  padding: 12px 16px;
+  overflow: auto;
+  background: rgb(40 24 8 / 49%);
   &__card {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    align-items: center;
-    width: min(360px, 100%);
-    padding: 20px clamp(12px, 5vw, 24px);
-    color: #4a2a10;
+    position: relative;
+    width: min(306px, 100%);
+    margin-top: 36px;
+    padding: 16px 19px 19px;
+    color: #4a2f17;
     text-align: center;
-    background: linear-gradient(#fff6dc, #f7e2b0);
-    border: 4px solid #8a5326;
-    border-radius: 24px;
+    background: #fff3d6;
+    border: 4px solid #5a3a1e;
+    border-radius: 25px;
     outline: none;
-    box-shadow: 0 16px 40px rgb(40 20 0 / 45%);
-    animation: away-report-in 0.3s ease-out both;
+    box-shadow:
+      inset 0 0 0 3px #f6dfa8,
+      0 5px 0 #5a3a1e,
+      0 15px 35px rgb(20 12 4 / 40%);
+    animation: away-report-in 0.25s cubic-bezier(0.2, 0.78, 0.3, 1) both;
   }
   &__hero {
     position: relative;
-    // улей чуть левее, справа от него — пчела
-    padding-right: 84px;
-  }
-  &__bee {
-    position: absolute;
-    right: -18px;
-    top: 0;
-    width: 120px;
-    height: 112px;
+    width: 194px;
+    height: 104px;
+    margin: -56px auto 10px;
+    pointer-events: none;
   }
   &__art {
-    width: 150px;
-    height: 150px;
-    margin: -14px 0 -10px;
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 4px rgb(90 45 18 / 15%));
   }
-  &__icon {
-    width: 40px;
-    height: 40px;
+  &__star {
+    position: absolute;
+    width: 11px;
+    height: 15px;
+    background: linear-gradient(120deg, #ffed88, #ffaf10 70%);
+    clip-path: polygon(50% 0, 63% 34%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 34%);
+    animation: away-report-glow 2.6s ease-in-out infinite alternate;
+    &--a {
+      left: 3%;
+      top: 56%;
+    }
+    &--b {
+      right: 4%;
+      top: 43%;
+      width: 9px;
+      height: 12px;
+      animation-delay: -1.1s;
+    }
+    &--glint {
+      top: 54%;
+      left: 40%;
+      width: 9px;
+      height: 12px;
+      background: #fffff9;
+      animation: away-report-shine 4.4s ease-in-out infinite both;
+    }
   }
   &__title {
     margin: 0;
-    font-size: clamp(24px, 5.5vw, 30px);
+    font-size: 23px;
+    font-weight: 800;
+    line-height: 1.17;
+    letter-spacing: -0.55px;
+    color: #432710;
+  }
+  &__earned {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 46px;
+    margin: 11px auto 14px;
+    padding: 5px 8px;
+    background: #fff9e9;
+    border-radius: 13px;
+  }
+  &__coin {
+    flex: none;
+    width: 31px;
+    height: 31px;
+    filter: drop-shadow(0 1px 1px rgb(153 91 32 / 15%));
+  }
+  &__sum {
+    font-size: 22px;
+    font-weight: 900;
     line-height: 1.1;
+    letter-spacing: -0.4px;
+    white-space: nowrap;
   }
-  &__tiles {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    width: 100%;
-    margin: 0;
-    > div {
-      display: grid;
-      justify-items: center;
-      row-gap: 2px;
-      padding: 8px 4px;
-      background: rgb(255 255 255 / 70%);
-      border: 2px solid #e2c58a;
-      border-radius: 14px;
-    }
-    dd {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 900;
-      font-variant-numeric: tabular-nums;
-    }
-    dt {
-      font-size: 11px;
-      font-weight: 700;
-      opacity: 0.8;
-    }
-  }
-  &__note {
-    margin: 0;
-    font-size: 15px;
+  &__for {
+    margin-left: 3px;
+    font-size: 14px;
     font-weight: 700;
+    color: #705034;
+    white-space: nowrap;
+  }
+  &__go {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  // узкий экран
+  @media (max-width: 360px) {
+    &__card {
+      padding-inline: 15px;
+    }
+    &__hero {
+      width: 171px;
+      height: 90px;
+      margin-top: -49px;
+    }
+    &__title {
+      font-size: 21px;
+    }
+    &__sum {
+      font-size: 21px;
+    }
+    &__for {
+      font-size: 13px;
+    }
+  }
+  // низкий экран (телефон лёжа): картинка меньше и внутри карточки
+  @media (max-height: 430px) {
+    &__card {
+      margin-top: 0;
+      padding-block: 12px;
+    }
+    &__hero {
+      width: 114px;
+      height: 57px;
+      margin: 0 auto 5px;
+    }
+    &__title {
+      font-size: 20px;
+    }
+    &__earned {
+      min-height: 36px;
+      margin-block: 7px;
+    }
   }
 }
 
 @keyframes away-report-in {
   from {
     opacity: 0;
-    transform: scale(0.94);
+    transform: translateY(8px) scale(0.984);
   }
 }
-
+@keyframes away-report-glow {
+  from {
+    opacity: 0.48;
+    transform: scale(0.74);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+@keyframes away-report-shine {
+  0%,
+  43%,
+  63%,
+  100% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  54% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .away-report__card {
-    animation: none;
+  .away-report,
+  .away-report * {
+    animation: none !important;
   }
 }

@@ -303,9 +303,7 @@ export const misc: Messages['misc'] = {
   /** Свободная игра: что пасека заработала без игрока. */
   away: {
     title: 'Willkommen zurück!',
-    time: 'Weg für',
-    coins: 'Verdient',
-    hives: 'Zeit, den Honig zu ernten!',
+    for: 'in {time}',
     take: 'Zur Imkerei',
   },
 }
