@@ -2743,7 +2743,8 @@ onBeforeUnmount(() => {
       @skip="closeIntro(true)"
     />
     <AchievementToast v-if="achievementToasts[0]" :key="achievementToasts[0].id" :achievement="achievementToasts[0]" />
-    <AwayReport v-if="away" v-bind="away" @close="away = null" />
+    <!-- поверх меню историй не показываем: монеты уже начислены, окно ждёт, пока откроют пасеку -->
+    <AwayReport v-if="away && !scenarioMenu" v-bind="away" @close="away = null" />
     <BeeBook
       v-if="bookOpen || achievementsOpen"
       :fresh="bookFresh"
