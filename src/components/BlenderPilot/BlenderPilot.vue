@@ -425,12 +425,20 @@ const savedAt = (key: string) => {
     return false
   }
 }
-// Истории открыты все сразу: банку можно проверять, не проходя кампанию.
-const scenarioStates = computedFromGame((): Record<ScenarioId, ScenarioState> => ({
-  apiary: records.value.apiary ? 'done' : savedAt(CAMPAIGN_KEYS.main) ? 'continue' : 'play',
-  jar: records.value.jar ? 'done' : savedAt('idle-apiary.jar.save') ? 'continue' : 'play',
-  statue: records.value.statue ? 'done' : savedAt('idle-apiary.statue.save') ? 'continue' : 'play',
-}))
+/**
+ * «Большая банка» и «Восковой шедевр» открываются после фестиваля «Маленькой пасеки». Начатая или пройденная
+ * история остаётся открытой. Для проверок в разработке: ?stories=open открывает все.
+ */
+const STORIES_OPEN = import.meta.env.DEV && new URLSearchParams(location.search).get('stories') === 'open'
+const scenarioStates = computedFromGame((): Record<ScenarioId, ScenarioState> => {
+  const state = (id: ScenarioId, key: string, open: boolean): ScenarioState =>
+    records.value[id] ? 'done' : savedAt(key) ? 'continue' : open || STORIES_OPEN ? 'play' : 'locked'
+  return {
+    apiary: state('apiary', CAMPAIGN_KEYS.main, true),
+    jar: state('jar', 'idle-apiary.jar.save', !!records.value.apiary),
+    statue: state('statue', 'idle-apiary.statue.save', !!records.value.apiary),
+  }
+})
 function playScenario(id: ScenarioId) {
   if (id !== SCENARIO) {
     if (ready.value) persist()
