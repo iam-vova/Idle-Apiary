@@ -74,8 +74,15 @@
     width: 96px;
     height: 96px;
     border-radius: 50%;
-    transition: 0.13s;
-    &:hover {
+    // свечение — ровно по нарисованной кнопке (она меньше места под нажатие)
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      transition: 0.13s;
+    }
+    &:hover::before {
       box-shadow: 0 0 25px #ffe07496;
       background: #fff1c91c;
     }
@@ -767,6 +774,9 @@
       left: 776px;
       height: 132px;
       width: 132px;
+      &::before {
+        inset: 21px;
+      }
     }
     .bee-book__nav {
       left: 861px;
