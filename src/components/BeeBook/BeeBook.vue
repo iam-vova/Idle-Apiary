@@ -1,372 +1,721 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch, type FunctionalComponent } from 'vue'
 import { useLocale } from '../../composables/useLocale'
 import { loadCollection, markBeeSeen, type BeeKind } from '../../services/bee-collection'
+import {
+  ACHIEVEMENTS,
+  ACHIEVEMENT_GROUPS,
+  achievementIcon,
+  saveAchievementsSeen,
+  type AchievementGroup,
+  type AchievementStore,
+} from '../../services/achievements'
+import { formatPlayTime, loadRecords } from '../../services/scenario-records'
+import { COMB_BOOST_SEC } from '../../services/map-events'
 import { bookCells } from '../../view-models/bee-book'
 import { VARIETIES } from '../../game/model/config'
-import { bookBeePage, loadBookBee } from '../../rendering/spine/book-bee'
-import { drawSkeleton, type SkeletonData } from '../../rendering/spine/skeleton'
-import type { MessageKey } from '../../i18n'
-import title from '../../assets/book/book-title.webp'
-import unknownBee from '../../assets/book/bee-unknown.webp'
-import unknownIcon from '../../assets/book/icon-unknown.webp'
-import sparkle from '../../assets/book/book-sparkle.webp'
-import check from '../../assets/book/book-check.webp'
-import closeIcon from '../../assets/book/book-close.webp'
-import branch from '../../assets/book/book-branch.webp'
-import flowers from '../../assets/book/book-flowers.webp'
-import commonBee from '../../assets/book/bee-common.webp'
-import goldenBee from '../../assets/book/bee-golden.webp'
-import scoutBee from '../../assets/book/bee-scout.webp'
-import lavenderBee from '../../assets/book/bee-lavender.webp'
-import buckwheatBee from '../../assets/book/bee-buckwheat.webp'
-import waxBee from '../../assets/book/bee-wax.webp'
-import iconBees from '../../assets/book/icon-bees.webp'
-import iconFlowers from '../../assets/book/icon-flowers.webp'
-import iconHoney from '../../assets/book/icon-honey.webp'
-import iconVisitors from '../../assets/book/icon-visitors.webp'
-import iconAchievements from '../../assets/book/icon-achievements.webp'
-import jarArt from '../../assets/finale/jar.webp'
-import catArt from '../../assets/book/guest-cat.webp'
-import swarmArt from '../../assets/book/guest-swarm.webp'
-import combArt from '../../assets/map-events/golden-comb.webp'
-import honeyClover from '../../assets/game-icons/honey-clover.webp'
-import honeyLavender from '../../assets/game-icons/honey-lavender.webp'
-import honeyBuckwheat from '../../assets/game-icons/honey-buckwheat.webp'
+import { formatNumber, type MessageKey } from '../../i18n'
+import candleUrl from '../../assets/wax-casting/candle.webp'
 
 /**
- * «Книга пасеки»: на широком экране разворот (соты видов слева, выбранный вид справа), на узком — одна страница:
- * соты или карточка вида с кнопкой «Все пчёлы». fresh — только что найденный вид: книга открывается на нём.
+ * «Книга пасеки» — зелёный гербарий: на широком экране разворот (записи раздела слева, выбранная справа), на узком —
+ * одна страница: записи или карточка со стрелкой назад. Пять закладок: пчёлы, растения, мёд, гости, достижения.
+ * Страница нарисована на сцене 1536 × 1024 (портрет 1024 × 1536) и целиком масштабируется под окно.
  */
+export type BookTab = 'bees' | 'flowers' | 'honey' | 'visitors' | 'achievements'
 const props = defineProps<{
+  /** Только что найденная пчела: книга открывается на её странице. */
   fresh?: BeeKind | null
-  /** Гости, которых игрок уже ловил (из счётчиков достижений): cat, swarm, comb. */
+  /** С какой закладки открыть. */
+  tab?: BookTab
+  /** Гости, которых игрок уже ловил: cat, swarm, comb. */
   guests?: readonly string[]
+  achievements: AchievementStore
+  progress?: Record<string, { now: number; goal: number }>
 }>()
-defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: [] }>()
 const { t } = useLocale()
+const tt = (key: string, params?: Record<string, string>) => t(key as MessageKey, params)
 
-const ART: Record<BeeKind, string> = {
-  common: commonBee,
-  golden: goldenBee,
-  scout: scoutBee,
-  lavender: lavenderBee,
-  buckwheat: buckwheatBee,
-  wax: waxBee,
+// --- Картинки: три листа (пчёлы, рамки и закладки, гости) и отдельные файлы ---
+const FILES = import.meta.glob<string>('../../assets/herbarium/*.webp', { eager: true, import: 'default' })
+const file = (id: string) => FILES[`../../assets/herbarium/${id}.webp`]
+const SHEETS: Record<string, [number, number]> = {
+  collection: [1774, 887],
+  stamps: [1254, 1254],
+  encounters: [1254, 1254],
 }
-/**
- * Живая пчела: у золотой свой скин, остальные редкие пока — обычный скин в своём цвете (временно, до своих скинов
- * в Spine; портреты в сотах перекрашены так же).
- */
-const SKIN: Partial<Record<BeeKind, string>> = { golden: 'golden' }
-const TINT: Partial<Record<BeeKind, string>> = {
-  scout: 'hue-rotate(100deg) saturate(0.6)',
-  lavender: 'hue-rotate(250deg) saturate(0.6)',
-  buckwheat: 'hue-rotate(-24deg) brightness(0.75)',
-  wax: 'saturate(0.35) brightness(1.12)',
+const FRAMES: Record<string, [string, number, number, number, number]> = {
+  stamp: ['stamps', 32, 114, 572, 561],
+  picked: ['stamps', 637, 114, 582, 561],
+  tab: ['stamps', 42, 774, 563, 365],
+  'tab-on': ['stamps', 652, 774, 563, 365],
+  ...Object.fromEntries(
+    Array.from({ length: 8 }, (_, i) => [`bee${i}`, ['collection', 3 + (i % 4) * 443, i < 4 ? 3 : 446, 437, 434]]),
+  ),
+  cat: ['encounters', 0, 0, 627, 627],
+  swarm: ['encounters', 627, 0, 627, 627],
+  comb: ['encounters', 0, 627, 627, 627],
+  fair: ['encounters', 627, 627, 627, 627],
 }
-type TabId = 'bees' | 'flowers' | 'honey' | 'visitors' | 'achievements'
-/** Разделы книги; растения и достижения — позже. */
-const TABS: { id: TabId; icon: string; open: boolean }[] = [
-  { id: 'bees', icon: iconBees, open: true },
-  { id: 'flowers', icon: iconFlowers, open: false },
-  { id: 'honey', icon: iconHoney, open: true },
-  { id: 'visitors', icon: iconVisitors, open: true },
-  { id: 'achievements', icon: iconAchievements, open: false },
+/** Картинка книги: кадр листа или отдельный файл (id), либо готовый адрес (src). */
+const Art: FunctionalComponent<{ id?: string; src?: string; extra?: string }> = ({ id = '', src, extra }) => {
+  const frame = FRAMES[id]
+  const classes = ['bee-book__art', id && `bee-book__art--${id}`, frame && `bee-book__art--${frame[0]}`, extra]
+  if (!frame)
+    return h('span', {
+      class: classes,
+      style: { backgroundImage: `url("${src ?? file(id)}")` },
+      'aria-hidden': 'true',
+    })
+  const [sheet, x, y, w, hh] = frame,
+    [sw, sh] = SHEETS[sheet]!
+  return h('span', { class: classes, 'aria-hidden': 'true' }, [
+    h('i', {
+      style: {
+        backgroundImage: `url("${file(sheet)}")`,
+        backgroundSize: `${(sw / w) * 100}% ${(sh / hh) * 100}%`,
+        backgroundPosition: `${(100 * x) / (sw - w)}% ${(100 * y) / (sh - hh)}%`,
+      },
+    }),
+  ])
+}
+
+// --- Записи ---
+const TABS: { id: BookTab; icon: string }[] = [
+  { id: 'bees', icon: 'bee0' },
+  { id: 'flowers', icon: 'flower-tab' },
+  { id: 'honey', icon: 'honey-tab' },
+  { id: 'visitors', icon: 'icon-visitors' },
+  { id: 'achievements', icon: 'trophy' },
 ]
-/** Запись раздела: сота и страница. live — живая пчела Spine вместо картинки (раздел пчёл). */
-interface Entry {
-  key: string
+const FLOWER_ART = ['clover', 'lavender', 'buckwheat']
+const JAR_ART = ['meadow', 'purple', 'dark']
+/** Пчела сорта на листе пчёл: лесная, лавандовая, гречишная. */
+const VARIETY_BEE = [0, 2, 3]
+const GUESTS = ['cat', 'swarm', 'comb'] as const
+const STORIES = ['apiary', 'jar', 'statue'] as const
+const STATUE_AWARD = ACHIEVEMENTS.find((a) => a.id === 'statue-done')!
+/** Большая картинка достижения; без неё — значок в круглой рамке. */
+const AWARD_HERO: Record<string, string> = {
+  'first-honey': 'meadow',
+  'full-hive': 'hive',
+  'flower-paradise': 'bouquet',
+  'honey-tycoon': 'treasure',
+  'apiary-done': 'fair',
+  'jar-done': 'final-jar',
+  'statue-done': 'final-statue',
+  'jar-sprint': 'timed',
+  'cat-first': 'cat',
+  'cat-ten': 'cat',
+  'swarm-first': 'swarm',
+  'comb-first': 'comb',
+  'lucky-day': 'lucky',
+  'all-stories': 'trio',
+}
+const CLUSTERS: Record<string, string[]> = {
+  bouquet: FLOWER_ART,
+  treasure: ['coin', 'meadow', 'coin'],
+  lucky: ['swarm', 'cat', 'comb'],
+  trio: ['final-jar', 'fair', 'final-statue'],
+  timed: ['final-jar', 'clock'],
+}
+/** Лучшее время истории — для достижений за прохождение. */
+const RECORD_OF: Record<string, (typeof STORIES)[number]> = {
+  'apiary-done': 'apiary',
+  'jar-done': 'jar',
+  'jar-sprint': 'jar',
+  'statue-done': 'statue',
+}
+
+interface Tile {
+  art?: string
+  src?: string
   found: boolean
-  fresh: boolean
-  cell: string
-  art: string
-  tint?: string
-  rare?: boolean
-  live?: BeeKind
+  fresh?: boolean
+  caption?: string
   name: string
-  about: string
-  hint: string
 }
-const HONEY_ICON: Record<string, string> = { clover: honeyClover, lavender: honeyLavender, buckwheat: honeyBuckwheat }
-/** Цвет мёда в банке: луговой — как есть, лавандовый светлее, гречишный тёмный. */
-const HONEY_TINT: Record<string, string> = {
-  lavender: 'saturate(0.55) brightness(1.15)',
-  buckwheat: 'brightness(0.72) saturate(1.25) hue-rotate(-10deg)',
+interface Step {
+  art: string
+  /** Картинка не из книги (свеча из мини-игры). */
+  src?: string
+  label: string
+  go?: [BookTab, number]
 }
-const GUEST_ART: Record<string, string> = { cat: catArt, swarm: swarmArt, comb: combArt }
-/** «Найдено / ещё нет» по разделу: в русском у пчелы, мёда и гостя разный род. */
-const STATE: Record<TabId, { found: string; unknown: string }> = {
-  bees: { found: 'misc.book.found', unknown: 'misc.book.unknown' },
-  flowers: { found: 'misc.book.found', unknown: 'misc.book.unknown' },
-  honey: { found: 'misc.book.foundHoney', unknown: 'misc.book.unknownHoney' },
-  visitors: { found: 'misc.book.foundGuest', unknown: 'misc.book.unknownGuest' },
-  achievements: { found: 'misc.book.found', unknown: 'misc.book.unknown' },
+type Steps =
+  | { kind: 'trail'; items: Step[] }
+  | { kind: 'gifts'; items: Step[] }
+  | { kind: 'rewards' }
+  | { kind: 'progress'; now: number; goal: number }
+  | { kind: 'record'; time: string }
+  | { kind: 'wreath'; earned: boolean }
+interface Page {
+  title: string
+  hero: { art?: string; src?: string; still?: boolean; glint?: boolean; flower?: boolean; unknown?: boolean }
+  meta?: string
+  text: string
+  steps?: Steps
+  status: { icon: string; text: string; ochre?: boolean }
 }
 
 const collection = ref(loadCollection())
-const tab = ref<TabId>('bees')
-const tt = (key: string) => t(key as MessageKey)
-const nameOf = (kind: BeeKind) => tt(`misc.book.bees.${kind}.name`)
-const entries = computed<Entry[]>(() => {
-  if (tab.value === 'honey')
-    return VARIETIES.map((v) => ({
-      key: v,
-      found: collection.value.honey.includes(v),
-      fresh: false,
-      cell: HONEY_ICON[v]!,
-      art: jarArt,
-      tint: HONEY_TINT[v],
-      name: tt(`hive.varieties.${v}.honey`),
-      about: tt(`misc.book.honey.${v}.about`),
-      hint: tt(`misc.book.honey.${v}.hint`),
-    }))
-  if (tab.value === 'visitors')
-    return ['cat', 'swarm', 'comb'].map((g) => ({
-      key: g,
-      found: !!props.guests?.includes(g),
-      fresh: false,
-      cell: GUEST_ART[g]!,
-      art: GUEST_ART[g]!,
-      rare: g !== 'cat',
-      name: tt(`misc.book.guests.${g}.name`),
-      about: tt(`misc.book.guests.${g}.about`),
-      hint: tt(`misc.book.guests.${g}.hint`),
-    }))
-  return bookCells(collection.value.bees, collection.value.seen).map((c, i) => ({
-    key: c.kind ?? `empty-${i}`,
+const records = loadRecords()
+const cells = computed(() => bookCells(collection.value.bees, collection.value.seen))
+const honeyFound = (i: number) => collection.value.honey.includes(VARIETIES[i]!)
+const flowerFound = (i: number) => i === 0 || honeyFound(i)
+const guestFound = (i: number) => !!props.guests?.includes(GUESTS[i]!)
+const guestCount = (i: number) => [props.achievements.cats, props.achievements.swarms, props.achievements.combs][i]!
+const won = (id: string) => !!props.achievements.unlocked[id]
+const honeyName = (i: number) => tt(`hive.varieties.${VARIETIES[i]}.honey`)
+const flowerName = (i: number) => tt(`hive.varieties.${VARIETIES[i]}.name`)
+const beeName = (kind: BeeKind | null) => (kind ? tt(`misc.book.bees.${kind}.name`) : t('misc.book.whoIsIt'))
+const story = (s: (typeof STORIES)[number]) => tt(`misc.scenarios.cards.${s}.title`)
+const trail = (key: string) => tt(`misc.book.trail.${key}`)
+
+const tiles = computed<Record<BookTab, Tile[]>>(() => ({
+  bees: cells.value.map((c, i) => ({
+    art: `bee${i}`,
     found: c.found,
     fresh: c.fresh,
-    cell: c.kind ? ART[c.kind] : unknownBee,
-    art: c.kind ? ART[c.kind] : unknownBee,
-    rare: !!c.kind && c.kind !== 'common',
-    live: c.kind ?? undefined,
-    name: c.kind ? nameOf(c.kind) : '',
-    about: c.kind ? tt(`misc.book.bees.${c.kind}.about`) : '',
-    hint: c.kind ? tt(`misc.book.bees.${c.kind}.hint`) : t('misc.book.hint'),
-  }))
-})
-/** Соты разворота: пчёлы — 3 + 2 + 3, мёд и гости — одним рядом. */
-const rows = computed(() =>
-  tab.value === 'bees'
-    ? [
-        [0, 1, 2],
-        [3, 4],
-        [5, 6, 7],
-      ]
-    : [entries.value.map((_, i) => i)],
+    name: beeName(c.found ? c.kind : null),
+  })),
+  flowers: FLOWER_ART.map((art, i) => ({ art, found: flowerFound(i), caption: flowerName(i), name: flowerName(i) })),
+  honey: JAR_ART.map((art, i) => ({
+    art,
+    found: honeyFound(i),
+    caption: honeyName(i).split(' ')[0],
+    name: honeyName(i),
+  })),
+  visitors: GUESTS.map((g, i) => ({
+    art: g,
+    found: guestFound(i),
+    caption: tt(`misc.book.guests.${g}.name`),
+    name: tt(`misc.book.guests.${g}.name`),
+  })),
+  achievements: ACHIEVEMENTS.map((a) => ({ src: achievementIcon(a, won(a.id)), found: won(a.id), name: a.title })),
+}))
+const groups = computed(() =>
+  (Object.keys(ACHIEVEMENT_GROUPS) as AchievementGroup[]).map((group) => {
+    const items = ACHIEVEMENTS.flatMap((a, i) => (a.group === group ? [i] : []))
+    return {
+      group,
+      title: ACHIEVEMENT_GROUPS[group],
+      items,
+      won: items.filter((i) => tiles.value.achievements[i]!.found).length,
+    }
+  }),
 )
-const foundCount = computed(() => entries.value.filter((c) => c.found).length)
-/** Выбранная сота раздела (номер); книга открывается на только что найденной пчеле или на золотой. */
-const selected = ref<number>(
-  Math.max(
+
+const tab = ref<BookTab>(props.tab ?? 'bees')
+const freshSlot = props.fresh ? cells.value.findIndex((c) => c.kind === props.fresh) : -1
+/** Выбранная запись каждого раздела. */
+const picked = ref<Record<BookTab, number>>({
+  bees: Math.max(0, freshSlot),
+  flowers: 0,
+  honey: 0,
+  visitors: 0,
+  achievements: Math.max(
     0,
-    bookCells(collection.value.bees, collection.value.seen).findIndex(
-      (c) => c.kind === (props.fresh ?? 'golden') && c.found,
-    ),
+    ACHIEVEMENTS.findIndex((a) => !won(a.id)),
   ),
-)
-const current = computed(() => entries.value[selected.value] ?? entries.value[0]!)
-/** Узкий экран: показана карточка записи (иначе соты). */
-const detail = ref(!!props.fresh)
-const freshShown = ref(props.fresh ?? null)
-function openTab(id: TabId) {
+})
+/** Узкий экран: открыта карточка записи. */
+const detail = ref(freshSlot >= 0)
+const index = computed(() => picked.value[tab.value])
+const found = computed(() => tiles.value[tab.value].filter((x) => x.found).length)
+
+function beePage(i: number): Page {
+  const cell = cells.value[i]!,
+    kind = cell.kind
+  if (!kind)
+    return {
+      title: t('misc.book.whoIsIt'),
+      hero: { art: `bee${i}`, unknown: true },
+      text: t('misc.book.future'),
+      status: { icon: 'lock', text: t('misc.book.unknown'), ochre: true },
+    }
+  const v = ({ common: 0, scout: 0, lavender: 1, buckwheat: 2 } as Partial<Record<BeeKind, number>>)[kind]
+  const items: Step[] =
+    v !== undefined
+      ? [
+          { art: FLOWER_ART[v]!, label: flowerName(v), go: ['flowers', v] },
+          { art: `bee${i}`, label: trail('bee') },
+          { art: 'hive', label: tt('buildings.build.hive.title') },
+        ]
+      : kind === 'wax'
+        ? [
+            { art: 'melter', label: tt('buildings.build.melter.title') },
+            { art: '', src: candleUrl, label: trail('candles') },
+            { art: `bee${i}`, label: trail('bee') },
+          ]
+        : kind === 'dew'
+          ? [
+              { art: 'well', label: tt('buildings.build.well.title') },
+              { art: 'water', label: trail('water') },
+              { art: `bee${i}`, label: trail('bee') },
+            ]
+          : kind === 'festive'
+            ? [
+                { art: 'fair', label: story('apiary') },
+                { art: 'final-jar', label: story('jar') },
+                // статуя под покрывалом, пока её не открыли
+                won('statue-done')
+                  ? { art: 'final-statue', label: story('statue') }
+                  : { art: '', src: achievementIcon(STATUE_AWARD, false), label: story('statue') },
+              ]
+            : JAR_ART.map((art, k) => ({ art, label: honeyName(k), go: ['honey', k] as [BookTab, number] }))
+  return {
+    title: cell.found ? beeName(kind) : t('misc.book.whoIsIt'),
+    hero: { art: `bee${i}`, glint: cell.found, unknown: !cell.found },
+    meta: cell.found ? undefined : t('misc.book.howTo'),
+    text: tt(`misc.book.bees.${kind}.${cell.found ? 'about' : 'hint'}`),
+    steps: { kind: 'trail', items },
+    status: cell.found
+      ? { icon: 'book-check', text: t('misc.book.inCollection') }
+      : { icon: 'lock', text: t('misc.book.unknown'), ochre: true },
+  }
+}
+function chain(i: number): Steps {
+  return {
+    kind: 'trail',
+    items: [
+      { art: FLOWER_ART[i]!, label: flowerName(i), go: ['flowers', i] },
+      { art: `bee${VARIETY_BEE[i]}`, label: trail('bee'), go: ['bees', VARIETY_BEE[i]!] },
+      { art: JAR_ART[i]!, label: honeyName(i), go: ['honey', i] },
+    ],
+  }
+}
+function guestPage(i: number): Page {
+  const g = GUESTS[i]!,
+    seen = guestFound(i)
+  const steps: Steps =
+    g === 'cat'
+      ? {
+          kind: 'gifts',
+          items: (['coin', 'final-jar', 'bar'] as const).map((art, k) => ({ art, label: story(STORIES[k]!) })),
+        }
+      : g === 'swarm'
+        ? { kind: 'rewards' }
+        : {
+            kind: 'trail',
+            items: [
+              { art: 'hive', label: trail('byHive') },
+              { art: 'honey-tab', label: trail('double') },
+              { art: 'clock', label: tt('misc.book.trail.seconds', { n: String(COMB_BOOST_SEC) }) },
+            ],
+          }
+  return {
+    title: tt(`misc.book.guests.${g}.name`),
+    hero: { art: g, glint: seen && g !== 'swarm', unknown: !seen },
+    meta: seen ? undefined : t('misc.book.howTo'),
+    text: tt(`misc.book.guests.${g}.${seen ? 'about' : 'hint'}`),
+    steps,
+    status: seen
+      ? {
+          icon: 'book-check',
+          text: `${t('misc.book.chapter', { n: String(i + 1) })} · ${t('misc.book.met', { n: formatNumber(guestCount(i)) })}`,
+        }
+      : { icon: 'lock', text: t('misc.book.unknownGuest'), ochre: true },
+  }
+}
+function awardPage(i: number): Page {
+  const a = ACHIEVEMENTS[i]!,
+    earned = won(a.id),
+    // статуя под покрывалом, пока её не открыли
+    big = a.id === 'statue-done' && !earned ? undefined : AWARD_HERO[a.id]
+  const p = earned ? undefined : props.progress?.[a.id]
+  const best = earned && RECORD_OF[a.id] ? records[RECORD_OF[a.id]!]?.bestMs : undefined
+  return {
+    title: a.title,
+    hero: big ? { art: big, glint: earned } : { src: achievementIcon(a, earned), still: true, glint: earned },
+    text: `${a.text}.`,
+    steps: p
+      ? { kind: 'progress', now: p.now, goal: p.goal }
+      : best !== undefined
+        ? { kind: 'record', time: formatPlayTime(best) }
+        : { kind: 'wreath', earned },
+    status: earned
+      ? { icon: 'book-check', text: t('misc.book.received') }
+      : { icon: 'lock', text: t('misc.book.locked'), ochre: true },
+  }
+}
+const page = computed<Page>(() => {
+  const i = index.value
+  switch (tab.value) {
+    case 'bees':
+      return beePage(i)
+    case 'flowers':
+      return {
+        title: flowerName(i),
+        hero: { art: FLOWER_ART[i], flower: true, unknown: !flowerFound(i) },
+        text: tt(`misc.book.flowers.${VARIETIES[i]}.about`),
+        steps: chain(i),
+        status: flowerFound(i)
+          ? { icon: 'book-check', text: t('misc.book.inCollection') }
+          : { icon: 'lock', text: t('misc.book.locked'), ochre: true },
+      }
+    case 'honey':
+      return {
+        title: honeyName(i),
+        hero: { art: JAR_ART[i], glint: honeyFound(i), unknown: !honeyFound(i) },
+        meta: honeyFound(i) ? undefined : t('misc.book.howTo'),
+        text: tt(`misc.book.honey.${VARIETIES[i]}.${honeyFound(i) ? 'about' : 'hint'}`),
+        steps: chain(i),
+        status: honeyFound(i)
+          ? { icon: 'honey-tab', text: t('misc.book.foundHoney'), ochre: true }
+          : { icon: 'lock', text: t('misc.book.unknownHoney'), ochre: true },
+      }
+    case 'visitors':
+      return guestPage(i)
+    default:
+      return awardPage(i)
+  }
+})
+
+// --- Переходы ---
+function openTab(id: BookTab) {
   tab.value = id
-  // в новом разделе — первая найденная запись
-  selected.value = Math.max(
-    0,
-    entries.value.findIndex((e) => e.found),
-  )
   detail.value = false
-  freshShown.value = null
 }
 function choose(i: number) {
-  selected.value = i
+  picked.value[tab.value] = i
   detail.value = true
-  const e = entries.value[i]
-  if (e?.live && e.found) {
-    markBeeSeen(e.live)
-    collection.value = loadCollection()
-  }
 }
-// --- Живая пчела на странице вида (Spine): парит (idle); только что найденная сначала радостно подлетает (happy),
-// по нажатию — осматривается (curious). Пока скелет грузится, на её месте картинка. ---
-const live = ref<HTMLCanvasElement>()
-const ready = ref(false)
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-let data: SkeletonData | null = null
-let image: HTMLImageElement | null = null
-let frame = 0
-let clip = { name: props.fresh ? 'happy' : 'idle', start: performance.now() }
-function play(name: string) {
-  clip = { name, start: performance.now() }
+function go([id, i]: [BookTab, number]) {
+  tab.value = id
+  choose(i)
 }
-function draw(now: number) {
-  frame = requestAnimationFrame(draw)
-  const canvas = live.value,
-    kind = current.value.live
-  if (!canvas || !data || !image || !kind || !current.value.found) return
-  const dpr = Math.min(devicePixelRatio || 1, 2),
-    w = canvas.clientWidth,
-    h = canvas.clientHeight
-  if (!w || !h) return
-  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-    canvas.width = Math.round(w * dpr)
-    canvas.height = Math.round(h * dpr)
-  }
-  const g = canvas.getContext('2d')!
-  g.setTransform(dpr, 0, 0, dpr, 0, 0)
-  g.clearRect(0, 0, w, h)
-  let anim = data.animations[clip.name] ? clip.name : 'idle'
-  let time = calm ? 0 : (now - clip.start) / 1000
-  const duration = data.animations[anim]?.duration ?? 1
-  // разовые клипы (радость, любопытство) проигрываются один раз и возвращаются к парению
-  if (anim !== 'idle' && time > duration) {
-    play('idle')
-    anim = 'idle'
-    time = 0
-  }
-  // скелет 600 × 565 единиц с запасом на взмахи, начало координат над низом на 210: вписать по центру
-  const s = Math.min(w / 600, h / 565) * 1.12
-  g.filter = TINT[kind] ?? 'none'
-  drawSkeleton(
-    g,
-    data,
-    image,
-    anim,
-    anim === 'idle' ? time % duration : time,
-    { x: w / 2, y: h / 2 + 72.5 * s, scale: s },
-    undefined,
-    SKIN[kind] ?? 'common',
-  )
-  g.filter = 'none'
+/** Открытая страница пчелы — находка просмотрена. */
+watch(
+  [tab, index],
+  () => {
+    const cell = tab.value === 'bees' ? cells.value[index.value] : undefined
+    if (cell?.kind && cell.fresh) {
+      markBeeSeen(cell.kind)
+      collection.value = loadCollection()
+    }
+  },
+  { immediate: true },
+)
+// открытые после прошлого просмотра достижения дальше не светятся как новые
+onMounted(() => saveAchievementsSeen())
+
+// --- Сцена: масштаб под окно, портрет на узком экране, подгонка шрифтов под строку ---
+const stage = ref<HTMLElement>()
+const scale = ref(1)
+const portrait = ref(false)
+function fit() {
+  const w = document.documentElement.clientWidth,
+    hh = document.documentElement.clientHeight
+  portrait.value = w / hh < 1.02
+  scale.value = Math.min(w / (portrait.value ? 1032 : 1490), hh / (portrait.value ? 1510 : 1020))
+  void nextTick(fitText)
 }
-// на другой пчеле — снова спокойное парение
-watch(selected, () => play('idle'))
-onMounted(() => {
-  // открытая сразу страница вида — уже просмотрена
-  const kind = current.value.live
-  if (kind && current.value.found) markBeeSeen(kind)
-  const img = new Image()
-  img.src = bookBeePage
-  void Promise.all([loadBookBee(), img.decode()])
-    .then(([d]) => {
-      data = d
-      image = img
-      ready.value = true
-      frame = requestAnimationFrame(draw)
+/** Заголовки и подписи уменьшаются, пока не влезут в своё место (длинные названия на других языках). */
+const FIT: [string, number, number][] = [
+  ['h1', 50, 31],
+  ['h2', 46, 30],
+  ['.bee-book__copy', 28, 20],
+  ['.bee-book__status', 25, 18],
+  ['.bee-book__step-label', 21, 16],
+  ['.bee-book__caption', 29, 20],
+  ['h3', 26, 19],
+]
+function fitText() {
+  for (const [q, max, min] of FIT)
+    stage.value?.querySelectorAll<HTMLElement>(q).forEach((e) => {
+      if (!e.clientWidth) return
+      let n = max
+      e.style.fontSize = `${n}px`
+      while (n > min && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1))
+        e.style.fontSize = `${--n}px`
     })
-    .catch(() => {})
+}
+watch([tab, index, detail], () => void nextTick(fitText))
+function onKey(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || e.repeat) return
+  e.stopImmediatePropagation()
+  if (portrait.value && detail.value) detail.value = false
+  else emit('close')
+}
+onMounted(() => {
+  fit()
+  addEventListener('resize', fit)
+  addEventListener('keydown', onKey, true)
+  void document.fonts?.ready.then(fitText)
 })
-onBeforeUnmount(() => cancelAnimationFrame(frame))
+onBeforeUnmount(() => {
+  removeEventListener('resize', fit)
+  removeEventListener('keydown', onKey, true)
+})
 </script>
 
 <template>
   <div class="bee-book" role="dialog" aria-modal="true" :aria-label="t('misc.book.title')" @click.self="$emit('close')">
-    <div class="bee-book__book" :class="{ 'bee-book__book--detail': detail }">
-      <div class="bee-book__tabs">
+    <svg class="bee-book__defs" width="0" height="0" aria-hidden="true">
+      <defs>
+        <filter id="bee-book-clean" color-interpolation-filters="sRGB">
+          <feComponentTransfer><feFuncA type="linear" slope="1.77" intercept="-.68" /></feComponentTransfer>
+        </filter>
+        <filter id="bee-book-edge" color-interpolation-filters="sRGB">
+          <feComponentTransfer><feFuncA type="linear" slope="1.28" intercept="-.24" /></feComponentTransfer>
+        </filter>
+        <filter id="bee-book-latent" color-interpolation-filters="sRGB">
+          <feFlood flood-color="#ac6d26" result="sepia" />
+          <feComposite in="sepia" in2="SourceGraphic" operator="in" />
+        </filter>
+        <g id="bee-book-sprig" fill="currentColor">
+          <path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" d="M6 37 Q36 39 74 10" />
+          <path
+            d="M32 34Q8 21 5 8Q32 11 32 34M49 26Q29 19 30 3Q49 8 49 26M57 21Q63 0 84 3Q76 17 57 21M45 29Q60 20 76 25Q62 40 45 29M25 36Q43 28 55 40Q40 49 25 36"
+          />
+        </g>
+      </defs>
+    </svg>
+    <div
+      ref="stage"
+      class="bee-book__stage"
+      :class="{ 'bee-book__stage--portrait': portrait, 'bee-book__stage--detail': detail }"
+      :style="{ '--k': scale }"
+      :data-section="tab"
+    >
+      <div class="bee-book__shadow" aria-hidden="true"><div class="bee-book__paper"></div></div>
+      <nav class="bee-book__nav" :aria-label="t('misc.book.title')">
         <button
           v-for="item in TABS"
           :key="item.id"
           class="bee-book__tab"
-          :class="{ 'bee-book__tab--active': item.id === tab }"
-          :disabled="!item.open"
+          :class="{ 'bee-book__tab--now': item.id === tab }"
           :aria-pressed="item.id === tab"
-          :title="
-            item.open ? tt(`misc.book.tabs.${item.id}`) : `${tt(`misc.book.tabs.${item.id}`)} · ${t('misc.book.soon')}`
-          "
+          :title="tt(`misc.book.tabs.${item.id}`)"
           :aria-label="tt(`misc.book.tabs.${item.id}`)"
           @click="openTab(item.id)"
         >
-          <img :src="item.icon" alt="" />
+          <Art :id="item.id === tab ? 'tab-on' : 'tab'" extra="bee-book__frame" />
+          <Art :id="item.icon" extra="bee-book__thumb" />
         </button>
-      </div>
-      <div class="bee-book__paper"></div>
-      <div class="bee-book__title">
-        <img :src="title" alt="" />
-        <b>{{ t('misc.book.title') }}</b>
-      </div>
-      <button class="bee-book__close" :aria-label="t('misc.book.close')" @click="$emit('close')">
-        <img :src="closeIcon" alt="" />
-      </button>
+      </nav>
+      <button
+        class="bee-book__close"
+        :title="t('misc.book.close')"
+        :aria-label="t('misc.book.close')"
+        @click="$emit('close')"
+      ></button>
 
-      <section class="bee-book__page bee-book__page--list">
-        <h2 class="bee-book__heading">{{ tt(`misc.book.tabs.${tab}`) }}</h2>
-        <p class="bee-book__sub">
-          {{ t('misc.book.progress', { n: String(foundCount), total: String(entries.length) }) }}
-        </p>
-        <div class="bee-book__cells">
-          <div v-for="(row, r) in rows" :key="`${tab}-${r}`" class="bee-book__row">
+      <div class="bee-book__left" :inert="portrait && detail">
+        <div class="bee-book__heading">
+          <h1>
+            <svg class="bee-book__sprig bee-book__sprig--flipped" viewBox="0 0 90 48" aria-hidden="true">
+              <use href="#bee-book-sprig" />
+            </svg>
+            {{ tt(`misc.book.tabs.${tab}`) }}
+            <svg class="bee-book__sprig" viewBox="0 0 90 48" aria-hidden="true">
+              <use href="#bee-book-sprig" />
+            </svg>
+          </h1>
+          <p>
+            {{ tt(`misc.book.count.${tab}`) }}
+            <b>{{ t('misc.book.ofTotal', { n: String(found), total: String(tiles[tab].length) }) }}</b>
+          </p>
+        </div>
+
+        <div v-if="tab === 'bees'" class="bee-book__queens">
+          <div
+            v-for="row in [
+              [0, 1, 2],
+              [3, 4],
+              [5, 6, 7],
+            ]"
+            :key="row[0]"
+            class="bee-book__line"
+          >
             <button
               v-for="i in row"
-              :key="entries[i]!.key"
-              class="bee-book__cell"
-              :class="{ 'bee-book__cell--found': entries[i]!.found, 'bee-book__cell--fresh': entries[i]!.fresh }"
-              :aria-pressed="selected === i"
-              :aria-label="entries[i]!.found ? entries[i]!.name : tt(STATE[tab].unknown)"
+              :key="i"
+              class="bee-book__tile bee-book__tile--bee"
+              :class="{ 'bee-book__tile--current': index === i, 'bee-book__tile--fresh': tiles.bees[i]!.fresh }"
+              :aria-pressed="index === i"
+              :title="tiles.bees[i]!.name"
+              :aria-label="tiles.bees[i]!.name"
               @click="choose(i)"
             >
-              <img v-if="entries[i]!.found" :src="entries[i]!.cell" alt="" />
-              <template v-else>
-                <img class="bee-book__silhouette" :src="entries[i]!.cell" alt="" />
-                <img class="bee-book__question" :src="unknownIcon" alt="" />
-              </template>
+              <Art :id="index === i ? 'picked' : 'stamp'" extra="bee-book__frame" />
+              <span class="bee-book__holder" :class="{ 'bee-book__holder--muted': !tiles.bees[i]!.found }">
+                <Art :id="tiles.bees[i]!.art" />
+              </span>
+              <Art v-if="index === i && tiles.bees[i]!.found" id="book-check" extra="bee-book__seal" />
             </button>
           </div>
         </div>
-        <div class="bee-book__progress" aria-hidden="true">
-          <i :style="{ width: `${(foundCount / entries.length) * 100}%` }"></i>
+
+        <div v-else-if="tab === 'achievements'" class="bee-book__awards">
+          <div v-for="g in groups" :key="g.group" class="bee-book__family">
+            <h3>
+              {{ g.title }}
+              <i></i>
+              <span>{{ g.won }} / {{ g.items.length }}</span>
+            </h3>
+            <div class="bee-book__line bee-book__line--badges">
+              <button
+                v-for="i in g.items"
+                :key="i"
+                class="bee-book__tile bee-book__tile--badge"
+                :class="{ 'bee-book__tile--current': index === i }"
+                :aria-pressed="index === i"
+                :title="tiles.achievements[i]!.name"
+                :aria-label="tiles.achievements[i]!.name"
+                @click="choose(i)"
+              >
+                <Art :id="index === i ? 'picked' : 'stamp'" extra="bee-book__frame" />
+                <span class="bee-book__holder" :class="{ 'bee-book__holder--muted': !tiles.achievements[i]!.found }">
+                  <Art :src="tiles.achievements[i]!.src" />
+                </span>
+                <Art v-if="!tiles.achievements[i]!.found" id="lock" extra="bee-book__tiny-lock" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div v-else class="bee-book__triple">
+          <button
+            v-for="(item, i) in tiles[tab]"
+            :key="i"
+            class="bee-book__tile bee-book__tile--entry"
+            :class="{ 'bee-book__tile--current': index === i }"
+            :aria-pressed="index === i"
+            :title="item.name"
+            :aria-label="item.name"
+            @click="choose(i)"
+          >
+            <Art :id="index === i ? 'picked' : 'stamp'" extra="bee-book__frame" />
+            <span class="bee-book__holder" :class="{ 'bee-book__holder--muted': !item.found }">
+              <Art :id="item.art" />
+            </span>
+            <Art v-if="index === i && item.found" id="book-check" extra="bee-book__seal" />
+            <span class="bee-book__caption">{{ item.caption }}</span>
+          </button>
+        </div>
+      </div>
+
+      <section class="bee-book__right" aria-live="polite" :inert="portrait && !detail">
+        <button
+          class="bee-book__back"
+          :title="t('misc.book.back')"
+          :aria-label="t('misc.book.back')"
+          @click="detail = false"
+        >
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path
+              d="M20 6L10 16 20 26"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <h2>{{ page.title }}</h2>
+        <div
+          class="bee-book__figure"
+          :class="{
+            'bee-book__figure--still': page.hero.still,
+            'bee-book__figure--unknown': page.hero.unknown,
+            'bee-book__figure--flower': page.hero.flower,
+          }"
+        >
+          <svg class="bee-book__sprig bee-book__sprig--blind" viewBox="0 0 90 48" aria-hidden="true">
+            <use href="#bee-book-sprig" />
+          </svg>
+          <div v-if="page.hero.flower" class="bee-book__satellite"><Art id="bee0" /></div>
+          <div v-if="page.hero.flower" class="bee-book__washi"></div>
+          <template v-if="page.hero.glint">
+            <Art id="book-sparkle" extra="bee-book__glow bee-book__glow--one" />
+            <Art id="book-sparkle" extra="bee-book__glow bee-book__glow--two" />
+            <Art id="book-sparkle" extra="bee-book__glow bee-book__glow--three" />
+          </template>
+          <div class="bee-book__object">
+            <div
+              v-if="page.hero.art && CLUSTERS[page.hero.art]"
+              class="bee-book__cluster"
+              :class="`bee-book__cluster--${page.hero.art}`"
+            >
+              <Art v-for="(id, k) in CLUSTERS[page.hero.art]" :key="k" :id="id" />
+            </div>
+            <Art v-else :id="page.hero.art" :src="page.hero.src" extra="bee-book__specimen" />
+          </div>
+          <Art v-if="page.hero.unknown" id="lock" extra="bee-book__biglock" />
+        </div>
+        <div class="bee-book__copy">
+          <b v-if="page.meta">{{ page.meta }}</b>
+          {{ page.text }}
+        </div>
+
+        <div v-if="page.steps?.kind === 'trail'" class="bee-book__trail">
+          <svg viewBox="0 0 480 94" aria-hidden="true">
+            <path
+              d="M55 49C98 80 115 19 147 36S181 82 237 42C292 3 304 83 341 57S380 18 424 49"
+              stroke="#be7c31"
+              stroke-width="4"
+              stroke-linecap="round"
+              stroke-dasharray="3 11"
+              fill="none"
+            />
+          </svg>
+          <component
+            :is="step.go && !(step.go[0] === tab && step.go[1] === index) ? 'button' : 'div'"
+            v-for="(step, k) in page.steps.items"
+            :key="k"
+            class="bee-book__step"
+            :class="{ 'bee-book__step--link': step.go && !(step.go[0] === tab && step.go[1] === index) }"
+            :title="step.label"
+            @click="step.go && !(step.go[0] === tab && step.go[1] === index) && go(step.go)"
+          >
+            <Art :id="step.art" :src="step.src" />
+            <span class="bee-book__step-label">{{ step.label }}</span>
+          </component>
+        </div>
+        <div v-else-if="page.steps?.kind === 'gifts'" class="bee-book__gifts">
+          <div v-for="(step, k) in page.steps.items" :key="k" class="bee-book__step bee-book__step--gift">
+            <Art :id="step.art" />
+            <span class="bee-book__step-label">{{ step.label }}</span>
+          </div>
+        </div>
+        <div v-else-if="page.steps?.kind === 'rewards'" class="bee-book__rewards">
+          <Art id="bee0" />
+          <strong>+1</strong>
+          <em>{{ t('misc.book.orWord') }}</em>
+          <Art id="coin" />
+        </div>
+        <div v-else-if="page.steps?.kind === 'progress'" class="bee-book__progress">
+          <div>
+            {{ t('misc.book.progressOf', { n: formatNumber(page.steps.now), total: formatNumber(page.steps.goal) }) }}
+          </div>
+          <div class="bee-book__track">
+            <span :style="{ width: `${(page.steps.now / page.steps.goal) * 100}%` }"></span>
+          </div>
+        </div>
+        <div v-else-if="page.steps?.kind === 'record'" class="bee-book__record">
+          <Art id="clock" />
+          <div>
+            {{ t('misc.book.bestTime') }}
+            <strong>{{ page.steps.time }}</strong>
+          </div>
+        </div>
+        <div v-else-if="page.steps?.kind === 'wreath'" class="bee-book__wreath">
+          <svg class="bee-book__sprig bee-book__sprig--flipped" viewBox="0 0 90 48" aria-hidden="true">
+            <use href="#bee-book-sprig" />
+          </svg>
+          <Art :id="page.steps.earned ? 'trophy' : 'lock'" />
+          <svg class="bee-book__sprig" viewBox="0 0 90 48" aria-hidden="true"><use href="#bee-book-sprig" /></svg>
+        </div>
+
+        <div class="bee-book__status" :class="{ 'bee-book__status--ochre': page.status.ochre }">
+          <Art :id="page.status.icon" />
+          <span>{{ page.status.text }}</span>
         </div>
       </section>
-
-      <section class="bee-book__page bee-book__page--detail" aria-live="polite">
-        <template v-if="current.found">
-          <p v-if="current.live && freshShown === current.live" class="bee-book__fresh">{{ t('misc.book.fresh') }}</p>
-          <h2 class="bee-book__heading">{{ current.name }}</h2>
-          <div class="bee-book__hero" :class="{ 'bee-book__hero--rare': current.rare }">
-            <img
-              v-show="!current.live || !ready"
-              class="bee-book__portrait"
-              :class="{ 'bee-book__portrait--still': !current.live }"
-              :src="current.art"
-              :style="current.tint ? { filter: current.tint } : undefined"
-              alt=""
-            />
-            <canvas
-              v-if="current.live"
-              v-show="ready"
-              ref="live"
-              class="bee-book__live"
-              :aria-label="current.name"
-              @click="play('curious')"
-            ></canvas>
-            <template v-if="current.rare">
-              <img class="bee-book__shine" :src="sparkle" alt="" />
-              <img class="bee-book__shine bee-book__shine--2" :src="sparkle" alt="" />
-              <img class="bee-book__shine bee-book__shine--3" :src="sparkle" alt="" />
-            </template>
-          </div>
-          <p class="bee-book__about">{{ current.about }}</p>
-          <p class="bee-book__tag">
-            <img :src="check" alt="" />
-            {{ tt(STATE[tab].found) }}
-          </p>
-        </template>
-        <template v-else>
-          <h2 class="bee-book__heading">{{ tt(STATE[tab].unknown) }}</h2>
-          <div class="bee-book__hero">
-            <img class="bee-book__portrait bee-book__portrait--unknown" :src="current.cell" alt="" />
-          </div>
-          <!-- известная запись — подсказка, где её искать; пустое место — общая -->
-          <p class="bee-book__about">{{ current.hint }}</p>
-        </template>
-      </section>
-
-      <img class="bee-book__flowers" :src="flowers" alt="" />
-      <img class="bee-book__branch" :src="branch" alt="" />
-      <button class="bee-book__nav game-button game-button--build" @click="detail = false">
-        {{ tab === 'bees' ? t('misc.book.all') : t('misc.book.back') }}
-      </button>
     </div>
   </div>
 </template>

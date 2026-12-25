@@ -16,7 +16,18 @@ import {
   loadFestival,
 } from '../spine/festival'
 import { honeyExtractorPage, loadHoneyExtractor } from '../spine/honey-extractor'
-import { beeSpine, beehives, buyerSpines, catSpine, flowerbeds, honeyShop, keeperSpine, well } from '../spine/assets'
+import {
+  beeLookPage,
+  beeLookPages,
+  beeSpine,
+  beehives,
+  buyerSpines,
+  catSpine,
+  flowerbeds,
+  honeyShop,
+  keeperSpine,
+  well,
+} from '../spine/assets'
 import { productionBeePose, syncBeeVisualRoutes, type BeeVisualRoute } from './production'
 import { availableFarmPack, farmCamera, farmGeometry, farmStartView, type LayerKind } from './farm'
 import { bedKey, extractorKey, hiveKey, hiveModel, shopKey } from '../../game/model/look-keys'
@@ -160,6 +171,7 @@ export async function createBlenderScene(
     well.page,
     keeperSpine.page,
     beeSpine.page,
+    ...beeLookPages,
     catSpine.page,
   ])
   /** layer — слой карты: без записи о месте он должен быть во весь кадр. */
@@ -1448,16 +1460,17 @@ export async function createBlenderScene(
     GOLD_OUT = 4,
     GOLD_SCALE = 1.9
   /**
-   * Вид редкой пчелы на карте: та же игровая пчела в своём цвете (filter) и со своим сиянием (glow — r, g, b).
-   * Золотая: тёмные полоски становятся медовыми, жёлтые — ярче.
+   * Вид редкой пчелы на карте: та же игровая пчела со своим окрасом (страница атласа с той же разметкой)
+   * и своим сиянием (glow — r, g, b).
    */
-  type RareLook = { filter: string; glow: string }
+  type RareLook = { page: string; glow: string }
+  const rareLook = (page: string, glow: string): RareLook => ({ page: beeLookPage(page), glow })
   const RARE_LOOKS: Record<RareBeeKind, RareLook> = {
-    golden: { filter: 'sepia(1) saturate(2.6) brightness(1.2) hue-rotate(-6deg)', glow: '255, 222, 110' },
-    scout: { filter: 'hue-rotate(100deg) saturate(0.8) brightness(1.1)', glow: '170, 235, 200' },
-    lavender: { filter: 'hue-rotate(250deg) saturate(0.9) brightness(1.1)', glow: '210, 170, 255' },
-    buckwheat: { filter: 'hue-rotate(-24deg) brightness(0.8) saturate(1.2)', glow: '235, 160, 100' },
-    wax: { filter: 'saturate(0.35) brightness(1.25)', glow: '255, 244, 210' },
+    golden: rareLook('golden', '255, 222, 110'),
+    scout: rareLook('scout', '170, 235, 200'),
+    lavender: rareLook('lavender', '210, 170, 255'),
+    buckwheat: rareLook('buckwheat', '235, 160, 100'),
+    wax: rareLook('wax', '255, 244, 210'),
   }
   const SWARM_BEES = 14,
     SWARM_SCATTER_SEC = 1
@@ -1690,12 +1703,11 @@ export async function createBlenderScene(
     g.fillStyle = glow
     g.fillRect(b.x - r, b.y - r, r * 2, r * 2)
     const bee = skeleton('bee', beeSpine.load),
-      beeImage = pic(beeSpine.page)
+      beeImage = pic(b.look.page)
     if (!bee || !beeImage) return
     g.save()
     g.globalAlpha = 1 - fade
-    // та же пчела, что над ульями, только крупнее и в золоте
-    g.filter = b.look.filter
+    // та же пчела, что над ульями, только крупнее и в своём окрасе
     const clip = `fly-${b.dir}`
     drawSkeleton(
       g,
@@ -3003,13 +3015,17 @@ export async function createBlenderScene(
         glow.addColorStop(1, `rgba(${look.glow}, 0)`)
         ctx!.fillStyle = glow
         ctx!.fillRect(p.x - 0.32 * m, p.y - 0.32 * m, 0.64 * m, 0.64 * m)
-        ctx!.filter = look.filter
       }
       const clip = `${pose.phase === 'collecting' ? 'hover' : 'fly'}-${dir}`
+      const page = rare ? pic(RARE_LOOKS[rare.kind].page) : beeImage
+      if (!page) {
+        ctx!.restore()
+        continue
+      }
       drawSkeleton(
         ctx!,
         bee,
-        beeImage,
+        page,
         clip,
         looped(bee, clip, seconds + i * 0.137),
         { x: p.x, y: p.y, scale: (m / 400) * BEE_SCALE * (golden ? 1.25 : 1) },

@@ -153,11 +153,7 @@ export const orders = {
     hours: '{h} ч {m} мин',
     minutes: '{m} мин',
   },
-  achievementsPanel: {
-    title: 'Достижения',
-    received: 'Достижение получено',
-    total: 'Открыто {opened} из {total}',
-  },
+
   achievementToast: {
     opened: 'Достижение открыто',
   },

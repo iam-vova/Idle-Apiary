@@ -1,216 +1,214 @@
 bee.webp
-size: 768,1120
+size: 928,1056
 format: RGBA8888
 filter: Linear,Linear
 repeat: none
 pma: false
-NE_body
-  bounds: 4,4,175,203
-NW_body
-  bounds: 187,4,174,203
-N_body
-  bounds: 369,4,108,199
 E_body
-  bounds: 485,4,193,155
-W_body
-  bounds: 4,215,193,155
-S_body
-  bounds: 205,215,108,137
-SW_body
-  bounds: 321,215,175,135
+  bounds: 546,196,210,190
 SE_body
-  bounds: 504,215,174,135
-SE_wingA0
-  bounds: 686,4,62,106
-SW_wingB0
-  bounds: 686,215,62,106
-SE_wingA1
-  bounds: 4,378,63,103
-SW_wingB1
-  bounds: 75,378,62,103
-E_wingA0
-  bounds: 145,378,55,102
-W_wingB0
-  bounds: 208,378,54,101
-W_wingB1
-  bounds: 270,378,57,99
-E_wingA1
-  bounds: 335,378,57,98
-S_wingA0
-  bounds: 400,378,79,92
-S_wingB0
-  bounds: 487,378,79,92
-SE_wingA2
-  bounds: 574,378,63,92
-SW_wingB2
-  bounds: 645,378,63,92
-S_wingA1
-  bounds: 4,489,83,88
-S_wingB1
-  bounds: 95,489,83,88
-E_wingB5
-  bounds: 186,489,71,87
-W_wingA5
-  bounds: 265,489,71,87
-E_wingA2
-  bounds: 344,489,65,86
-W_wingB2
-  bounds: 417,489,64,86
-NW_wingA5
-  bounds: 489,489,59,86
-NE_wingB5
-  bounds: 556,489,59,86
-E_wingB4
-  bounds: 623,489,71,81
-W_wingA4
-  bounds: 4,585,72,80
-NW_wingA4
-  bounds: 702,489,60,80
-NW_wingB0
-  bounds: 84,585,72,79
-NE_wingA0
-  bounds: 164,585,72,79
-NE_wingB4
-  bounds: 244,585,60,79
-S_wingA2
-  bounds: 312,585,94,76
-S_wingB2
-  bounds: 414,585,94,76
-NW_wingB1
-  bounds: 516,585,80,73
-NE_wingA1
-  bounds: 604,585,80,73
-SE_wingB0
-  bounds: 4,673,73,71
-SW_wingB3
-  bounds: 692,585,63,70
-SE_wingA3
-  bounds: 85,673,62,70
-SW_wingA0
-  bounds: 155,673,73,69
-SW_wingA5
-  bounds: 236,673,100,68
-SE_wingB5
-  bounds: 344,673,100,67
-SE_wingB1
-  bounds: 452,673,80,65
-SW_wingA1
-  bounds: 540,673,80,65
-SW_wingA4
-  bounds: 628,673,102,63
-SE_wingB4
-  bounds: 4,752,103,62
-E_wingB3
-  bounds: 115,752,70,62
-W_wingA3
-  bounds: 193,752,70,62
-N_wingA5
-  bounds: 271,752,91,60
-S_wingA3
-  bounds: 370,752,99,59
-S_wingB3
-  bounds: 477,752,99,59
-N_wingB5
-  bounds: 584,752,91,59
-E_wingA3
-  bounds: 683,752,70,59
-W_wingB3
-  bounds: 4,822,70,59
-NW_wingA3
-  bounds: 82,822,62,56
-NE_wingB3
-  bounds: 152,822,62,56
-NE_wingA2
-  bounds: 222,822,95,55
-SE_wingB2
-  bounds: 325,822,96,54
-SW_wingA2
-  bounds: 429,822,95,54
-NW_wingB2
-  bounds: 532,822,95,54
-SE_wingB3
-  bounds: 635,822,104,53
-SW_wingA3
-  bounds: 4,889,104,53
-N_wingB4
-  bounds: 116,889,95,51
-N_wingA4
-  bounds: 219,889,94,51
-S_wingA4
-  bounds: 321,889,94,50
-S_wingB4
-  bounds: 423,889,94,50
-S_wingA5
-  bounds: 525,889,91,50
-S_wingB5
-  bounds: 624,889,91,50
-SE_wingA4
-  bounds: 4,950,60,49
-SW_wingB4
-  bounds: 72,950,60,49
-E_wingB0
-  bounds: 140,950,54,46
-W_wingA0
-  bounds: 202,950,54,46
-N_wingA0
-  bounds: 264,950,78,45
-N_wingB0
-  bounds: 350,950,78,45
-W_wingA2
-  bounds: 436,950,64,43
-SW_wingB5
-  bounds: 508,950,59,43
-SE_wingA5
-  bounds: 575,950,58,43
-E_wingB2
-  bounds: 641,950,64,42
-E_wingB1
-  bounds: 4,1007,57,42
-W_wingA1
-  bounds: 69,1007,57,42
-N_wingA1
-  bounds: 134,1007,82,38
-N_wingB1
-  bounds: 224,1007,83,37
-E_wingA4
-  bounds: 315,1007,72,35
-W_wingB4
-  bounds: 395,1007,71,35
-NW_wingA0
-  bounds: 474,1007,62,30
-NE_wingB0
-  bounds: 544,1007,62,30
-N_wingA3
-  bounds: 614,1007,99,29
-N_wingB3
-  bounds: 4,1057,99,29
-NW_wingB3
-  bounds: 111,1057,104,27
-NE_wingA3
-  bounds: 223,1057,103,27
-NW_wingA2
-  bounds: 334,1057,63,27
-NE_wingB2
-  bounds: 405,1057,63,27
-W_wingB5
-  bounds: 476,1057,71,26
-E_wingA5
-  bounds: 555,1057,71,25
-NE_wingB1
-  bounds: 634,1057,63,21
-NW_wingA1
-  bounds: 4,1094,62,21
-NW_wingB5
-  bounds: 74,1094,100,20
-NE_wingA5
-  bounds: 182,1094,99,20
-NE_wingA4
-  bounds: 289,1094,102,15
-NW_wingB4
-  bounds: 399,1094,101,15
-N_wingA2
-  bounds: 508,1094,94,15
-N_wingB2
-  bounds: 610,1094,93,15
-blank
-  bounds: 756,4,2,2
+  bounds: 190,214,192,184
+S_body
+  bounds: 762,2,150,184
+SW_body
+  bounds: 2,214,184,186
+W_body
+  bounds: 546,2,212,190
+NW_body
+  bounds: 2,2,194,208
+N_body
+  bounds: 392,2,150,208
+NE_body
+  bounds: 200,2,188,208
+E_0_0
+  bounds: 762,190,84,88
+SE_0_0
+  bounds: 850,190,64,88
+S_0_0
+  bounds: 846,282,74,84
+SW_0_0
+  bounds: 2,484,118,74
+W_0_0
+  bounds: 190,484,112,74
+NW_0_0
+  bounds: 508,394,32,74
+N_0_0
+  bounds: 306,630,74,68
+NE_0_0
+  bounds: 762,456,112,76
+E_0_1
+  bounds: 840,370,84,80
+SE_0_1
+  bounds: 386,306,66,84
+S_0_1
+  bounds: 662,390,80,78
+SW_0_1
+  bounds: 546,554,120,72
+W_0_1
+  bounds: 2,562,112,68
+NW_0_1
+  bounds: 878,454,36,70
+N_0_1
+  bounds: 276,702,78,62
+NE_0_1
+  bounds: 386,556,112,72
+E_0_2
+  bounds: 670,622,82,68
+SE_0_2
+  bounds: 306,482,68,70
+S_0_2
+  bounds: 662,694,90,64
+SW_0_2
+  bounds: 534,702,124,62
+W_0_2
+  bounds: 762,754,112,62
+NW_0_2
+  bounds: 124,632,42,66
+N_0_2
+  bounds: 662,834,90,50
+NE_0_2
+  bounds: 2,770,118,60
+E_0_3
+  bounds: 762,882,78,50
+SE_0_3
+  bounds: 844,882,72,50
+S_0_3
+  bounds: 762,936,100,42
+SW_0_3
+  bounds: 534,834,124,56
+W_0_3
+  bounds: 762,820,112,58
+NW_0_3
+  bounds: 468,632,50,64
+N_0_3
+  bounds: 762,982,100,34
+NE_0_3
+  bounds: 534,894,124,42
+E_0_4
+  bounds: 662,932,76,32
+SE_0_4
+  bounds: 108,932,72,32
+S_0_4
+  bounds: 184,1018,102,28
+SW_0_4
+  bounds: 2,834,122,56
+W_0_4
+  bounds: 386,770,110,60
+NW_0_4
+  bounds: 124,558,56,70
+N_0_4
+  bounds: 372,982,102,34
+NE_0_4
+  bounds: 534,984,126,30
+E_0_5
+  bounds: 664,968,76,28
+SE_0_5
+  bounds: 108,968,72,30
+S_0_5
+  bounds: 640,1018,102,26
+SW_0_5
+  bounds: 184,770,118,58
+W_0_5
+  bounds: 650,768,108,62
+NW_0_5
+  bounds: 306,556,58,70
+N_0_5
+  bounds: 2,944,102,36
+NE_0_5
+  bounds: 184,984,124,30
+E_1_0
+  bounds: 546,474,112,76
+SE_1_0
+  bounds: 386,394,118,78
+S_1_0
+  bounds: 762,370,74,82
+SW_1_0
+  bounds: 472,214,58,88
+W_1_0
+  bounds: 386,214,82,88
+NW_1_0
+  bounds: 546,390,112,80
+N_1_0
+  bounds: 670,472,74,72
+NE_1_0
+  bounds: 126,404,28,74
+E_1_1
+  bounds: 762,536,112,74
+SE_1_1
+  bounds: 2,404,120,76
+S_1_1
+  bounds: 190,402,78,78
+SW_1_1
+  bounds: 456,306,60,84
+W_1_1
+  bounds: 762,282,80,84
+NW_1_1
+  bounds: 386,476,112,76
+N_1_1
+  bounds: 386,632,78,68
+NE_1_1
+  bounds: 158,404,28,74
+E_1_2
+  bounds: 190,562,112,68
+SE_1_2
+  bounds: 762,614,124,68
+S_1_2
+  bounds: 184,702,88,64
+SW_1_2
+  bounds: 124,484,62,70
+W_1_2
+  bounds: 670,548,78,70
+NW_1_2
+  bounds: 2,634,118,66
+N_1_2
+  bounds: 184,832,88,58
+NE_1_2
+  bounds: 508,472,32,68
+E_1_3
+  bounds: 534,768,112,62
+SE_1_3
+  bounds: 2,704,124,62
+S_1_3
+  bounds: 372,890,100,46
+SW_1_3
+  bounds: 276,832,68,52
+W_1_3
+  bounds: 306,768,76,54
+NW_1_3
+  bounds: 372,834,124,52
+N_1_3
+  bounds: 2,894,100,46
+NE_1_3
+  bounds: 502,544,40,66
+E_1_4
+  bounds: 762,686,110,64
+SE_1_4
+  bounds: 386,704,122,62
+S_1_4
+  bounds: 2,984,100,32
+SW_1_4
+  bounds: 290,888,70,38
+W_1_4
+  bounds: 662,888,76,40
+NW_1_4
+  bounds: 534,940,124,40
+N_1_4
+  bounds: 184,940,102,40
+NE_1_4
+  bounds: 324,402,46,74
+E_1_5
+  bounds: 546,630,108,68
+SE_1_5
+  bounds: 184,634,118,64
+S_1_5
+  bounds: 534,1018,102,28
+SW_1_5
+  bounds: 108,894,70,34
+W_1_5
+  bounds: 290,930,76,36
+NW_1_5
+  bounds: 372,940,124,38
+N_1_5
+  bounds: 184,894,102,42
+NE_1_5
+  bounds: 272,402,48,76

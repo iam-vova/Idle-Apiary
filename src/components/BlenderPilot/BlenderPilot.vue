@@ -68,8 +68,8 @@ import BeeBook from '../BeeBook/BeeBook.vue'
 import AwayReport from '../AwayReport/AwayReport.vue'
 import { awayMs, stampAway } from '../../services/away'
 import { awayCoins } from '../../view-models/away'
-import { discoverBee, discoverHoney, loadCollection, type BeeKind } from '../../services/bee-collection'
-import { bookCells, rareCandidates } from '../../view-models/bee-book'
+import { addCandles, discoverBee, discoverHoney, loadCollection, type BeeKind } from '../../services/bee-collection'
+import { WAX_CANDLES, bookCells, dewReady, rareCandidates } from '../../view-models/bee-book'
 import type { RareBeeKind } from '../../game/model/state'
 import HivePanel from '../HivePanel/HivePanel.vue'
 import WellPanel from '../WellPanel/WellPanel.vue'
@@ -118,10 +118,10 @@ import {
   type Achievement,
 } from '../../services/achievements'
 import AchievementToast from '../AchievementToast/AchievementToast.vue'
-import AchievementsPanel from '../AchievementsPanel/AchievementsPanel.vue'
 import type { Cheat } from '../CheatPanel/CheatPanel.vue'
 import MapMarkers from '../MapMarkers/MapMarkers.vue'
 import GoldenComb from '../GoldenComb/GoldenComb.vue'
+import DewDrop from '../DewDrop/DewDrop.vue'
 import MiniGameBadge from '../MiniGameBadge/MiniGameBadge.vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import WaxPourGame from '../WaxPourGame/WaxPourGame.vue'
@@ -1143,6 +1143,7 @@ function openBook(fresh: BeeKind | null = null) {
 }
 function closeBook() {
   bookOpen.value = false
+  achievementsOpen.value = false
   bookFresh.value = null
   collectionRev.value++
 }
@@ -1150,7 +1151,7 @@ const between = (min: number, max: number) => min + Math.random() * (max - min)
 let rareAt = session.game.time + between(180, 300)
 /** Кто сейчас летает над пасекой (null — никого). */
 let rareFlying: RareBeeKind | null = null
-const rareName = (kind: RareBeeKind) => t(`misc.book.bees.${kind}.name` as MessageKey)
+const rareName = (kind: BeeKind) => t(`misc.book.bees.${kind}.name` as MessageKey)
 function rareTick() {
   if (VALLEY_PLAYTEST || rareFlying || session.game.time < rareAt) return
   // в загрузке, катсцене, на итогах, в книге и в скрытой вкладке — не сейчас
@@ -1164,7 +1165,7 @@ function rareTick() {
   )
     return
   if (document.hidden) return
-  const pool = rareCandidates(session.game)
+  const pool = rareCandidates(session.game, loadCollection().bees)
   // золотая — всегда первой: с неё начинается знакомство с книгой
   const kind = pool.includes('golden') ? 'golden' : pool[Math.floor(Math.random() * pool.length)]
   if (!kind || !session.game.bees.length || !scene?.launchRareBee(kind, () => catchRare(kind), rareLeft)) {
@@ -1197,6 +1198,46 @@ function catchRare(kind: RareBeeKind) {
   // впервые — страница книги после вспышки; уже знакомая — просто поселилась в улье
   if (first) setTimeout(() => !disposed && openBook(kind), 900)
   else say(t('misc.book.settled', { name: rareName(kind) }))
+}
+// --- Секретные пчёлы книги: росинка (капля на политой грядке), восковая (свечи), праздничная (все истории) ---
+/** Вид открыт в книге не поимкой: точка на кнопке книги и строка внизу. */
+function secretFound(kind: BeeKind) {
+  sfx.goldenComb()
+  collectionRev.value++
+  say(t('misc.book.newBee', { name: rareName(kind) }))
+}
+/** Свечи этого прохождения, уже учтённые в общем счёте книги. */
+let candlesCounted = session.game.stats.candlesCast ?? 0
+const dew = ref<{ bedId: number } | null>(null)
+let dewTimer: ReturnType<typeof setTimeout> | undefined
+/** Не раньше этого игрового времени капля появится снова (после пропуска). */
+let dewAt = 0
+const DEW_LIFETIME_MS = 25_000,
+  DEW_PAUSE_SEC = 90
+function secretsTick() {
+  const cast = session.game.stats.candlesCast ?? 0
+  if (cast > candlesCounted) {
+    const total = addCandles(cast - candlesCounted)
+    candlesCounted = cast
+    if (total >= WAX_CANDLES && discoverBee('wax')) secretFound('wax')
+  }
+  if (achievements.value.unlocked['all-stories'] && discoverBee('festive')) secretFound('festive')
+  const beds = session.game.flowers
+  if (dew.value || session.game.time < dewAt || !dewReady(beds) || loadCollection().bees.includes('dew')) return
+  dew.value = { bedId: beds[Math.floor(Math.random() * beds.length)]!.id }
+  clearTimeout(dewTimer)
+  dewTimer = setTimeout(() => {
+    dew.value = null
+    dewAt = session.game.time + DEW_PAUSE_SEC
+  }, DEW_LIFETIME_MS)
+}
+function takeDew() {
+  clearTimeout(dewTimer)
+  dew.value = null
+  sfx.goldenComb()
+  discoverBee('dew')
+  collectionRev.value++
+  setTimeout(() => !disposed && openBook('dew'), 600)
 }
 // --- Свободная игра: «Пока вас не было» ---
 // После фестиваля (или финала истории) пасека работает и без игрока: вернулся — лавка заработала вполсилы
@@ -2015,6 +2056,7 @@ function step(now: number) {
     achievementCheckedAt = now
     checkAchievements()
     discoverHoney(VARIETIES.filter((v) => session.game.stats.honeyByVariety[v] > 0))
+    if (!VALLEY_PLAYTEST) secretsTick()
   }
   previous = now
   syncProduction()
@@ -2200,6 +2242,7 @@ onBeforeUnmount(() => {
   cancelAnimationFrame(followFrame)
   clearTimeout(eventTimer)
   clearTimeout(combTimer)
+  clearTimeout(dewTimer)
   clearTimeout(achievementTimer)
   clearTimeout(keeperLineTimer)
   clearTimeout(adviceTimer)
@@ -2375,6 +2418,7 @@ onBeforeUnmount(() => {
     <Transition :name="combTaken ? 'golden-comb--take' : 'golden-comb--fade'">
       <GoldenComb v-if="comb && ready" :point="hivePoint(comb.hiveId)" @collect="takeComb" />
     </Transition>
+    <DewDrop v-if="dew && ready && !bookOpen" :point="flowerPoint(dew.bedId)" @collect="takeDew" />
     <MapMarkers
       :honey="ready && (!farm.shopOwned || farm.shopManual) ? honeyBubbles : []"
       :water="mapActive ? waterBubbles : []"
@@ -2698,15 +2742,17 @@ onBeforeUnmount(() => {
       @start="closeIntro()"
       @skip="closeIntro(true)"
     />
-    <AchievementsPanel
-      v-if="achievementsOpen"
-      :store="achievements"
-      :progress="achievementProgress(achievements, session.game)"
-      @close="achievementsOpen = false"
-    />
     <AchievementToast v-if="achievementToasts[0]" :key="achievementToasts[0].id" :achievement="achievementToasts[0]" />
     <AwayReport v-if="away" v-bind="away" @close="away = null" />
-    <BeeBook v-if="bookOpen" :fresh="bookFresh" :guests="bookGuests" @close="closeBook" />
+    <BeeBook
+      v-if="bookOpen || achievementsOpen"
+      :fresh="bookFresh"
+      :tab="achievementsOpen ? 'achievements' : undefined"
+      :guests="bookGuests"
+      :achievements="achievements"
+      :progress="achievementProgress(achievements, session.game)"
+      @close="closeBook"
+    />
     <JarFinale
       v-if="jarFinale"
       :time="formatPlayTime(jarFinale.timeMs)"

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { initializeGame } from '../world/init'
 import type { Order } from '../model/state'
-import { createMelter, nextWaxGood, stepMelter } from './melter'
+import { createMelter, grantWaxGoods, nextWaxGood, stepMelter } from './melter'
 
 const game = () => {
   const g = initializeGame(0)
@@ -31,6 +31,8 @@ describe('воскоплавка сама выбирает, что отлива�
       for (const k of ['bar', 'candle'] as const) if (g.melter!.stock[k] > before[k]) cast.push(k)
     }
     expect(cast.slice(0, 4)).toEqual(['bar', 'candle', 'bar', 'candle'])
+    // свечи считаются для «Книги пасеки»
+    expect(g.stats.candlesCast).toBe(cast.filter((k) => k === 'candle').length)
     g.melter!.stock = { bar: 20, candle: 20 }
     expect(nextWaxGood(g)).toBeNull()
   })
@@ -41,5 +43,11 @@ describe('воскоплавка сама выбирает, что отлива�
     g.orders.active = order({ candle: 1 })
     for (let t = 0; t < 11; t++) stepMelter(g, 1)
     expect(g.orders.active.got.candle).toBe(1)
+  })
+  it('свечи из мини-игры тоже идут в счёт книги', () => {
+    const g = game()
+    grantWaxGoods(g, 3, 'candle')
+    grantWaxGoods(g, 2, 'bar')
+    expect(g.stats.candlesCast).toBe(3)
   })
 })

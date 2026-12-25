@@ -8,7 +8,7 @@ import type { BeeKind } from '../view-models/bee-book'
 
 export type { BeeKind }
 /** honey — сорта мёда, которые пасека уже варила (в любом прохождении). */
-type Collection = { bees: BeeKind[]; seen: BeeKind[]; honey: string[] }
+type Collection = { bees: BeeKind[]; seen: BeeKind[]; honey: string[]; candles: number }
 
 export function loadCollection(): Collection {
   try {
@@ -20,9 +20,10 @@ export function loadCollection(): Collection {
       bees: [...new Set<BeeKind>(['common', ...list(raw?.bees)])],
       seen: list(raw?.seen),
       honey: strings(raw?.honey),
+      candles: typeof raw?.candles === 'number' && raw.candles > 0 ? raw.candles : 0,
     }
   } catch {
-    return { bees: ['common'], seen: [], honey: [] }
+    return { bees: ['common'], seen: [], honey: [], candles: 0 }
   }
 }
 
@@ -58,4 +59,12 @@ export function discoverHoney(varieties: readonly string[]) {
   if (!fresh.length) return
   c.honey.push(...fresh)
   save(c)
+}
+
+/** Свечи, отлитые в любом прохождении, — в общий счёт книги; возвращает новый итог. */
+export function addCandles(n: number): number {
+  const c = loadCollection()
+  c.candles += n
+  save(c)
+  return c.candles
 }

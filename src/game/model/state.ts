@@ -128,6 +128,8 @@ export interface Stats {
   largestMono: number
   /** Изделий из воска (свечей и брусков), отправленных в заказах. */
   waxShipped: number
+  /** Отлито свечей (воскоплавка и мини-игра) — для «Книги пасеки». Нет в старых сохранениях. */
+  candlesCast?: number
 }
 
 export interface GameState {

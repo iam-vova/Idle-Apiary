@@ -152,11 +152,7 @@ export const orders: Messages['orders'] = {
     hours: '{h} godz. {m} min',
     minutes: '{m} min',
   },
-  achievementsPanel: {
-    title: 'Osiągnięcia',
-    received: 'Osiągnięcie zdobyte',
-    total: 'Odblokowano {opened} z {total}',
-  },
+
   achievementToast: {
     opened: 'Osiągnięcie odblokowane',
   },

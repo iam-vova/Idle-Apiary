@@ -59,6 +59,15 @@ export const keeperSpine = {
 }
 /** Пчела: скины — направления головы на экране (E…NE), клипы «fly-SE» (взмахи, 1/3 с) и «hover-SE» (у цветка). */
 export const beeSpine = { page: pick(beeFull, beeHalf), load: loader(beeAtlas, beeJson) }
+/** Окрасы пчелы — та же разметка атласа, своя картинка: scout, lavender, buckwheat, dew, wax, festival, golden. */
+const BEE_LOOKS = import.meta.glob<string>('../../assets/spine/bee/*.webp', { eager: true, import: 'default' })
+/** Страница атласа пчелы нужного окраса (под устройство); неизвестный окрас — обычная лесная пчела. */
+export function beeLookPage(look: string): string {
+  const url = (name: string) => BEE_LOOKS[`../../assets/spine/bee/${name}.webp`]
+  return pick(url(look) ?? beeFull, url(`${look}-half`) ?? beeHalf)
+}
+/** Страницы всех окрасов пчелы (под устройство). */
+export const beeLookPages = ['scout', 'lavender', 'buckwheat', 'dew', 'wax', 'festival', 'golden'].map(beeLookPage)
 /** Котик-пчёлка: скины E (летит вправо) и W, клипы «fly-E» и «caught-E» (поймали — подскок, 0,7 с). */
 export const catSpine = { page: pick(catFull, catHalf), load: loader(catAtlas, catJson) }
 

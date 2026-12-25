@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookCells, rareCandidates } from './bee-book'
+import { bookCells, dewReady, rareCandidates } from './bee-book'
 
 const farm = (over: Partial<Parameters<typeof rareCandidates>[0]> = {}) => ({
   flowers: [{ variety: 'clover' }],
@@ -18,12 +18,20 @@ describe('книга пасеки', () => {
       melter: {},
       rareBees: [{ kind: 'golden' }],
     })
-    expect(rareCandidates(state).sort()).toEqual(['lavender', 'scout', 'wax'])
+    expect(rareCandidates(state).sort()).toEqual(['lavender', 'scout'])
+    // восковая — только когда её уже открыли свечами
+    expect(rareCandidates(state, ['common', 'wax']).sort()).toEqual(['lavender', 'scout', 'wax'])
   })
-  it('соты: найденные цветные, новая находка подсвечена, пустые места до восьми', () => {
+  it('капля росинки — когда политы все цветники, и их не меньше трёх', () => {
+    expect(dewReady([{ water: 5 }, { water: 3 }])).toBe(false)
+    expect(dewReady([{ water: 5 }, { water: 3 }, { water: 0 }])).toBe(false)
+    expect(dewReady([{ water: 5 }, { water: 3 }, { water: 1 }])).toBe(true)
+  })
+  it('соты: найденные цветные, новая находка подсвечена, все восемь мест заняты видами', () => {
     const cells = bookCells(['common', 'golden', 'wax'], ['golden'])
     expect(cells).toHaveLength(8)
-    expect(cells.filter((c) => c.found).map((c) => c.kind)).toEqual(['common', 'golden', 'wax'])
+    expect(cells.filter((c) => c.found).map((c) => c.kind)).toEqual(['common', 'wax', 'golden'])
+    expect(cells.every((c) => c.kind)).toBe(true)
     expect(cells.filter((c) => c.fresh).map((c) => c.kind)).toEqual(['wax'])
   })
 })

@@ -1,535 +1,921 @@
-// «Книга пасеки»: разворот 4:3 на широком экране, одна страница 2:3 на узком. Размеры — в долях ширины книги (cqw).
+// «Книга пасеки» — зелёный гербарий. Сцена 1536 × 1024 (портрет 1024 × 1536) в пикселях макета, масштаб — --k.
 .bee-book {
+  --ink: #512b12;
+  --green: #526d1b;
   position: fixed;
   inset: 0;
   z-index: 40;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  color: #542d13;
-  background: rgb(26 40 20 / 55%);
-  &__book {
-    position: relative;
-    width: min(86vw, 112dvh, 1100px);
-    aspect-ratio: 4 / 3;
-    margin-top: 4dvh;
-    container-type: inline-size;
-    filter: drop-shadow(0 0.8cqw 0.8cqw rgb(36 20 2 / 40%));
-    animation: bee-book-open 0.3s ease-out both;
+  color: var(--ink);
+  font:
+    800 24px/1.2 Nunito,
+    system-ui,
+    sans-serif;
+  background: radial-gradient(ellipse, rgb(26 40 14 / 50%) 30%, rgb(12 26 4 / 80%));
+  backdrop-filter: blur(4px);
+  user-select: none;
+  animation: bee-book-in 0.25s ease-out both;
+  button {
+    font: inherit;
+    letter-spacing: inherit;
+    border: none;
+    padding: 0;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    outline-offset: 3px;
+    &:focus-visible {
+      outline: 5px solid #905116;
+      border-radius: 12px;
+    }
+    > * {
+      pointer-events: none;
+    }
   }
-  img {
-    display: block;
-    user-select: none;
-    -webkit-user-drag: none;
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+  &__defs {
+    position: absolute;
+    pointer-events: none;
+  }
+  &__stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1536px;
+    height: 1024px;
+    transform: translate(-50%, -50%) scale(var(--k, 1));
+    isolation: isolate;
+  }
+  &__shadow {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    filter: drop-shadow(1px 4px 4px #130c0161) drop-shadow(0 22px 30px #110c006b);
   }
   &__paper {
     position: absolute;
     inset: 0;
-    background: url('../../../assets/book/book-open.webp') center / 100% 100%;
-  }
-  &__title {
-    position: absolute;
-    top: -6%;
-    left: 32%;
-    display: grid;
-    place-items: center;
-    width: 36%;
-    height: 18%;
-    img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-    b {
-      position: relative;
-      margin-top: 4%;
-      font-size: 3.1cqw;
-      font-weight: 900;
-      color: #6a3814;
-      letter-spacing: -0.02em;
-      white-space: nowrap;
-    }
+    background: url('../../../assets/herbarium/paper.webp') 0 0 / 1536px 1024px;
+    clip-path: path(
+      'M 79 144 Q 79 53 149 46 C 250 43 451 46 550 45 C 637 45 677 58 712 78 C 755 55 823 43 928 46 L 1239 42 Q 1264 41 1292 45 C 1323 2 1393 42 1360 91 Q 1352 104 1333 107 Q 1337 120 1337 149 L 1337 835 Q 1343 937 1269 942 L 827 943 Q 777 944 740 958 L 740 996 Q 739 1006 731 999 L 709 979 L 688 999 Q 676 1006 679 994 L 679 957 Q 640 942 562 942 L 151 945 Q 77 943 79 860Z'
+    );
   }
   &__close {
     position: absolute;
-    top: -2%;
-    right: -1%;
-    z-index: 2;
-    width: 6.5cqw;
-    min-width: 40px;
-    padding: 0;
-    cursor: pointer;
-    background: none;
-    border: 0;
-    img {
-      width: 100%;
-    }
-    &:hover img {
-      transform: scale(1.06);
+    z-index: 4;
+    left: 1280px;
+    top: 20px;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    transition: 0.13s;
+    &:hover {
+      box-shadow: 0 0 25px #ffe07496;
+      background: #fff1c91c;
     }
   }
-  // закладки разделов справа, за страницами: открыт пока только раздел пчёл
-  &__tabs {
+  &__left,
+  &__right {
     position: absolute;
-    top: 14%;
-    left: 97%;
-    z-index: -1;
+    top: 104px;
+    height: 747px;
+    width: 500px;
+    text-align: center;
+  }
+  &__left {
+    left: 180px;
+  }
+  &__right {
+    left: 740px;
+  }
+  // --- Картинки ---
+  &__art {
+    display: block;
+    position: relative;
+    background: no-repeat 50% 50% / contain;
+    width: 100%;
+    height: 100%;
+    flex: none;
+    pointer-events: none;
+    > i {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background-repeat: no-repeat;
+    }
+    &--collection > i,
+    &--stamps > i {
+      filter: url(#bee-book-edge);
+    }
+    &--encounters > i {
+      filter: url(#bee-book-clean);
+    }
+  }
+  &__frame {
+    position: absolute;
+    inset: 0;
+  }
+  // --- Закладки ---
+  &__nav {
+    position: absolute;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    width: 9%;
-    height: 70%;
+    left: 1333px;
+    top: 153px;
+    width: 134px;
+    height: 651px;
   }
   &__tab {
+    width: 125px;
+    height: 118px;
     position: relative;
-    display: grid;
-    place-items: center;
-    width: 100%;
-    height: 19%;
-    padding: 0;
-    cursor: pointer;
-    background: none;
-    border: 0;
-    &:disabled {
-      cursor: default;
+    transform-origin: left center;
+    transition: transform 0.18s;
+    filter: drop-shadow(2px 6px 3px #17160383);
+    .bee-book__frame {
+      width: 156px;
+      left: -34px;
+      height: 100%;
+      clip-path: inset(0 0 0 36px);
     }
-    &::before {
-      position: absolute;
-      inset: -3% -6% -3% -17%;
-      content: '';
-      background: url('../../../assets/book/book-tab.webp') center / 100% 100%;
+    &:hover {
+      transform: scaleX(1.06);
     }
-    img {
-      position: relative;
-      left: 4%;
-      width: 55%;
-    }
-    &:disabled img {
-      opacity: 0.55;
-      filter: saturate(0.4);
-    }
-    &--active::before {
-      background-image: url('../../../assets/book/book-tab-active.webp');
+    &:active {
+      transform: scale(0.975);
     }
   }
-  &__page {
-    position: absolute;
-    top: 14%;
-    bottom: 9%;
-    width: 39%;
-    text-align: center;
-    &--list {
-      left: 6%;
-    }
-    &--detail {
-      right: 6%;
+  &__tab--now .bee-book__frame {
+    width: 166px;
+  }
+  &__thumb {
+    width: 81px;
+    height: 81px;
+    margin: 0 auto;
+    filter: drop-shadow(0 4px 2px #7f441939);
+    transition: transform 0.17s;
+    &.bee-book__art--collection {
+      width: 92px;
+      height: 92px;
     }
   }
-  &__heading {
-    margin: 0;
-    font-size: 3.4cqw;
+  &__tab--now .bee-book__thumb {
+    transform: translateX(5px) scale(1.04);
+  }
+  // --- Левая страница ---
+  h1,
+  h2 {
     font-weight: 900;
-    line-height: 1.25;
-    letter-spacing: -0.02em;
+    letter-spacing: -1.3px;
   }
-  &__sub {
-    margin: 0.65cqw 0;
-    font-size: 1.85cqw;
-    font-weight: 700;
-    color: #885623;
+  &__heading h1,
+  &__right h2 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    height: 72px;
+    line-height: 1.07;
+    font-size: 50px;
+    text-shadow: 0 2px #fff7d9;
   }
-  &__cells {
+  &__heading h1 {
+    gap: 19px;
+    max-width: 490px;
+    margin: 0 auto;
+  }
+  &__heading p {
+    font-size: 26px;
+    line-height: 36px;
+    color: #865125;
+    margin-top: 1px;
+    font-weight: 800;
+    b {
+      font-weight: 900;
+      color: var(--green);
+      margin-left: 2px;
+    }
+  }
+  &__sprig {
+    color: #9aa040;
+    width: 57px;
+    height: 37px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 2px 0 #fff6dc);
+    &--flipped {
+      transform: scaleX(-1);
+    }
+  }
+  [data-section='achievements'] h1 {
+    gap: 14px;
+    .bee-book__sprig {
+      width: 42px;
+    }
+  }
+  &__line {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  &__tile {
+    position: relative;
+    display: block;
+    flex-shrink: 0;
+    isolation: isolate;
+    transition: transform 0.17s;
+    aspect-ratio: 1;
+    .bee-book__frame {
+      z-index: -1;
+      filter: drop-shadow(0 3px 1px #af713b83) drop-shadow(0 7px 5px #893c163d);
+    }
+    &:active {
+      transform: scale(0.975);
+    }
+    @media (hover: hover) {
+      &:hover {
+        transform: translateY(-4px);
+      }
+    }
+    &:hover .bee-book__holder {
+      transform: scale(1.04);
+    }
+  }
+  &__tile--current .bee-book__frame {
+    filter: drop-shadow(0 3px 1px #b56b1688) drop-shadow(0 7px 7px #b9672147) saturate(1.11);
+  }
+  &__tile--fresh .bee-book__frame {
+    animation: bee-book-fresh 1.4s ease-in-out infinite;
+  }
+  &__holder {
+    position: absolute;
+    inset: 8%;
+    display: block;
+    filter: drop-shadow(0 5px 3px #753a1640);
+    transition: transform 0.17s;
+    &--muted {
+      filter: drop-shadow(0 2px #fff3d6);
+      > .bee-book__art {
+        filter: url(#bee-book-latent);
+        opacity: 0.42;
+      }
+    }
+  }
+  &__seal {
+    position: absolute;
+    width: 21%;
+    height: 21%;
+    right: 8%;
+    bottom: 8%;
+    filter: drop-shadow(0 2px 2px #67350950);
+  }
+  &__queens {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-top: 45px;
+    .bee-book__line {
+      gap: 15px;
+    }
+  }
+  &__tile--bee {
+    width: 153px;
+    .bee-book__holder {
+      inset: 4%;
+    }
+  }
+  &__triple {
+    position: absolute;
+    display: flex;
+    width: 100%;
+    top: 148px;
+    justify-content: center;
+    align-content: center;
+    flex-wrap: wrap;
+    column-gap: 26px;
+    row-gap: 73px;
+  }
+  &__tile--entry {
+    width: 210px;
+  }
+  &__caption {
+    position: absolute;
+    white-space: nowrap;
+    font-size: 29px;
+    line-height: 37px;
+    height: 37px;
+    top: calc(100% + 8px);
+    left: -10px;
+    width: calc(100% + 20px);
+    font-weight: 900;
+    letter-spacing: -0.35px;
+    overflow: hidden;
+  }
+  &__tile--entry.bee-book__tile--current .bee-book__caption {
+    color: #905016;
+  }
+  [data-section='honey'] &__tile--entry .bee-book__holder {
+    inset: 12%;
+  }
+  [data-section='visitors'] &__tile--entry .bee-book__holder {
+    inset: 7%;
+  }
+  &__awards {
+    margin: 13px auto 0;
+    width: 482px;
+  }
+  &__family {
+    margin-bottom: 13px;
+    h3 {
+      font-size: 26px;
+      text-align: left;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      height: 36px;
+      white-space: nowrap;
+      line-height: 32px;
+      i {
+        height: 1px;
+        flex: 1;
+        border-top: 2px dashed #b981454d;
+      }
+      span {
+        font-size: 22px;
+        color: var(--green);
+        font-weight: 900;
+      }
+    }
+  }
+  &__line--badges {
+    gap: 10px;
+    justify-content: flex-start;
+    margin-top: 4px;
+  }
+  &__tile--badge {
+    width: 88px;
+    .bee-book__holder {
+      inset: 11%;
+      border-radius: 20%;
+      overflow: hidden;
+      filter: none;
+      mask-image: radial-gradient(ellipse, #000 60%, #000b 73%, transparent 89%);
+    }
+    .bee-book__holder--muted .bee-book__art {
+      filter: sepia(0.8) saturate(0.63);
+      opacity: 0.6;
+    }
+  }
+  &__tiny-lock {
+    position: absolute;
+    width: 32%;
+    height: 32%;
+    bottom: 5%;
+    right: 5%;
+    filter: drop-shadow(0 2px 2px #67350950);
+  }
+  // --- Правая страница ---
+  &__right h2 {
+    font-size: 46px;
+    height: 75px;
+    max-width: 490px;
+    margin: 0 auto;
+  }
+  &__figure {
+    position: absolute;
+    top: 80px;
+    left: 0;
+    width: 100%;
+    height: 356px;
+    isolation: isolate;
+    &::after {
+      content: '';
+      position: absolute;
+      left: 13%;
+      right: 13%;
+      bottom: 2%;
+      height: 14%;
+      z-index: -1;
+      background: radial-gradient(ellipse, #9c491631, transparent 68%);
+      border-radius: 60%;
+    }
+    &--flower::after {
+      display: none;
+    }
+  }
+  &__object {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    justify-content: center;
+    align-items: center;
+    filter: drop-shadow(1px 6px 2px #7134092b) drop-shadow(6px 17px 10px #75370738);
+  }
+  &__figure--unknown .bee-book__object {
+    filter: url(#bee-book-latent);
+    opacity: 0.48;
+  }
+  &__specimen {
+    width: 330px;
+    height: 330px;
+    &.bee-book__art--collection {
+      width: 393px;
+      height: 393px;
+    }
+    &.bee-book__art--encounters {
+      width: 364px;
+      height: 364px;
+    }
+    &.bee-book__art--fair,
+    &.bee-book__art--cat {
+      width: 386px;
+      height: 386px;
+    }
+    &.bee-book__art--clover,
+    &.bee-book__art--lavender,
+    &.bee-book__art--buckwheat {
+      height: 364px;
+    }
+    &.bee-book__art--meadow,
+    &.bee-book__art--purple,
+    &.bee-book__art--dark {
+      width: 311px;
+      height: 311px;
+    }
+    &.bee-book__art--final-jar,
+    &.bee-book__art--final-statue,
+    &.bee-book__art--hive {
+      height: 318px;
+    }
+  }
+  &__sprig--blind {
+    position: absolute;
+    z-index: -2;
+    right: -16px;
+    bottom: 41px;
+    width: 191px;
+    height: 111px;
+    transform: rotate(-47deg);
+    color: #b78447;
+    opacity: 0.23;
+    filter: drop-shadow(1px 3px 0 #fff) drop-shadow(-1px -1px 0 #80400d);
+  }
+  &__satellite {
+    position: absolute;
+    z-index: 3;
+    top: -7px;
+    right: 15px;
+    width: 90px;
+    height: 90px;
+    transform: scaleX(-1) rotate(-16deg);
+    filter: drop-shadow(0 10px 6px #78410b4a);
+  }
+  &__washi {
+    position: absolute;
+    z-index: 3;
+    left: 48%;
+    top: 78%;
+    width: 94px;
+    height: 34px;
+    background: linear-gradient(137deg, #fff1bdc7, #ffe3a593 52%, #f4cf87db);
+    transform: rotate(-22deg);
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      96% 12%,
+      100% 20%,
+      97% 32%,
+      100% 40%,
+      96% 51%,
+      100% 59%,
+      96% 77%,
+      100% 86%,
+      97% 100%,
+      0 100%,
+      3% 90%,
+      0 83%,
+      3% 74%,
+      0 58%,
+      4% 45%,
+      0 32%,
+      3% 20%,
+      0 10%
+    );
+    box-shadow: inset 0 2px 2px #fffbddb0;
+  }
+  &__glow {
+    position: absolute;
+    height: 44px;
+    width: 44px;
+    filter: drop-shadow(0 0 10px #fff7bc);
+    animation: bee-book-twinkle 2.4s ease-in-out infinite;
+    &--one {
+      top: 55px;
+      right: 21px;
+    }
+    &--two {
+      top: 98px;
+      right: 6px;
+      width: 26px;
+      height: 26px;
+      animation-delay: -0.8s;
+    }
+    &--three {
+      left: 27px;
+      bottom: 52px;
+      width: 31px;
+      height: 31px;
+      animation-delay: -1.6s;
+    }
+  }
+  &__biglock {
+    position: absolute;
+    width: 99px;
+    height: 99px;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -30%);
+    filter: drop-shadow(1px 4px 4px #b05a2252);
+  }
+  &__cluster {
+    position: relative;
+    width: 93%;
+    height: 90%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    > .bee-book__art {
+      position: absolute;
+      width: 48%;
+      height: 68%;
+      left: 0;
+      bottom: 7%;
+      transform: rotate(-13deg);
+      &:nth-child(2) {
+        left: 19%;
+        height: 99%;
+        width: 62%;
+        transform: none;
+        z-index: 1;
+        bottom: 1%;
+      }
+      &:nth-child(3) {
+        left: auto;
+        right: 0;
+        transform: rotate(13deg);
+      }
+    }
+    &--timed > .bee-book__art {
+      &:first-child {
+        left: 10%;
+        width: 67%;
+        height: 94%;
+        transform: rotate(-7deg);
+      }
+      &:nth-child(2) {
+        left: 55%;
+        width: 34%;
+        height: 47%;
+        bottom: 0;
+        transform: rotate(9deg);
+      }
+    }
+    &--trio > .bee-book__art:nth-child(2) {
+      height: 85%;
+      width: 61%;
+      bottom: 15%;
+    }
+  }
+  &__figure--still {
+    .bee-book__specimen {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      mask-image: radial-gradient(ellipse, black 50%, #000d 63%, transparent 76%);
+    }
+    .bee-book__object::before {
+      content: '';
+      position: absolute;
+      width: 242px;
+      height: 242px;
+      box-shadow:
+        0 0 0 6px #c37a21,
+        0 0 0 12px #ffde76,
+        inset 0 -4px 8px #996038;
+      background: #ffebbe;
+      border-radius: 50%;
+    }
+  }
+  &__copy {
+    position: absolute;
+    top: 448px;
+    left: 7px;
+    right: 7px;
+    height: 108px;
+    display: flex;
+    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    font-size: 28px;
+    font-weight: 800;
+    color: #704321;
+    line-height: 1.23;
+    text-wrap: balance;
+    overflow: hidden;
+    b {
+      color: var(--green);
+      margin-bottom: 3px;
+      font-weight: 900;
+    }
+  }
+  &__trail,
+  &__gifts,
+  &__record,
+  &__progress,
+  &__wreath,
+  &__rewards {
+    display: flex;
+    position: absolute;
+    top: 566px;
+    left: 0;
+    right: 0;
+    height: 116px;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  &__trail {
+    height: 129px;
+    > svg {
+      position: absolute;
+      left: 0;
+      top: 2px;
+      width: 100%;
+      height: 73px;
+    }
+  }
+  &__step {
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin-top: 3.3cqw;
-  }
-  &__row {
-    display: flex;
-    gap: 0.7cqw;
-    justify-content: center;
-    & + & {
-      margin-top: -2.38cqw;
-    }
-  }
-  // сота: шестиугольник с рамкой; найденный вид — цветной, пустое место — силуэт с вопросом
-  &__cell {
+    width: 33.33%;
     position: relative;
-    display: grid;
-    place-items: center;
-    width: 11.3cqw;
-    height: 12.8cqw;
-    padding: 0;
-    cursor: pointer;
-    background: linear-gradient(#d7ad6a, #ae6d34);
-    border: 0;
-    &,
-    &::before {
-      clip-path: polygon(
-        47% 1%,
-        53% 1%,
-        97% 22%,
-        100% 26%,
-        100% 74%,
-        97% 78%,
-        53% 99%,
-        47% 99%,
-        3% 78%,
-        0 74%,
-        0 26%,
-        3% 22%
-      );
-    }
-    &::before {
-      position: absolute;
-      inset: 0.23cqw;
-      content: '';
-      background: linear-gradient(#eece9d, #f7dfb7);
-    }
-    img {
-      position: relative;
-      width: 83%;
+    > .bee-book__art {
+      height: 76px;
+      width: 82px;
+      filter: drop-shadow(1px 4px 2px #90521f40);
       transition: transform 0.15s;
     }
-    &--found {
-      background: #95612d;
-      &::before {
-        background: #fff5d4;
+    > .bee-book__art--collection {
+      width: 77px;
+    }
+    &--link:hover {
+      > .bee-book__art {
+        transform: translateY(-3px) scale(1.06);
+      }
+      .bee-book__step-label {
+        color: var(--green);
       }
     }
-    &:hover img {
-      transform: scale(1.06);
-    }
-    &[aria-pressed='true'] {
-      background: #a5630b;
-      &::before {
-        inset: 0.36cqw;
-        background: radial-gradient(#fffbd5, #ffd358 61%, #ffac1a 65%);
+    &--gift {
+      > .bee-book__art {
+        width: 65px;
+        height: 65px;
+      }
+      & + &::before {
+        content: '';
+        position: absolute;
+        top: 23px;
+        bottom: 16px;
+        left: 0;
+        border-left: 2px dashed #9b5c213a;
       }
     }
-    // новая находка ещё не открыта в книге: сота мягко мерцает
-    &--fresh {
-      animation: bee-book-fresh 1.4s ease-in-out infinite;
+  }
+  &__step-label {
+    margin-top: 7px;
+    font-size: 21px;
+    font-weight: 900;
+    line-height: 1.14;
+    height: 46px;
+    max-width: 158px;
+    display: flex;
+    justify-content: center;
+    text-align: center;
+    color: #784218;
+    letter-spacing: -0.2px;
+    text-wrap: balance;
+    overflow: hidden;
+  }
+  &__status {
+    position: absolute;
+    top: 694px;
+    height: 46px;
+    left: 6px;
+    right: 6px;
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    justify-content: center;
+    font-size: 25px;
+    font-weight: 900;
+    text-align: center;
+    color: var(--green);
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    > .bee-book__art {
+      width: 34px;
+      height: 34px;
+    }
+    &--ochre {
+      color: #8c4e18;
     }
   }
-  // не найдено: плоский коричневый силуэт той же картинки — у пчёл, мёда и гостей одинаково
-  &__silhouette {
-    width: 65% !important;
-    opacity: 0.4;
-    filter: brightness(0) sepia(1) saturate(3) hue-rotate(-15deg) brightness(0.55);
+  &__record,
+  &__wreath,
+  &__rewards {
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    font-size: 24px;
+    color: #79411b;
+    font-weight: 800;
+    > .bee-book__art {
+      width: 80px;
+      height: 80px;
+    }
+    strong {
+      display: block;
+      color: var(--ink);
+      font-size: 32px;
+      font-weight: 900;
+    }
   }
-  &__question {
-    position: absolute !important;
-    top: 39%;
-    left: 36%;
-    width: 28% !important;
-    opacity: 0.85;
+  &__wreath {
+    gap: 12px;
+  }
+  &__rewards em {
+    font-style: normal;
   }
   &__progress {
-    width: 70%;
-    height: 1.55cqw;
-    margin: 3.7cqw auto 0;
-    background: #ddb881;
-    border: 0.22cqw solid #9a5e23;
-    border-radius: 4cqw;
-    box-shadow:
-      inset 0 0.25cqw 0.2cqw rgb(136 87 33 / 27%),
-      0 0.15cqw #fffbe6;
-    i {
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 11px;
+    color: #7c411a;
+    font-weight: 900;
+    font-size: 27px;
+  }
+  &__track {
+    width: 370px;
+    border-radius: 20px;
+    height: 27px;
+    border: 3px solid #94551d;
+    background: #eac790;
+    overflow: hidden;
+    box-shadow: inset 0 3px 5px #90491847;
+    span {
       display: block;
       height: 100%;
-      background: linear-gradient(#ffea71, #ffb518 65%, #ef9713);
-      border-radius: 4cqw;
+      background: linear-gradient(#ffe882, #ffbd20 52%, #ea8b0e);
+      border-radius: 18px;
     }
   }
-  &__fresh {
-    position: absolute;
-    top: -2.2cqw;
-    left: 50%;
-    margin: 0;
-    padding: 0.3cqw 1.4cqw;
-    font-size: 1.6cqw;
-    font-weight: 900;
-    color: #fff;
-    white-space: nowrap;
-    background: linear-gradient(#ffc93c, #f09a12);
-    border-radius: 2cqw;
-    box-shadow: 0 0.2cqw 0 #b86b06;
-    transform: translateX(-50%);
-    animation: bee-book-pop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both 0.2s;
+  &__back {
+    display: none;
   }
-  &__hero {
-    position: relative;
-    height: 27cqw;
-    margin: 1cqw auto 2cqw;
-    &--rare {
-      background: radial-gradient(ellipse closest-side, rgb(255 207 83 / 66%), rgb(255 219 95 / 30%) 63%, transparent);
+  // --- Портрет: одна страница, записи или карточка ---
+  &__stage--portrait {
+    width: 1024px;
+    height: 1536px;
+    .bee-book__paper {
+      background-image: url('../../../assets/herbarium/portrait.webp');
+      background-size: 100% 100%;
+      clip-path: path(
+        'M 22 163 Q 26 68 110 69 L 799 69 C 839 28 915 84 879 130 Q 873 140 858 146 Q 864 166 864 220 L 864 1283 Q 877 1408 799 1409 L 484 1409 L 484 1477 Q 484 1490 475 1482 L 445 1457 L 417 1482 Q 406 1490 406 1474 L 406 1409 L 102 1409 Q 22 1409 22 1302Z'
+      );
     }
-  }
-  // портрет вписан в высоту блока и стоит по центру: не наезжает на текст на узких страницах
-  &__portrait {
-    position: absolute;
-    inset: 0;
-    width: auto;
-    max-width: 100%;
-    height: 100%;
-    margin: 0 auto;
-    filter: drop-shadow(0 1cqw 0.85cqw rgb(172 103 34 / 25%));
-    // живая пчела: мягко парит
-    animation: bee-book-hover 2.6s ease-in-out infinite;
-    &--unknown {
-      height: 75%;
-      top: 12%;
-      opacity: 0.4;
-      filter: brightness(0) sepia(1) saturate(3) hue-rotate(-15deg) brightness(0.55);
-      animation: none;
+    .bee-book__close {
+      top: 36px;
+      left: 776px;
+      height: 132px;
+      width: 132px;
     }
-    // банка мёда стоит, не парит
-    &--still {
-      animation: none;
+    .bee-book__nav {
+      left: 861px;
+      top: 318px;
+      transform-origin: top left;
+      transform: scale(1.15);
+      height: 718px;
     }
-  }
-  &__live {
-    position: absolute;
-    inset: -14% -10% -4%;
-    width: 120%;
-    height: 118%;
-    cursor: pointer;
-  }
-  &__shine {
-    position: absolute;
-    top: 36%;
-    left: 7%;
-    width: 11%;
-    animation: bee-book-twinkle 1.8s ease-in-out infinite;
-    &--2 {
-      top: 6%;
-      left: 79%;
-      width: 9%;
-      animation-delay: 0.6s;
+    .bee-book__left,
+    .bee-book__right {
+      top: 181px;
+      left: 103px;
+      height: 815px;
+      width: 500px;
+      transform: scale(1.358);
+      transform-origin: top left;
     }
-    &--3 {
-      top: 65%;
-      left: 84%;
-      width: 7%;
-      animation-delay: 1.2s;
+    .bee-book__right {
+      top: 175px;
+      h2 {
+        width: 413px;
+        transform: translateX(39px);
+      }
     }
-  }
-  &__about {
-    width: 90%;
-    margin: 0 auto;
-    font-size: 2.12cqw;
-    font-weight: 700;
-    line-height: 1.3;
-    color: #69421e;
-    text-wrap: balance;
-  }
-  &__tag {
-    display: inline-flex;
-    gap: 0.55cqw;
-    align-items: center;
-    margin: 1.1cqw 0 0;
-    font-size: 1.85cqw;
-    font-weight: 800;
-    color: #48651a;
-    img {
-      width: 2.6cqw;
-    }
-  }
-  &__flowers,
-  &__branch {
-    position: absolute;
-    bottom: 4.1%;
-    width: 14%;
-    max-height: 16%;
-    object-fit: contain;
-    pointer-events: none;
-  }
-  &__flowers {
-    right: 3.8%;
-    object-position: right bottom;
-  }
-  &__branch {
-    left: 3.8%;
-    object-position: left bottom;
-  }
-  &__nav {
-    display: none !important;
-  }
-
-  // узкий экран: одна страница — соты или карточка вида
-  @media (max-aspect-ratio: 1 / 1) {
-    &__book {
-      width: min(93vw, 56dvh);
-      aspect-ratio: 2 / 3;
-      margin: 0 0 15cqw;
-    }
-    &__paper {
-      background-image: url('../../../assets/book/book-page.webp');
-    }
-    // закладки — рядом кружков под книгой
-    &__tabs {
-      top: 101.5%;
-      left: 0;
-      z-index: 1;
-      flex-direction: row;
-      gap: 3cqw;
+    .bee-book__back {
+      display: flex;
+      align-items: center;
       justify-content: center;
-      width: 100%;
-      height: 13cqw;
-    }
-    &__tab {
-      width: 13cqw;
-      height: 13cqw;
-      cursor: pointer;
-      background: #fff3d2;
-      border: 0.8cqw solid #c98a3e;
-      border-radius: 50%;
-      &::before {
-        display: none;
-      }
-      img {
-        left: 0;
-        width: 66%;
-      }
-      &--active {
-        background: #ffd65a;
-        border-color: #b8740f;
-      }
-      &:disabled {
-        display: none;
-      }
-    }
-    &__title {
-      top: -5%;
-      left: 12.5%;
-      width: 75%;
-      height: 21%;
-      b {
-        font-size: 6.8cqw;
-      }
-    }
-    &__close {
-      top: -3%;
-      right: -2%;
-      width: 12cqw;
-    }
-    &__page {
-      top: 17%;
-      bottom: 10%;
-      left: 7.5%;
-      width: 85%;
-    }
-    .bee-book__book--detail .bee-book__page--list,
-    .bee-book__book:not(.bee-book__book--detail) .bee-book__page--detail {
-      display: none;
-    }
-    &__heading {
-      font-size: 7.3cqw;
-    }
-    &__sub,
-    &__about,
-    &__tag {
-      margin-top: 2cqw;
-      font-size: 4.9cqw;
-    }
-    &__about {
-      width: 100%;
-    }
-    &__cells {
-      margin-top: 5cqw;
-    }
-    &__row {
-      gap: 1.4cqw;
-      & + & {
-        margin-top: -5.2cqw;
-      }
-    }
-    &__cell {
-      width: 23.5cqw;
-      height: 26.65cqw;
-      &::before {
-        inset: 0.55cqw;
-      }
-      &[aria-pressed='true']::before {
-        inset: 0.9cqw;
-      }
-    }
-    &__progress {
-      height: 3.6cqw;
-      margin-top: 7cqw;
-      border-width: 0.6cqw;
-    }
-    &__hero {
-      height: 50cqw;
-      margin-top: 3cqw;
-    }
-    &__tag {
-      gap: 1.2cqw;
-      img {
-        width: 6cqw;
-      }
-    }
-    &__fresh {
-      top: -5cqw;
-      font-size: 4cqw;
-      padding: 0.6cqw 3cqw;
-    }
-    &__book--detail &__nav {
       position: absolute;
-      top: 85%;
-      left: 20%;
-      display: block !important;
-      width: 60%;
+      z-index: 3;
+      top: -1px;
+      left: 0;
+      background: #ffefd0;
+      border-radius: 50%;
+      border: 3px solid #a4622d;
+      color: #864510;
+      width: 69px;
+      height: 69px;
+      box-shadow:
+        inset 0 -5px 0 #e8c48e,
+        0 4px 0 #895429;
+      svg {
+        width: 44px;
+        height: 44px;
+      }
     }
-    &__flowers,
-    &__branch {
-      bottom: 4%;
-      width: 18%;
+    .bee-book__figure {
+      top: 106px;
     }
+    .bee-book__copy {
+      top: 483px;
+      left: 1px;
+      right: 1px;
+    }
+    .bee-book__trail,
+    .bee-book__gifts,
+    .bee-book__record,
+    .bee-book__wreath,
+    .bee-book__progress,
+    .bee-book__rewards {
+      top: 611px;
+    }
+    .bee-book__status {
+      top: 752px;
+    }
+    .bee-book__triple {
+      top: 176px;
+      row-gap: 90px;
+    }
+    .bee-book__queens {
+      margin-top: 72px;
+      gap: 36px;
+    }
+    .bee-book__awards {
+      margin-top: 34px;
+    }
+    .bee-book__family {
+      margin-bottom: 21px;
+      .bee-book__line {
+        margin-top: 9px;
+      }
+    }
+  }
+  &__stage--portrait:not(.bee-book__stage--detail) .bee-book__right,
+  &__stage--portrait.bee-book__stage--detail .bee-book__left {
+    display: none;
   }
 }
 
-@keyframes bee-book-open {
+@keyframes bee-book-in {
   from {
     opacity: 0;
-    transform: scale(0.94);
   }
 }
-
-@keyframes bee-book-hover {
-  50% {
-    transform: translateY(-3%) rotate(-2deg);
-  }
-}
-
-@keyframes bee-book-twinkle {
-  50% {
-    opacity: 0.35;
-    transform: scale(0.7) rotate(20deg);
-  }
-}
-
-@keyframes bee-book-pop {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) scale(0.3);
-  }
-}
-
 @keyframes bee-book-fresh {
   50% {
-    filter: brightness(1.15) drop-shadow(0 0 0.8cqw #ffd04a);
+    filter: drop-shadow(0 0 14px #ffe25c) drop-shadow(0 0 4px #fff3b0);
   }
 }
-
+@keyframes bee-book-twinkle {
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8) rotate(20deg);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .bee-book__book,
-  .bee-book__portrait,
-  .bee-book__shine,
-  .bee-book__fresh,
-  .bee-book__cell--fresh {
-    animation: none;
+  .bee-book,
+  .bee-book * {
+    animation: none !important;
+    transition: none !important;
   }
 }

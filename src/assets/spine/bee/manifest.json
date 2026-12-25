@@ -1,79 +1,79 @@
 {
- "skins": [
-  "E",
-  "SE",
-  "S",
-  "SW",
-  "W",
-  "NW",
-  "N",
-  "NE"
- ],
- "fps": 30,
- "animations": {
-  "fly-E": {
-   "duration": 0.3333333333333333,
-   "loop": true
-  },
-  "hover-E": {
-   "duration": 1,
-   "loop": true
-  },
-  "fly-SE": {
-   "duration": 0.3333333333333333,
-   "loop": true
-  },
-  "hover-SE": {
-   "duration": 1,
-   "loop": true
-  },
-  "fly-S": {
-   "duration": 0.3333333333333333,
-   "loop": true
-  },
-  "hover-S": {
-   "duration": 1,
-   "loop": true
-  },
-  "fly-SW": {
-   "duration": 0.3333333333333333,
-   "loop": true
-  },
-  "hover-SW": {
-   "duration": 1,
-   "loop": true
-  },
-  "fly-W": {
-   "duration": 0.3333333333333333,
-   "loop": true
-  },
-  "hover-W": {
-   "duration": 1,
-   "loop": true
-  },
-  "fly-NW": {
-   "duration": 0.3333333333333333,
-   "loop": true
-  },
-  "hover-NW": {
-   "duration": 1,
-   "loop": true
-  },
-  "fly-N": {
-   "duration": 0.3333333333333333,
-   "loop": true
-  },
-  "hover-N": {
-   "duration": 1,
-   "loop": true
-  },
-  "fly-NE": {
-   "duration": 0.3333333333333333,
-   "loop": true
-  },
-  "hover-NE": {
-   "duration": 1,
-   "loop": true
+  "skins": [
+    "E",
+    "SE",
+    "S",
+    "SW",
+    "W",
+    "NW",
+    "N",
+    "NE"
+  ],
+  "fps": 30,
+  "animations": {
+    "fly-E": {
+      "duration": 0.3333333333333333,
+      "loop": true
+    },
+    "hover-E": {
+      "duration": 1,
+      "loop": true
+    },
+    "fly-SE": {
+      "duration": 0.3333333333333333,
+      "loop": true
+    },
+    "hover-SE": {
+      "duration": 1,
+      "loop": true
+    },
+    "fly-S": {
+      "duration": 0.3333333333333333,
+      "loop": true
+    },
+    "hover-S": {
+      "duration": 1,
+      "loop": true
+    },
+    "fly-SW": {
+      "duration": 0.3333333333333333,
+      "loop": true
+    },
+    "hover-SW": {
+      "duration": 1,
+      "loop": true
+    },
+    "fly-W": {
+      "duration": 0.3333333333333333,
+      "loop": true
+    },
+    "hover-W": {
+      "duration": 1,
+      "loop": true
+    },
+    "fly-NW": {
+      "duration": 0.3333333333333333,
+      "loop": true
+    },
+    "hover-NW": {
+      "duration": 1,
+      "loop": true
+    },
+    "fly-N": {
+      "duration": 0.3333333333333333,
+      "loop": true
+    },
+    "hover-N": {
+      "duration": 1,
+      "loop": true
+    },
+    "fly-NE": {
+      "duration": 0.3333333333333333,
+      "loop": true
+    },
+    "hover-NE": {
+      "duration": 1,
+      "loop": true
+    }
   }
- }
 }

@@ -90,6 +90,7 @@ export function grantWaxGoods(
   if (!m || !good) return null
   const n = Math.min(count, MELTER_RULES.stockCap - m.stock[good])
   m.stock[good] += n
+  if (good === 'candle') state.stats.candlesCast = (state.stats.candlesCast ?? 0) + n
   return { good, count: n }
 }
 
@@ -129,6 +130,7 @@ export function stepMelter(state: GameState, dt: number) {
       m.progress = null
       m.wax = Math.max(0, m.wax - good.wax)
       m.stock[m.mode] += 1
+      if (m.mode === 'candle') state.stats.candlesCast = (state.stats.candlesCast ?? 0) + 1
       emit(state, { type: 'waxGood', good: m.mode })
       m.mode = m.mode === 'bar' ? 'candle' : 'bar' // по очереди
     }
