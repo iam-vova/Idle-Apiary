@@ -278,18 +278,19 @@
   &__gain {
     position: absolute;
     z-index: 2;
-    transform: translate(-50%, calc(-50% - 22px));
-    font-size: 24px;
-    font-weight: 900;
+    transform: translate(-50%, calc(-50% - 18px));
+    // тихая подпись: тонкая обводка, чтобы читалась и на жёлтой крыше, но не кричала
+    font-size: 18px;
+    font-weight: 800;
     color: #fff3d6;
     text-shadow:
-      2px 0 0 #5a3a1e,
-      -2px 0 0 #5a3a1e,
-      0 2px 0 #5a3a1e,
-      0 -2px 0 #5a3a1e,
-      0 3px 2px rgb(40 20 0 / 60%);
+      1px 0 0 rgb(90 58 30 / 85%),
+      -1px 0 0 rgb(90 58 30 / 85%),
+      0 1px 0 rgb(90 58 30 / 85%),
+      0 -1px 0 rgb(90 58 30 / 85%),
+      0 2px 3px rgb(40 20 0 / 35%);
     pointer-events: none;
-    animation: blender-pilot-gain 1.5s ease-out both;
+    animation: blender-pilot-gain 1.2s ease-out both;
     &--honey {
       color: #ffd36b;
     }
@@ -358,14 +359,14 @@
       margin-top: 0;
     }
     12% {
-      opacity: 1;
+      opacity: 0.9;
     }
-    70% {
-      opacity: 1;
+    55% {
+      opacity: 0.9;
     }
     100% {
       opacity: 0;
-      margin-top: -46px;
+      margin-top: -34px;
     }
   }
   @keyframes blender-pilot-shop-open {
