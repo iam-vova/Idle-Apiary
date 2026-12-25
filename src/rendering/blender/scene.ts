@@ -2787,8 +2787,9 @@ export async function createBlenderScene(
     const put = (image: Picture) =>
       rect ? blitPart(g, image, rect.x, rect.y, rect.width, rect.height) : blitLayer(g, image)
     put(layers.ground)
-    g.drawImage(mapRight, frame.width - RIGHT_OVERLAP, 0)
     for (const image of water) put(image)
+    // полоса леса — поверх воды: её деревья в перекрытии не должны закрываться слоем воды; свой ручей в ней запечён
+    g.drawImage(mapRight, frame.width - RIGHT_OVERLAP, 0)
     if (valleyGround && valleyShown) g.drawImage(valleyGround, 0, valleyTop)
     drawSelection(g)
     // Дом запечён в землю: у выбранного кольцо легло бы поверх стен — сверху кладётся отдельный слой дома.
