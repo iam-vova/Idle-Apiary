@@ -16,6 +16,7 @@ import { bookCells } from '../../view-models/bee-book'
 import { VARIETIES } from '../../game/model/config'
 import { formatNumber, type MessageKey } from '../../i18n'
 import candleUrl from '../../assets/wax-casting/candle.webp'
+import BookBee from '../BookBee/BookBee.vue'
 
 /**
  * «Книга пасеки» — зелёный гербарий: на широком экране разворот (записи раздела слева, выбранная справа), на узком —
@@ -89,6 +90,17 @@ const TABS: { id: BookTab; icon: string }[] = [
   { id: 'visitors', icon: 'icon-visitors' },
   { id: 'achievements', icon: 'trophy' },
 ]
+/** Скин живой пчелы книги для вида. */
+const BEE_SKIN: Record<BeeKind, string> = {
+  common: 'forest',
+  scout: 'scout',
+  lavender: 'lavender',
+  buckwheat: 'buckwheat',
+  dew: 'dew',
+  wax: 'wax',
+  festive: 'festival',
+  golden: 'golden',
+}
 const FLOWER_ART = ['clover', 'lavender', 'buckwheat']
 const JAR_ART = ['meadow', 'purple', 'dark']
 /** Пчела сорта на листе пчёл: лесная, лавандовая, гречишная. */
@@ -152,7 +164,16 @@ type Steps =
   | { kind: 'wreath'; earned: boolean }
 interface Page {
   title: string
-  hero: { art?: string; src?: string; still?: boolean; glint?: boolean; flower?: boolean; unknown?: boolean }
+  hero: {
+    art?: string
+    src?: string
+    still?: boolean
+    glint?: boolean
+    flower?: boolean
+    unknown?: boolean
+    /** Живая пчела (скин Spine) поверх картинки. */
+    live?: string
+  }
   meta?: string
   text: string
   steps?: Steps
@@ -220,6 +241,10 @@ const picked = ref<Record<BookTab, number>>({
     ACHIEVEMENTS.findIndex((a) => !won(a.id)),
   ),
 })
+/** Живая пчела загрузилась: картинку под ней можно прятать. */
+const liveReady = ref(false)
+/** Радость (happy) — только у только что найденной пчелы, один раз за открытие книги. */
+const freshShown = ref(freshSlot < 0)
 /** Узкий экран: открыта карточка записи. */
 const detail = ref(freshSlot >= 0)
 const index = computed(() => picked.value[tab.value])
@@ -267,7 +292,7 @@ function beePage(i: number): Page {
             : JAR_ART.map((art, k) => ({ art, label: honeyName(k), go: ['honey', k] as [BookTab, number] }))
   return {
     title: cell.found ? beeName(kind) : t('misc.book.whoIsIt'),
-    hero: { art: `bee${i}`, glint: cell.found, unknown: !cell.found },
+    hero: { art: `bee${i}`, glint: cell.found, unknown: !cell.found, live: cell.found ? BEE_SKIN[kind] : undefined },
     meta: cell.found ? undefined : t('misc.book.howTo'),
     text: tt(`misc.book.bees.${kind}.${cell.found ? 'about' : 'hint'}`),
     steps: { kind: 'trail', items },
@@ -433,6 +458,7 @@ function fitText() {
     })
 }
 watch([tab, index, detail], () => void nextTick(fitText))
+watch([tab, index], () => (freshShown.value = true))
 function onKey(e: KeyboardEvent) {
   if (e.key !== 'Escape' || e.repeat) return
   e.stopImmediatePropagation()
@@ -643,7 +669,16 @@ onBeforeUnmount(() => {
             >
               <Art v-for="(id, k) in CLUSTERS[page.hero.art]" :key="k" :id="id" />
             </div>
-            <Art v-else :id="page.hero.art" :src="page.hero.src" extra="bee-book__specimen" />
+            <Art
+              v-else
+              v-show="!(page.hero.live && liveReady)"
+              :id="page.hero.art"
+              :src="page.hero.src"
+              extra="bee-book__specimen"
+            />
+            <div v-if="page.hero.live" v-show="liveReady" class="bee-book__live">
+              <BookBee :skin="page.hero.live" :intro="freshShown ? undefined : 'happy'" @ready="liveReady = true" />
+            </div>
           </div>
           <Art v-if="page.hero.unknown" id="lock" extra="bee-book__biglock" />
         </div>

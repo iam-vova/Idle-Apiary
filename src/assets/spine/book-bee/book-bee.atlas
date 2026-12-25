@@ -1,28 +1,150 @@
 book-bee.webp
-size: 1024, 1024
-filter: Linear, Linear
+size: 1344,1200
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
 pma: false
-common-body
-  bounds: 4, 4, 384, 302
-common-head
-  bounds: 398, 4, 319, 315
-common-wing
-  bounds: 732, 4, 276, 242
-golden-body
-  bounds: 4, 344, 384, 304
-golden-head
-  bounds: 398, 344, 320, 318
-golden-wing
-  bounds: 732, 344, 276, 242
-feeler
-  bounds: 4, 684, 130, 141
-foot
-  bounds: 144, 684, 94, 69
-eye
-  bounds: 254, 684, 85, 115
-smile
-  bounds: 354, 684, 120, 68
-blink
-  bounds: 484, 684, 120, 68
-glint
-  bounds: 624, 684, 100, 100
+journal/forest/head
+  bounds: 4,4,253,253
+effects/blossom
+  bounds: 263,4,330,252
+journal/scout/head
+  bounds: 599,4,248,251
+journal/buckwheat/head
+  bounds: 853,4,249,242
+journal/golden/head
+  bounds: 4,263,249,242
+journal/wax/head
+  bounds: 259,263,248,242
+journal/lavender/head
+  bounds: 513,263,247,242
+journal/dew/head
+  bounds: 766,263,246,242
+journal/festival/head
+  bounds: 1018,263,246,237
+journal/scout/abdomen
+  bounds: 4,511,251,201
+journal/lavender/abdomen
+  bounds: 261,511,254,200
+journal/dew/abdomen
+  bounds: 521,511,254,200
+journal/festival/abdomen
+  bounds: 781,511,253,200
+journal/wax/abdomen
+  bounds: 1040,511,251,200
+journal/buckwheat/abdomen
+  bounds: 4,718,250,200
+journal/golden/abdomen
+  bounds: 260,718,250,200
+journal/forest/abdomen
+  bounds: 516,718,254,199
+wings/forest-back
+  bounds: 776,718,135,154
+wings/dew-back
+  bounds: 917,718,135,154
+wings/golden-back
+  bounds: 1058,718,135,154
+effects/spark
+  bounds: 1199,718,120,150
+journal/scout/goggles
+  bounds: 1108,4,220,134
+journal/lavender/sprig
+  bounds: 4,924,91,128
+effects/shine
+  bounds: 101,924,98,122
+journal/festival/wreath
+  bounds: 205,924,248,119
+wings/dew-front
+  bounds: 459,924,198,119
+wings/forest-front
+  bounds: 663,924,201,118
+wings/golden-front
+  bounds: 870,924,197,117
+parts/feelL
+  bounds: 1073,924,71,101
+journal/wax/wax
+  bounds: 1150,924,113,88
+journal/festival/bow
+  bounds: 4,1058,145,78
+journal/golden/crown
+  bounds: 155,1058,128,78
+journal/buckwheat/bouquet
+  bounds: 289,1058,108,78
+journal/scout/scarfB
+  bounds: 403,1058,95,76
+parts/feelR
+  bounds: 504,1058,78,76
+effects/sipDrop
+  bounds: 588,1058,55,67
+journal/dew/dew
+  bounds: 649,1058,48,65
+journal/scout/scarfA
+  bounds: 703,1058,146,53
+parts/grin
+  bounds: 855,1058,71,52
+journal/scout/scarfKnot
+  bounds: 932,1058,35,45
+journal/forest/eyeL
+  bounds: 973,1058,44,41
+journal/buckwheat/eyeL
+  bounds: 1023,1058,44,41
+journal/festival/eyeL
+  bounds: 1073,1058,44,41
+journal/scout/eyeL
+  bounds: 1123,1058,43,41
+journal/lavender/eyeL
+  bounds: 1172,1058,43,41
+journal/dew/eyeL
+  bounds: 1221,1058,43,41
+journal/wax/eyeL
+  bounds: 1270,1058,43,41
+journal/golden/eyeL
+  bounds: 1269,924,43,41
+parts/footRear
+  bounds: 1297,511,39,41
+parts/footFront
+  bounds: 1270,263,40,40
+journal/dew/eyeR
+  bounds: 4,1142,28,40
+journal/wax/eyeR
+  bounds: 38,1142,28,40
+journal/festival/eyeR
+  bounds: 72,1142,28,40
+journal/golden/eyeR
+  bounds: 106,1142,28,40
+parts/gleeR
+  bounds: 140,1142,62,39
+journal/scout/eyeR
+  bounds: 208,1142,28,39
+journal/lavender/eyeR
+  bounds: 242,1142,28,39
+journal/forest/eyeR
+  bounds: 276,1142,27,39
+journal/buckwheat/eyeR
+  bounds: 309,1142,27,39
+parts/footMid
+  bounds: 342,1142,41,37
+parts/sleepR
+  bounds: 389,1142,62,35
+parts/gleeL
+  bounds: 457,1142,92,34
+parts/sip
+  bounds: 555,1142,27,34
+parts/sleepL
+  bounds: 588,1142,92,30
+journal/forest/mouth
+  bounds: 686,1142,40,19
+journal/scout/mouth
+  bounds: 732,1142,40,19
+journal/lavender/mouth
+  bounds: 778,1142,40,19
+journal/buckwheat/mouth
+  bounds: 824,1142,40,19
+journal/dew/mouth
+  bounds: 870,1142,40,19
+journal/wax/mouth
+  bounds: 916,1142,40,19
+journal/festival/mouth
+  bounds: 962,1142,40,19
+journal/golden/mouth
+  bounds: 1008,1142,40,19

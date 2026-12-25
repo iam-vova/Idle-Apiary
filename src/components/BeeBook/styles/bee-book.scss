@@ -455,6 +455,10 @@
       height: 318px;
     }
   }
+  &__live {
+    position: absolute;
+    inset: -10px 25px -4px;
+  }
   &__sprig--blind {
     position: absolute;
     z-index: -2;

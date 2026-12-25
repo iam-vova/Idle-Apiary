@@ -1,0 +1,150 @@
+book-bee-lite.webp
+size: 672,600
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+journal/forest/head
+  bounds: 2,2,127,127
+effects/blossom
+  bounds: 132,2,165,126
+journal/scout/head
+  bounds: 300,2,124,126
+journal/buckwheat/head
+  bounds: 427,2,125,121
+journal/golden/head
+  bounds: 2,132,125,121
+journal/wax/head
+  bounds: 130,132,124,121
+journal/lavender/head
+  bounds: 257,132,124,121
+journal/dew/head
+  bounds: 383,132,123,121
+journal/festival/head
+  bounds: 509,132,123,119
+journal/scout/abdomen
+  bounds: 2,256,126,101
+journal/lavender/abdomen
+  bounds: 131,256,127,100
+journal/dew/abdomen
+  bounds: 261,256,127,100
+journal/festival/abdomen
+  bounds: 391,256,127,100
+journal/wax/abdomen
+  bounds: 520,256,126,100
+journal/buckwheat/abdomen
+  bounds: 2,359,125,100
+journal/golden/abdomen
+  bounds: 130,359,125,100
+journal/forest/abdomen
+  bounds: 258,359,127,100
+wings/forest-back
+  bounds: 388,359,68,77
+wings/dew-back
+  bounds: 459,359,68,77
+wings/golden-back
+  bounds: 529,359,68,77
+effects/spark
+  bounds: 600,359,60,75
+journal/scout/goggles
+  bounds: 554,2,110,67
+journal/lavender/sprig
+  bounds: 2,462,46,64
+effects/shine
+  bounds: 51,462,49,61
+journal/festival/wreath
+  bounds: 103,462,124,60
+wings/dew-front
+  bounds: 230,462,99,60
+wings/forest-front
+  bounds: 332,462,101,59
+wings/golden-front
+  bounds: 435,462,99,59
+parts/feelL
+  bounds: 537,462,36,51
+journal/wax/wax
+  bounds: 575,462,57,44
+journal/festival/bow
+  bounds: 2,529,73,39
+journal/golden/crown
+  bounds: 78,529,64,39
+journal/buckwheat/bouquet
+  bounds: 145,529,54,39
+journal/scout/scarfB
+  bounds: 202,529,48,38
+parts/feelR
+  bounds: 252,529,39,38
+effects/sipDrop
+  bounds: 294,529,28,34
+journal/dew/dew
+  bounds: 325,529,24,33
+journal/scout/scarfA
+  bounds: 352,529,73,27
+parts/grin
+  bounds: 428,529,36,26
+journal/scout/scarfKnot
+  bounds: 466,529,18,23
+journal/forest/eyeL
+  bounds: 487,529,22,21
+journal/buckwheat/eyeL
+  bounds: 512,529,22,21
+journal/festival/eyeL
+  bounds: 537,529,22,21
+journal/scout/eyeL
+  bounds: 562,529,22,21
+journal/lavender/eyeL
+  bounds: 586,529,22,21
+journal/dew/eyeL
+  bounds: 611,529,22,21
+journal/wax/eyeL
+  bounds: 635,529,22,21
+journal/golden/eyeL
+  bounds: 635,462,22,21
+parts/footRear
+  bounds: 649,256,20,21
+parts/footFront
+  bounds: 635,132,20,20
+journal/dew/eyeR
+  bounds: 2,571,14,20
+journal/wax/eyeR
+  bounds: 19,571,14,20
+journal/festival/eyeR
+  bounds: 36,571,14,20
+journal/golden/eyeR
+  bounds: 53,571,14,20
+parts/gleeR
+  bounds: 70,571,31,20
+journal/scout/eyeR
+  bounds: 104,571,14,20
+journal/lavender/eyeR
+  bounds: 121,571,14,20
+journal/forest/eyeR
+  bounds: 138,571,14,20
+journal/buckwheat/eyeR
+  bounds: 155,571,14,20
+parts/footMid
+  bounds: 171,571,21,19
+parts/sleepR
+  bounds: 195,571,31,18
+parts/gleeL
+  bounds: 229,571,46,17
+parts/sip
+  bounds: 278,571,14,17
+parts/sleepL
+  bounds: 294,571,46,15
+journal/forest/mouth
+  bounds: 343,571,20,10
+journal/scout/mouth
+  bounds: 366,571,20,10
+journal/lavender/mouth
+  bounds: 389,571,20,10
+journal/buckwheat/mouth
+  bounds: 412,571,20,10
+journal/dew/mouth
+  bounds: 435,571,20,10
+journal/wax/mouth
+  bounds: 458,571,20,10
+journal/festival/mouth
+  bounds: 481,571,20,10
+journal/golden/mouth
+  bounds: 504,571,20,10

@@ -1,0 +1,40 @@
+{
+  "version": "4.2",
+  "skins": [
+    "forest",
+    "scout",
+    "lavender",
+    "buckwheat",
+    "dew",
+    "wax",
+    "festival",
+    "golden"
+  ],
+  "animations": {
+    "idle": {
+      "duration": 4,
+      "loop": true
+    },
+    "fly": {
+      "duration": 1.2,
+      "loop": true
+    },
+    "collect": {
+      "duration": 3.2,
+      "loop": false
+    },
+    "happy": {
+      "duration": 2,
+      "loop": false
+    },
+    "blink": {
+      "duration": 0.24,
+      "loop": false,
+      "overlay": true
+    },
+    "welcome": {
+      "duration": 2.4,
+      "loop": false
+    }
+  }
+}
