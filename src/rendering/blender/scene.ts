@@ -1457,8 +1457,7 @@ export async function createBlenderScene(
   let gold: GoldFlight | null = null
   const GOLD_IN = 4,
     GOLD_STAY = 25,
-    GOLD_OUT = 4,
-    GOLD_SCALE = 1.9
+    GOLD_OUT = 4
   /**
    * Вид редкой пчелы на карте: та же игровая пчела со своим окрасом (страница атласа с той же разметкой)
    * и своим сиянием (glow — r, g, b).
@@ -1707,7 +1706,7 @@ export async function createBlenderScene(
     if (!bee || !beeImage) return
     g.save()
     g.globalAlpha = 1 - fade
-    // та же пчела, что над ульями, только крупнее и в своём окрасе
+    // та же пчела, что над ульями, в своём окрасе; заметна по сиянию и искрам
     const clip = `fly-${b.dir}`
     drawSkeleton(
       g,
@@ -1715,7 +1714,7 @@ export async function createBlenderScene(
       beeImage,
       clip,
       looped(bee, clip, b.t * 1.3),
-      { x: b.x, y: b.y, scale: (m / 400) * BEE_SCALE * GOLD_SCALE },
+      { x: b.x, y: b.y, scale: (m / 400) * BEE_SCALE },
       noSlots,
       b.dir,
     )
@@ -3002,16 +3001,15 @@ export async function createBlenderScene(
       // пчела на Spine: скин — направление головы на экране, у цветка — hover, в полёте — fly
       const m = frame.width / frame.ortho,
         dir = SCREEN_DIRS[pose.direction] ?? 'S'
-      // область перерисовки: пчела с крыльями, а у редкой — ещё сияние (0,32 м) и рост ×1,25; меньше — за ней
-      // остаются полосы старых кадров
+      // область перерисовки: пчела с крыльями, а у редкой — ещё сияние (0,32 м); меньше — за ней остаются
+      // полосы старых кадров
       const settled = !!production?.rareBees?.some((b) => b.beeId === i),
-        half = (settled ? 0.36 : 0.28) * m
+        half = (settled ? 0.34 : 0.28) * m
       coverActor(p.x - half, p.y - half, half * 2, half * 2)
       ctx!.save()
       ctx!.globalAlpha = pose.opacity
       // редкая пчела, поселившаяся в улье: тот же полёт, но в своём цвете и с мягким сиянием
-      const rare = production?.rareBees?.find((b) => b.beeId === i),
-        golden = !!rare
+      const rare = production?.rareBees?.find((b) => b.beeId === i)
       if (rare) {
         const look = RARE_LOOKS[rare.kind]
         const glow = ctx!.createRadialGradient(p.x, p.y, 0, p.x, p.y, 0.32 * m)
@@ -3032,7 +3030,7 @@ export async function createBlenderScene(
         page,
         clip,
         looped(bee, clip, seconds + i * 0.137),
-        { x: p.x, y: p.y, scale: (m / 400) * BEE_SCALE * (golden ? 1.25 : 1) },
+        { x: p.x, y: p.y, scale: (m / 400) * BEE_SCALE },
         noSlots,
         dir,
       )
