@@ -302,10 +302,10 @@ export const misc: Messages['misc'] = {
   },
   /** Свободная игра: что пасека заработала без игрока. */
   away: {
-    title: 'Während du weg warst',
+    title: 'Willkommen zurück!',
     time: 'Weg für',
     coins: 'Verdient',
-    hives: 'Die Stöcke sind voller Honig. Ernte ihn!',
-    take: 'Einsammeln',
+    hives: 'Zeit, den Honig zu ernten!',
+    take: 'Zur Imkerei',
   },
 }

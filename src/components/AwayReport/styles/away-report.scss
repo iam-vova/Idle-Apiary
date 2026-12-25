@@ -1,4 +1,4 @@
-// «Пока вас не было»: та же карточка, что у итогов историй, но тише — без конфетти.
+// «С возвращением!»: та же карточка, что у итогов историй, но тише — без конфетти.
 .away-report {
   position: fixed;
   inset: 0;
@@ -22,6 +22,18 @@
     outline: none;
     box-shadow: 0 16px 40px rgb(40 20 0 / 45%);
     animation: away-report-in 0.3s ease-out both;
+  }
+  &__hero {
+    position: relative;
+    // улей чуть левее, справа от него — пчела
+    padding-right: 70px;
+  }
+  &__bee {
+    position: absolute;
+    right: -12px;
+    top: -8px;
+    width: 100px;
+    height: 94px;
   }
   &__art {
     height: 110px;

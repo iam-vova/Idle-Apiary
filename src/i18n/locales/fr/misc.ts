@@ -304,10 +304,10 @@ export const misc: Messages['misc'] = {
   },
   /** Свободная игра: что пасека заработала без игрока. */
   away: {
-    title: 'Pendant votre absence',
+    title: 'Bon retour\u00a0!',
     time: 'Absent',
     coins: 'Gagné',
-    hives: 'Les ruches sont pleines de miel. Récoltez-le\u00a0!',
-    take: 'Récupérer',
+    hives: 'C’est l’heure de récolter le miel\u00a0!',
+    take: 'Au rucher',
   },
 }

@@ -302,10 +302,10 @@ export const misc: Messages['misc'] = {
   },
   /** Свободная игра: что пасека заработала без игрока. */
   away: {
-    title: 'Sen yokken',
+    title: 'Tekrar hoş geldin!',
     time: 'Yokluk süresi',
     coins: 'Kazanç',
-    hives: 'Kovanlar balla dolu. Topla!',
-    take: 'Al',
+    hives: 'Bal toplama zamanı!',
+    take: 'Arılığa dön',
   },
 }
