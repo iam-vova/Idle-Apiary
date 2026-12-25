@@ -3002,7 +3002,11 @@ export async function createBlenderScene(
       // пчела на Spine: скин — направление головы на экране, у цветка — hover, в полёте — fly
       const m = frame.width / frame.ortho,
         dir = SCREEN_DIRS[pose.direction] ?? 'S'
-      coverActor(p.x - 0.25 * m, p.y - 0.25 * m, 0.5 * m, 0.5 * m)
+      // область перерисовки: пчела с крыльями, а у редкой — ещё сияние (0,32 м) и рост ×1,25; меньше — за ней
+      // остаются полосы старых кадров
+      const settled = !!production?.rareBees?.some((b) => b.beeId === i),
+        half = (settled ? 0.36 : 0.28) * m
+      coverActor(p.x - half, p.y - half, half * 2, half * 2)
       ctx!.save()
       ctx!.globalAlpha = pose.opacity
       // редкая пчела, поселившаяся в улье: тот же полёт, но в своём цвете и с мягким сиянием
