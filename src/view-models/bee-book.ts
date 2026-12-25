@@ -1,4 +1,5 @@
 import type { RareBeeKind } from '../game/model/state'
+import { VARIETIES } from '../game/model/config'
 
 /**
  * Виды пчёл «Книги пасеки»: лесная есть у всех, редкие прилетают сами (game/systems/rare-bees), росинка и праздничная
@@ -69,3 +70,39 @@ export function rareCandidates(
   const here = new Set((state.rareBees ?? []).map((b) => b.kind))
   return (Object.keys(ready) as RareBeeKind[]).filter((k) => ready[k] && !here.has(k))
 }
+
+/** Гости книги по порядку. */
+export const BOOK_GUESTS = ['cat', 'swarm', 'comb'] as const
+/** Ключ просмотренной записи книги (кроме пчёл и достижений): «honey:lavender», «flower:buckwheat», «guest:cat». */
+export const entryKey = (kind: 'flower' | 'honey' | 'guest', id: string) => `${kind}:${id}`
+
+export interface BookNews {
+  /** Сорт по порядку VARIETIES: найден и ещё не просмотрен. Клевер есть с самого начала — не новость. */
+  flowers: boolean[]
+  honey: boolean[]
+  /** Гость по порядку BOOK_GUESTS. */
+  visitors: boolean[]
+  /** Достижения, полученные после прошлого просмотра раздела. */
+  achievements: Record<string, boolean>
+}
+/** Что нового в книге, кроме пчёл (у пчёл — bookCells().fresh). */
+export function bookNews(input: {
+  honey: readonly string[]
+  guests: readonly string[]
+  seenEntries: readonly string[]
+  unlocked: Readonly<Record<string, number>>
+  achievementsSeen: number
+}): BookNews {
+  const unseen = (key: string) => !input.seenEntries.includes(key)
+  return {
+    flowers: VARIETIES.map((v, i) => i > 0 && input.honey.includes(v) && unseen(entryKey('flower', v))),
+    honey: VARIETIES.map((v) => input.honey.includes(v) && unseen(entryKey('honey', v))),
+    visitors: BOOK_GUESTS.map((g) => input.guests.includes(g) && unseen(entryKey('guest', g))),
+    achievements: Object.fromEntries(
+      Object.entries(input.unlocked).map(([id, at]) => [id, at > input.achievementsSeen]),
+    ),
+  }
+}
+/** Есть ли в разделах, кроме пчёл, хоть одна новость. */
+export const hasNews = (n: BookNews) =>
+  [...n.flowers, ...n.honey, ...n.visitors, ...Object.values(n.achievements)].some(Boolean)

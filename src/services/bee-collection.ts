@@ -10,7 +10,8 @@ import type { BeeKind } from '../view-models/bee-book'
 
 export type { BeeKind }
 /** honey — сорта мёда, которые пасека уже варила (в любом прохождении). */
-type Collection = { v: 2; bees: BeeKind[]; seen: BeeKind[]; honey: string[]; candles: number }
+/** seenEntries — просмотренные записи остальных разделов (view-models/bee-book entryKey). */
+type Collection = { v: 2; bees: BeeKind[]; seen: BeeKind[]; honey: string[]; candles: number; seenEntries: string[] }
 
 export function loadCollection(): Collection {
   try {
@@ -24,9 +25,10 @@ export function loadCollection(): Collection {
       seen: [...new Set<BeeKind>([...old, ...list(raw?.seen)])],
       honey: strings(raw?.honey),
       candles: typeof raw?.candles === 'number' && raw.candles > 0 ? raw.candles : 0,
+      seenEntries: strings(raw?.seenEntries),
     }
   } catch {
-    return { v: 2, bees: [], seen: [], honey: [], candles: 0 }
+    return { v: 2, bees: [], seen: [], honey: [], candles: 0, seenEntries: [] }
   }
 }
 
@@ -55,12 +57,21 @@ export function markBeeSeen(kind: BeeKind) {
   save(c)
 }
 
-/** Сорта мёда, сваренные в этом прохождении, — в книгу (раз найденный сорт остаётся в ней навсегда). */
-export function discoverHoney(varieties: readonly string[]) {
+/** Сорта мёда, сваренные в этом прохождении, — в книгу (раз найденный сорт остаётся в ней навсегда); true — новый. */
+export function discoverHoney(varieties: readonly string[]): boolean {
   const c = loadCollection()
   const fresh = varieties.filter((v) => !c.honey.includes(v))
-  if (!fresh.length) return
+  if (!fresh.length) return false
   c.honey.push(...fresh)
+  save(c)
+  return true
+}
+
+/** Запись раздела книги просмотрена (ключ — view-models/bee-book entryKey). */
+export function markEntrySeen(key: string) {
+  const c = loadCollection()
+  if (c.seenEntries.includes(key)) return
+  c.seenEntries.push(key)
   save(c)
 }
 

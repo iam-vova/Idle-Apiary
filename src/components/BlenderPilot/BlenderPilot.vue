@@ -69,7 +69,7 @@ import AwayReport from '../AwayReport/AwayReport.vue'
 import { awayMs, stampAway } from '../../services/away'
 import { awayCoins } from '../../view-models/away'
 import { addCandles, discoverBee, discoverHoney, loadCollection, type BeeKind } from '../../services/bee-collection'
-import { WAX_CANDLES, bookCells, dewReady, rareCandidates } from '../../view-models/bee-book'
+import { WAX_CANDLES, bookCells, bookNews, dewReady, hasNews, rareCandidates } from '../../view-models/bee-book'
 import type { RareBeeKind } from '../../game/model/state'
 import HivePanel from '../HivePanel/HivePanel.vue'
 import WellPanel from '../WellPanel/WellPanel.vue'
@@ -111,6 +111,7 @@ import { formatPlayTime, loadRecords, recordFinish, type ScenarioId } from '../.
 import {
   achievementProgress,
   loadAchievements,
+  loadAchievementsSeen,
   saveAchievements,
   unlockAchievements,
   unlockTapAchievement,
@@ -1130,11 +1131,23 @@ function skipChapter() {
 const bookOpen = ref(false)
 const bookFresh = ref<BeeKind | null>(null)
 const collectionRev = ref(0)
-/** На кнопке книги — точка, пока находку не посмотрели. */
+/** На кнопке книги — точка, пока любую находку (пчелу, растение, мёд, гостя, достижение) не посмотрели. */
 const bookNew = computed(() => {
   void collectionRev.value
+  void achievementToasts.value.length
   const c = loadCollection()
-  return bookCells(c.bees, c.seen).some((cell) => cell.fresh)
+  return (
+    bookCells(c.bees, c.seen).some((cell) => cell.fresh) ||
+    hasNews(
+      bookNews({
+        honey: c.honey,
+        guests: bookGuests.value,
+        seenEntries: c.seenEntries,
+        unlocked: achievements.value.unlocked,
+        achievementsSeen: loadAchievementsSeen(),
+      }),
+    )
+  )
 })
 /** Первая непросмотренная находка: книга открывается на ней. */
 function freshBee(): BeeKind | null {
@@ -1606,6 +1619,7 @@ function guestCaught(kind: MapEvent) {
   if (!run.includes(kind)) run.push(kind)
   checkAchievements()
   revision.value++
+  collectionRev.value++
   persist()
 }
 function catchCat(at: { x: number; y: number }) {
@@ -2066,7 +2080,7 @@ function step(now: number) {
   if (now - achievementCheckedAt > 1000 && sceneStarted.value && !loadingShown.value) {
     achievementCheckedAt = now
     checkAchievements()
-    discoverHoney(VARIETIES.filter((v) => session.game.stats.honeyByVariety[v] > 0))
+    if (discoverHoney(VARIETIES.filter((v) => session.game.stats.honeyByVariety[v] > 0))) collectionRev.value++
     if (!VALLEY_PLAYTEST) secretsTick()
   }
   previous = now

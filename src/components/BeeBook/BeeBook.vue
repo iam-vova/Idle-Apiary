@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch, type FunctionalComponent } from 'vue'
 import { useLocale } from '../../composables/useLocale'
-import { loadCollection, markBeeSeen, type BeeKind } from '../../services/bee-collection'
+import { loadCollection, markBeeSeen, markEntrySeen, type BeeKind } from '../../services/bee-collection'
 import {
   ACHIEVEMENTS,
   ACHIEVEMENT_GROUPS,
   achievementIcon,
+  loadAchievementsSeen,
   saveAchievementsSeen,
   type AchievementGroup,
   type AchievementStore,
 } from '../../services/achievements'
 import { formatPlayTime, loadRecords } from '../../services/scenario-records'
 import { COMB_BOOST_SEC } from '../../services/map-events'
-import { bookCells } from '../../view-models/bee-book'
+import { BOOK_GUESTS, bookCells, bookNews, entryKey } from '../../view-models/bee-book'
 import { VARIETIES } from '../../game/model/config'
 import { formatNumber, type MessageKey } from '../../i18n'
 import candleUrl from '../../assets/wax-casting/candle.webp'
@@ -107,7 +108,7 @@ const FLOWER_ART = ['clover', 'lavender', 'buckwheat']
 const JAR_ART = ['meadow', 'purple', 'dark']
 /** Пчела сорта на листе пчёл: лесная, лавандовая, гречишная. */
 const VARIETY_BEE = [0, 2, 3]
-const GUESTS = ['cat', 'swarm', 'comb'] as const
+const GUESTS = BOOK_GUESTS
 const STORIES = ['apiary', 'jar', 'statue'] as const
 const STATUE_AWARD = ACHIEVEMENTS.find((a) => a.id === 'statue-done')!
 /** Лучшее время истории — для достижений за прохождение. */
@@ -174,6 +175,27 @@ const beeName = (kind: BeeKind | null) => (kind ? tt(`misc.book.bees.${kind}.nam
 const story = (s: (typeof STORIES)[number]) => tt(`misc.scenarios.cards.${s}.title`)
 const trail = (key: string) => tt(`misc.book.trail.${key}`)
 
+/** Когда раздел достижений смотрели до этого открытия книги: позже полученные светятся как новые до закрытия. */
+const achievementsSeen = loadAchievementsSeen()
+const news = computed(() =>
+  bookNews({
+    honey: collection.value.honey,
+    guests: props.guests ?? [],
+    seenEntries: collection.value.seenEntries,
+    unlocked: props.achievements.unlocked,
+    achievementsSeen,
+  }),
+)
+/** Раздел достижений открыт в этот раз: его точка на закладке гаснет (значки светятся до закрытия книги). */
+const achievementsViewed = ref(false)
+/** Точка на закладке: в разделе есть непросмотренная находка. */
+const tabNew = computed<Record<BookTab, boolean>>(() => ({
+  bees: cells.value.some((c) => c.fresh),
+  flowers: news.value.flowers.some(Boolean),
+  honey: news.value.honey.some(Boolean),
+  visitors: news.value.visitors.some(Boolean),
+  achievements: !achievementsViewed.value && Object.values(news.value.achievements).some(Boolean),
+}))
 const tiles = computed<Record<BookTab, Tile[]>>(() => ({
   bees: cells.value.map((c, i) => ({
     art: `bee${i}`,
@@ -181,20 +203,33 @@ const tiles = computed<Record<BookTab, Tile[]>>(() => ({
     fresh: c.fresh,
     name: beeName(c.found ? c.kind : null),
   })),
-  flowers: FLOWER_ART.map((art, i) => ({ art, found: flowerFound(i), caption: flowerName(i), name: flowerName(i) })),
+  flowers: FLOWER_ART.map((art, i) => ({
+    art,
+    found: flowerFound(i),
+    fresh: news.value.flowers[i],
+    caption: flowerName(i),
+    name: flowerName(i),
+  })),
   honey: JAR_ART.map((art, i) => ({
     art,
     found: honeyFound(i),
+    fresh: news.value.honey[i],
     caption: honeyName(i).split(' ')[0],
     name: honeyName(i),
   })),
   visitors: GUESTS.map((g, i) => ({
     art: g,
     found: guestFound(i),
+    fresh: news.value.visitors[i],
     caption: tt(`misc.book.guests.${g}.name`),
     name: tt(`misc.book.guests.${g}.name`),
   })),
-  achievements: ACHIEVEMENTS.map((a) => ({ src: achievementIcon(a, won(a.id)), found: won(a.id), name: a.title })),
+  achievements: ACHIEVEMENTS.map((a) => ({
+    src: achievementIcon(a, won(a.id)),
+    found: won(a.id),
+    fresh: !!news.value.achievements[a.id],
+    name: a.title,
+  })),
 }))
 const groups = computed(() =>
   (Object.keys(ACHIEVEMENT_GROUPS) as AchievementGroup[]).map((group) => {
@@ -404,20 +439,31 @@ function go([id, i]: [BookTab, number]) {
   tab.value = id
   choose(i)
 }
-/** Открытая страница пчелы — находка просмотрена. */
+/** Открытая страница — находка просмотрена; открытый раздел достижений — все новые значки просмотрены. */
 watch(
   [tab, index],
   () => {
-    const cell = tab.value === 'bees' ? cells.value[index.value] : undefined
-    if (cell?.kind && cell.fresh) {
-      markBeeSeen(cell.kind)
-      collection.value = loadCollection()
+    const i = index.value
+    if (tab.value === 'achievements' && !achievementsViewed.value) {
+      achievementsViewed.value = true
+      saveAchievementsSeen()
     }
+    const cell = tab.value === 'bees' ? cells.value[i] : undefined
+    const key =
+      tab.value === 'flowers' && news.value.flowers[i]
+        ? entryKey('flower', VARIETIES[i]!)
+        : tab.value === 'honey' && news.value.honey[i]
+          ? entryKey('honey', VARIETIES[i]!)
+          : tab.value === 'visitors' && news.value.visitors[i]
+            ? entryKey('guest', GUESTS[i]!)
+            : null
+    if (cell?.kind && cell.fresh) markBeeSeen(cell.kind)
+    else if (key) markEntrySeen(key)
+    else return
+    collection.value = loadCollection()
   },
   { immediate: true },
 )
-// открытые после прошлого просмотра достижения дальше не светятся как новые
-onMounted(() => saveAchievementsSeen())
 
 // --- Сцена: масштаб под окно, портрет на узком экране, подгонка шрифтов под строку ---
 const stage = ref<HTMLElement>()
@@ -505,7 +551,7 @@ onBeforeUnmount(() => {
           v-for="item in TABS"
           :key="item.id"
           class="bee-book__tab"
-          :class="{ 'bee-book__tab--now': item.id === tab }"
+          :class="{ 'bee-book__tab--now': item.id === tab, 'bee-book__tab--new': tabNew[item.id] }"
           :aria-pressed="item.id === tab"
           :title="tt(`misc.book.tabs.${item.id}`)"
           :aria-label="tt(`misc.book.tabs.${item.id}`)"
@@ -580,7 +626,10 @@ onBeforeUnmount(() => {
                 v-for="i in g.items"
                 :key="i"
                 class="bee-book__tile bee-book__tile--badge"
-                :class="{ 'bee-book__tile--current': index === i }"
+                :class="{
+                  'bee-book__tile--current': index === i,
+                  'bee-book__tile--fresh': tiles.achievements[i]!.fresh,
+                }"
                 :aria-pressed="index === i"
                 :title="tiles.achievements[i]!.name"
                 :aria-label="tiles.achievements[i]!.name"
@@ -601,7 +650,7 @@ onBeforeUnmount(() => {
             v-for="(item, i) in tiles[tab]"
             :key="i"
             class="bee-book__tile bee-book__tile--entry"
-            :class="{ 'bee-book__tile--current': index === i }"
+            :class="{ 'bee-book__tile--current': index === i, 'bee-book__tile--fresh': item.fresh }"
             :aria-pressed="index === i"
             :title="item.name"
             :aria-label="item.name"
