@@ -1128,13 +1128,18 @@ const bookNew = computed(() => {
   const c = loadCollection()
   return bookCells(c.bees, c.seen).some((cell) => cell.fresh)
 })
+/** Первая непросмотренная находка: книга открывается на ней. */
+function freshBee(): BeeKind | null {
+  const c = loadCollection()
+  return bookCells(c.bees, c.seen).find((cell) => cell.fresh)?.kind ?? null
+}
 /** Гости в книге: кого игрок хоть раз ловил (счётчики достижений общие для всех историй). */
 const bookGuests = computed(() => {
   void revision.value
   const a = achievements.value
   return [a.cats && 'cat', a.swarms && 'swarm', a.combs && 'comb'].filter((g): g is string => !!g)
 })
-function openBook(fresh: BeeKind | null = null) {
+function openBook(fresh: BeeKind | null = freshBee()) {
   // сорта мёда этого прохождения — в книгу (раз в секунду это делает и игровой цикл)
   discoverHoney(VARIETIES.filter((v) => session.game.stats.honeyByVariety[v] > 0))
   closePanel()
@@ -1195,12 +1200,11 @@ function catchRare(kind: RareBeeKind) {
   collectionRev.value++
   revision.value++
   persist()
-  // впервые — страница книги после вспышки; уже знакомая — просто поселилась в улье
-  if (first) setTimeout(() => !disposed && openBook(kind), 900)
-  else say(t('misc.book.settled', { name: rareName(kind) }))
+  // впервые — строка внизу и точка на кнопке книги (книга сама не открывается); знакомая — поселилась в улье
+  say(t(first ? 'misc.book.newBee' : 'misc.book.settled', { name: rareName(kind) }))
 }
 // --- Секретные пчёлы книги: росинка (капля на политой грядке), восковая (свечи), праздничная (все истории) ---
-/** Вид открыт в книге не поимкой: точка на кнопке книги и строка внизу. */
+/** Новый вид в книге: звук, строка внизу и точка на кнопке книги (книга сама не открывается). */
 function secretFound(kind: BeeKind) {
   sfx.goldenComb()
   collectionRev.value++
@@ -1215,6 +1219,8 @@ let dewAt = 0
 const DEW_LIFETIME_MS = 25_000,
   DEW_PAUSE_SEC = 90
 function secretsTick() {
+  // лесная пчела — с первым ульем
+  if (session.game.hives.length && discoverBee('common')) secretFound('common')
   const cast = session.game.stats.candlesCast ?? 0
   if (cast > candlesCounted) {
     const total = addCandles(cast - candlesCounted)
@@ -1234,10 +1240,7 @@ function secretsTick() {
 function takeDew() {
   clearTimeout(dewTimer)
   dew.value = null
-  sfx.goldenComb()
-  discoverBee('dew')
-  collectionRev.value++
-  setTimeout(() => !disposed && openBook('dew'), 600)
+  if (discoverBee('dew')) secretFound('dew')
 }
 // --- Свободная игра: «Пока вас не было» ---
 // После фестиваля (или финала истории) пасека работает и без игрока: вернулся — лавка заработала вполсилы

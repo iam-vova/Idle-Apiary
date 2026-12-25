@@ -180,7 +180,7 @@ export const misc: Messages['misc'] = {
       common: {
         name: 'Waldbiene',
         about: 'Sammelt Nektar von den Blüten und bringt ihn in den Stock.',
-        hint: 'Lebt von Anfang an in der Imkerei.',
+        hint: 'Kommt mit dem ersten Bienenstock. Baue einen Stock.',
       },
       golden: {
         name: 'Goldbiene',

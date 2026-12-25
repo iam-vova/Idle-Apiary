@@ -180,7 +180,7 @@ export const misc: Messages['misc'] = {
       common: {
         name: 'Ape del bosco',
         about: 'Raccoglie il nettare dai fiori e lo porta all’alveare.',
-        hint: 'Vive nell’apiario fin dall’inizio.',
+        hint: 'Arriva con il primo alveare. Costruisci un alveare.',
       },
       golden: {
         name: 'Ape dorata',

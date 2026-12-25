@@ -180,7 +180,7 @@ export const misc: Messages['misc'] = {
       common: {
         name: 'Forest bee',
         about: 'Gathers nectar from flowers and carries it to the hive.',
-        hint: 'Lives at the apiary from the very start.',
+        hint: 'Arrives with the first hive. Build a hive.',
       },
       golden: {
         name: 'Golden bee',

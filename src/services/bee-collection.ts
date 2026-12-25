@@ -2,28 +2,31 @@
  * «Книга пасеки»: какие виды пчёл найдены. Общая для всех историй и отдельно от сохранения фермы — переживает
  * «Сбросить прогресс» и новые прохождения; ключ `idle-apiary.*` уходит в облако площадки вместе с остальными.
  * seen — какие находки игрок уже посмотрел в книге: остальные подсвечены как новые.
+ * Лесная пчела открывается с первым ульем. В записях без v (до версии 2) она была у всех с начала — там она
+ * остаётся найденной и уже просмотренной.
  */
 const KEY = 'idle-apiary.collection'
 import type { BeeKind } from '../view-models/bee-book'
 
 export type { BeeKind }
 /** honey — сорта мёда, которые пасека уже варила (в любом прохождении). */
-type Collection = { bees: BeeKind[]; seen: BeeKind[]; honey: string[]; candles: number }
+type Collection = { v: 2; bees: BeeKind[]; seen: BeeKind[]; honey: string[]; candles: number }
 
 export function loadCollection(): Collection {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Collection> | null
     const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is BeeKind => typeof x === 'string') : [])
-    // обычная пчела есть у всех с самого начала
     const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+    const old: BeeKind[] = raw && raw.v !== 2 ? ['common'] : []
     return {
-      bees: [...new Set<BeeKind>(['common', ...list(raw?.bees)])],
-      seen: list(raw?.seen),
+      v: 2,
+      bees: [...new Set<BeeKind>([...old, ...list(raw?.bees)])],
+      seen: [...new Set<BeeKind>([...old, ...list(raw?.seen)])],
       honey: strings(raw?.honey),
       candles: typeof raw?.candles === 'number' && raw.candles > 0 ? raw.candles : 0,
     }
   } catch {
-    return { bees: ['common'], seen: [], honey: [], candles: 0 }
+    return { v: 2, bees: [], seen: [], honey: [], candles: 0 }
   }
 }
 

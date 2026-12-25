@@ -180,7 +180,7 @@ export const misc: Messages['misc'] = {
       common: {
         name: 'Abeille des bois',
         about: 'Butine le nectar des fleurs et le rapporte à la ruche.',
-        hint: 'Vit au rucher depuis le tout début.',
+        hint: 'Arrive avec la première ruche. Construisez une ruche.',
       },
       golden: {
         name: 'Abeille dorée',

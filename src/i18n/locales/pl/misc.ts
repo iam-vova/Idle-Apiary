@@ -180,7 +180,7 @@ export const misc: Messages['misc'] = {
       common: {
         name: 'Pszczoła leśna',
         about: 'Zbiera nektar z kwiatów i zanosi go do ula.',
-        hint: 'Mieszka w pasiece od samego początku.',
+        hint: 'Przylatuje z pierwszym ulem. Zbuduj ul.',
       },
       golden: {
         name: 'Złota pszczoła',

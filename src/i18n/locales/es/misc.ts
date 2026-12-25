@@ -180,7 +180,7 @@ export const misc: Messages['misc'] = {
       common: {
         name: 'Abeja del bosque',
         about: 'Recoge néctar de las flores y lo lleva a la colmena.',
-        hint: 'Vive en el colmenar desde el principio.',
+        hint: 'Llega con la primera colmena. Construye una colmena.',
       },
       golden: {
         name: 'Abeja dorada',

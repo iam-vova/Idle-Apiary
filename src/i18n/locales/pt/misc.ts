@@ -180,7 +180,7 @@ export const misc: Messages['misc'] = {
       common: {
         name: 'Abelha da floresta',
         about: 'Recolhe néctar das flores e leva-o para a colmeia.',
-        hint: 'Vive no apiário desde o início.',
+        hint: 'Chega com a primeira colmeia. Construa uma colmeia.',
       },
       golden: {
         name: 'Abelha dourada',

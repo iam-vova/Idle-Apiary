@@ -42,7 +42,7 @@ export function bookCells(found: readonly BeeKind[], seen: readonly BeeKind[]): 
   return BOOK_BEES.map((kind) => ({
     kind,
     found: !!kind && found.includes(kind),
-    fresh: !!kind && kind !== 'common' && found.includes(kind) && !seen.includes(kind),
+    fresh: !!kind && found.includes(kind) && !seen.includes(kind),
   }))
 }
 

@@ -180,7 +180,7 @@ export const misc: Messages['misc'] = {
       common: {
         name: 'Orman arısı',
         about: 'Çiçeklerden nektar toplar ve kovana taşır.',
-        hint: 'Arılıkta en baştan beri yaşar.',
+        hint: 'İlk kovanla gelir. Bir kovan kur.',
       },
       golden: {
         name: 'Altın arı',

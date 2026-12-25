@@ -28,7 +28,7 @@ describe('книга пасеки', () => {
     expect(dewReady([{ water: 5 }, { water: 3 }, { water: 1 }])).toBe(true)
   })
   it('соты: найденные цветные, новая находка подсвечена, все восемь мест заняты видами', () => {
-    const cells = bookCells(['common', 'golden', 'wax'], ['golden'])
+    const cells = bookCells(['common', 'golden', 'wax'], ['common', 'golden'])
     expect(cells).toHaveLength(8)
     expect(cells.filter((c) => c.found).map((c) => c.kind)).toEqual(['common', 'wax', 'golden'])
     expect(cells.every((c) => c.kind)).toBe(true)
