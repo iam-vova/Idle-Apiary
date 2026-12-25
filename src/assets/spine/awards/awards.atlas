@@ -1,0 +1,174 @@
+awards.webp
+size: 2688,2032
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+keeper-dance/art
+  bounds: 4,4,395,480
+statue-done/art
+  bounds: 405,4,411,463
+wish-well/art
+  bounds: 822,4,414,458
+statue-done-locked/art
+  bounds: 1242,4,422,444
+jar-done/art
+  bounds: 1670,4,431,437
+automation/art
+  bounds: 2107,4,468,432
+full-hive/art
+  bounds: 4,490,335,424
+book-check/art
+  bounds: 345,490,400,416
+flower-paradise/art
+  bounds: 751,490,468,410
+trophy/art
+  bounds: 1225,490,442,408
+bee-tab/art
+  bounds: 1673,490,404,408
+honey-tab/art
+  bounds: 2083,490,385,398
+lucky-day/art
+  bounds: 4,920,469,397
+honey-tycoon/art
+  bounds: 479,920,456,397
+comb-first/art
+  bounds: 941,920,407,392
+flower-tab/art
+  bounds: 1354,920,402,385
+cat-ten/art
+  bounds: 1762,920,411,378
+cat-first/art
+  bounds: 2179,920,433,372
+icon-visitors/art
+  bounds: 4,1323,426,370
+all-stories/art
+  bounds: 436,1323,395,363
+apiary-done/art
+  bounds: 837,1323,480,362
+jar-sprint/art
+  bounds: 1323,1323,424,349
+swarm-first/art
+  bounds: 1753,1323,360,326
+first-honey/art
+  bounds: 2119,1323,442,310
+swarm-first/flier3
+  bounds: 4,1699,215,191
+honey-tycoon/shine2
+  bounds: 225,1699,127,187
+fx/star
+  bounds: 358,1699,180,180
+book-check/shine0
+  bounds: 544,1699,121,179
+statue-done/shine1
+  bounds: 671,1699,125,174
+jar-done/shine1
+  bounds: 802,1699,117,173
+honey-tab/shine1
+  bounds: 925,1699,117,173
+bee-tab/shine0
+  bounds: 1048,1699,117,172
+trophy/shine0
+  bounds: 1171,1699,106,161
+flower-paradise/shine0
+  bounds: 1283,1699,102,160
+trophy/shine1
+  bounds: 1391,1699,107,159
+jar-done/shine0
+  bounds: 1504,1699,105,155
+flower-paradise/shine2
+  bounds: 1615,1699,112,154
+fx/light
+  bounds: 1733,1699,120,150
+flower-paradise/shine1
+  bounds: 1859,1699,101,149
+comb-first/shine0
+  bounds: 1966,1699,101,149
+honey-tab/shine2
+  bounds: 2073,1699,99,147
+all-stories/shine1
+  bounds: 2178,1699,101,146
+honey-tab/shine0
+  bounds: 2285,1699,97,145
+swarm-first/flier1
+  bounds: 2388,1699,130,136
+first-honey/drop
+  bounds: 2524,1699,95,133
+all-stories/shine2
+  bounds: 2567,1323,89,133
+honey-tycoon/shine1
+  bounds: 2474,490,93,131
+jar-done/shine2
+  bounds: 2573,490,87,129
+cat-first/shine0
+  bounds: 2581,4,87,127
+swarm-first/flier0
+  bounds: 4,1896,178,126
+all-stories/shine0
+  bounds: 188,1896,100,126
+apiary-done/shine0
+  bounds: 294,1896,85,125
+first-honey/shine0
+  bounds: 385,1896,83,123
+trophy/shine2
+  bounds: 474,1896,83,123
+lucky-day/shine0
+  bounds: 563,1896,81,120
+honey-tycoon/shine0
+  bounds: 650,1896,81,119
+flower-tab/shine0
+  bounds: 737,1896,81,119
+wish-well/bucket
+  bounds: 824,1896,104,112
+statue-done/shine0
+  bounds: 934,1896,61,110
+lucky-day/flier0
+  bounds: 1001,1896,115,109
+swarm-first/flier2
+  bounds: 1122,1896,108,104
+statue-done/shine2
+  bounds: 1236,1896,84,104
+comb-first/shine1
+  bounds: 1326,1896,69,103
+wish-well/shine0
+  bounds: 1401,1896,69,103
+fx/note
+  bounds: 1476,1896,96,96
+icon-visitors/shine0
+  bounds: 1578,1896,59,89
+full-hive/beeL
+  bounds: 1643,1896,98,88
+statue-done-locked/shine0
+  bounds: 1747,1896,59,87
+cat-first/feel1
+  bounds: 1812,1896,69,86
+cat-ten/shine0
+  bounds: 1887,1896,55,83
+lucky-day/flier1
+  bounds: 1948,1896,91,82
+full-hive/beeR
+  bounds: 2045,1896,85,81
+cat-first/feel0
+  bounds: 2136,1896,85,78
+cat-ten/feel0
+  bounds: 2227,1896,53,74
+comb-first/shine2
+  bounds: 2286,1896,51,67
+jar-sprint/hand
+  bounds: 2343,1896,68,65
+cat-ten/feel1
+  bounds: 2417,1896,61,58
+apiary-done/flag1
+  bounds: 2484,1896,43,43
+apiary-done/flag2
+  bounds: 2533,1896,43,39
+apiary-done/flag3
+  bounds: 2582,1896,43,39
+apiary-done/flag4
+  bounds: 2631,1896,43,39
+apiary-done/flag0
+  bounds: 2625,1699,40,38
+apiary-done/flag5
+  bounds: 2618,920,40,36
+automation/gear
+  bounds: 2680,1896,3,1

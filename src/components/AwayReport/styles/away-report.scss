@@ -26,19 +26,23 @@
   &__hero {
     position: relative;
     // улей чуть левее, справа от него — пчела
-    padding-right: 70px;
+    padding-right: 84px;
   }
   &__bee {
     position: absolute;
-    right: -12px;
-    top: -8px;
-    width: 100px;
-    height: 94px;
+    right: -18px;
+    top: 0;
+    width: 120px;
+    height: 112px;
   }
   &__art {
-    height: 110px;
-    width: auto;
-    filter: drop-shadow(0 6px 8px rgb(60 30 0 / 30%));
+    width: 150px;
+    height: 150px;
+    margin: -14px 0 -10px;
+  }
+  &__icon {
+    width: 40px;
+    height: 40px;
   }
   &__title {
     margin: 0;
@@ -59,10 +63,6 @@
       background: rgb(255 255 255 / 70%);
       border: 2px solid #e2c58a;
       border-radius: 14px;
-    }
-    .game-icon {
-      width: 30px;
-      height: 30px;
     }
     dd {
       margin: 0;

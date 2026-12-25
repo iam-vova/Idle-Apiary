@@ -17,6 +17,8 @@ import { VARIETIES } from '../../game/model/config'
 import { formatNumber, type MessageKey } from '../../i18n'
 import candleUrl from '../../assets/wax-casting/candle.webp'
 import BookBee from '../BookBee/BookBee.vue'
+import SpineArt from '../SpineArt/SpineArt.vue'
+import { awardsPage, hasAwardRig, loadAward } from '../../rendering/spine/awards'
 
 /**
  * «Книга пасеки» — зелёный гербарий: на широком экране разворот (записи раздела слева, выбранная справа), на узком —
@@ -84,7 +86,7 @@ const Art: FunctionalComponent<{ id?: string; src?: string; extra?: string }> = 
 
 // --- Записи ---
 const TABS: { id: BookTab; icon: string }[] = [
-  { id: 'bees', icon: 'bee0' },
+  { id: 'bees', icon: 'bee-tab' },
   { id: 'flowers', icon: 'flower-tab' },
   { id: 'honey', icon: 'honey-tab' },
   { id: 'visitors', icon: 'icon-visitors' },
@@ -108,30 +110,6 @@ const VARIETY_BEE = [0, 2, 3]
 const GUESTS = ['cat', 'swarm', 'comb'] as const
 const STORIES = ['apiary', 'jar', 'statue'] as const
 const STATUE_AWARD = ACHIEVEMENTS.find((a) => a.id === 'statue-done')!
-/** Большая картинка достижения; без неё — значок в круглой рамке. */
-const AWARD_HERO: Record<string, string> = {
-  'first-honey': 'meadow',
-  'full-hive': 'hive',
-  'flower-paradise': 'bouquet',
-  'honey-tycoon': 'treasure',
-  'apiary-done': 'fair',
-  'jar-done': 'final-jar',
-  'statue-done': 'final-statue',
-  'jar-sprint': 'timed',
-  'cat-first': 'cat',
-  'cat-ten': 'cat',
-  'swarm-first': 'swarm',
-  'comb-first': 'comb',
-  'lucky-day': 'lucky',
-  'all-stories': 'trio',
-}
-const CLUSTERS: Record<string, string[]> = {
-  bouquet: FLOWER_ART,
-  treasure: ['coin', 'meadow', 'coin'],
-  lucky: ['swarm', 'cat', 'comb'],
-  trio: ['final-jar', 'fair', 'final-statue'],
-  timed: ['final-jar', 'clock'],
-}
 /** Лучшее время истории — для достижений за прохождение. */
 const RECORD_OF: Record<string, (typeof STORIES)[number]> = {
   'apiary-done': 'apiary',
@@ -173,6 +151,8 @@ interface Page {
     unknown?: boolean
     /** Живая пчела (скин Spine) поверх картинки. */
     live?: string
+    /** Живой значок достижения (скелет Spine) поверх картинки. */
+    award?: string
   }
   meta?: string
   text: string
@@ -241,6 +221,15 @@ const picked = ref<Record<BookTab, number>>({
     ACHIEVEMENTS.findIndex((a) => !won(a.id)),
   ),
 })
+/** Живой значок какого достижения уже нарисован (картинку под ним можно прятать). */
+const awardReady = ref<string | null>(null)
+const awardLoaders = new Map<string, () => ReturnType<typeof loadAward>>()
+/** Один и тот же загрузчик на значок: SpineArt перезагружается только при смене достижения. */
+function awardLoader(id: string) {
+  let f = awardLoaders.get(id)
+  if (!f) awardLoaders.set(id, (f = () => loadAward(id)))
+  return f
+}
 /** Живая пчела загрузилась: картинку под ней можно прятать. */
 const liveReady = ref(false)
 /** Радость (happy) — только у только что найденной пчелы, один раз за открытие книги. */
@@ -348,12 +337,16 @@ function awardPage(i: number): Page {
   const a = ACHIEVEMENTS[i]!,
     earned = won(a.id),
     // статуя под покрывалом, пока её не открыли
-    big = a.id === 'statue-done' && !earned ? undefined : AWARD_HERO[a.id]
+    rig = earned ? a.id : a.id === 'statue-done' ? 'statue-done-locked' : undefined
   const p = earned ? undefined : props.progress?.[a.id]
   const best = earned && RECORD_OF[a.id] ? records[RECORD_OF[a.id]!]?.bestMs : undefined
   return {
     title: a.title,
-    hero: big ? { art: big, glint: earned } : { src: achievementIcon(a, earned), still: true, glint: earned },
+    // полученное — живой значок; закрытое — тихий значок в рамке (статуя — под покрывалом, тоже живая)
+    hero:
+      rig && hasAwardRig(rig)
+        ? { src: achievementIcon(a, earned), award: rig, glint: earned }
+        : { src: achievementIcon(a, earned), still: true },
     text: `${a.text}.`,
     steps: p
       ? { kind: 'progress', now: p.now, goal: p.goal }
@@ -440,7 +433,7 @@ function fit() {
 /** Заголовки и подписи уменьшаются, пока не влезут в своё место (длинные названия на других языках). */
 const FIT: [string, number, number][] = [
   ['h1', 50, 31],
-  ['h2', 46, 30],
+  ['h2', 46, 26],
   ['.bee-book__copy', 28, 20],
   ['.bee-book__status', 25, 18],
   ['.bee-book__step-label', 21, 16],
@@ -662,22 +655,23 @@ onBeforeUnmount(() => {
             <Art id="book-sparkle" extra="bee-book__glow bee-book__glow--three" />
           </template>
           <div class="bee-book__object">
-            <div
-              v-if="page.hero.art && CLUSTERS[page.hero.art]"
-              class="bee-book__cluster"
-              :class="`bee-book__cluster--${page.hero.art}`"
-            >
-              <Art v-for="(id, k) in CLUSTERS[page.hero.art]" :key="k" :id="id" />
-            </div>
             <Art
-              v-else
-              v-show="!(page.hero.live && liveReady)"
+              v-show="!(page.hero.live && liveReady) && !(page.hero.award && awardReady === page.hero.award)"
               :id="page.hero.art"
               :src="page.hero.src"
               extra="bee-book__specimen"
             />
             <div v-if="page.hero.live" v-show="liveReady" class="bee-book__live">
               <BookBee :skin="page.hero.live" :intro="freshShown ? undefined : 'happy'" @ready="liveReady = true" />
+            </div>
+            <div v-if="page.hero.award" v-show="awardReady === page.hero.award" class="bee-book__award">
+              <SpineArt
+                :key="page.hero.award"
+                :load="awardLoader(page.hero.award)"
+                :page="awardsPage"
+                tap="tap"
+                @ready="awardReady = page.hero.award ?? null"
+              />
             </div>
           </div>
           <Art v-if="page.hero.unknown" id="lock" extra="bee-book__biglock" />
