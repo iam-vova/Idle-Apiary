@@ -1,10 +1,11 @@
-# Каждый пуш в main: тесты, сборка и выкладка на GitHub Pages.
+# Пуш в ветку релиза release/1.0: тесты, сборка и выкладка на GitHub Pages. main не выкладывается.
+# Выложить вручную: Actions → Deploy to GitHub Pages → Run workflow.
 # В настройках репозитория: Settings → Pages → Source: GitHub Actions.
 name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [release/1.0]
   workflow_dispatch:
 
 permissions:
