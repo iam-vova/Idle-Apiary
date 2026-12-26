@@ -151,9 +151,17 @@
       left: -34px;
       height: 100%;
       clip-path: inset(0 0 0 36px);
+      transform-origin: left center;
+      transition: transform 0.18s;
     }
+    // наведение: выдвигается только сама закладка, предмет на ней едет следом, не растягиваясь
     &:hover {
-      transform: scaleX(1.06);
+      .bee-book__frame {
+        transform: scaleX(1.06);
+      }
+      .bee-book__thumb {
+        transform: translateX(5px);
+      }
     }
     &:active {
       transform: scale(0.975);
@@ -187,7 +195,8 @@
       height: 92px;
     }
   }
-  &__tab--now .bee-book__thumb {
+  &__tab--now .bee-book__thumb,
+  &__tab--now:hover .bee-book__thumb {
     transform: translateX(5px) scale(1.04);
   }
   // --- Левая страница ---
