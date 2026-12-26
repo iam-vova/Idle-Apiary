@@ -47,9 +47,11 @@ export function useAudioControls() {
   const onVisibility = () => suspendAudio(document.visibilityState === 'hidden')
 
   // На iOS звук после прерывания (звонок, другое приложение) возобновляется только внутри жеста игрока:
-  // каждое касание будит приостановленный звук, а не только первое.
-  window.addEventListener('pointerdown', start)
-  window.addEventListener('touchend', start)
+  // каждое касание будит приостановленный звук, а не только первое. Слушаем на погружении (capture): карта,
+  // заставка и перетаскивание панелей гасят всплытие pointerdown, и после перезагрузки первый клик по ним
+  // не включал звук. Клавиша — тоже жест (игра с клавиатуры).
+  const gestures = ['pointerdown', 'touchend', 'keydown'] as const
+  for (const name of gestures) window.addEventListener(name, start, true)
   document.addEventListener('visibilitychange', onVisibility)
   // в iframe портала visibilitychange приходит не всегда: возврат фокуса и страница из кэша тоже будят звук
   window.addEventListener('focus', onVisibility)
@@ -57,8 +59,7 @@ export function useAudioControls() {
   onBeforeUnmount(() => {
     window.removeEventListener('focus', onVisibility)
     window.removeEventListener('pageshow', onVisibility)
-    window.removeEventListener('pointerdown', start)
-    window.removeEventListener('touchend', start)
+    for (const name of gestures) window.removeEventListener(name, start, true)
     document.removeEventListener('visibilitychange', onVisibility)
   })
   return { soundOn, musicOn, soundVolume, musicVolume, toggleMusic, toggleSound, changeVolume }
