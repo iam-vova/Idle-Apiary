@@ -50,6 +50,17 @@ describe('пасечник', () => {
     expect([...seen]).toEqual(expect.arrayContaining(['walk', 'idle', 'carry']))
     expect(visited).toBe(true)
   })
+  it('танец с клипом: лицом к камере один раз целиком, повторное нажатие не перезапускает', () => {
+    const dancer = { ...meta, animations: { ...meta.animations, dance: { ...clip(90, 30, false), dirs: ['S'] } } }
+    const keeper = createKeeper(graph, { x: 0, y: 0 }, dancer, { spots: () => [], random: () => 0.5 })
+    expect(keeper.dance(3)).toBe(true)
+    keeper.update(1)
+    expect(keeper.dance(3)).toBe(true)
+    keeper.update(1)
+    expect(keeper.pose()).toMatchObject({ anim: 'dance', row: 0, time: 2 })
+    keeper.update(1.1)
+    expect(keeper.pose().anim).not.toBe('dance')
+  })
   it('шаг клипа подогнан под скорость', () => {
     const slow = { ...meta, walk_speed: 0.5 }
     const keeper = createKeeper(graph, { x: 0, y: 0 }, slow, { scale: 2 })

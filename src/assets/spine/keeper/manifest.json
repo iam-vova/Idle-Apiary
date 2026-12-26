@@ -176,6 +176,10 @@
   "wave-NE": {
    "duration": 3,
    "loop": false
+  },
+  "dance-S": {
+   "duration": 3,
+   "loop": false
   }
  }
 }

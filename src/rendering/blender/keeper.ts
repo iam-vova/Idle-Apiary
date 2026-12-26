@@ -1,7 +1,7 @@
 /** Пасечник на карте: ходит по дорожкам, осматривает постройки, носит мёд и бродит без дела. Только картинка — на игру не влияет. */
 import { t as translate } from '../../i18n'
 
-export type KeeperAnim = 'idle' | 'walk' | 'carry' | 'wave' | 'parcel' | 'sit'
+export type KeeperAnim = 'idle' | 'walk' | 'carry' | 'wave' | 'parcel' | 'sit' | 'dance'
 export interface KeeperClip {
   frames: number
   fps: number
@@ -15,7 +15,12 @@ export interface KeeperMeta {
   /** Направления по экрану: E, SE, S, SW, W, NW, N, NE. */
   rows: string[]
   /** parcel — посылка покупателю вместо ящика, sit — сидит на лавке; в старых комплектах их нет. */
-  animations: Record<Exclude<KeeperAnim, 'parcel' | 'sit'>, KeeperClip> & { parcel?: KeeperClip; sit?: KeeperClip }
+  animations: Record<Exclude<KeeperAnim, 'parcel' | 'sit' | 'dance'>, KeeperClip> & {
+    parcel?: KeeperClip
+    sit?: KeeperClip
+    /** «Медовый танец» на месте, лицом к камере (dance-S). */
+    dance?: KeeperClip
+  }
 }
 export interface Ground {
   x: number
@@ -528,9 +533,16 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
       }
       if (dt <= 0) return
       if (dancing > 0) {
-        // танец: кружится по всем восьми направлениям и машет; путь и дело продолжатся после
         dancing -= dt
         animTime += dt
+        // «Медовый танец» (dance-S): лицом к камере, присед, махи ногами и прыжок на месте
+        if (meta.animations.dance) {
+          direction = 2
+          anim = 'dance'
+          if (dancing <= 0) play('idle')
+          return
+        }
+        // без клипа танца — кружится по всем восьми направлениям и машет; путь и дело продолжатся после
         direction = Math.floor(dancing * 5) % 8
         const wave = meta.animations.wave
         if (anim !== 'wave' || animTime >= wave.frames / wave.fps) {
@@ -626,7 +638,14 @@ export function createKeeper(startGraph: PathGraph, home: Ground, meta: KeeperMe
     /** Пасхалка: станцевать seconds секунд. Не с ношей в руках и не на лавке. */
     dance(seconds: number) {
       if (phase === 'carry' || phase === 'hold' || phase === 'sit' || phase === 'settle') return false
-      dancing = seconds
+      const clip = meta.animations.dance
+      // клип танца играется целиком один раз; повторное нажатие во время танца его не перезапускает
+      if (clip) {
+        if (dancing > 0) return true
+        anim = 'dance'
+        animTime = 0
+        dancing = clip.frames / clip.fps
+      } else dancing = seconds
       return true
     },
     /** Праздник: если стоит без дела — поворачивается к камере и машет. */
@@ -703,7 +722,8 @@ export function keeperMeta(spine: KeeperSpine, scale: number): KeeperMeta {
     return c
   }
   const parcel = clip('parcel'),
-    sit = clip('sit')
+    sit = clip('sit'),
+    dance = clip('dance')
   return {
     walk_speed: spine.strideMeters / scale,
     rows: spine.skins,
@@ -714,6 +734,7 @@ export function keeperMeta(spine: KeeperSpine, scale: number): KeeperMeta {
       wave: need('wave'),
       ...(parcel ? { parcel } : {}),
       ...(sit ? { sit } : {}),
+      ...(dance ? { dance } : {}),
     },
   }
 }
