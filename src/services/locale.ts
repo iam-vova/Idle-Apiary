@@ -31,23 +31,23 @@ function platformLocales(): string[] {
   return result
 }
 
-function applyLocale(locale: Locale) {
-  setLocale(locale)
+async function applyLocale(locale: Locale) {
+  await setLocale(locale)
   if (typeof document === 'undefined') return
   document.documentElement.lang = locale
   document.title = t('hud.loading.title')
 }
 
-/** Выбирает язык при запуске: сохранённый выбор → язык платформы → браузер. */
-export function initLocale(): Locale {
+/** Выбирает язык при запуске: сохранённый выбор → язык платформы → браузер. Готово — когда словарь загружен. */
+export async function initLocale(): Promise<Locale> {
   const locale = savedLocale() ?? resolveLocale(platformLocales())
-  applyLocale(locale)
+  await applyLocale(locale)
   return locale
 }
 
 /** Язык платформы стал известен позже (SDK CrazyGames): применяется, если игрок не выбирал язык сам. */
 export function refreshPlatformLocale() {
-  if (!savedLocale()) applyLocale(resolveLocale(platformLocales()))
+  if (!savedLocale()) void applyLocale(resolveLocale(platformLocales()))
 }
 
 /** Явный выбор игрока: запоминается между запусками. */
@@ -57,5 +57,5 @@ export function chooseLocale(locale: Locale) {
   } catch {
     // хранилище недоступно — язык всё равно сменится до перезагрузки
   }
-  applyLocale(locale)
+  void applyLocale(locale)
 }

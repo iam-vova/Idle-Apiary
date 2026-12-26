@@ -3,6 +3,7 @@ import {
   formatNumber,
   getLocale,
   LOCALES,
+  loadLocale,
   messageKeys,
   onLocaleChange,
   resolveLocale,
@@ -41,8 +42,8 @@ describe('i18n', () => {
     expect(t('units.jars', { count: 1200 })).toBe('1,200 jars')
   })
 
-  it('склоняет по-польски', () => {
-    setLocale('pl')
+  it('склоняет по-польски', async () => {
+    await setLocale('pl')
     expect(t('units.jars', { count: 1 })).toBe('1 słoik')
     expect(t('units.jars', { count: 3 })).toBe('3 słoiki')
     expect(t('units.jars', { count: 5 })).toBe('5 słoików')
@@ -83,7 +84,17 @@ describe('i18n', () => {
     expect(reads).toBeGreaterThan(0)
   })
 
-  it('словари содержат одинаковые ключи', () => {
+  it('словари содержат одинаковые ключи', async () => {
+    await Promise.all(LOCALES.map(loadLocale))
     for (const locale of LOCALES) expect(messageKeys(locale), locale).toEqual(messageKeys('ru'))
+  })
+
+  it('язык, который ещё грузится, применяется после загрузки; выбранный позже — главнее', async () => {
+    const slow = setLocale('tr')
+    await setLocale('en')
+    await slow
+    expect(getLocale()).toBe('en')
+    await setLocale('de')
+    expect(t('settings.title')).not.toBe('Настройки')
   })
 })

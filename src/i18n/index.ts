@@ -1,12 +1,5 @@
-import { de } from './de'
 import { en } from './en'
-import { es } from './es'
-import { fr } from './fr'
-import { it } from './it'
-import { pl } from './pl'
-import { pt } from './pt'
 import { ru, type MessageKey } from './ru'
-import { tr } from './tr'
 import { LOCALES, type Locale, type MessageTree, type MessageValue, type Params, type PluralForms } from './types'
 
 export { LOCALES, type Locale, type MessageKey, type Params }
@@ -24,16 +17,35 @@ export const LOCALE_NAMES: Record<Locale, string> = {
   it: 'Italiano',
 }
 
-const dictionaries: Record<Locale, MessageTree> = {
+/**
+ * Русский (исходный) и английский (запасной для всех) — в основном коде; остальные языки грузятся отдельными
+ * кусочками, только тот, что выбран: так первая загрузка игры легче на семь словарей.
+ */
+const dictionaries: Partial<Record<Locale, MessageTree>> = {
   ru: ru as unknown as MessageTree,
   en: en as unknown as MessageTree,
-  es: es as unknown as MessageTree,
-  de: de as unknown as MessageTree,
-  fr: fr as unknown as MessageTree,
-  pt: pt as unknown as MessageTree,
-  tr: tr as unknown as MessageTree,
-  pl: pl as unknown as MessageTree,
-  it: it as unknown as MessageTree,
+}
+const loaders: Partial<Record<Locale, () => Promise<unknown>>> = {
+  es: () => import('./es').then((m) => m.es),
+  de: () => import('./de').then((m) => m.de),
+  fr: () => import('./fr').then((m) => m.fr),
+  pt: () => import('./pt').then((m) => m.pt),
+  tr: () => import('./tr').then((m) => m.tr),
+  pl: () => import('./pl').then((m) => m.pl),
+  it: () => import('./it').then((m) => m.it),
+}
+const loading = new Map<Locale, Promise<void>>()
+/** Загрузить словарь языка (повторный вызов ничего не делает). */
+export function loadLocale(locale: Locale): Promise<void> {
+  if (dictionaries[locale]) return Promise.resolve()
+  let p = loading.get(locale)
+  if (!p) {
+    p = loaders[locale]!().then((tree) => {
+      dictionaries[locale] = tree as MessageTree
+    })
+    loading.set(locale, p)
+  }
+  return p
 }
 const fallbacks: Record<Locale, Locale[]> = {
   ru: ['ru', 'en'],
@@ -72,10 +84,24 @@ export function getLocale(): Locale {
   return current
 }
 
-export function setLocale(locale: Locale) {
-  if (locale === current) return
-  current = locale
-  for (const fn of listeners) fn(locale)
+/** Последний запрошенный язык: пока словарь грузится, могли выбрать другой. */
+let wanted: Locale = 'ru'
+/**
+ * Сменить язык. Словарь уже есть — сразу; нет — после загрузки (до того игра говорит на прежнем языке).
+ * Обещание выполняется, когда язык применён.
+ */
+export function setLocale(locale: Locale): Promise<void> {
+  wanted = locale
+  const apply = () => {
+    if (wanted !== locale || locale === current) return
+    current = locale
+    for (const fn of listeners) fn(locale)
+  }
+  if (dictionaries[locale]) {
+    apply()
+    return Promise.resolve()
+  }
+  return loadLocale(locale).then(apply, () => undefined)
 }
 
 export function onLocaleChange(fn: (locale: Locale) => void): () => void {
@@ -146,7 +172,9 @@ function interpolate(text: string, params: Params | undefined): string {
 export function t(key: MessageKey, params?: Params): string {
   const locale = getLocale()
   for (const candidate of fallbacks[locale]) {
-    const value = lookup(dictionaries[candidate], key)
+    const tree = dictionaries[candidate]
+    if (!tree) continue
+    const value = lookup(tree, key)
     if (value === undefined) continue
     const text = typeof value === 'string' ? value : pluralForm(candidate, value, Number(params?.count ?? 0))
     return interpolate(text, params)
@@ -154,7 +182,7 @@ export function t(key: MessageKey, params?: Params): string {
   return key
 }
 
-/** Все ключи-листья словаря — для проверки полноты переводов. */
+/** Все ключи-листья словаря — для проверки полноты переводов (словарь языка должен быть загружен). */
 export function messageKeys(locale: Locale): string[] {
   const keys: string[] = []
   const walk = (tree: MessageTree, prefix: string) => {
@@ -164,6 +192,6 @@ export function messageKeys(locale: Locale): string[] {
       else walk(node as MessageTree, path)
     }
   }
-  walk(dictionaries[locale], '')
+  walk(dictionaries[locale] ?? {}, '')
   return keys.sort()
 }
