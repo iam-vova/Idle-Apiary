@@ -46,4 +46,18 @@ describe('звук после скрытия вкладки', () => {
     await vi.advanceTimersByTimeAsync(1000)
     expect(ctx.state).toBe('running')
   })
+
+  it('зависший resume (Safari во время прерывания) не оставляет без звука навсегда', async () => {
+    vi.useFakeTimers()
+    const sfx = await import('./sfx')
+    const ctx = sfx.audioGraph()!.ctx as unknown as FakeContext
+    const resume = ctx.resume
+    ctx.resume = () => new Promise(() => {}) // первый resume так и не закончится
+    ctx.state = 'interrupted'
+    ctx.onstatechange?.()
+    await vi.advanceTimersByTimeAsync(500)
+    ctx.resume = resume // прерывание кончилось
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(ctx.state).toBe('running')
+  })
 })

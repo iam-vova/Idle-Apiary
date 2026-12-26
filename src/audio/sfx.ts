@@ -138,6 +138,13 @@ export function unlockAudio() {
     // Браузер сам останавливает звук: Safari при прерывании («interrupted» — другое приложение, наушники, сон),
     // Chrome — при смене устройства вывода. Как только контекст встал, а вкладка видна, будим его снова.
     ctx.onstatechange = () => sync()
+    // сторож: если браузер так и не разбудил звук (resume завис, событие не пришло, повторы кончились) —
+    // раз в 2 с пробуем снова, пока вкладка видна
+    setInterval(() => {
+      if (!ctx || hidden || ctx.state === 'running') return
+      retries = 0
+      sync()
+    }, 2000)
   }
   retries = 0
   sync()
@@ -149,6 +156,8 @@ let hidden = false
 let switching = false
 /** Повторы подряд без успеха: браузер может не отпускать звук до жеста — тогда ждём клика или смены вкладки. */
 let retries = 0
+/** Номер перехода suspend/resume: зависший старый не сбрасывает флаг нового. */
+let attempts = 0
 /**
  * Приводит контекст к нужному состоянию: работает, пока вкладка видна, и стоит в скрытой. Раньше сравнивали только
  * с «suspended»: быстрое переключение вкладок (suspend ещё не закончился, а вкладка уже видна) и состояние
@@ -162,9 +171,19 @@ function sync() {
     return
   }
   switching = true
+  // Safari может не завершать resume() у прерванного контекста, пока прерывание не кончится: без отсечки переход
+  // «висит» вечно, и звук не возвращается до перезагрузки
+  const attempt = ++attempts
+  const stuck = setTimeout(() => {
+    if (attempt !== attempts) return
+    switching = false
+    sync()
+  }, 1500)
   void (hidden ? ctx.suspend() : ctx.resume())
     .catch(() => {})
     .finally(() => {
+      clearTimeout(stuck)
+      if (attempt !== attempts) return
       switching = false
       // за время перехода вкладку могли снова показать или скрыть
       if (ctx && (ctx.state === 'running') === hidden && retries++ < 5) setTimeout(sync, 200)
