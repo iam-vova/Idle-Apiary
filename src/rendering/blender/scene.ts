@@ -2540,7 +2540,11 @@ export async function createBlenderScene(
     zoom = target.scale / fit
     clampCamera()
   }
+  let covered = false,
+    /** Один кадр под закрытым окном: после смены размера холст пустой, иначе за книгой было бы чёрное. */
+    coverPaint = false
   function resize() {
+    coverPaint = true
     width = host.clientWidth
     height = host.clientHeight
     const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
@@ -2873,10 +2877,12 @@ export async function createBlenderScene(
   function paint(now: number) {
     if (disposed) return
     raf = requestAnimationFrame(paint)
-    if (document.hidden) {
+    // карту закрыло полноэкранное окно (книга): последний кадр остаётся, новые не рисуем — экономия памяти и GPU
+    if (document.hidden || (covered && !coverPaint)) {
       previous = null
       return
     }
+    coverPaint = false
     const cpuStarted = performance.now()
     const dt = previous === null ? 0 : Math.max(0, (now - previous) / 1000)
     previous = now
@@ -3113,6 +3119,10 @@ export async function createBlenderScene(
   }
   raf = requestAnimationFrame(paint)
   return {
+    /** Полноэкранное окно поверх карты (книга): пока оно открыто, карта не перерисовывается. */
+    setCovered(on: boolean) {
+      covered = on
+    },
     setOptions(next: SceneOptions) {
       options = { ...next }
       previous = null

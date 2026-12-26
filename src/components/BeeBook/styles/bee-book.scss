@@ -10,8 +10,8 @@
     800 24px/1.2 Nunito,
     system-ui,
     sans-serif;
-  background: radial-gradient(ellipse, rgb(26 40 14 / 50%) 30%, rgb(12 26 4 / 80%));
-  backdrop-filter: blur(4px);
+  // без backdrop-filter: размытие всего экрана поверх холстов карты съедало память Safari на iPhone, страница падала
+  background: radial-gradient(ellipse, rgb(26 40 14 / 62%) 30%, rgb(12 26 4 / 86%));
   user-select: none;
   animation: bee-book-in 0.25s ease-out both;
   button {

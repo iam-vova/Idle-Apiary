@@ -1792,6 +1792,11 @@ const achievements = ref(loadAchievements())
 // новая игра — «Удачный денёк» считается заново
 if (!restored) achievements.value.run[SCENARIO] = []
 const achievementsOpen = ref(false)
+// Книга закрывает карту целиком: пока она открыта, карта не перерисовывается (на iPhone не хватало памяти)
+watch(
+  () => bookOpen.value || achievementsOpen.value,
+  (on) => scene?.setCovered(on),
+)
 /** Вкладка скрыта — игра стоит (и SDK узнаёт о паузе). */
 const tabHidden = ref(typeof document !== 'undefined' && document.hidden)
 /**
