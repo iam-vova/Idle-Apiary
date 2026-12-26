@@ -170,11 +170,13 @@ export const hud = {
       text: 'Участок под лаванду и улей',
     },
     storySwitchFailed: 'Не удалось переключить историю',
+    festivalHoney: { title: 'Мёд к фестивалю', aria: 'Мёд к фестивалю: {have} из {need}' },
     festival: {
       title: 'Медовый фестиваль',
       build: 'Постройте площадку',
       toSite: 'К месту',
       toGround: 'К площадке',
+      honey: 'Соберите мёд к празднику',
       ribbon: 'Праздник',
     },
     notices: {

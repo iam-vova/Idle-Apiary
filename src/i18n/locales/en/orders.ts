@@ -81,6 +81,9 @@ export const orders: Messages['orders'] = {
     forSale: 'For sale',
     toJar: 'To the jar',
     perMin: '/min',
+    fullIn: 'The jar fills in {time}',
+    never: 'The jar is not filling: all honey goes on sale',
+    allOpen: 'Everything is unlocked: honey for the jar now matters more than sales',
   },
   jarCard: {
     statue: 'Wax masterpiece',
@@ -89,6 +92,8 @@ export const orders: Messages['orders'] = {
     jarDetail: '{filled} / {target} · to jar {share}%',
     unlocked: 'Unlocked: {list}',
     tip: 'Tap to choose how much honey goes to the jar',
+    push: 'All unlocked. At {share}% the jar fills in {time}',
+    pushNone: 'All unlocked. Raise the honey share for the jar',
   },
   jarFinale: {
     statue: 'Statue complete!',

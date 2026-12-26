@@ -171,11 +171,13 @@ export const hud: Messages['hud'] = {
       text: 'Lavanta ve bir kovan için arazi',
     },
     storySwitchFailed: 'Hikâye değiştirilemedi',
+    festivalHoney: { title: 'Festival balı', aria: 'Festival balı: {have} / {need}' },
     festival: {
       title: 'Bal Festivali',
       build: 'Festival alanını kur',
       toSite: 'Alana git',
       toGround: 'Alana git',
+      honey: 'Festival için bal topla',
       ribbon: 'Festival',
     },
     notices: {

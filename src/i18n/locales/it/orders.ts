@@ -81,6 +81,9 @@ export const orders: Messages['orders'] = {
     forSale: 'In vendita',
     toJar: 'Al barattolo',
     perMin: '/min',
+    fullIn: 'Il barattolo si riempie in {time}',
+    never: 'Il barattolo non si riempie: tutto il miele va in vendita',
+    allOpen: 'Tutto sbloccato: ora il miele per il barattolo conta più della vendita',
   },
   jarCard: {
     statue: 'Capolavoro di cera',
@@ -89,6 +92,8 @@ export const orders: Messages['orders'] = {
     jarDetail: '{filled} / {target} · al barattolo {share}%',
     unlocked: 'Sbloccato: {list}',
     tip: 'Tocca per scegliere quanto miele va al barattolo',
+    push: 'Tutto sbloccato. Al {share}% il barattolo si riempie in {time}',
+    pushNone: 'Tutto sbloccato. Aumenta la quota di miele per il barattolo',
   },
   jarFinale: {
     statue: 'Statua completata!',

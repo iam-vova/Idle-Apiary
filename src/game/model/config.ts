@@ -63,7 +63,7 @@ export const CONFIG = {
   shopLevels: [
     { priceMultiplier: 1, upgradePrice: 250 },
     { priceMultiplier: 1.2, upgradePrice: 500 },
-    { priceMultiplier: 1.4, upgradePrice: 900 },
+    { priceMultiplier: 1.4, upgradePrice: 1300 },
     { priceMultiplier: 1.65, upgradePrice: 1500 },
     { priceMultiplier: 1.95, upgradePrice: 3000 },
     { priceMultiplier: 2.3, upgradePrice: 5500, afterFestival: true },

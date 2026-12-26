@@ -81,6 +81,9 @@ export const orders: Messages['orders'] = {
     forSale: 'Para venda',
     toJar: 'Para o pote',
     perMin: '/min',
+    fullIn: 'O pote enche em {time}',
+    never: 'O pote não enche: todo o mel vai para venda',
+    allOpen: 'Tudo desbloqueado: agora o mel para o pote importa mais que a venda',
   },
   jarCard: {
     statue: 'Obra-prima de cera',
@@ -89,6 +92,8 @@ export const orders: Messages['orders'] = {
     jarDetail: '{filled} / {target} · ao pote {share}%',
     unlocked: 'Liberado: {list}',
     tip: 'Toque para escolher quanto mel vai para o pote',
+    push: 'Tudo desbloqueado. Com {share}% o pote enche em {time}',
+    pushNone: 'Tudo desbloqueado. Aumente a parte de mel para o pote',
   },
   jarFinale: {
     statue: 'Estátua concluída!',

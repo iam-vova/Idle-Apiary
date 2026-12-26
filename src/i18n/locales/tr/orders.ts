@@ -81,6 +81,9 @@ export const orders: Messages['orders'] = {
     forSale: 'Satışa',
     toJar: 'Kavanoza',
     perMin: '/dk',
+    fullIn: 'Kavanoz {time} içinde dolar',
+    never: 'Kavanoz dolmuyor: tüm bal satışa gidiyor',
+    allOpen: 'Her şey açıldı: artık kavanoza bal satıştan daha önemli',
   },
   jarCard: {
     statue: 'Balmumu Şaheseri',
@@ -89,6 +92,8 @@ export const orders: Messages['orders'] = {
     jarDetail: '{filled} / {target} · kavanoza %{share}',
     unlocked: 'Açıldı: {list}',
     tip: 'Kavanoza ne kadar bal gideceğini seçmek için dokun',
+    push: 'Her şey açık. %{share} ile kavanoz {time} içinde dolar',
+    pushNone: 'Her şey açık. Kavanoza giden bal payını artır',
   },
   jarFinale: {
     statue: 'Heykel tamamlandı!',

@@ -84,7 +84,7 @@ const CHAPTER_ENDS: readonly Step[] = [
     st.honeyByVariety.lavender = Math.max(st.honeyByVariety.lavender, 6)
     st.ordersByVariety.lavender = Math.max(st.ordersByVariety.lavender, 1)
   },
-  // 5 «Восковая мастерская»: воскоплавка 2-го уровня, медогонка на максимуме, улей 5-го, доска 3-го, 20 изделий
+  // 5 «Восковая мастерская»: воскоплавка 2-го уровня, медогонка на максимуме, улей 5-го, доска 3-го, 28 изделий
   (s) => {
     upgradeBlenderMelter(s)
     upgradeBlenderMelter(s)
@@ -93,7 +93,7 @@ const CHAPTER_ENDS: readonly Step[] = [
     level(s, 0, 5)
     bees(s, 0, 8)
     upgradeBoard(s.homestead)
-    s.game.stats.waxShipped = Math.max(s.game.stats.waxShipped, 20)
+    s.game.stats.waxShipped = Math.max(s.game.stats.waxShipped, 28)
   },
 ]
 

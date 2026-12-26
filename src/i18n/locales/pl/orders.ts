@@ -81,6 +81,9 @@ export const orders: Messages['orders'] = {
     forSale: 'Na sprzedaż',
     toJar: 'Do słoja',
     perMin: '/min',
+    fullIn: 'Słoik napełni się za {time}',
+    never: 'Słoik się nie napełnia: cały miód idzie na sprzedaż',
+    allOpen: 'Wszystko odblokowane: teraz miód do słoika jest ważniejszy niż sprzedaż',
   },
   jarCard: {
     statue: 'Woskowe arcydzieło',
@@ -89,6 +92,8 @@ export const orders: Messages['orders'] = {
     jarDetail: '{filled} / {target} · do słoja {share}%',
     unlocked: 'Otwarte: {list}',
     tip: 'Dotknij, by wybrać, ile miodu trafia do słoja',
+    push: 'Wszystko odblokowane. Przy {share}% słoik napełni się za {time}',
+    pushNone: 'Wszystko odblokowane. Zwiększ udział miodu do słoika',
   },
   jarFinale: {
     statue: 'Posąg gotowy!',

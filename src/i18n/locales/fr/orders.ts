@@ -81,6 +81,9 @@ export const orders: Messages['orders'] = {
     forSale: 'À vendre',
     toJar: 'Au pot',
     perMin: '/min',
+    fullIn: 'Le pot sera plein dans {time}',
+    never: 'Le pot ne se remplit pas : tout le miel est vendu',
+    allOpen: 'Tout est débloqué : le miel pour le pot compte désormais plus que la vente',
   },
   jarCard: {
     statue: 'Chef-d’œuvre de cire',
@@ -89,6 +92,8 @@ export const orders: Messages['orders'] = {
     jarDetail: '{filled} / {target} · au pot {share}%',
     unlocked: 'Débloqué\u00a0: {list}',
     tip: 'Touche pour choisir la part de miel qui va au pot',
+    push: 'Tout est débloqué. À {share} % le pot sera plein dans {time}',
+    pushNone: 'Tout est débloqué. Augmente la part de miel pour le pot',
   },
   jarFinale: {
     statue: 'La statue est terminée\u00a0!',

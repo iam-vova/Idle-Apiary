@@ -171,11 +171,13 @@ export const hud: Messages['hud'] = {
       text: 'A plot for lavender and a hive',
     },
     storySwitchFailed: 'Couldn’t switch the story',
+    festivalHoney: { title: 'Honey for the festival', aria: 'Honey for the festival: {have} of {need}' },
     festival: {
       title: 'Honey festival',
       build: 'Build the festival ground',
       toSite: 'To the site',
       toGround: 'To the ground',
+      honey: 'Gather honey for the festival',
       ribbon: 'Festival',
     },
     notices: {

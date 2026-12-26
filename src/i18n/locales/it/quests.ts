@@ -38,7 +38,7 @@ export const quests: Messages['quests'] = {
     melterPress: { title: 'Pressa per telaini', text: 'Migliora la sceratrice' },
     maxExtractor: { title: 'Smielatore veloce', text: 'Porta al massimo lo smielatore' },
     maxHive: { title: 'Torre di miele', text: 'Arnia al livello 5' },
-    wax20: { title: 'Maestro della cera', text: 'Consegna 20 prodotti di cera negli ordini' },
+    wax20: { title: 'Maestro della cera', text: 'Consegna 28 prodotti di cera negli ordini' },
     buckwheatSeeds: { title: 'Terza varietà', text: 'Compra semi di grano saraceno' },
     buckwheatBed: { title: 'Campo di grano saraceno', text: 'Pianta il grano saraceno' },
     buckwheatHive: { title: 'Quarta casa', text: 'Costruisci un’arnia per il grano saraceno' },

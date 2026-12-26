@@ -38,7 +38,7 @@ export const quests: Messages['quests'] = {
     melterPress: { title: 'Çerçeve presi', text: 'Balmumu eriticiyi geliştir' },
     maxExtractor: { title: 'Hızlı süzme', text: 'Süzme makinesini son seviyeye çıkar' },
     maxHive: { title: 'Bal kulesi', text: 'Kovan seviye 5' },
-    wax20: { title: 'Balmumu ustası', text: 'Siparişlerle 20 balmumu ürünü gönder' },
+    wax20: { title: 'Balmumu ustası', text: 'Siparişlerle 28 balmumu ürünü gönder' },
     buckwheatSeeds: { title: 'Üçüncü tür', text: 'Karabuğday tohumu al' },
     buckwheatBed: { title: 'Karabuğday tarlası', text: 'Karabuğday ek' },
     buckwheatHive: { title: 'Dördüncü yuva', text: 'Karabuğday için bir kovan kur' },

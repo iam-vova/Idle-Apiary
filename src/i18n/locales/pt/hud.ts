@@ -171,11 +171,13 @@ export const hud: Messages['hud'] = {
       text: 'Um terreno para lavanda e uma colmeia',
     },
     storySwitchFailed: 'Não foi possível trocar de história',
+    festivalHoney: { title: 'Mel para o festival', aria: 'Mel para o festival: {have} de {need}' },
     festival: {
       title: 'Festival do Mel',
       build: 'Construir o espaço do festival',
       toSite: 'Ao local',
       toGround: 'Ao espaço',
+      honey: 'Junte mel para o festival',
       ribbon: 'Festival',
     },
     notices: {

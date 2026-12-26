@@ -38,7 +38,7 @@ export const quests: Messages['quests'] = {
     melterPress: { title: 'Prensa de quadros', text: 'Melhore o derretedor de cera' },
     maxExtractor: { title: 'Centrífuga veloz', text: 'Leve a centrífuga ao máximo' },
     maxHive: { title: 'Torre de mel', text: 'Colmeia no nível 5' },
-    wax20: { title: 'Mestre da cera', text: 'Entregue 20 produtos de cera em pedidos' },
+    wax20: { title: 'Mestre da cera', text: 'Entregue 28 produtos de cera em pedidos' },
     buckwheatSeeds: { title: 'Terceira variedade', text: 'Compre sementes de trigo-sarraceno' },
     buckwheatBed: { title: 'Campo de trigo-sarraceno', text: 'Plante trigo-sarraceno' },
     buckwheatHive: { title: 'Quarto lar', text: 'Construa uma colmeia para trigo-sarraceno' },

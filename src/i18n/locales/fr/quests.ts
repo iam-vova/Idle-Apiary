@@ -41,7 +41,7 @@ export const quests: Messages['quests'] = {
     melterPress: { title: 'Presse à cadres', text: 'Améliore le fondoir à cire' },
     maxExtractor: { title: 'Extracteur express', text: 'Améliore l’extracteur au maximum' },
     maxHive: { title: 'Tour de miel', text: 'Ruche au niveau 5' },
-    wax20: { title: 'Maître de la cire', text: 'Livre 20 produits en cire' },
+    wax20: { title: 'Maître de la cire', text: 'Livre 28 produits en cire' },
     buckwheatSeeds: { title: 'Troisième variété', text: 'Achète des graines de sarrasin' },
     buckwheatBed: { title: 'Champ de sarrasin', text: 'Plante du sarrasin' },
     buckwheatHive: { title: 'Quatrième maison', text: 'Construis une ruche pour le sarrasin' },

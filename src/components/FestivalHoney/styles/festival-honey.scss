@@ -1,0 +1,74 @@
+// Счётчик мёда к фестивалю под карточкой цели: значок площадки, «собрано / нужно» и полоса.
+.festival-honey {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 12px 6px 6px;
+  font: inherit;
+  color: #4a2f17;
+  text-align: left;
+  background: #fff3d6;
+  border: 2px solid #8a6238;
+  border-radius: 14px;
+  box-shadow: 0 4px 10px rgba(40, 24, 8, 0.22);
+  cursor: pointer;
+  transition: filter 0.12s ease;
+  > img {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+  }
+  &:hover {
+    filter: brightness(1.05);
+  }
+  &:focus-visible {
+    outline: 3px solid #5a3a1e;
+    outline-offset: 2px;
+  }
+  &--ready {
+    border-color: #e0a020;
+  }
+  &__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  &__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    b {
+      overflow: hidden;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    small {
+      flex: none;
+      font-size: 12px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #6b4a2b;
+    }
+  }
+  &__bar {
+    display: block;
+    height: 7px;
+    overflow: hidden;
+    background: #e6d7b4;
+    border: 1px solid #b89a66;
+    border-radius: 5px;
+    i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(#ffc63d, #f29a12);
+      transition: width 0.6s ease;
+    }
+  }
+}

@@ -38,7 +38,7 @@ export const quests: Messages['quests'] = {
     melterPress: { title: 'Rähmchenpresse', text: 'Bau die Wachsschmelze aus' },
     maxExtractor: { title: 'Flinke Schleuder', text: 'Bau die Honigschleuder voll aus' },
     maxHive: { title: 'Honigturm', text: 'Bienenstock auf Stufe 5' },
-    wax20: { title: 'Wachsmeister', text: 'Liefere 20 Wachswaren in Aufträgen' },
+    wax20: { title: 'Wachsmeister', text: 'Liefere 28 Wachswaren in Aufträgen' },
     buckwheatSeeds: { title: 'Dritte Sorte', text: 'Kauf Buchweizensamen' },
     buckwheatBed: { title: 'Buchweizenfeld', text: 'Pflanze Buchweizen' },
     buckwheatHive: { title: 'Viertes Zuhause', text: 'Bau einen Stock für Buchweizen' },

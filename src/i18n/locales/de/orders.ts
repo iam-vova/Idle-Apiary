@@ -81,6 +81,9 @@ export const orders: Messages['orders'] = {
     forSale: 'Zum Verkauf',
     toJar: 'Ins Glas',
     perMin: '/Min.',
+    fullIn: 'Das Glas ist in {time} voll',
+    never: 'Das Glas füllt sich nicht: aller Honig wird verkauft',
+    allOpen: 'Alles freigeschaltet: Honig fürs Glas zählt jetzt mehr als der Verkauf',
   },
   jarCard: {
     statue: 'Meisterwerk aus Wachs',
@@ -89,6 +92,8 @@ export const orders: Messages['orders'] = {
     jarDetail: '{filled} / {target} · ins Glas {share}%',
     unlocked: 'Freigeschaltet: {list}',
     tip: 'Tippe, um zu wählen, wie viel Honig ins Glas geht',
+    push: 'Alles frei. Bei {share}% ist das Glas in {time} voll',
+    pushNone: 'Alles frei. Erhöhe den Honiganteil fürs Glas',
   },
   jarFinale: {
     statue: 'Die Statue ist fertig!',

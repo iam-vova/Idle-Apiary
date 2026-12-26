@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { JarView } from '../../view-models/jar-view'
+import { jarEta, type JarView } from '../../view-models/jar-view'
 import type { StatueView } from '../../view-models/statue-view'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { useLocale } from '../../composables/useLocale'
@@ -10,7 +10,14 @@ import { useLocale } from '../../composables/useLocale'
  * tip — банку ещё не открывали: плашка мягко пульсирует и подсказывает, что там настраивается доля мёда.
  * unlocked — банка только что прошла отметку: что открылось (несколько секунд).
  */
-const props = defineProps<{ jar: JarView; statue?: StatueView | null; tip?: boolean; unlocked?: string }>()
+const props = defineProps<{
+  jar: JarView
+  statue?: StatueView | null
+  tip?: boolean
+  unlocked?: string
+  /** Всё открыто, а доля в банку не полная: напоминание поднять её, с прогнозом при текущей доле. */
+  push?: boolean
+}>()
 const { t } = useLocale()
 /** «Восковой шедевр»: этап и готовые детали — статуя под покрывалом до самого конца. */
 const title = computed(() => (props.statue ? t('orders.jarCard.statue') : t('orders.jarCard.jar')))
@@ -28,6 +35,11 @@ const detail = computed(() =>
       }),
 )
 defineEmits<{ open: [] }>()
+const pushText = computed(() =>
+  props.jar.fullInMin === null
+    ? t('orders.jarCard.pushNone')
+    : t('orders.jarCard.push', { share: String(props.jar.share * 100), time: jarEta(props.jar.fullInMin) }),
+)
 const percent = computed(() => Math.floor(props.jar.fill * 100))
 </script>
 
@@ -45,6 +57,7 @@ const percent = computed(() => Math.floor(props.jar.fill * 100))
       <span class="jar-card__bar" aria-hidden="true"><i :style="{ width: `${percent}%` }"></i></span>
       <em v-if="unlocked" class="jar-card__unlocked">{{ t('orders.jarCard.unlocked', { list: unlocked }) }}</em>
       <em v-else-if="tip" class="jar-card__tip">{{ t('orders.jarCard.tip') }}</em>
+      <em v-else-if="push" class="jar-card__tip">{{ pushText }}</em>
     </span>
   </button>
 </template>

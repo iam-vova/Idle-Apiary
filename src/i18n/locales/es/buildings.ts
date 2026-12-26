@@ -82,6 +82,7 @@ export const buildings: Messages['buildings'] = {
       text: 'Un escenario, mesas y banderines para la celebración',
       done: 'Ya construido',
       locked: 'Primero completa los objetivos del capítulo',
+      lockedHoney: 'Faltan {count} de miel',
     },
   },
   help: {

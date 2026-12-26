@@ -82,6 +82,7 @@ export const buildings: Messages['buildings'] = {
       text: 'Bühne, Tische und Wimpel für die Feier',
       done: 'Schon gebaut',
       locked: 'Erst die Kapitelziele erfüllen',
+      lockedHoney: 'Noch {count} Honig nötig',
     },
   },
   help: {

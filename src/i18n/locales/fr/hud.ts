@@ -173,11 +173,13 @@ export const hud: Messages['hud'] = {
       text: 'Un terrain pour la lavande et une ruche',
     },
     storySwitchFailed: 'Impossible de changer d’histoire',
+    festivalHoney: { title: 'Miel pour le festival', aria: 'Miel pour le festival : {have} sur {need}' },
     festival: {
       title: 'Fête du miel',
       build: 'Construire le terrain du festival',
       toSite: 'Vers le chantier',
       toGround: 'Vers le terrain',
+      honey: 'Récolte du miel pour le festival',
       ribbon: 'Festival',
     },
     notices: {

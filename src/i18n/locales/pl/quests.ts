@@ -38,7 +38,7 @@ export const quests: Messages['quests'] = {
     melterPress: { title: 'Prasa do ramek', text: 'Ulepsz topiarkę wosku' },
     maxExtractor: { title: 'Szybka miodarka', text: 'Ulepsz miodarkę na maksa' },
     maxHive: { title: 'Miodowa wieża', text: 'Ul na poziomie 5' },
-    wax20: { title: 'Mistrz wosku', text: 'Wyślij 20 wyrobów z wosku w zamówieniach' },
+    wax20: { title: 'Mistrz wosku', text: 'Wyślij 28 wyrobów z wosku w zamówieniach' },
     buckwheatSeeds: { title: 'Trzeci gatunek', text: 'Kup nasiona gryki' },
     buckwheatBed: { title: 'Gryczane pole', text: 'Posadź grykę' },
     buckwheatHive: { title: 'Czwarty dom', text: 'Zbuduj ul dla gryki' },

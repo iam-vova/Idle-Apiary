@@ -82,6 +82,7 @@ export const buildings: Messages['buildings'] = {
       text: 'Kutlama için sahne, masalar ve flamalar',
       done: 'Zaten kuruldu',
       locked: 'Önce bölüm hedeflerini tamamla',
+      lockedHoney: '{count} bal daha gerekli',
     },
   },
   help: {

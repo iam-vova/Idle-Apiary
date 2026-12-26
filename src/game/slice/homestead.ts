@@ -61,7 +61,13 @@ const FESTIVAL_STEPS: readonly FestivalStep[] = [
   },
 ]
 export const FESTIVAL = {
-  price: 7000,
+  price: 12000,
+  /**
+   * Мёда всех сортов с начала партии до покупки площадки (накопительно, проданный и отгруженный тоже считается).
+   * Порог держит быстрые прохождения около часа: без него активный игрок финиширует за 52–59 минут
+   * (аудит баланса, декабрь 2026).
+   */
+  honey: 4000,
   orderId: 1,
   customer: 'Медовый фестиваль',
   steps: FESTIVAL_STEPS,
@@ -499,9 +505,12 @@ function promoteQueued(s: Homestead) {
   s.run = { acceptedAt: s.clockMs, phaseStartedAt: s.clockMs, producedAt: s.game.stats.honeyProduced, durations: {} }
   log(s, `${order.customer}: заказ из очереди в работе.`)
 }
-/** Построить площадку фестиваля — сразу, как колодец. */
+/** Сколько мёда собрано к фестивалю (не больше порога). */
+export const festivalHoney = (s: Homestead) => Math.min(FESTIVAL.honey, Math.floor(s.game.stats.honeyProduced))
+export const festivalHoneyReady = (s: Homestead) => s.game.stats.honeyProduced >= FESTIVAL.honey
+/** Построить площадку фестиваля — сразу, как колодец; нужен накопленный мёд (FESTIVAL.honey). */
 export function buildFestival(s: Homestead) {
-  if (s.festival !== 'none' || availableCoins(s) < FESTIVAL.price) return false
+  if (s.festival !== 'none' || availableCoins(s) < FESTIVAL.price || !festivalHoneyReady(s)) return false
   s.game.coins -= FESTIVAL.price
   s.festival = 'built'
   log(s, 'Площадка фестиваля готова. Пора собирать праздничный набор!')

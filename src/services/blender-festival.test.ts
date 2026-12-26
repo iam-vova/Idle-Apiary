@@ -61,6 +61,12 @@ describe('глава 6 «Медовый фестиваль»', () => {
     for (const hive of s.game.hives) for (let i = 0; i < 4; i++) purchaseBee(s.game, hive.id)
     const festival = (goalsDone: boolean) => buildOptions(s, 5, goalsDone).find((o) => o.kind === 'festival')!
     expect(festival(false).locked).toBeTruthy()
+    // цели выполнены, но мёда к фестивалю мало: площадка закрыта и купить её нельзя
+    s.game.stats.honeyProduced = FESTIVAL.honey - 1
+    s.game.coins = FESTIVAL.price
+    expect(festival(true).locked).toBeTruthy()
+    expect(buildFestival(s.homestead)).toBe(false)
+    s.game.stats.honeyProduced = FESTIVAL.honey
     expect(festival(true)).toMatchObject({ price: FESTIVAL.price, locked: undefined })
     expect(startFestival(s.homestead)).toBe(false)
     s.game.coins = FESTIVAL.price + 500
@@ -98,6 +104,7 @@ describe('глава 6 «Медовый фестиваль»', () => {
     const s = chapterFive()
     buyBuckwheatSeeds(s)
     s.game.coins = FESTIVAL.price
+    s.game.stats.honeyProduced = FESTIVAL.honey
     buildFestival(s.homestead)
     s.homestead.festivalStep = FESTIVAL.steps.length - 1
     startFestival(s.homestead)

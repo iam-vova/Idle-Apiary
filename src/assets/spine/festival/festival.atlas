@@ -6,8 +6,6 @@ repeat: none
 pma: false
 plaza
   bounds: 4,4,1448,965
-sign
-  bounds: 4,977,524,321
 shade
   bounds: 536,977,526,212
 cord0

@@ -312,7 +312,7 @@ export const WAX_QUESTS = withTexts([
   {
     id: 'wax-20',
     reward: 60,
-    target: 20,
+    target: 28,
     action: 'journey',
     progress: (s) => s.stats.waxShipped,
   },

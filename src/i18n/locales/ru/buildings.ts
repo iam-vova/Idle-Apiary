@@ -81,6 +81,7 @@ export const buildings = {
       text: 'Сцена, столы и флажки для праздника',
       done: 'Уже построена',
       locked: 'Сначала выполните цели главы',
+      lockedHoney: 'Нужно ещё {count} мёда',
     },
   },
   help: {

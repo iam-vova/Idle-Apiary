@@ -171,11 +171,13 @@ export const hud: Messages['hud'] = {
       text: 'Działka pod lawendę i ul',
     },
     storySwitchFailed: 'Nie udało się zmienić historii',
+    festivalHoney: { title: 'Miód na festiwal', aria: 'Miód na festiwal: {have} z {need}' },
     festival: {
       title: 'Festiwal Miodu',
       build: 'Zbuduj plac festiwalowy',
       toSite: 'Do miejsca',
       toGround: 'Na plac',
+      honey: 'Zbierz miód na festiwal',
       ribbon: 'Festiwal',
     },
     notices: {

@@ -4,7 +4,7 @@ import { JAR_RULES } from '../../game/slice/jar'
 import { coins, perMinute } from '../../view-models/blender-farm'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { formatNumber } from '../../i18n'
-import { milestoneItems, type JarView } from '../../view-models/jar-view'
+import { jarEta, milestoneItems, type JarView } from '../../view-models/jar-view'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { lookIcon } from '../../services/look-icons'
 import PanelHead from '../PanelHead/PanelHead.vue'
@@ -47,15 +47,13 @@ watch(
 )
 onBeforeUnmount(() => openedTimers.forEach(clearTimeout))
 /** «~2 мин», «~1 ч 5 мин»: сколько копить до следующей отметки при текущей доле. */
-const nextIn = computed(() => {
-  const min = props.jar.nextInMin
-  if (min === null) return ''
-  // темп меняется — точнее минут не обещаем
-  const m = Math.round(min)
-  if (m < 1) return t('orders.jarPanel.lessThanMinute')
-  if (m < 60) return t('orders.jarPanel.minutes', { m: String(m) })
-  return t('orders.jarPanel.hours', { h: String(Math.floor(m / 60)), m: String(m % 60) })
-})
+const nextIn = computed(() => (props.jar.nextInMin === null ? '' : jarEta(props.jar.nextInMin)))
+/** Прогноз до полной банки при выбранной доле: с 25% навсегда банка копится часами — это видно сразу. */
+const fullIn = computed(() =>
+  props.jar.fullInMin === null
+    ? t('orders.jarPanel.never')
+    : t('orders.jarPanel.fullIn', { time: jarEta(props.jar.fullInMin) }),
+)
 </script>
 
 <template>
@@ -168,6 +166,10 @@ const nextIn = computed(() => {
             {{ value * 100 }}%
           </button>
         </div>
+        <p class="jar-panel__forecast">{{ fullIn }}</p>
+        <p v-if="!jar.next && jar.share < 1" class="game-panel__advice jar-panel__all-open">
+          {{ t('orders.jarPanel.allOpen') }}
+        </p>
 
         <div class="game-panel__stats">
           <div>

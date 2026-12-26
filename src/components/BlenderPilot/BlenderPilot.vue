@@ -16,6 +16,7 @@ import {
   refreshOffers,
   startFestival,
   buildFestival,
+  festivalHoney,
   FESTIVAL,
   takeOrder,
   upgradeBoard,
@@ -149,6 +150,7 @@ import {
 } from '../../services/map-events'
 import OrderTracker from '../OrderTracker/OrderTracker.vue'
 import QuestCard from '../QuestCard/QuestCard.vue'
+import FestivalHoney from '../FestivalHoney/FestivalHoney.vue'
 import { festivalStepTitle } from '../../view-models/festival-steps'
 import { questIcon } from '../../services/quest-icons'
 
@@ -481,6 +483,20 @@ const festivalGoalsDone = computedFromGame(() =>
 
 // --- Фестиваль ---
 const festivalStage = computedFromGame(() => session.homestead.festival)
+/** Мёд к фестивалю (накопительно, до порога FESTIVAL.honey): счётчик виден с главы 6 до покупки площадки. */
+const festivalHoneyHave = computedFromGame(() => festivalHoney(session.homestead))
+const festivalHoneyShown = computed(
+  () => !JAR && !VALLEY_PLAYTEST && festivalChapter.value && festivalStage.value === 'none',
+)
+/** Будущая площадка на карте: с каждой третью мёда наряднее (0–2), весь мёд собран — 3. */
+const festivalDream = computed(() =>
+  festivalHoneyShown.value
+    ? festivalHoneyHave.value >= FESTIVAL.honey
+      ? 3
+      : Math.floor((festivalHoneyHave.value / FESTIVAL.honey) * 3)
+    : undefined,
+)
+watch(festivalDream, () => syncInteraction())
 const festivalStepIndex = computedFromGame(() => session.homestead.festivalStep)
 const festivalOrder = computedFromGame(() => {
   const order = session.game.orders.active
@@ -571,6 +587,14 @@ const liveFinaleStats = computedFromGame((): FinaleStats => {
 /** Карточка праздника (финал игры): после целей главы 6 ведёт к площадке и праздничному набору. */
 const festivalCard = computed(() => {
   if (!festivalGoalsDone.value || festivalStage.value === 'done') return null
+  if (festivalStage.value === 'none' && festivalHoneyHave.value < FESTIVAL.honey)
+    return {
+      title: t('hud.pilot.festival.title'),
+      text: t('hud.pilot.festival.honey'),
+      progress: festivalHoneyHave.value,
+      target: FESTIVAL.honey,
+      actionText: t('hud.pilot.festival.toSite'),
+    }
   if (festivalStage.value === 'none')
     return {
       title: t('hud.pilot.festival.title'),
@@ -950,6 +974,7 @@ function syncInteraction() {
         : session.homestead.festival === 'built'
           ? session.homestead.festivalStep
           : 0,
+    festivalDream: festivalDream.value,
     order: buyerOrder(),
     crate: orderCrate(),
   })
@@ -1101,6 +1126,7 @@ async function startNearEnd() {
     const { maxOutUpgrades } = await import('../../services/goal-bot')
     const s = maxOutUpgrades(chapterPreset(5))
     s.game.coins += FESTIVAL.price
+    s.game.stats.honeyProduced = Math.max(s.game.stats.honeyProduced, FESTIVAL.honey)
     buildFestival(s.homestead)
     s.homestead.festivalStep = FESTIVAL.steps.length - 1
     s.game.coins = Math.max(s.game.coins, 3000)
@@ -2354,6 +2380,7 @@ onBeforeUnmount(() => {
           :jar="jar"
           :statue="statue"
           :tip="!jar.statue && !session.game.jar?.opened"
+          :push="!jar.statue && !jar.next && !jar.done && jar.share < 1"
           :unlocked="jarUnlocked"
           @open="openJar"
         />
@@ -2414,6 +2441,12 @@ onBeforeUnmount(() => {
           @go="guideAction"
         />
       </Transition>
+      <FestivalHoney
+        v-if="festivalHoneyShown && !festivalGoalsDone"
+        :have="festivalHoneyHave"
+        :need="FESTIVAL.honey"
+        @open="scene?.focusPlace('festival')"
+      />
       <OrderTracker
         v-if="trade.owned && trade.active"
         ref="orderTracker"

@@ -1,7 +1,7 @@
 import { needText } from '../view-models/errors'
 import * as commands from '../game/commands/commands'
 import { CONFIG, hiveBees, waterDurationOf, wellPrice } from '../game/model/config'
-import { FESTIVAL, SLICE_RULES, boardPending } from '../game/slice/homestead'
+import { FESTIVAL, SLICE_RULES, boardPending, festivalHoney } from '../game/slice/homestead'
 import { melterPrice } from '../game/slice/melter'
 import { buildSlot, type BuildKind } from '../game/world/build-sites'
 import { formatNumber, t } from '../i18n'
@@ -190,7 +190,16 @@ function chapterOptions(session: BlenderProduction, chapter: number, festivalGoa
       title: t('buildings.build.festival.title'),
       text: stage === 'none' ? t('buildings.build.festival.text') : t('buildings.build.festival.done'),
       price: stage === 'none' ? FESTIVAL.price : null,
-      locked: stage === 'none' && !festivalGoalsDone ? t('buildings.build.festival.locked') : undefined,
+      locked:
+        stage !== 'none'
+          ? undefined
+          : !festivalGoalsDone
+            ? t('buildings.build.festival.locked')
+            : festivalHoney(session.homestead) < FESTIVAL.honey
+              ? t('buildings.build.festival.lockedHoney', {
+                  count: formatNumber(FESTIVAL.honey - festivalHoney(session.homestead)),
+                })
+              : undefined,
     },
   )
   return options

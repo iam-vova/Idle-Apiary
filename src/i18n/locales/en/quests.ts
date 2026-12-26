@@ -38,7 +38,7 @@ export const quests: Messages['quests'] = {
     melterPress: { title: 'Frame press', text: 'Upgrade the wax melter' },
     maxExtractor: { title: 'Speedy extractor', text: 'Max out the honey extractor' },
     maxHive: { title: 'Honey tower', text: 'Hive at level 5' },
-    wax20: { title: 'Master of wax', text: 'Ship 20 wax goods in orders' },
+    wax20: { title: 'Master of wax', text: 'Ship 28 wax goods in orders' },
     buckwheatSeeds: { title: 'Third variety', text: 'Buy buckwheat seeds' },
     buckwheatBed: { title: 'Buckwheat field', text: 'Plant buckwheat' },
     buckwheatHive: { title: 'Fourth home', text: 'Build a hive for buckwheat' },

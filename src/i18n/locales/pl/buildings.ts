@@ -82,6 +82,7 @@ export const buildings: Messages['buildings'] = {
       text: 'Scena, stoły i girlandy na święto',
       done: 'Już zbudowany',
       locked: 'Najpierw wykonaj cele rozdziału',
+      lockedHoney: 'Potrzeba jeszcze {count} miodu',
     },
   },
   help: {

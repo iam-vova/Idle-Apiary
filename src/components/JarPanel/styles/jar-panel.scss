@@ -19,6 +19,14 @@
       color: #8a5a2b;
     }
   }
+  // прогноз до полной банки при выбранной доле — сразу под переключателем
+  &__forecast {
+    margin: -4px 0 0;
+    font-size: 13px;
+    font-weight: 800;
+    color: #8a5a2b;
+    text-align: center;
+  }
   // общая .game-bar без подписи; свои только отметки на всю высоту
   &__bar {
     flex: none;

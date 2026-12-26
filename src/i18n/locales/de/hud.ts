@@ -171,11 +171,13 @@ export const hud: Messages['hud'] = {
       text: 'Ein Feld für Lavendel und ein Bienenstock',
     },
     storySwitchFailed: 'Geschichte konnte nicht gewechselt werden',
+    festivalHoney: { title: 'Honig fürs Fest', aria: 'Honig fürs Fest: {have} von {need}' },
     festival: {
       title: 'Honigfest',
       build: 'Festplatz bauen',
       toSite: 'Zum Bauplatz',
       toGround: 'Zum Festplatz',
+      honey: 'Sammle Honig für das Fest',
       ribbon: 'Fest',
     },
     notices: {

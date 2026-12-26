@@ -522,12 +522,14 @@ export async function createBlenderScene(
   const masks = new Map<Picture, ReturnType<typeof hitMask>>()
   /** Пересекает ли непрозрачная часть постройки прямоугольник кадра: лишние drawImage дороги. */
   const touches = (
-    item: { layer: Layer; skin: { image: Picture }; hit?: Picture },
+    item: { layer: Layer; skin: { image: Picture }; hit?: Picture; ghost?: true },
     x: number,
     y: number,
     w: number,
     h: number,
   ) => {
+    // будущая площадка полупрозрачна: повторный кусок поверх фигур лёг бы вторым слоем и стал бы плотнее
+    if (item.ghost) return false
     const mask = maskOf(item.layer, item.hit ?? item.skin.image),
       c = mask.crop,
       bx = mask.x + (c.x / mask.width) * mask.renderWidth,
@@ -569,6 +571,8 @@ export async function createBlenderScene(
     key: string
     /** Картинка для нажатия, если вид меняется часто (банка с мёдом): маска строится по ней один раз. */
     hit?: Picture
+    /** Только вид (будущая площадка фестиваля): не нажимается, пасечник к ней не ходит. */
+    ghost?: true
   }
   // --- Большая банка: мёд под стеклом рисуется кодом, банка — два слоя Blender (за полостью и спереди) ---
   /** Наполнение банки 0…1; null — банки нет (кампания). */
@@ -643,6 +647,23 @@ export async function createBlenderScene(
     }
     return c
   }
+  /** Полупрозрачная копия слоя на его месте: будущая площадка фестиваля, пока копится мёд. */
+  const ghosts = new WeakMap<Picture, HTMLCanvasElement>()
+  const ghostOf = (image: Picture) => {
+    let c = ghosts.get(image)
+    if (!c) {
+      c = document.createElement('canvas')
+      c.width = image.width
+      c.height = image.height
+      const g = c.getContext('2d')!
+      g.globalAlpha = 0.45
+      g.drawImage(image as CanvasImageSource, 0, 0)
+      const at = placement.get(image)
+      if (at) placement.set(c, at)
+      ghosts.set(image, c)
+    }
+    return c
+  }
   const pictureIds = new WeakMap<Picture, number>()
   let pictureCount = 0
   const pictureId = (p: Picture) => pictureIds.get(p) ?? pictureIds.set(p, ++pictureCount).get(p)!
@@ -651,7 +672,7 @@ export async function createBlenderScene(
   const placedSignature = () => {
     if (!production) return `-:${artVersion}`
     const p = production
-    let sig = `${artVersion}|${p.wellLevel}|${!!p.extractor || !!p.statue?.workshop}|${!!p.shop}|${!!p.melter}|${interaction.festival ?? ''}:${festivalLevel()}:${festivalSpineReady()}|${jarFill !== null}|`
+    let sig = `${artVersion}|${p.wellLevel}|${!!p.extractor || !!p.statue?.workshop}|${!!p.shop}|${!!p.melter}|${interaction.festival ?? ''}:${festivalLevel()}:${festivalSpineReady()}:${interaction.festivalDream ?? ''}|${jarFill !== null}|`
     for (const h of p.hives) sig += `h${h.id}:${h.x},${h.y}:${hiveKey(h)};`
     for (const b of p.flowers) sig += `f${b.id}:${b.x},${b.y}:${bedKey(b)}:${b.water > 0};`
     if (p.shop) sig += `s${shopKey(p.shop)}`
@@ -707,6 +728,20 @@ export async function createBlenderScene(
         put('shop', undefined, shopKey(production.shop), false, shopKey({ level: production.shop.level + 1 }))
       if (production.melter) put('melter')
       if (interaction.festival && interaction.festival !== 'none') putFestival()
+      else if (interaction.festivalDream !== undefined && !initial.jar && !initial.statue) {
+        // мёд к фестивалю копится — на пустом месте проступает будущий праздник, с каждой третью наряднее
+        const layer = layerById.get('festival'),
+          level = Math.max(0, Math.min(3, interaction.festivalDream)),
+          image = pic(FESTIVAL_LAYERS[level]!),
+          shadow = pic(FESTIVAL_SHADOWS[level]!)
+        if (layer && image && shadow)
+          list.push({
+            layer,
+            skin: { image: ghostOf(image), shadow: ghostOf(shadow) },
+            key: `dream:${level}`,
+            ghost: true,
+          })
+      }
       // Банка стоит на точке площадки фестиваля (в планировке сценария — на месте колодца) и сортируется по глубине.
       const place = layerById.get('festival')
       // Холст банки один на все уровни мёда: наполнение перерисовывает его и только его место на карте.
@@ -767,7 +802,7 @@ export async function createBlenderScene(
       obstacles: () => keeperObstacles,
       bench: benchSeat(),
       spots: () =>
-        [...placed().map((p) => p.layer.id!), ...(boardVisible() ? ['board'] : [])]
+        [...placed().flatMap((p) => (p.ghost ? [] : [p.layer.id!])), ...(boardVisible() ? ['board'] : [])]
           .map(spotOf)
           .filter((s): s is NonNullable<typeof s> => s !== null),
     })
@@ -795,7 +830,11 @@ export async function createBlenderScene(
       keeper.setGraph(walkGraph)
     }
     const items = placed()
-    const obstacleIds = ['cottage', ...items.map((item) => item.layer.id!), ...(boardVisible() ? ['board'] : [])]
+    const obstacleIds = [
+      'cottage',
+      ...items.flatMap((item) => (item.ghost ? [] : [item.layer.id!])),
+      ...(boardVisible() ? ['board'] : []),
+    ]
     const key = keeperGroundStage + ':' + obstacleIds.join(',')
     if (key !== obstacleKey) {
       obstacleKey = key
@@ -2677,6 +2716,7 @@ export async function createBlenderScene(
       // Сверху вниз: доска перед всеми, затем постройки от ближних к дальним.
       const candidates: { mask: ReturnType<typeof hitMask>; selection: SceneSelection }[] = []
       for (const item of placed()) {
+        if (item.ghost) continue
         const kind = item.layer.kind
         if (kind === 'well' || kind === 'festival' || kind === 'extractor' || kind === 'shop' || kind === 'melter')
           candidates.push({ mask: maskOf(item.layer, item.hit ?? item.skin.image), selection: { kind } })

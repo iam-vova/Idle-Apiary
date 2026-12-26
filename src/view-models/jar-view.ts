@@ -114,6 +114,8 @@ export function jarView(game: GameState, cfg: Config = CONFIG) {
     /** Отметки на шкале — открытия построек. */
     milestones: milestonesOf(!!jar.wax),
     next: milestonesOf(!!jar.wax).find((m) => fill < m.at) ?? null,
+    /** Минут до полной банки при текущей доле; null — мёд в банку не идёт или банка полна. */
+    fullInMin: toJarPerMin > 0 && jar.filled < target ? (target - jar.filled) / toJarPerMin : null,
     /** Минут до следующей отметки при текущем темпе; null — отметок не осталось или мёд в банку не идёт. */
     nextInMin: (() => {
       const next = milestonesOf(!!jar.wax).find((m) => fill < m.at)
@@ -122,3 +124,11 @@ export function jarView(game: GameState, cfg: Config = CONFIG) {
   }
 }
 export type JarView = ReturnType<typeof jarView>
+
+/** «~2 мин», «~1 ч 5 мин»: оценка времени по темпу (темп меняется, поэтому точнее минут не обещаем). */
+export function jarEta(min: number): string {
+  const m = Math.round(min)
+  if (m < 1) return t('orders.jarPanel.lessThanMinute')
+  if (m < 60) return t('orders.jarPanel.minutes', { m: String(m) })
+  return t('orders.jarPanel.hours', { h: String(Math.floor(m / 60)), m: String(m % 60) })
+}

@@ -81,6 +81,9 @@ export const orders: Messages['orders'] = {
     forSale: 'A la venta',
     toJar: 'Al frasco',
     perMin: '/min',
+    fullIn: 'El tarro se llena en {time}',
+    never: 'El tarro no se llena: toda la miel se vende',
+    allOpen: 'Todo desbloqueado: ahora la miel para el tarro importa más que la venta',
   },
   jarCard: {
     statue: 'Obra maestra de cera',
@@ -89,6 +92,8 @@ export const orders: Messages['orders'] = {
     jarDetail: '{filled} / {target} · al frasco {share}%',
     unlocked: 'Desbloqueado: {list}',
     tip: 'Toca para elegir cuánta miel va al frasco',
+    push: 'Todo desbloqueado. Al {share}% el tarro se llena en {time}',
+    pushNone: 'Todo desbloqueado. Sube la parte de miel para el tarro',
   },
   jarFinale: {
     statue: '¡Estatua terminada!',
