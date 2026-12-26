@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useLocale } from '../../composables/useLocale'
 import { formatNumber, type MessageKey } from '../../i18n'
 import festivalIcon from '../../assets/building-icons/festival.webp'
@@ -62,7 +62,24 @@ const confetti = Array.from({ length: 48 }, (_, i) => ({
   tilt: `${(i * 47) % 360}deg`,
 }))
 const dialog = ref<HTMLElement>()
-onMounted(() => dialog.value?.focus())
+/**
+ * Итоги чуть не влезают (крупный шрифт, перенос подписи) — прячем завершающую фразу, а не показываем полосу прокрутки
+ * ради пары пикселей. Сильно не влезают — прокрутка остаётся.
+ */
+const body = ref<HTMLElement>()
+const tight = ref(false)
+async function fit() {
+  tight.value = false
+  await nextTick()
+  const e = body.value
+  if (e) tight.value = e.scrollHeight > e.clientHeight + 1
+}
+onMounted(() => {
+  dialog.value?.focus()
+  void fit()
+  addEventListener('resize', fit)
+})
+onBeforeUnmount(() => removeEventListener('resize', fit))
 </script>
 
 <template>
@@ -98,7 +115,7 @@ onMounted(() => dialog.value?.focus())
         <p class="festival-finale__done">{{ t('misc.festival.creditsDone') }}</p>
       </header>
       <!-- итоги прокручиваются сами, если окну не хватает высоты; кнопки ниже всегда видны -->
-      <div class="festival-finale__body">
+      <div ref="body" class="festival-finale__body" :class="{ 'festival-finale__body--tight': tight }">
         <dl class="festival-finale__highlights">
           <div v-for="h in highlights" :key="h.label">
             <i class="game-icon" :class="`game-icon--${h.icon}`" aria-hidden="true"></i>

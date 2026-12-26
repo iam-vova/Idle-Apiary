@@ -105,6 +105,9 @@
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: rgb(138 98 56 / 45%) transparent;
+    &--tight .festival-finale__lead {
+      display: none;
+    }
   }
   &__actions {
     display: grid;

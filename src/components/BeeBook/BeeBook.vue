@@ -186,8 +186,10 @@ const news = computed(() =>
     achievementsSeen,
   }),
 )
-/** Раздел достижений открыт в этот раз: его точка на закладке гаснет (значки светятся до закрытия книги). */
+/** Раздел достижений открыт в этот раз: его точка на закладке гаснет; новые значки светятся, пока их не откроют. */
 const achievementsViewed = ref(false)
+/** Достижения, чью страницу уже открыли в этот раз: их точка гаснет сразу. */
+const awardsOpened = ref<string[]>([])
 /** Точка на закладке: в разделе есть непросмотренная находка. */
 const tabNew = computed<Record<BookTab, boolean>>(() => ({
   bees: cells.value.some((c) => c.fresh),
@@ -227,7 +229,7 @@ const tiles = computed<Record<BookTab, Tile[]>>(() => ({
   achievements: ACHIEVEMENTS.map((a) => ({
     src: achievementIcon(a, won(a.id)),
     found: won(a.id),
-    fresh: !!news.value.achievements[a.id],
+    fresh: !!news.value.achievements[a.id] && !awardsOpened.value.includes(a.id),
     name: a.title,
   })),
 }))
@@ -444,9 +446,13 @@ watch(
   [tab, index],
   () => {
     const i = index.value
-    if (tab.value === 'achievements' && !achievementsViewed.value) {
-      achievementsViewed.value = true
-      saveAchievementsSeen()
+    if (tab.value === 'achievements') {
+      if (!achievementsViewed.value) {
+        achievementsViewed.value = true
+        saveAchievementsSeen()
+      }
+      const id = ACHIEVEMENTS[i]?.id
+      if (id && !awardsOpened.value.includes(id)) awardsOpened.value = [...awardsOpened.value, id]
     }
     const cell = tab.value === 'bees' ? cells.value[i] : undefined
     const key =
