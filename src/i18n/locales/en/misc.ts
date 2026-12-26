@@ -151,6 +151,7 @@ export const misc: Messages['misc'] = {
     achievements: 'Achievements',
     locked: 'Locked',
     best: 'Best time: {time}',
+    progress: 'Completed {n} of {total}',
     cards: {
       apiary: { title: 'The Little Apiary', text: 'Build up your apiary and throw a honey festival' },
       jar: { title: 'The Big Jar', text: 'Fill a giant jar with honey' },

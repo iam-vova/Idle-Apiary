@@ -151,6 +151,7 @@ export const misc = {
     achievements: 'Достижения',
     locked: 'Закрыто',
     best: 'Лучшее время: {time}',
+    progress: 'Пройдено {n} из {total}',
     cards: {
       apiary: { title: 'Маленькая пасека', text: 'Обустройте пасеку и устройте медовый фестиваль' },
       jar: { title: 'Большая банка', text: 'Наполните огромную банку мёдом' },

@@ -151,6 +151,7 @@ export const misc: Messages['misc'] = {
     achievements: 'Başarımlar',
     locked: 'Kilitli',
     best: 'En iyi süre: {time}',
+    progress: 'Tamamlanan: {n} / {total}',
     cards: {
       apiary: { title: 'Küçük Arılık', text: 'Arılığını büyüt ve bir bal festivali düzenle' },
       jar: { title: 'Dev Kavanoz', text: 'Dev bir kavanozu balla doldur' },
