@@ -173,7 +173,7 @@ export const orders: Messages['orders'] = {
     swarmFirst: { title: 'Davetsiz misafirler', text: 'İlk yabani oğulu yakala' },
     combFirst: { title: 'Altın buluntu', text: 'İlk altın peteğini topla' },
     luckyDay: { title: 'Şanslı gün', text: 'Tek oyunda kediyi, bir oğulu ve bir peteği yakala' },
-    wishWell: { title: 'Dilek kuyusu', text: 'Kuyuya art arda 7 kez dokun' },
+    wishWell: { title: 'Dilek kuyusu', text: 'Kuyuya art arda 5 kez dokun' },
     keeperDance: { title: 'Bal dansı', text: 'Arıcıya art arda 5 kez dokun' },
   },
 }

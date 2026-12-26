@@ -173,7 +173,7 @@ export const orders: Messages['orders'] = {
     swarmFirst: { title: 'Ospiti inattesi', text: 'Cattura il tuo primo sciame selvatico' },
     combFirst: { title: 'Scoperta d’oro', text: 'Raccogli il tuo primo favo d’oro' },
     luckyDay: { title: 'Giorno fortunato', text: 'Acchiappa il gatto, uno sciame e un favo in una partita' },
-    wishWell: { title: 'Pozzo dei desideri', text: 'Tocca il pozzo 7 volte di fila' },
+    wishWell: { title: 'Pozzo dei desideri', text: 'Tocca il pozzo 5 volte di fila' },
     keeperDance: { title: 'Danza del miele', text: 'Tocca l’apicoltore 5 volte di fila' },
   },
 }

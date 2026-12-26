@@ -173,7 +173,7 @@ export const orders: Messages['orders'] = {
     swarmFirst: { title: 'Uninvited guests', text: 'Catch your first wild swarm' },
     combFirst: { title: 'Golden find', text: 'Collect your first golden comb' },
     luckyDay: { title: 'Lucky day', text: 'Catch the cat, a swarm and a comb in one playthrough' },
-    wishWell: { title: 'Wishing well', text: 'Tap the well 7 times in a row' },
+    wishWell: { title: 'Wishing well', text: 'Tap the well 5 times in a row' },
     keeperDance: { title: 'Honey dance', text: 'Tap the beekeeper 5 times in a row' },
   },
 }

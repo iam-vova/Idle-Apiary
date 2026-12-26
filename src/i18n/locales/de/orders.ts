@@ -173,7 +173,7 @@ export const orders: Messages['orders'] = {
     swarmFirst: { title: 'Ungebetene Gäste', text: 'Fang deinen ersten wilden Schwarm' },
     combFirst: { title: 'Goldener Fund', text: 'Sammle deine erste goldene Wabe' },
     luckyDay: { title: 'Glückstag', text: 'Fang Katze, Schwarm und Wabe in einem Durchgang' },
-    wishWell: { title: 'Wunschbrunnen', text: 'Tippe 7-mal hintereinander auf den Brunnen' },
+    wishWell: { title: 'Wunschbrunnen', text: 'Tippe 5-mal hintereinander auf den Brunnen' },
     keeperDance: { title: 'Honigtanz', text: 'Tippe 5-mal hintereinander auf den Imker' },
   },
 }

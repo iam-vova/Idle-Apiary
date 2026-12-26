@@ -178,7 +178,7 @@ export const orders: Messages['orders'] = {
     swarmFirst: { title: 'Nieproszeni goście', text: 'Złap pierwszy dziki rój' },
     combFirst: { title: 'Złote znalezisko', text: 'Zbierz pierwszy złoty plaster' },
     luckyDay: { title: 'Szczęśliwy dzień', text: 'Złap kota, rój i plaster w jednej rozgrywce' },
-    wishWell: { title: 'Studnia życzeń', text: 'Dotknij studni 7 razy z rzędu' },
+    wishWell: { title: 'Studnia życzeń', text: 'Dotknij studni 5 razy z rzędu' },
     keeperDance: { title: 'Miodowy taniec', text: 'Dotknij pszczelarza 5 razy z rzędu' },
   },
 }

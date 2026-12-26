@@ -1318,7 +1318,7 @@ function tapAchievement(id: TapAchievementId) {
 }
 function easterEggs(kind: string) {
   const n = tapStreak(kind)
-  if (kind === 'well' && n >= 7) {
+  if (kind === 'well' && n >= 5) {
     tapCount = 0
     session.game.coins += 1
     sfx.splash()
