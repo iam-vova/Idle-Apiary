@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   formatNumber,
   getLocale,
@@ -12,8 +12,11 @@ import {
   t,
 } from '.'
 
+beforeEach(async () => {
+  await setLocale('ru')
+})
+
 afterEach(() => {
-  setLocale('ru')
   setReadTracker(undefined)
 })
 

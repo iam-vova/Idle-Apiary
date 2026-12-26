@@ -1,5 +1,5 @@
 import { en } from './en'
-import { ru, type MessageKey } from './ru'
+import type { MessageKey } from './ru'
 import { LOCALES, type Locale, type MessageTree, type MessageValue, type Params, type PluralForms } from './types'
 
 export { LOCALES, type Locale, type MessageKey, type Params }
@@ -18,14 +18,14 @@ export const LOCALE_NAMES: Record<Locale, string> = {
 }
 
 /**
- * Русский (исходный) и английский (запасной для всех) — в основном коде; остальные языки грузятся отдельными
- * кусочками, только тот, что выбран: так первая загрузка игры легче на семь словарей.
+ * В основном коде только английский (запасной для всех); остальные языки, и русский тоже, грузятся отдельными
+ * кусочками, только тот, что выбран.
  */
 const dictionaries: Partial<Record<Locale, MessageTree>> = {
-  ru: ru as unknown as MessageTree,
   en: en as unknown as MessageTree,
 }
 const loaders: Partial<Record<Locale, () => Promise<unknown>>> = {
+  ru: () => import('./ru').then((m) => m.ru),
   es: () => import('./es').then((m) => m.es),
   de: () => import('./de').then((m) => m.de),
   fr: () => import('./fr').then((m) => m.fr),
@@ -49,14 +49,14 @@ export function loadLocale(locale: Locale): Promise<void> {
 }
 const fallbacks: Record<Locale, Locale[]> = {
   ru: ['ru', 'en'],
-  en: ['en', 'ru'],
-  es: ['es', 'en', 'ru'],
-  de: ['de', 'en', 'ru'],
-  fr: ['fr', 'en', 'ru'],
-  pt: ['pt', 'en', 'ru'],
-  tr: ['tr', 'en', 'ru'],
-  pl: ['pl', 'en', 'ru'],
-  it: ['it', 'en', 'ru'],
+  en: ['en'],
+  es: ['es', 'en'],
+  de: ['de', 'en'],
+  fr: ['fr', 'en'],
+  pt: ['pt', 'en'],
+  tr: ['tr', 'en'],
+  pl: ['pl', 'en'],
+  it: ['it', 'en'],
 }
 const numberTags: Record<Locale, string> = {
   ru: 'ru-RU',
@@ -70,7 +70,8 @@ const numberTags: Record<Locale, string> = {
   it: 'it-IT',
 }
 
-let current: Locale = 'ru'
+// до выбора языка игрока — английский: его словарь всегда под рукой
+let current: Locale = 'en'
 const listeners = new Set<(locale: Locale) => void>()
 let readTracker: (() => void) | undefined
 
@@ -85,7 +86,7 @@ export function getLocale(): Locale {
 }
 
 /** Последний запрошенный язык: пока словарь грузится, могли выбрать другой. */
-let wanted: Locale = 'ru'
+let wanted: Locale = 'en'
 /**
  * Сменить язык. Словарь уже есть — сразу; нет — после загрузки (до того игра говорит на прежнем языке).
  * Обещание выполняется, когда язык применён.
