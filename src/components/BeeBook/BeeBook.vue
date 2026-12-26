@@ -479,7 +479,7 @@ function fit() {
   const w = document.documentElement.clientWidth,
     hh = document.documentElement.clientHeight
   portrait.value = w / hh < 1.02
-  scale.value = Math.min(w / (portrait.value ? 1032 : 1490), hh / (portrait.value ? 1510 : 1020))
+  scale.value = Math.min(w / (portrait.value ? 938 : 1490), hh / (portrait.value ? 1600 : 1020))
   void nextTick(fitText)
 }
 /** Заголовки и подписи уменьшаются, пока не влезут в своё место (длинные названия на других языках). */

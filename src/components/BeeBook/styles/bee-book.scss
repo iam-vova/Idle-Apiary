@@ -797,14 +797,21 @@
     display: none;
   }
   // --- Портрет: одна страница, записи или карточка ---
+  // Закладки — под страницей, свисают вниз (лента-закладка в портрете убрана: её место заняли вкладки).
+  // Справа от страницы остаётся только крестик, поэтому сцена уже листа (лишнее поле справа прозрачное).
   &__stage--portrait {
-    width: 1024px;
-    height: 1536px;
+    width: 930px;
+    height: 1580px;
+    .bee-book__shadow {
+      inset: 0 auto auto 0;
+      width: 1024px;
+      height: 1536px;
+    }
     .bee-book__paper {
       background-image: url('../../../assets/herbarium/portrait.webp');
       background-size: 100% 100%;
       clip-path: path(
-        'M 22 163 Q 26 68 110 69 L 799 69 C 839 28 915 84 879 130 Q 873 140 858 146 Q 864 166 864 220 L 864 1283 Q 877 1408 799 1409 L 484 1409 L 484 1477 Q 484 1490 475 1482 L 445 1457 L 417 1482 Q 406 1490 406 1474 L 406 1409 L 102 1409 Q 22 1409 22 1302Z'
+        'M 22 163 Q 26 68 110 69 L 799 69 C 839 28 915 84 879 130 Q 873 140 858 146 Q 864 166 864 220 L 864 1283 Q 877 1408 799 1409 L 102 1409 Q 22 1409 22 1302Z'
       );
     }
     .bee-book__close {
@@ -817,11 +824,33 @@
       }
     }
     .bee-book__nav {
-      left: 861px;
-      top: 318px;
+      flex-direction: row;
+      left: 53px;
+      top: 1404px;
+      width: 678px;
+      height: 125px;
       transform-origin: top left;
       transform: scale(1.15);
-      height: 718px;
+    }
+    // закладка повёрнута: пришита к нижнему краю страницы и выдвигается вниз; предмет на ней стоит прямо
+    .bee-book__tab {
+      transform-origin: center;
+      transform: rotate(90deg);
+      // тень в повёрнутых осях: на экране она по-прежнему падает вправо-вниз
+      filter: drop-shadow(6px -2px 3px #17160383);
+      &:active {
+        transform: rotate(90deg) scale(0.975);
+      }
+    }
+    .bee-book__thumb {
+      transform: rotate(-90deg);
+    }
+    .bee-book__tab:hover .bee-book__thumb {
+      transform: translateX(5px) rotate(-90deg);
+    }
+    .bee-book__tab--now .bee-book__thumb,
+    .bee-book__tab--now:hover .bee-book__thumb {
+      transform: translateX(5px) scale(1.04) rotate(-90deg);
     }
     .bee-book__left,
     .bee-book__right {
