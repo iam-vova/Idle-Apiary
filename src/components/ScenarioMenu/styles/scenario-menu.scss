@@ -327,4 +327,26 @@
       }
     }
   }
+  // Телефон боком: низко, но широко — три карточки в ряд, картинка над текстом (иначе 2 + 1 с пустой клеткой).
+  @media (max-height: 500px) and (min-width: 601px) {
+    &__cards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    &__card {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      text-align: center;
+      p {
+        flex: 1;
+      }
+    }
+    &__art {
+      align-self: center;
+      width: 76px;
+    }
+    &__progress {
+      margin-bottom: 10px;
+    }
+  }
 }
