@@ -4,6 +4,8 @@
   inset: 0;
   z-index: 5;
   display: grid;
+  // колонка не шире экрана: иначе длинный заголовок раздувал окно за край
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 16px;
   overflow-y: auto;
@@ -245,16 +247,16 @@
       left: 10px;
     }
     &__title {
-      gap: 6px;
+      gap: min(6px, 1.5vw);
       margin: 4px 0 0;
-      padding: 0 42px;
-      font-size: 23px;
+      padding: 0 40px;
+      font-size: min(23px, 5.6vw);
       line-height: 1.15;
       white-space: nowrap;
     }
     &__sprig {
-      width: 26px;
-      height: 17px;
+      width: min(26px, 6vw);
+      height: min(17px, 4vw);
     }
     &__progress {
       margin: 2px 0 16px;
