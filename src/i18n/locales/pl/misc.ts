@@ -154,8 +154,8 @@ export const misc: Messages['misc'] = {
     progress: 'Ukończono {n} z {total}',
     cards: {
       apiary: { title: 'Mała pasieka', text: 'Rozbuduj pasiekę i urządź festiwal miodu' },
-      jar: { title: 'Wielki Słój', text: 'Napełnij olbrzymi słój miodem' },
-      statue: { title: 'Woskowe arcydzieło', text: 'Zbierz wosk i wyrzeźb posąg pszczoły' },
+      jar: { title: 'Wielki Słój', text: 'Napełnij miodem olbrzymi słój' },
+      statue: { title: 'Woskowe arcydzieło', text: 'Złóż woskowy posąg z sześciu części' },
     },
     state: {
       play: 'Graj',

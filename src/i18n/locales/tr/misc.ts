@@ -155,7 +155,7 @@ export const misc: Messages['misc'] = {
     cards: {
       apiary: { title: 'Küçük Arılık', text: 'Arılığını büyüt ve bir bal festivali düzenle' },
       jar: { title: 'Dev Kavanoz', text: 'Dev bir kavanozu balla doldur' },
-      statue: { title: 'Balmumu Şaheseri', text: 'Balmumu topla ve bir arı heykeli yont' },
+      statue: { title: 'Balmumu Şaheseri', text: 'Altı parçadan bir balmumu heykeli yap' },
     },
     state: {
       play: 'Oyna',

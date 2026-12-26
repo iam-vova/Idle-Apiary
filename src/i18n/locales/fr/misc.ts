@@ -155,7 +155,7 @@ export const misc: Messages['misc'] = {
     cards: {
       apiary: { title: 'Le Petit Rucher', text: 'Développe ton rucher et organise une fête du miel' },
       jar: { title: 'Le Grand Pot', text: 'Remplis de miel un pot géant' },
-      statue: { title: 'Chef-d’œuvre de cire', text: 'Récolte de la cire et sculpte une statue d’abeille' },
+      statue: { title: 'Chef-d’œuvre de cire', text: 'Assemble une statue de cire en six parties' },
     },
     state: {
       play: 'Jouer',

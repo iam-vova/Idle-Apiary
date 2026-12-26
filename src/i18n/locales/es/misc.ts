@@ -154,8 +154,8 @@ export const misc: Messages['misc'] = {
     progress: 'Completadas {n} de {total}',
     cards: {
       apiary: { title: 'El Pequeño Colmenar', text: 'Haz crecer tu colmenar y celebra un festival de la miel' },
-      jar: { title: 'El Gran Frasco', text: 'Llena un frasco gigante de miel' },
-      statue: { title: 'Obra maestra de cera', text: 'Reúne cera y esculpe una estatua de abeja' },
+      jar: { title: 'El Gran Frasco', text: 'Llena de miel un frasco gigante' },
+      statue: { title: 'Obra maestra de cera', text: 'Monta una estatua de cera de seis piezas' },
     },
     state: {
       play: 'Jugar',

@@ -155,7 +155,7 @@ export const misc: Messages['misc'] = {
     cards: {
       apiary: { title: 'Die kleine Imkerei', text: 'Bau deine Imkerei auf und feiere ein Honigfest' },
       jar: { title: 'Das große Glas', text: 'Füll ein riesiges Glas mit Honig' },
-      statue: { title: 'Meisterwerk aus Wachs', text: 'Sammle Wachs und forme eine Bienenstatue' },
+      statue: { title: 'Meisterwerk aus Wachs', text: 'Setze eine Wachsstatue aus sechs Teilen zusammen' },
     },
     state: {
       play: 'Spielen',

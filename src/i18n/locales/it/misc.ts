@@ -155,7 +155,7 @@ export const misc: Messages['misc'] = {
     cards: {
       apiary: { title: 'Il Piccolo Apiario', text: 'Fai crescere il tuo apiario e organizza una festa del miele' },
       jar: { title: 'Il Grande Barattolo', text: 'Riempi di miele un barattolo gigante' },
-      statue: { title: 'Capolavoro di cera', text: 'Raccogli la cera e scolpisci una statua d’ape' },
+      statue: { title: 'Capolavoro di cera', text: 'Assembla una statua di cera in sei parti' },
     },
     state: {
       play: 'Gioca',
