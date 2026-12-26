@@ -105,8 +105,14 @@
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: rgb(138 98 56 / 45%) transparent;
+    // доли пикселя у нижнего края (масштаб страницы) — внутри запаса, а не в «переливе» с полосой прокрутки
+    padding-bottom: 2px;
+    margin-bottom: -2px;
     &--tight .festival-finale__lead {
       display: none;
+    }
+    &--flush {
+      overflow-y: hidden;
     }
   }
   &__actions {

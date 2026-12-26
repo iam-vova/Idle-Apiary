@@ -68,18 +68,40 @@ const dialog = ref<HTMLElement>()
  */
 const body = ref<HTMLElement>()
 const tight = ref(false)
+/** Перелив на пару пикселей — округление при масштабе страницы: полосу прокрутки ради него не показываем. */
+const flush = ref(false)
+const overflow = () => (body.value ? body.value.scrollHeight - body.value.clientHeight : 0)
+const overflows = () => {
+  const extra = overflow()
+  flush.value = extra > 0 && extra <= 4
+  return extra > 4
+}
+/** Окно изменилось — заново с фразой, и прячем её, если не влезает. */
 async function fit() {
   tight.value = false
   await nextTick()
-  const e = body.value
-  if (e) tight.value = e.scrollHeight > e.clientHeight + 1
+  tight.value = overflows()
 }
+// шрифт и картинки догружаются после показа, заголовок может уйти на вторую строку — проверяем каждый раз, как
+// меняется место под итоги (только в сторону «спрятать», иначе фраза мигала бы туда-обратно)
+let watcher: ResizeObserver | null = null
 onMounted(() => {
   dialog.value?.focus()
   void fit()
   addEventListener('resize', fit)
+  watcher = new ResizeObserver(() => {
+    if (!tight.value && overflows()) tight.value = true
+  })
+  if (body.value) {
+    watcher.observe(body.value)
+    for (const child of body.value.children) watcher.observe(child)
+  }
+  void document.fonts?.ready.then(fit)
 })
-onBeforeUnmount(() => removeEventListener('resize', fit))
+onBeforeUnmount(() => {
+  removeEventListener('resize', fit)
+  watcher?.disconnect()
+})
 </script>
 
 <template>
@@ -115,7 +137,11 @@ onBeforeUnmount(() => removeEventListener('resize', fit))
         <p class="festival-finale__done">{{ t('misc.festival.creditsDone') }}</p>
       </header>
       <!-- итоги прокручиваются сами, если окну не хватает высоты; кнопки ниже всегда видны -->
-      <div ref="body" class="festival-finale__body" :class="{ 'festival-finale__body--tight': tight }">
+      <div
+        ref="body"
+        class="festival-finale__body"
+        :class="{ 'festival-finale__body--tight': tight, 'festival-finale__body--flush': flush }"
+      >
         <dl class="festival-finale__highlights">
           <div v-for="h in highlights" :key="h.label">
             <i class="game-icon" :class="`game-icon--${h.icon}`" aria-hidden="true"></i>
