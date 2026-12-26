@@ -17,7 +17,8 @@ import keeperAtlas from '../../assets/spine/keeper/keeper.atlas?url'
 import keeperJson from '../../assets/spine/keeper/keeper.json?url'
 import keeperManifest from '../../assets/spine/keeper/manifest.json'
 import keeperFull from '../../assets/spine/keeper/keeper.webp'
-import keeperHalf from '../../assets/spine/keeper/keeper-half.webp'
+import keeper2x from '../../assets/spine/keeper/keeper-2x.webp'
+import keeperAtlas2x from '../../assets/spine/keeper/keeper-2x.atlas?url'
 import beeAtlas from '../../assets/spine/bee/bee.atlas?url'
 import beeJson from '../../assets/spine/bee/bee.json?url'
 import beeFull from '../../assets/spine/bee/bee.webp'
@@ -26,7 +27,7 @@ import catAtlas from '../../assets/spine/cat/cat.atlas?url'
 import catJson from '../../assets/spine/cat/cat.json?url'
 import catFull from '../../assets/spine/cat/cat.webp'
 import catHalf from '../../assets/spine/cat/cat-half.webp'
-import { ATLAS_SCALE } from '../device'
+import { ATLAS_SCALE, COARSE } from '../device'
 import { parseAtlas, parseSkeleton, type SkeletonData } from './skeleton'
 
 /** Страница атласа под устройство: на телефонах — вдвое уменьшенная (меньше загрузка и память). */
@@ -53,8 +54,10 @@ export const well = { page: pick(wellFull, wellHalf), load: loader(wellAtlas, we
  * manifest — длины клипов и шаг за цикл (strideMeters).
  */
 export const keeperSpine = {
-  page: pick(keeperFull, keeperHalf),
-  load: loader(keeperAtlas, keeperJson),
+  // Пасечника видно вблизи (приближение до 3×), а у фигуры мелкие детали: на телефоне — обычный атлас, а не
+  // уменьшенный, на компьютере — исходный вдвое крупнее (720 px роста). Иначе лицо и шляпа расплывались.
+  page: COARSE ? keeperFull : keeper2x,
+  load: COARSE ? loader(keeperAtlas, keeperJson, 1) : loader(keeperAtlas2x, keeperJson, 1),
   manifest: keeperManifest,
 }
 /** Пчела: скины — направления головы на экране (E…NE), клипы «fly-SE» (взмахи, 1/3 с) и «hover-SE» (у цветка). */

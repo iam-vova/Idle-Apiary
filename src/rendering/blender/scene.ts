@@ -96,6 +96,11 @@ const looped = (data: SkeletonData, name: string, time: number) => {
 }
 /** Потолок плотности пикселей: на ретине 1,5 почти не отличим от 2, а рисовать вдвое меньше; на телефоне — ещё меньше. */
 const MAX_DPR = COARSE ? 1.25 : 1.5
+/**
+ * Холсты пасечника, пчёл и гостей — чётче фона: у фигур мелкие детали (лицо, шляпа), при приближении
+ * на телефоне с 1.25 они расплывались. Фон (статичный слой) и так растягивается из картинки карты.
+ */
+const ACTOR_DPR = 2
 /** Качество масштабирования спрайтов: 'high' на телефоне заметно дороже и почти не виден на мелком экране. */
 const SMOOTHING: ImageSmoothingQuality = COARSE ? 'medium' : 'high'
 /**
@@ -1582,7 +1587,7 @@ export async function createBlenderScene(
     }
     sparks = sparks.filter((p) => p.life > 0)
     const g = catCtx
-    const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
+    const dpr = Math.min(devicePixelRatio || 1, ACTOR_DPR)
     g.setTransform(1, 0, 0, 1, 0, 0)
     if (catPainted) g.clearRect(0, 0, catCanvas.width, catCanvas.height)
     catPainted = false
@@ -2548,8 +2553,8 @@ export async function createBlenderScene(
     coverPaint = true
     width = host.clientWidth
     height = host.clientHeight
-    const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
     for (const surface of [backgroundCanvas, canvas, catCanvas]) {
+      const dpr = Math.min(devicePixelRatio || 1, surface === backgroundCanvas ? MAX_DPR : ACTOR_DPR)
       surface.width = Math.round(width * dpr)
       surface.height = Math.round(height * dpr)
       surface.style.width = `${width}px`
@@ -2929,7 +2934,7 @@ export async function createBlenderScene(
     actorsPaintedAt = now
     const actorDt = actorSeconds
     actorSeconds = 0
-    const dpr = Math.min(devicePixelRatio || 1, MAX_DPR)
+    const dpr = Math.min(devicePixelRatio || 1, ACTOR_DPR)
     ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
     // Only clear pixels painted by the preceding actors frame, including antialiased edges.
     if (paintedBounds) ctx!.clearRect(paintedBounds.x, paintedBounds.y, paintedBounds.width, paintedBounds.height)
@@ -2944,7 +2949,8 @@ export async function createBlenderScene(
     } else if (jarChanged && goalArt) composeStatic(scene, goalArt.rect)
     jarComposed = jarKey
     if (plan.background) {
-      backgroundCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      const bgDpr = Math.min(devicePixelRatio || 1, MAX_DPR)
+      backgroundCtx.setTransform(bgDpr, 0, 0, bgDpr, 0, 0)
       backgroundCtx.clearRect(0, 0, width, height)
       backgroundCtx.translate(camera.x, camera.y)
       backgroundCtx.scale(camera.scale, camera.scale)
