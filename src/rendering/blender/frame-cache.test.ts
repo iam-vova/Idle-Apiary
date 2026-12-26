@@ -51,4 +51,11 @@ describe('static landscape rendering budget', () => {
       actors: true,
     })
   })
+  it('invalidateStatic пересобирает статичный слой при том же ключе', () => {
+    const cache = new FrameInvalidation()
+    cache.plan('a', false, false)
+    expect(cache.plan('a', false, false).rebuildStatic).toBe(false)
+    cache.invalidateStatic()
+    expect(cache.plan('a', false, false)).toMatchObject({ rebuildStatic: true, background: true, actors: true })
+  })
 })

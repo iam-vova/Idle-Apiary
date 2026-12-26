@@ -6,6 +6,11 @@ export class FrameInvalidation {
   invalidateView() {
     this.viewDirty = true
   }
+  /** Пересобрать и статичный слой: его холст мог быть очищен браузером (Safari при нехватке памяти). */
+  invalidateStatic() {
+    this.staticKey = undefined
+    this.viewDirty = true
+  }
   invalidateActors() {
     this.actorsDirty = true
   }

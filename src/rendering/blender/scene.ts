@@ -2540,6 +2540,7 @@ export async function createBlenderScene(
     zoom = target.scale / fit
     clampCamera()
   }
+  let coveredPaintAt = -Infinity
   let covered = false,
     /** Один кадр под закрытым окном: после смены размера холст пустой, иначе за книгой было бы чёрное. */
     coverPaint = false
@@ -2804,7 +2805,8 @@ export async function createBlenderScene(
   resize()
   const visibility = () => {
     previous = null
-    invalidation.invalidateView()
+    // после фона Safari мог очистить холсты — статичный слой собирается заново
+    invalidation.invalidateStatic()
   }
   document.addEventListener('visibilitychange', visibility)
   let metricStarted = performance.now(),
@@ -2877,8 +2879,14 @@ export async function createBlenderScene(
   function paint(now: number) {
     if (disposed) return
     raf = requestAnimationFrame(paint)
-    // карту закрыло полноэкранное окно (книга): последний кадр остаётся, новые не рисуем — экономия памяти и GPU
-    if (document.hidden || (covered && !coverPaint)) {
+    // Карту закрыло полноэкранное окно (книга): рисуем редко — 4 кадра в секунду, а не 60. Совсем не рисовать
+    // нельзя: Safari на iPhone тогда не перерисовывал страницу и картинки книги появлялись только после нажатия.
+    if (covered && !coverPaint && now - coveredPaintAt < 250) {
+      previous = null
+      return
+    }
+    if (covered) coveredPaintAt = now
+    if (document.hidden) {
       previous = null
       return
     }
@@ -3121,7 +3129,12 @@ export async function createBlenderScene(
   return {
     /** Полноэкранное окно поверх карты (книга): пока оно открыто, карта не перерисовывается. */
     setCovered(on: boolean) {
+      if (covered === on) return
       covered = on
+      // Safari мог выбросить содержимое холстов, пока карта была под книгой: статичный слой (постройки)
+      // перерисовывается заново, иначе после закрытия книги карта иногда оставалась пустой
+      previous = null
+      invalidation.invalidateStatic()
     },
     setOptions(next: SceneOptions) {
       options = { ...next }
