@@ -2810,6 +2810,7 @@ onBeforeUnmount(() => {
       :guests="bookGuests"
       :achievements="achievements"
       :progress="achievementProgress(achievements, session.game)"
+      :apiary="{ beds: session.game.flowers.map((f) => f.variety), hives: session.game.hives.map((h) => h.variety) }"
       @close="closeBook"
     />
     <JarFinale

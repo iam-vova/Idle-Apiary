@@ -270,6 +270,21 @@ export const misc: Messages['misc'] = {
     dewDrop: 'Funkelnder Tropfen',
     newBee: 'Neue Biene im Buch: {name}',
     future: 'Diese Biene ist noch unterwegs. Bald erreicht sie das Tal.',
+    herbarium: {
+      done: 'Herbarium vollständig!',
+      lavender: {
+        both: 'Pflanze Lavendel und baue einen Lavendelstock.',
+        hive: 'Baue einen Lavendelstock.',
+        bed: 'Pflanze Lavendel.',
+        wait: 'Ernte deinen ersten Lavendelhonig.',
+      },
+      buckwheat: {
+        both: 'Pflanze Buchweizen und baue einen Buchweizenstock.',
+        hive: 'Baue einen Buchweizenstock.',
+        bed: 'Pflanze Buchweizen.',
+        wait: 'Ernte deinen ersten Buchweizenhonig.',
+      },
+    },
     flowers: {
       clover: { about: 'Jede Imkerei beginnt mit Klee. Pflanze ihn neben deinen ersten Bienenstock.' },
       lavender: { about: 'Lavendel braucht Samen und einen eigenen Bienenstock.' },

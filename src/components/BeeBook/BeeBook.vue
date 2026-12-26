@@ -36,6 +36,8 @@ const props = defineProps<{
   guests?: readonly string[]
   achievements: AchievementStore
   progress?: Record<string, { now: number; goal: number }>
+  /** Сорта грядок и ульев на пасеке сейчас — для подсказки гербария. */
+  apiary?: { beds: readonly string[]; hives: readonly string[] }
 }>()
 const emit = defineEmits<{ close: [] }>()
 const { t } = useLocale()
@@ -433,6 +435,40 @@ function openTab(id: BookTab) {
   tab.value = id
   detail.value = false
 }
+/**
+ * Выбранная плитка в рамке — только в развороте, где запись видна рядом. В портрете запись открывается
+ * отдельной страницей, и рамка читалась бы как выбор: там все открытые плитки одинаковые.
+ */
+const isPicked = (i: number) => !portrait.value && index.value === i
+/** Галочка: в развороте — у выбранной найденной записи; в портрете — у каждой изученной (не новой) находки. */
+const sealed = (i: number, item: { found: boolean; fresh?: boolean }) =>
+  item.found && (portrait.value ? !item.fresh : index.value === i)
+/**
+ * Портрет, «Растения»: подсказка про первое растение, которого нет в гербарии, по тому, что уже стоит на пасеке
+ * (растение попадает в гербарий с первым мёдом своего сорта).
+ */
+const herbariumHint = computed(() => {
+  const i = tiles.value.flowers.findIndex((f) => !f.found)
+  if (i < 0) return t('misc.book.herbarium.done')
+  const v = VARIETIES[i]!,
+    bed = props.apiary?.beds.includes(v),
+    hive = props.apiary?.hives.includes(v)
+  return tt(`misc.book.herbarium.${v}.${bed && hive ? 'wait' : bed ? 'hive' : hive ? 'bed' : 'both'}`)
+})
+/** Портрет: свайп по странице записи листает соседние записи раздела (пчёл, растения…). */
+let swipe: { x: number; y: number } | null = null
+function swipeStart(e: PointerEvent) {
+  swipe = portrait.value && detail.value ? { x: e.clientX, y: e.clientY } : null
+}
+function swipeEnd(e: PointerEvent) {
+  if (!swipe) return
+  const dx = e.clientX - swipe.x,
+    dy = e.clientY - swipe.y
+  swipe = null
+  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+  const next = index.value + (dx < 0 ? 1 : -1)
+  if (next >= 0 && next < tiles.value[tab.value].length) picked.value[tab.value] = next
+}
 function choose(i: number) {
   picked.value[tab.value] = i
   detail.value = true
@@ -479,7 +515,7 @@ function fit() {
   const w = document.documentElement.clientWidth,
     hh = document.documentElement.clientHeight
   portrait.value = w / hh < 1.02
-  scale.value = Math.min(w / (portrait.value ? 938 : 1490), hh / (portrait.value ? 1600 : 1020))
+  scale.value = Math.min(w / (portrait.value ? 900 : 1490), hh / (portrait.value ? 1600 : 1020))
   void nextTick(fitText)
 }
 /** Заголовки и подписи уменьшаются, пока не влезут в своё место (длинные названия на других языках). */
@@ -589,6 +625,9 @@ onBeforeUnmount(() => {
             {{ tt(`misc.book.count.${tab}`) }}
             <b>{{ t('misc.book.ofTotal', { n: String(found), total: String(tiles[tab].length) }) }}</b>
           </p>
+          <div v-if="portrait && tab === 'flowers'" class="bee-book__herbarium-bar" aria-hidden="true">
+            <i :style="{ width: `${(found / tiles.flowers.length) * 100}%` }"></i>
+          </div>
         </div>
 
         <div v-if="tab === 'bees'" class="bee-book__queens">
@@ -605,17 +644,17 @@ onBeforeUnmount(() => {
               v-for="i in row"
               :key="i"
               class="bee-book__tile bee-book__tile--bee"
-              :class="{ 'bee-book__tile--current': index === i, 'bee-book__tile--fresh': tiles.bees[i]!.fresh }"
-              :aria-pressed="index === i"
+              :class="{ 'bee-book__tile--current': isPicked(i), 'bee-book__tile--fresh': tiles.bees[i]!.fresh }"
+              :aria-pressed="isPicked(i)"
               :title="tiles.bees[i]!.name"
               :aria-label="tiles.bees[i]!.name"
               @click="choose(i)"
             >
-              <Art :id="index === i ? 'picked' : 'stamp'" extra="bee-book__frame" />
+              <Art :id="isPicked(i) ? 'picked' : 'stamp'" extra="bee-book__frame" />
               <span class="bee-book__holder" :class="{ 'bee-book__holder--muted': !tiles.bees[i]!.found }">
                 <Art :id="tiles.bees[i]!.art" />
               </span>
-              <Art v-if="index === i && tiles.bees[i]!.found" id="book-check" extra="bee-book__seal" />
+              <Art v-if="sealed(i, tiles.bees[i]!)" id="book-check" extra="bee-book__seal" />
             </button>
           </div>
         </div>
@@ -633,15 +672,15 @@ onBeforeUnmount(() => {
                 :key="i"
                 class="bee-book__tile bee-book__tile--badge"
                 :class="{
-                  'bee-book__tile--current': index === i,
+                  'bee-book__tile--current': isPicked(i),
                   'bee-book__tile--fresh': tiles.achievements[i]!.fresh,
                 }"
-                :aria-pressed="index === i"
+                :aria-pressed="isPicked(i)"
                 :title="tiles.achievements[i]!.name"
                 :aria-label="tiles.achievements[i]!.name"
                 @click="choose(i)"
               >
-                <Art :id="index === i ? 'picked' : 'stamp'" extra="bee-book__frame" />
+                <Art :id="isPicked(i) ? 'picked' : 'stamp'" extra="bee-book__frame" />
                 <span class="bee-book__holder" :class="{ 'bee-book__holder--muted': !tiles.achievements[i]!.found }">
                   <Art :src="tiles.achievements[i]!.src" />
                 </span>
@@ -656,23 +695,31 @@ onBeforeUnmount(() => {
             v-for="(item, i) in tiles[tab]"
             :key="i"
             class="bee-book__tile bee-book__tile--entry"
-            :class="{ 'bee-book__tile--current': index === i, 'bee-book__tile--fresh': item.fresh }"
-            :aria-pressed="index === i"
+            :class="{ 'bee-book__tile--current': isPicked(i), 'bee-book__tile--fresh': item.fresh }"
+            :aria-pressed="isPicked(i)"
             :title="item.name"
             :aria-label="item.name"
             @click="choose(i)"
           >
-            <Art :id="index === i ? 'picked' : 'stamp'" extra="bee-book__frame" />
+            <Art :id="isPicked(i) ? 'picked' : 'stamp'" extra="bee-book__frame" />
             <span class="bee-book__holder" :class="{ 'bee-book__holder--muted': !item.found }">
               <Art :id="item.art" />
             </span>
-            <Art v-if="index === i && item.found" id="book-check" extra="bee-book__seal" />
+            <Art v-if="sealed(i, item)" id="book-check" extra="bee-book__seal" />
             <span class="bee-book__caption">{{ item.caption }}</span>
           </button>
         </div>
+        <p v-if="portrait && tab === 'flowers'" class="bee-book__herbarium">{{ herbariumHint }}</p>
       </div>
 
-      <section class="bee-book__right" aria-live="polite" :inert="portrait && !detail">
+      <section
+        class="bee-book__right"
+        aria-live="polite"
+        :inert="portrait && !detail"
+        @pointerdown="swipeStart"
+        @pointerup="swipeEnd"
+        @pointercancel="swipe = null"
+      >
         <button
           class="bee-book__back"
           :title="t('misc.book.back')"

@@ -270,6 +270,21 @@ export const misc: Messages['misc'] = {
     dewDrop: 'Sparkling drop',
     newBee: 'New bee in the book: {name}',
     future: 'This bee is still on her way. She will reach the valley soon.',
+    herbarium: {
+      done: 'Herbarium complete!',
+      lavender: {
+        both: 'Plant lavender and build a lavender hive.',
+        hive: 'Build a lavender hive.',
+        bed: 'Plant lavender.',
+        wait: 'Collect your first lavender honey.',
+      },
+      buckwheat: {
+        both: 'Plant buckwheat and build a buckwheat hive.',
+        hive: 'Build a buckwheat hive.',
+        bed: 'Plant buckwheat.',
+        wait: 'Collect your first buckwheat honey.',
+      },
+    },
     flowers: {
       clover: { about: 'Every apiary starts with clover. Plant it next to your first hive.' },
       lavender: { about: 'Lavender needs seeds and a hive of its own.' },

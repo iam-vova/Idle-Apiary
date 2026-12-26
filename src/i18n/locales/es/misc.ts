@@ -270,6 +270,21 @@ export const misc: Messages['misc'] = {
     dewDrop: 'Gota brillante',
     newBee: 'Nueva abeja en el libro: {name}',
     future: 'Esta abeja aún está en camino. Pronto llegará al valle.',
+    herbarium: {
+      done: '¡Herbario completo!',
+      lavender: {
+        both: 'Planta lavanda y construye una colmena de lavanda.',
+        hive: 'Construye una colmena de lavanda.',
+        bed: 'Planta lavanda.',
+        wait: 'Recoge tu primera miel de lavanda.',
+      },
+      buckwheat: {
+        both: 'Planta trigo sarraceno y construye una colmena de trigo sarraceno.',
+        hive: 'Construye una colmena de trigo sarraceno.',
+        bed: 'Planta trigo sarraceno.',
+        wait: 'Recoge tu primera miel de trigo sarraceno.',
+      },
+    },
     flowers: {
       clover: { about: 'Todo colmenar empieza con trébol. Plántalo junto a tu primera colmena.' },
       lavender: { about: 'La lavanda necesita semillas y una colmena propia.' },

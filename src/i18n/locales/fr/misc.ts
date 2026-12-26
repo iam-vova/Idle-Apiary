@@ -270,6 +270,21 @@ export const misc: Messages['misc'] = {
     dewDrop: 'Goutte scintillante',
     newBee: 'Nouvelle abeille dans le livre : {name}',
     future: 'Cette abeille est encore en route. Elle arrivera bientôt dans la vallée.',
+    herbarium: {
+      done: 'Herbier complet !',
+      lavender: {
+        both: 'Plante de la lavande et construis une ruche à lavande.',
+        hive: 'Construis une ruche à lavande.',
+        bed: 'Plante de la lavande.',
+        wait: 'Récolte ton premier miel de lavande.',
+      },
+      buckwheat: {
+        both: 'Plante du sarrasin et construis une ruche à sarrasin.',
+        hive: 'Construis une ruche à sarrasin.',
+        bed: 'Plante du sarrasin.',
+        wait: 'Récolte ton premier miel de sarrasin.',
+      },
+    },
     flowers: {
       clover: { about: 'Tout rucher commence par le trèfle. Plantez-le près de votre première ruche.' },
       lavender: { about: 'La lavande demande des graines et sa propre ruche.' },

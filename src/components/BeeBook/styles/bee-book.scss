@@ -371,6 +371,34 @@
   [data-section='visitors'] &__tile--entry .bee-book__holder {
     inset: 7%;
   }
+  // портрет, «Растения»: полоска гербария под «В гербарии 2 из 3» и подсказка под плитками
+  &__herbarium-bar {
+    width: 280px;
+    height: 12px;
+    margin: 8px auto 0;
+    overflow: hidden;
+    background: #ead7b0;
+    border: 2px solid #c79c5e;
+    border-radius: 9px;
+    i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(#a6c34a, #6f9324);
+      border-radius: 7px;
+    }
+  }
+  &__herbarium {
+    position: absolute;
+    left: 40px;
+    right: 40px;
+    top: 738px;
+    font-size: 25px;
+    font-weight: 800;
+    line-height: 1.2;
+    text-align: center;
+    color: #7d4a1f;
+    text-wrap: balance;
+  }
   &__awards {
     margin: 13px auto 0;
     width: 482px;
@@ -798,9 +826,9 @@
   }
   // --- Портрет: одна страница, записи или карточка ---
   // Закладки — под страницей, свисают вниз (лента-закладка в портрете убрана: её место заняли вкладки).
-  // Справа от страницы остаётся только крестик, поэтому сцена уже листа (лишнее поле справа прозрачное).
+  // Сцена шириной с обложку (поля слева и справа равные): книга по центру экрана, крестик чуть выступает вправо.
   &__stage--portrait {
-    width: 930px;
+    width: 886px;
     height: 1580px;
     .bee-book__shadow {
       inset: 0 auto auto 0;
@@ -909,9 +937,28 @@
     .bee-book__status {
       top: 752px;
     }
+    // все открытые плитки одинаковые (рамки выбора нет), чуть крупнее, по-прежнему 2 + 1
     .bee-book__triple {
-      top: 176px;
-      row-gap: 90px;
+      top: 160px;
+      column-gap: 24px;
+      row-gap: 66px;
+    }
+    .bee-book__tile--entry {
+      width: 222px;
+    }
+    .bee-book__right {
+      touch-action: pan-y;
+    }
+    // пчела на странице записи крупнее
+    &[data-section='bees'] .bee-book__object {
+      transform: scale(1.22);
+    }
+    .bee-book__step > .bee-book__art {
+      width: 100px;
+      height: 93px;
+    }
+    .bee-book__step > .bee-book__art--collection {
+      width: 94px;
     }
     .bee-book__queens {
       margin-top: 72px;

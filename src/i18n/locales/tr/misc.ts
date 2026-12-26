@@ -270,6 +270,21 @@ export const misc: Messages['misc'] = {
     dewDrop: 'Parlayan damla',
     newBee: 'Kitapta yeni arı: {name}',
     future: 'Bu arı hâlâ yolda. Yakında vadiye ulaşacak.',
+    herbarium: {
+      done: 'Herbaryum tamam!',
+      lavender: {
+        both: 'Lavanta ek ve lavanta kovanı kur.',
+        hive: 'Lavanta kovanı kur.',
+        bed: 'Lavanta ek.',
+        wait: 'İlk lavanta balını topla.',
+      },
+      buckwheat: {
+        both: 'Karabuğday ek ve karabuğday kovanı kur.',
+        hive: 'Karabuğday kovanı kur.',
+        bed: 'Karabuğday ek.',
+        wait: 'İlk karabuğday balını topla.',
+      },
+    },
     flowers: {
       clover: { about: 'Her arılık yonca ile başlar. Onu ilk kovanın yanına ek.' },
       lavender: { about: 'Lavanta için tohum ve ayrı bir kovan gerekir.' },

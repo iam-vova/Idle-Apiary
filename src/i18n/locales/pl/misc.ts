@@ -270,6 +270,21 @@ export const misc: Messages['misc'] = {
     dewDrop: 'Lśniąca kropla',
     newBee: 'Nowa pszczoła w księdze: {name}',
     future: 'Ta pszczoła jest jeszcze w drodze. Wkrótce dotrze do doliny.',
+    herbarium: {
+      done: 'Zielnik kompletny!',
+      lavender: {
+        both: 'Posadź lawendę i zbuduj ul lawendowy.',
+        hive: 'Zbuduj ul lawendowy.',
+        bed: 'Posadź lawendę.',
+        wait: 'Zbierz pierwszy miód lawendowy.',
+      },
+      buckwheat: {
+        both: 'Posadź grykę i zbuduj ul gryczany.',
+        hive: 'Zbuduj ul gryczany.',
+        bed: 'Posadź grykę.',
+        wait: 'Zbierz pierwszy miód gryczany.',
+      },
+    },
     flowers: {
       clover: { about: 'Każda pasieka zaczyna się od koniczyny. Posadź ją obok pierwszego ula.' },
       lavender: { about: 'Lawenda potrzebuje nasion i osobnego ula.' },
