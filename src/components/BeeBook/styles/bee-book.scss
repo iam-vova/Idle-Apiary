@@ -271,8 +271,23 @@
   &__tile--current .bee-book__frame {
     filter: drop-shadow(0 3px 1px #b56b1688) drop-shadow(0 7px 7px #b9672147) saturate(1.11);
   }
+  // новая находка: тёплое сияние рамки и пульсирующая точка в углу, как на закладке и кнопке книги
   &__tile--fresh .bee-book__frame {
     animation: bee-book-fresh 1.4s ease-in-out infinite;
+  }
+  &__tile--fresh::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    top: -2px;
+    right: -2px;
+    width: max(20px, 17%);
+    aspect-ratio: 1;
+    background: #ffb51c;
+    border: 4px solid #fff6dc;
+    border-radius: 50%;
+    box-shadow: 0 0 10px #ffcf4a;
+    animation: bee-book-dot 1.4s ease-in-out infinite;
   }
   &__holder {
     position: absolute;
@@ -887,7 +902,7 @@
 }
 @keyframes bee-book-fresh {
   50% {
-    filter: drop-shadow(0 0 14px #ffe25c) drop-shadow(0 0 4px #fff3b0);
+    filter: drop-shadow(0 0 16px #ffc21f) drop-shadow(0 0 6px #ffe27a) saturate(1.2);
   }
 }
 @keyframes bee-book-dot {
