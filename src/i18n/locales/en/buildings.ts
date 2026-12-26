@@ -184,8 +184,6 @@ export const buildings: Messages['buildings'] = {
     saleMode: 'Sale mode',
     auto: 'Auto-sell',
     manual: 'Manual +15%',
-    manualText: 'Collect honey from the hives yourself: sold honey earns 15% more.',
-    autoText: 'The shop collects honey from the hives and sells it.',
     upgrades: 'Upgrades',
   },
   well: {

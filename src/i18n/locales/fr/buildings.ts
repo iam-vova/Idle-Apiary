@@ -185,8 +185,6 @@ export const buildings: Messages['buildings'] = {
     saleMode: 'Mode de vente',
     auto: 'Vente auto',
     manual: 'Manuel +15%',
-    manualText: 'Récolte toi-même le miel\u00a0: le miel vendu rapporte 15% de plus.',
-    autoText: 'La boutique récolte le miel des ruches et le vend.',
     upgrades: 'Améliorations',
   },
   well: {

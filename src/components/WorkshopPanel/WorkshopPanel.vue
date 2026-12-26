@@ -95,9 +95,6 @@ const pips = computed(() => ({
             {{ t('buildings.workshop.manual') }}
           </button>
         </div>
-        <p class="workshop-panel__mode-text">
-          {{ farm.shopManual ? t('buildings.workshop.manualText') : t('buildings.workshop.autoText') }}
-        </p>
       </template>
       <h3 v-if="price !== null" class="game-panel__label">{{ t('buildings.workshop.upgrades') }}</h3>
       <RowButton
