@@ -1,0 +1,44 @@
+farm.webp
+size: 1024,960
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+all-bees/art
+  bounds: 6,6,426,452
+all-max/art
+  bounds: 444,6,410,384
+full-herbarium/art
+  bounds: 444,402,408,282
+full-herbarium/lavender
+  bounds: 6,470,180,272
+full-herbarium/buckwheat
+  bounds: 198,470,192,224
+full-herbarium/clover
+  bounds: 402,696,188,220
+all-bees/scout
+  bounds: 602,696,178,156
+all-max/crown
+  bounds: 6,754,236,132
+full-herbarium/nest
+  bounds: 792,696,194,132
+fx/light
+  bounds: 254,706,74,92
+fx/star
+  bounds: 254,810,80,84
+all-bees/wing-left
+  bounds: 792,840,98,76
+all-bees/wing-right
+  bounds: 902,840,62,74
+all-bees/feeler-left
+  bounds: 602,864,48,70
+all-max/upper
+  bounds: 662,864,96,62
+all-max/lower
+  bounds: 6,898,94,56
+all-bees/feeler-right
+  bounds: 112,898,52,42
+all-bees/eye-left
+  bounds: 346,706,24,28
+all-bees/eye-right
+  bounds: 998,6,20,26

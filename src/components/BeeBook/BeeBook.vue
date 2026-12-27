@@ -788,7 +788,7 @@ onBeforeUnmount(() => {
               <SpineArt
                 :key="page.hero.award"
                 :load="awardLoader(page.hero.award)"
-                :page="awardsPage"
+                :page="awardsPage(page.hero.award)"
                 tap="tap"
                 @ready="awardReady = page.hero.award ?? null"
               />
