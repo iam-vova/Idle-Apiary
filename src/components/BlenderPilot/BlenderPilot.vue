@@ -453,7 +453,7 @@ function playScenario(id: ScenarioId) {
     // выбор не сохранился (браузер не дал записать) — меню остаётся, иначе не будет ни меню, ни карты
     if (!switchScenario(id)) {
       takeSkipMenu()
-      say(t('hud.pilot.storySwitchFailed'))
+      say(t('hud.pilot.storySwitchFailed'), true)
     }
     return
   }
@@ -1347,9 +1347,11 @@ function awayTick() {
 let pendingNotice = '',
   setupDone = false
 onMounted(() => (setupDone = true))
-function say(text: string) {
+/** overWindow — ошибка самого окна (меню историй): показывается сразу, поверх него. */
+function say(text: string, overWindow = false) {
   // под окном сообщение не видно (и закрывало бы его кнопки) — покажем, когда окно закроют
-  if (setupDone && overlayOpen.value) {
+  // под окном сообщение не видно; пока идут плашки наград — ждёт их: две плашки не накладываются друг на друга
+  if (setupDone && !overWindow && (overlayOpen.value || achievementToasts.value.length)) {
     pendingNotice = text
     notice.value = ''
     return
@@ -1899,7 +1901,18 @@ function checkAchievements() {
 }
 /** Плашки по одной: каждая со звуком, держится 4 с. */
 function showNextAchievement() {
-  if (!achievementToasts.value.length || (setupDone && overlayOpen.value)) return
+  if (setupDone && overlayOpen.value) return
+  if (!achievementToasts.value.length) {
+    // плашки наград кончились — очередь отложенного сообщения
+    if (pendingNotice) say(pendingNotice)
+    return
+  }
+  // сообщение, которое уже висело, уступает место плашке и вернётся после неё
+  if (notice.value) {
+    pendingNotice = notice.value
+    notice.value = ''
+    clearTimeout(noticeTimer)
+  }
   sfx.achievement()
   clearTimeout(achievementTimer)
   achievementTimer = setTimeout(() => {

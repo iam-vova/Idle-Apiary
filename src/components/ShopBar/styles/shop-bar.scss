@@ -88,6 +88,11 @@
   .shop-bar--open .shop-bar__button > .game-icon {
     display: none;
   }
+  // и в закрытом магазине «Улучшения» со значком помещается целиком: шрифт на полпикселя меньше, отступ уже
+  .shop-bar .shop-bar__button {
+    gap: 3px;
+    font-size: 13.5px;
+  }
 }
 
 @media (max-width: 760px), (max-height: 500px) {

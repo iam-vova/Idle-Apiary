@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import hive from '../../assets/scenarios/hive.webp'
 import jar from '../../assets/scenarios/jar.webp'
 import statue from '../../assets/scenarios/statue.webp'
@@ -8,6 +8,7 @@ import { useLocale } from '../../composables/useLocale'
 import type { ScenarioId } from '../../services/scenario-records'
 import GameButton from '../../ui/GameButton/GameButton.vue'
 import GameIcon from '../../ui/GameIcon/GameIcon.vue'
+import { useFocusTrap } from '../../composables/useFocusTrap'
 
 /** play — можно начать, continue — уже начат, done — пройден (можно вернуться), locked — закрыт, soon — откроется в обновлении. */
 export type ScenarioState = 'play' | 'continue' | 'done' | 'locked' | 'soon'
@@ -38,11 +39,20 @@ const doneCount = computed(() => cards.filter((c) => props.states[c.id] === 'don
 /** Веточка у заголовка — та же, что у заголовков книги пасеки. */
 const SPRIG =
   'M32 34Q8 21 5 8Q32 11 32 34M49 26Q29 19 30 3Q49 8 49 26M57 21Q63 0 84 3Q76 17 57 21M45 29Q60 20 76 25Q62 40 45 29M25 36Q43 28 55 40Q40 49 25 36'
+// окно держит фокус клавиатуры: Tab и Enter не достают до карты за ним
+const dialogEl = ref<HTMLElement>()
+useFocusTrap(dialogEl)
 </script>
 
 <template>
   <div class="scenario-menu" :class="{ 'scenario-menu--cover': cover, 'scenario-menu--closable': closable }">
-    <section class="scenario-menu__window" role="dialog" aria-modal="true" :aria-label="t('misc.scenarios.title')">
+    <section
+      class="scenario-menu__window"
+      ref="dialogEl"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="t('misc.scenarios.title')"
+    >
       <h2 class="scenario-menu__title">
         <svg
           v-for="side in ['left', 'right']"

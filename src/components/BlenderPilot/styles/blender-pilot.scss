@@ -227,6 +227,8 @@
     top: 78px;
     z-index: 6; // поверх меню историй: ошибка переключения видна там же
     max-width: min(420px, calc(100% - 48px));
+    // только сообщение: касания проходят к кнопкам под ним («Постройки» на низком экране)
+    pointer-events: none;
     padding: 9px 18px;
     transform: translateX(-50%);
     font-size: 15px;

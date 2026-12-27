@@ -6,6 +6,7 @@ import heroArt from '../../assets/away/hero.webp'
 import SpineArt from '../SpineArt/SpineArt.vue'
 import { awayCoinPage, loadAwayCoin } from '../../rendering/spine/away-coin'
 import GameButton from '../../ui/GameButton/GameButton.vue'
+import { useFocusTrap } from '../../composables/useFocusTrap'
 
 /**
  * «С возвращением!» — компактное окно: улей с пчелой, сколько пасека заработала и за сколько (монеты уже начислены),
@@ -16,10 +17,13 @@ defineEmits<{ close: [] }>()
 const { t } = useLocale()
 const dialog = ref<HTMLElement>()
 onMounted(() => dialog.value?.focus())
+// окно держит фокус клавиатуры: Tab и Enter не достают до карты за ним
+const dialogEl = ref<HTMLElement>()
+useFocusTrap(dialogEl)
 </script>
 
 <template>
-  <div class="away-report" role="dialog" aria-modal="true" aria-labelledby="away-report-title">
+  <div class="away-report" ref="dialogEl" role="dialog" aria-modal="true" aria-labelledby="away-report-title">
     <section ref="dialog" class="away-report__card" tabindex="-1">
       <div class="away-report__hero" aria-hidden="true">
         <i class="away-report__star away-report__star--a"></i>

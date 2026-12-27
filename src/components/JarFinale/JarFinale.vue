@@ -5,6 +5,7 @@ import statueArt from '../../assets/finale/statue.webp'
 import jarArt from '../../assets/finale/jar.webp'
 import GameButton from '../../ui/GameButton/GameButton.vue'
 import GameIcon from '../../ui/GameIcon/GameIcon.vue'
+import { useFocusTrap } from '../../composables/useFocusTrap'
 
 /**
  * Итог истории «Большая банка» или «Восковой шедевр» — в одном стиле с финалом фестиваля:
@@ -33,10 +34,13 @@ const confetti = Array.from({ length: 36 }, (_, i) => ({
 }))
 const dialog = ref<HTMLElement>()
 onMounted(() => dialog.value?.focus())
+// окно держит фокус клавиатуры: Tab и Enter не достают до карты за ним
+const dialogEl = ref<HTMLElement>()
+useFocusTrap(dialogEl)
 </script>
 
 <template>
-  <div class="jar-finale" role="dialog" aria-modal="true" aria-labelledby="jar-finale-title">
+  <div class="jar-finale" ref="dialogEl" role="dialog" aria-modal="true" aria-labelledby="jar-finale-title">
     <div class="jar-finale__confetti" aria-hidden="true">
       <i
         v-for="(c, i) in confetti"

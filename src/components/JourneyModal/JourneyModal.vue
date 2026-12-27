@@ -5,6 +5,7 @@ import type { ChapterView, JourneyView } from '../../view-models/blender-journey
 import GameBar from '../../ui/GameBar/GameBar.vue'
 import GameButton from '../../ui/GameButton/GameButton.vue'
 import GameIcon from '../../ui/GameIcon/GameIcon.vue'
+import { useFocusTrap } from '../../composables/useFocusTrap'
 
 const props = defineProps<{
   chapters: ChapterView[]
@@ -45,11 +46,20 @@ function label(quest: ChapterView['quests'][number]) {
     ? t('quests.journey.goalProgress', { text: quest.text, progress: quest.progress, target: quest.target })
     : quest.text
 }
+// окно держит фокус клавиатуры: Tab и Enter не достают до карты за ним
+const dialogEl = ref<HTMLElement>()
+useFocusTrap(dialogEl)
 </script>
 
 <template>
   <div class="journey-modal" @click.self="$emit('close')">
-    <section class="journey-modal__window" role="dialog" aria-modal="true" :aria-label="t('quests.journey.title')">
+    <section
+      class="journey-modal__window"
+      ref="dialogEl"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="t('quests.journey.title')"
+    >
       <header class="journey-modal__head">
         <h2 class="game-panel__title">{{ t('quests.journey.title') }}</h2>
         <GameBar

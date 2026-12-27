@@ -21,6 +21,7 @@ import candleUrl from '../../assets/wax-casting/candle.webp'
 import BookBee from '../BookBee/BookBee.vue'
 import SpineArt from '../SpineArt/SpineArt.vue'
 import { awardsPage, hasAwardRig, loadAward } from '../../rendering/spine/awards'
+import { useFocusTrap } from '../../composables/useFocusTrap'
 
 /**
  * «Книга пасеки» — зелёный гербарий: на широком экране разворот (записи раздела слева, выбранная справа), на узком —
@@ -567,10 +568,20 @@ onBeforeUnmount(() => {
   removeEventListener('resize', fit)
   removeEventListener('keydown', onKey, true)
 })
+// окно держит фокус клавиатуры: Tab и Enter не достают до карты за ним
+const dialogEl = ref<HTMLElement>()
+useFocusTrap(dialogEl)
 </script>
 
 <template>
-  <div class="bee-book" role="dialog" aria-modal="true" :aria-label="t('misc.book.title')" @click.self="$emit('close')">
+  <div
+    class="bee-book"
+    ref="dialogEl"
+    role="dialog"
+    aria-modal="true"
+    :aria-label="t('misc.book.title')"
+    @click.self="$emit('close')"
+  >
     <svg class="bee-book__defs" width="0" height="0" aria-hidden="true">
       <defs>
         <filter id="bee-book-clean" color-interpolation-filters="sRGB">

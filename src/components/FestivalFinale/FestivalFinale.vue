@@ -6,6 +6,7 @@ import festivalIcon from '../../assets/building-icons/festival.webp'
 import garland from '../../assets/festival/garland.webp'
 import GameButton from '../../ui/GameButton/GameButton.vue'
 import GameIcon from '../../ui/GameIcon/GameIcon.vue'
+import { useFocusTrap } from '../../composables/useFocusTrap'
 
 export interface FinaleStats {
   /** Игровое время, секунды. */
@@ -104,10 +105,14 @@ onBeforeUnmount(() => {
   removeEventListener('resize', fit)
   watcher?.disconnect()
 })
+// окно держит фокус клавиатуры: Tab и Enter не достают до карты за ним
+const dialogEl = ref<HTMLElement>()
+useFocusTrap(dialogEl)
 </script>
 
 <template>
   <div
+    ref="dialogEl"
     class="festival-finale"
     :class="{ 'festival-finale--first': first }"
     role="dialog"
