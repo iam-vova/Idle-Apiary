@@ -42,6 +42,8 @@ const props = defineProps<{
   progress?: Record<string, { now: number; goal: number }>
   /** Сорта грядок и ульев на пасеке сейчас — для подсказки гербария. */
   apiary?: { beds: readonly string[]; hives: readonly string[] }
+  /** Открыта «Маленькая пасека»: лаванда и гречиха растут только в ней — в других историях подсказка ведёт туда. */
+  campaign?: boolean
 }>()
 const emit = defineEmits<{ close: []; look: [id: number, kind: BeeKind] }>()
 const { t } = useLocale()
@@ -175,6 +177,14 @@ const guestCount = (i: number) => [props.achievements.cats, props.achievements.s
 const won = (id: string) => !!props.achievements.unlocked[id]
 const honeyName = (i: number) => tt(`hive.varieties.${VARIETIES[i]}.honey`)
 const flowerName = (i: number) => tt(`hive.varieties.${VARIETIES[i]}.name`)
+/**
+ * Подпись плитки мёда: первое слово названия («Луговой», «Meadow»). Где первое слово у всех сортов одно и то же
+ * («Miel de…», «Miód…»), — название растения: иначе три плитки подписаны одинаково.
+ */
+const honeyCaption = (i: number) => {
+  const first = (k: number) => honeyName(k).split(' ')[0]
+  return VARIETIES.some((_, k) => k !== i && first(k) === first(i)) ? flowerName(i) : first(i)
+}
 const beeName = (kind: BeeKind | null) => (kind ? tt(`misc.book.bees.${kind}.name`) : t('misc.book.whoIsIt'))
 const story = (s: (typeof STORIES)[number]) => tt(`misc.scenarios.cards.${s}.title`)
 const trail = (key: string) => tt(`misc.book.trail.${key}`)
@@ -220,7 +230,7 @@ const tiles = computed<Record<BookTab, Tile[]>>(() => ({
     art,
     found: honeyFound(i),
     fresh: news.value.honey[i],
-    caption: honeyName(i).split(' ')[0],
+    caption: honeyCaption(i),
     name: honeyName(i),
   })),
   visitors: GUESTS.map((g, i) => ({
@@ -428,7 +438,10 @@ const page = computed<Page>(() => {
         title: honeyName(i),
         hero: { art: JAR_ART[i], glint: honeyFound(i), unknown: !honeyFound(i) },
         meta: honeyFound(i) ? undefined : t('misc.book.howTo'),
-        text: tt(`misc.book.honey.${VARIETIES[i]}.${honeyFound(i) ? 'about' : 'hint'}`),
+        text:
+          !honeyFound(i) && i > 0 && props.campaign === false
+            ? t('misc.book.herbarium.campaign')
+            : tt(`misc.book.honey.${VARIETIES[i]}.${honeyFound(i) ? 'about' : 'hint'}`),
         steps: chain(i),
         status: honeyFound(i)
           ? { icon: 'honey-tab', text: t('misc.book.foundHoney'), ochre: true }
@@ -461,6 +474,7 @@ const sealed = (i: number, item: { found: boolean; fresh?: boolean }) =>
 const herbariumHint = computed(() => {
   const i = tiles.value.flowers.findIndex((f) => !f.found)
   if (i < 0) return t('misc.book.herbarium.done')
+  if (i > 0 && props.campaign === false) return t('misc.book.herbarium.campaign')
   const v = VARIETIES[i]!,
     bed = props.apiary?.beds.includes(v),
     hive = props.apiary?.hives.includes(v)

@@ -36,6 +36,7 @@ export const hud: Messages['hud'] = {
     title: 'Buzzwood Valley: Apicultura acogedora',
     text: 'Cargando…',
     aria: 'Cargando el colmenar',
+    error: 'No se ha podido cargar el mapa. Vuelve a cargar la página.',
   },
   upgradeList: {
     done: '¡Todo mejorado!',
@@ -173,7 +174,7 @@ export const hud: Messages['hud'] = {
       build: 'Construir el recinto del festival',
       toSite: 'Al lugar',
       toGround: 'Al recinto',
-      honey: 'Reúne miel para el festival',
+      honey: 'Produce miel para el festival',
       ribbon: 'Festival',
     },
     notices: {
@@ -235,7 +236,7 @@ export const hud: Messages['hud'] = {
     },
     comb: 'Panal dorado: ¡miel doble durante {sec} segundos!',
     boardFailed: 'No se pudo encargar el tablón. Revisa tus monedas libres.',
-    manualSale: 'Venta manual: recoge tú la miel de las colmenas, un 15% más cara',
+    manualSale: 'Venta manual: recoge tú la miel de las colmenas y gana un 15% más',
     autoSale: 'Venta automática: la tienda vuelve a vender la miel sola',
     stepDone: '{done}: ¡hecho! Siguiente: {next}',
     festivalReady: '¡Todo listo para el festival! Los invitados ya vienen',

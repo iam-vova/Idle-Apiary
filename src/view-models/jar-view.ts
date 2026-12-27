@@ -1,7 +1,7 @@
 import { CONFIG, marketHoneyPrice, type Config } from '../game/model/config'
 import type { GameState } from '../game/model/state'
 import { bedKey, extractorKey, hiveKey, shopKey, type LookKind } from '../game/model/look-keys'
-import { JAR_REWARDS, JAR_UNLOCKS, goalCapsOf, goalRules, jarCaps } from '../game/slice/jar'
+import { JAR_REWARDS, JAR_UNLOCKS, goalCapsOf, goalRules } from '../game/slice/jar'
 import { hiveThroughput } from './hive-status'
 import { t, type MessageKey } from '../i18n'
 import { orders as ruOrders } from '../i18n/locales/ru/orders'
@@ -53,9 +53,10 @@ const lookOf = (icon: JarUnlockItem['icon'], level: number): JarUnlockItem['look
         : icon === 'shop'
           ? { kind: 'shop', key: shopKey({ level }) }
           : undefined
-export function jarUnlockItems(at: number): JarUnlockItem[] {
-  const before = jarCaps(at - 1e-9),
-    after = jarCaps(at)
+/** statue — «Восковой шедевр»: медогонки там нет, её открытия не показываем. */
+export function jarUnlockItems(at: number, statue = false): JarUnlockItem[] {
+  const before = goalCapsOf(at - 1e-9, statue),
+    after = goalCapsOf(at, statue)
   const items: JarUnlockItem[] = []
   const add = (icon: JarUnlockItem['icon'], level: number, upgrade: boolean, text: string) =>
     items.push({ icon, look: lookOf(icon, level), upgrade, text })
@@ -83,9 +84,15 @@ export function jarUnlockItems(at: number): JarUnlockItem[] {
   return items
 }
 
-const milestonesOf = (_statue: boolean): readonly { at: number; text: string }[] => JAR_MILESTONES
+/** У статуи нет медогонки: две отметки с ней называются по-своему (иначе карточка обещала бы медогонку). */
+const STATUE_TEXT: Record<string, string> = {
+  [ruOrders.jarMilestones.extractor]: ruOrders.jarMilestones.statueExtractor,
+  [ruOrders.jarMilestones.beds6]: ruOrders.jarMilestones.statueBeds6,
+}
+const milestonesOf = (statue: boolean): readonly { at: number; text: string }[] =>
+  statue ? JAR_MILESTONES.map((m) => ({ at: m.at, text: STATUE_TEXT[m.text] ?? m.text })) : JAR_MILESTONES
 /** Плитки отметки: открытые постройки и уровни. */
-export const milestoneItems = (_statue: boolean, at: number) => jarUnlockItems(at)
+export const milestoneItems = (statue: boolean, at: number) => jarUnlockItems(at, statue)
 
 /**
  * Карточка большой банки: сколько налито, куда идёт мёд и что откроется дальше.

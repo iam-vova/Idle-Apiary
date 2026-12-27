@@ -19,7 +19,7 @@ export const misc: Messages['misc'] = {
     varietyLocked: 'Samen dieser Sorte sind noch nicht freigeschaltet',
     orderActive: 'Gib zuerst den aktuellen Auftrag ab oder brich ihn ab',
     noOrder: 'Kein Auftrag gewählt',
-    orderNotReady: 'Der Auftrag ist noch nicht verpackt',
+    orderNotReady: 'Für den Auftrag fehlt noch Ware',
     stillWet: 'Das Beet ist noch feucht: gieß es, wenn es trocken ist',
     notReady: 'Noch nicht: Etwas ist nicht bereit',
   },
@@ -118,7 +118,7 @@ export const misc: Messages['misc'] = {
     inStock: 'Im Lager',
     inHives: 'In den Stöcken',
     start: 'Sammeln beginnen',
-    busy: 'Schließe zuerst den aktuellen Auftrag ab',
+    busy: 'Schließe zuerst den aktuellen Auftrag ab und leere die Warteschlange',
     goods: {
       clover: 'Wiesenhonig',
       lavender: 'Lavendelhonig',
@@ -129,7 +129,7 @@ export const misc: Messages['misc'] = {
     steps: {
       tasting: {
         title: 'Verkostung auf dem Markt',
-        text: 'Die Gäste kosten alle drei Honigsorten: und entscheiden, ob sie zum Fest kommen.',
+        text: 'Die Gäste kosten alle drei Honigsorten und entscheiden, ob sie zum Fest kommen.',
       },
       candles: {
         title: 'Festkerzen',
@@ -227,14 +227,14 @@ export const misc: Messages['misc'] = {
     honey: {
       clover: {
         about: 'Hell und zart, mit dem Duft einer Sommerwiese. Damit beginnt jede Imkerei.',
-        hint: 'Entsteht in Stöcken neben Kleebeeten.',
+        hint: 'Braucht einen Kleestock und ein Kleebeet.',
       },
       lavender: {
         about: 'Duftend, mit leicht herber Note. Mehr wert als Wiesenhonig.',
         hint: 'Braucht einen Lavendelstock und ein Lavendelbeet.',
       },
       buckwheat: {
-        about: 'Dunkel und dickflüssig, mit kräftigem Geschmack. Der wertvollste Honig der Imkerei.',
+        about: 'Dunkel und dickflüssig, mit kräftigem Geschmack. Buchweizen bildet am schnellsten neuen Nektar.',
         hint: 'Braucht einen Buchweizenstock und ein Buchweizenbeet.',
       },
     },
@@ -246,12 +246,13 @@ export const misc: Messages['misc'] = {
       },
       swarm: {
         name: 'Wilder Schwarm',
-        about: 'Ein Wölkchen wilder Bienen. Fang es, und eine Biene bleibt bei dir.',
+        about:
+          'Fang den Schwarm, dann zieht eine Biene in einen Stock mit freiem Platz ein. Sind alle Stöcke voll, bekommst du Münzen.',
         hint: 'Zieht manchmal wie eine goldene Wolke über die Imkerei.',
       },
       comb: {
         name: 'Goldene Wabe',
-        about: 'Erscheint kurz an einem Stock und beschleunigt die Honigherstellung.',
+        about: 'Erscheint kurz an einem Stock und verdoppelt seine Honigproduktion.',
         hint: 'Erscheint manchmal an einem Stock. Entdecke sie rechtzeitig!',
       },
     },
@@ -264,7 +265,7 @@ export const misc: Messages['misc'] = {
     },
     ofTotal: '{n} von {total}',
     whoIsIt: 'Wer ist das?',
-    howTo: 'So schaltest du sie frei',
+    howTo: 'Freischaltung',
     inCollection: 'In der Sammlung',
     locked: 'Noch nicht freigeschaltet',
     received: 'Erhalten',
@@ -278,17 +279,18 @@ export const misc: Messages['misc'] = {
     future: 'Diese Biene ist noch unterwegs. Bald erreicht sie das Tal.',
     herbarium: {
       done: 'Herbarium vollständig!',
+      campaign: 'Lavendel und Buchweizen findest du in der Geschichte „Die kleine Imkerei“.',
       lavender: {
         both: 'Pflanze Lavendel und baue einen Lavendelstock.',
         hive: 'Baue einen Lavendelstock.',
         bed: 'Pflanze Lavendel.',
-        wait: 'Ernte deinen ersten Lavendelhonig.',
+        wait: 'Warte auf dein erstes Glas Lavendelhonig.',
       },
       buckwheat: {
         both: 'Pflanze Buchweizen und baue einen Buchweizenstock.',
         hive: 'Baue einen Buchweizenstock.',
         bed: 'Pflanze Buchweizen.',
-        wait: 'Ernte deinen ersten Buchweizenhonig.',
+        wait: 'Warte auf dein erstes Glas Buchweizenhonig.',
       },
     },
     flowers: {
@@ -301,7 +303,7 @@ export const misc: Messages['misc'] = {
       water: 'Gießen',
       coins: 'Münzen',
       jarHoney: 'Honig ins Glas',
-      bars: 'Wachsblöcke',
+      bars: 'Wachsbarren',
       byHive: 'Am Stock',
       double: '×2 Honig',
       seconds: '{n} s',

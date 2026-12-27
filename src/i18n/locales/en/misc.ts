@@ -19,7 +19,7 @@ export const misc: Messages['misc'] = {
     varietyLocked: 'Seeds of this variety aren’t unlocked yet',
     orderActive: 'Send off or cancel the current order first',
     noOrder: 'No order selected',
-    orderNotReady: 'The order isn’t packed yet',
+    orderNotReady: 'Some items are still missing from the order',
     stillWet: 'The bed is still damp: water it once it dries',
     notReady: 'Not yet: something isn’t ready',
   },
@@ -99,7 +99,7 @@ export const misc: Messages['misc'] = {
     duration: '{h}\u00a0h {m}\u00a0min',
     stats: {
       time: 'Playthrough time',
-      honey: 'Honey gathered',
+      honey: 'Honey produced',
       orders: 'Orders',
       coins: 'Coins earned',
       hives: 'Hives',
@@ -118,7 +118,7 @@ export const misc: Messages['misc'] = {
     inStock: 'In storage',
     inHives: 'In hives',
     start: 'Start gathering',
-    busy: 'Finish the current order first',
+    busy: 'Finish the current order and clear the queue first',
     goods: {
       clover: 'Meadow honey',
       lavender: 'Lavender honey',
@@ -227,14 +227,14 @@ export const misc: Messages['misc'] = {
     honey: {
       clover: {
         about: 'Light and gentle, with the scent of a summer meadow. Every apiary starts with it.',
-        hint: 'Made by hives next to clover beds.',
+        hint: 'Needs a clover hive and a clover bed.',
       },
       lavender: {
         about: 'Fragrant, with a slight bitterness. Worth more than meadow honey.',
         hint: 'Needs a lavender hive and a lavender bed.',
       },
       buckwheat: {
-        about: 'Dark and thick, with a bold taste. The most valuable honey of the apiary.',
+        about: 'Dark and thick, with a rich flavor. Buckwheat replenishes its nectar fastest.',
         hint: 'Needs a buckwheat hive and a buckwheat bed.',
       },
     },
@@ -246,12 +246,12 @@ export const misc: Messages['misc'] = {
       },
       swarm: {
         name: 'Wild swarm',
-        about: 'A little cloud of wild bees. Catch it and one of them stays with you.',
+        about: 'Catch the swarm to add a bee to a hive with room. If all hives are full, you get coins.',
         hint: 'Sometimes drifts over the apiary like a golden cloud.',
       },
       comb: {
         name: 'Golden comb',
-        about: 'Appears by a hive for a short while and speeds up honey making.',
+        about: 'Appears by a hive for a short while and doubles its honey output.',
         hint: 'Sometimes appears next to a hive. Spot it in time!',
       },
     },
@@ -278,17 +278,18 @@ export const misc: Messages['misc'] = {
     future: 'This bee is still on her way. She will reach the valley soon.',
     herbarium: {
       done: 'Herbarium complete!',
+      campaign: 'Lavender and buckwheat grow in The Little Apiary.',
       lavender: {
         both: 'Plant lavender and build a lavender hive.',
         hive: 'Build a lavender hive.',
         bed: 'Plant lavender.',
-        wait: 'Collect your first lavender honey.',
+        wait: 'Wait for your first jar of lavender honey.',
       },
       buckwheat: {
         both: 'Plant buckwheat and build a buckwheat hive.',
         hive: 'Build a buckwheat hive.',
         bed: 'Plant buckwheat.',
-        wait: 'Collect your first buckwheat honey.',
+        wait: 'Wait for your first jar of buckwheat honey.',
       },
     },
     flowers: {

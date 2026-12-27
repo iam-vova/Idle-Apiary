@@ -86,15 +86,15 @@ export const buildings: Messages['buildings'] = {
     },
   },
   help: {
-    hive: 'Las abejas traen néctar de las parcelas de su variedad y la colmena lo convierte en miel. La miel lista la recoge la tienda o el apicultor para un pedido. Mejorarla añade espacio para abejas y acelera la elaboración.',
+    hive: 'Las abejas traen néctar de las parcelas de su variedad y la colmena lo convierte en miel. Una tienda con venta automática recoge la miel lista; si no, recógela tú: la que necesite un pedido irá a él. Mejorarla añade espacio para abejas y acelera la elaboración.',
     flower:
-      'Una parcela da néctar a las abejas de su variedad. Sin agua, el néctar deja de acumularse: riégala o construye un pozo. Mejorarla da más néctar y más puestos de recolección.',
-    well: 'El pozo riega las parcelas: cada nivel hace que el agua dure más y, en el nivel máximo, las parcelas se riegan solas.',
+      'Las abejas vienen de colmenas de la misma variedad. El riego acelera la renovación y la recogida del néctar. Mejora la parcela para que tenga más néctar y espacio para más abejas.',
+    well: 'El pozo prolonga el efecto del riego. En el nivel 2 puedes regar todas las parcelas a la vez. En el nivel 5 el riego es automático.',
     extractor:
       'El extractor acelera la elaboración de miel en todas las colmenas a la vez. Cuanto más alto el nivel, más rápido el néctar se vuelve miel.',
     shop: 'La tienda recoge la miel de las colmenas sola: primero para el pedido aceptado y luego vende el resto. En modo manual la tienda no toca la miel: recógela tú de las colmenas, también para los pedidos, y véndela un 15% más cara. Mejorarla sube el precio de toda la miel.',
     board:
-      'En el tablón aparecen los pedidos de los clientes. Acepta uno y el apicultor reunirá la miel, la empaquetará y se la entregará al cliente. Los pedidos pagan más que vender en la tienda. Las mejoras del tablón desbloquean pedidos de otras mieles, luego de cera y velas y, por último, una cola de pedidos.',
+      'Acepta un pedido en el tablón. Si la tienda no recoge la miel automáticamente, recógela de las colmenas. El apicultor empaqueta el pedido y se lo entrega al cliente. Los pedidos pagan más que la venta normal. Mejora el tablón para desbloquear otras variedades, productos de cera y una cola de pedidos.',
     festival:
       'Prepara el festival en tres etapas: una degustación de miel, velas del fundidor de cera y un lote de regalo festivo; después comienza el festival de la miel en el recinto. Este es el final del juego.',
     jar: 'Parte de la miel de cada cosecha va al gran frasco; el resto se vende para hacer crecer el colmenar. Las marcas de llenado desbloquean edificios y niveles, y llenar el frasco es la meta de la historia.',
@@ -108,7 +108,7 @@ export const buildings: Messages['buildings'] = {
     statueParts: 'Piezas de la estatua',
     jarHoney: 'Miel en el frasco',
     ordersDone: 'Pedidos completados',
-    honeyMade: 'Miel recogida',
+    honeyMade: 'Miel producida',
     coinsEarned: 'Monedas ganadas',
     timeSpent: 'Tiempo en el colmenar',
     jars: { one: '{amount} frasco', other: '{amount} frascos' },
@@ -191,7 +191,8 @@ export const buildings: Messages['buildings'] = {
     title: 'Pozo',
     sub: 'Agua para las parcelas',
     stage: 'Etapa',
-    hint: 'El riego dura más con cada mejora; siguiente: {unlock}',
+    hint: 'Las mejoras prolongan el riego; siguiente nivel: {unlock}',
+    hintOpen: 'Las mejoras prolongan el riego; en el nivel 5 es automático',
     minutesWatering: 'min',
     auto: 'auto',
     watering: 'riego',

@@ -86,15 +86,15 @@ export const buildings: Messages['buildings'] = {
     },
   },
   help: {
-    hive: 'Les abeilles rapportent le nectar des parterres de leur variété, et la ruche le transforme en miel. Le miel prêt est récolté par la boutique ou par l’apiculteur pour une commande. L’amélioration ajoute de la place pour les abeilles et accélère la production.',
+    hive: 'Les abeilles rapportent le nectar des parterres de leur variété, et la ruche le transforme en miel. Une boutique en vente auto récolte le miel prêt\u00a0; sinon, récolte-le toi-même\u00a0: le miel utile part dans la commande. L’amélioration ajoute de la place pour les abeilles et accélère la production.',
     flower:
-      'Un parterre donne du nectar aux abeilles de sa variété. Sans eau, le nectar ne s’accumule plus\u00a0: arrose-le ou construis un puits. L’amélioration donne plus de nectar et plus de places pour butiner.',
-    well: 'Le puits arrose les parterres\u00a0: chaque niveau fait durer l’eau plus longtemps, et au niveau maximal les parterres s’arrosent tout seuls.',
+      'Les abeilles des ruches de la même variété viennent ici. L’arrosage accélère le renouvellement du nectar et sa récolte. Améliore le parterre pour qu’il accueille plus d’abeilles et contienne plus de nectar.',
+    well: 'Le puits garde les parterres humides plus longtemps. Au niveau 2, tu peux tous les arroser à la fois. Au niveau 5, l’arrosage est automatique.',
     extractor:
       'L’extracteur accélère la production de miel dans toutes les ruches à la fois. Plus son niveau est élevé, plus vite le nectar devient du miel.',
     shop: 'La boutique récolte elle-même le miel des ruches\u00a0: d’abord pour la commande acceptée, puis elle vend le reste. En mode manuel, la boutique ne touche pas au miel\u00a0: récolte-le toi-même dans les ruches, commandes comprises, et vends-le 15% plus cher. L’amélioration augmente le prix de tout le miel.',
     board:
-      'Les commandes des clients apparaissent sur le panneau. Accepte-en une et l’apiculteur rassemblera le miel, l’emballera et le remettra au client. Les commandes rapportent plus que la vente en boutique. Les améliorations du panneau débloquent des commandes d’autres miels, puis de cire et de bougies, et enfin une file de commandes.',
+      'Accepte une commande sur le tableau. Si la boutique ne récolte pas automatiquement le miel, récolte-le dans les ruches. L’apiculteur prépare la commande et la remet au client. Les commandes rapportent plus que la vente ordinaire. Améliore le tableau pour débloquer d’autres variétés, des produits en cire et une file d’attente.',
     festival:
       'Prépare le festival en trois étapes\u00a0: une dégustation de miel, des bougies du fondoir à cire et un coffret cadeau festif, puis la fête du miel commence sur le terrain. C’est le final du jeu.',
     jar: 'Une partie du miel de chaque récolte va dans le grand pot\u00a0; le reste est vendu pour développer le rucher. Les paliers de remplissage débloquent des bâtiments et des niveaux, et un pot plein est l’objectif de l’histoire.',
@@ -108,7 +108,7 @@ export const buildings: Messages['buildings'] = {
     statueParts: 'Pièces de la statue',
     jarHoney: 'Miel dans le pot',
     ordersDone: 'Commandes remplies',
-    honeyMade: 'Miel récolté',
+    honeyMade: 'Miel produit',
     coinsEarned: 'Pièces gagnées',
     timeSpent: 'Temps au rucher',
     jars: { one: '{amount} pot', other: '{amount} pots' },
@@ -141,7 +141,7 @@ export const buildings: Messages['buildings'] = {
       noSlots: 'Toutes les places d’abeilles sont prises. Un nouveau niveau de ruche en ajoute.',
       levelSpeed: 'Un nouveau niveau de ruche transformera le nectar plus vite.',
       honeyFull: 'La réserve est pleine. Vends le miel prêt.',
-      slow: 'La ruche ne suit plus le nectar. L’extracteur et un nouveau niveau de ruche accéléreront les choses.',
+      slow: 'Le nectar arrive trop vite pour la ruche. L’extracteur et un nouveau niveau de ruche accéléreront les choses.',
     },
   },
   board: {
@@ -192,7 +192,8 @@ export const buildings: Messages['buildings'] = {
     title: 'Puits',
     sub: 'De l’eau pour les parterres',
     stage: 'Étape',
-    hint: 'L’arrosage dure plus longtemps à chaque amélioration\u00a0; ensuite\u00a0: {unlock}',
+    hint: 'Les améliorations prolongent l’arrosage\u00a0; niveau suivant\u00a0: {unlock}',
+    hintOpen: 'Les améliorations prolongent l’arrosage\u00a0; au niveau 5, il est automatique',
     minutesWatering: 'min',
     auto: 'auto',
     watering: 'arrosage',

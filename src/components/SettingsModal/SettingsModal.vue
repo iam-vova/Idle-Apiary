@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useAudioControls } from '../../composables/useAudioControls'
 import { useLocale } from '../../composables/useLocale'
+import { formatNumber } from '../../i18n'
 import { useFocusTrap } from '../../composables/useFocusTrap'
 import GameButton from '../../ui/GameButton/GameButton.vue'
 import GameIcon from '../../ui/GameIcon/GameIcon.vue'
@@ -33,7 +34,7 @@ const sliders = computed(
       },
     ] as const,
 )
-const percent = (v: number) => `${Math.round(v * 100)}%`
+const percent = (v: number) => formatNumber(v, { style: 'percent', maximumFractionDigits: 0 })
 
 // Своей кнопки полного экрана нет: порталы (CrazyGames) дают его сами и запрещают кнопку в игре.
 /** Сброс — в два шага: сначала кнопка, потом подтверждение прямо в окне. */

@@ -86,15 +86,15 @@ export const buildings: Messages['buildings'] = {
     },
   },
   help: {
-    hive: 'Bees bring nectar from flower beds of their kind, and the hive turns it into honey. Ready honey is collected by the shop or by the beekeeper for an order. Upgrading adds room for bees and speeds up brewing.',
+    hive: 'Bees bring nectar from flower beds of their kind, and the hive turns it into honey. A shop on auto-sale collects ready honey; otherwise collect it yourself, and the honey an order needs goes into it. Upgrading adds room for bees and speeds up brewing.',
     flower:
-      'A flower bed gives nectar to bees of its kind. Without water, nectar stops building up: water it or build a well. Upgrading gives more nectar and more spots for gathering.',
-    well: 'The well waters the flower beds: each level makes the water last longer, and at the top level the beds water themselves.',
+      'Bees visit from hives of the same variety. Watering helps nectar replenish faster and lets bees collect it faster. Upgrade the bed to hold more nectar and make room for more bees.',
+    well: 'A well keeps beds watered longer. At level 2 you can water all beds at once. At level 5 watering is automatic.',
     extractor:
       'The extractor speeds up honey brewing in every hive at once. The higher the level, the faster nectar becomes honey.',
     shop: 'The shop collects honey from the hives itself: first for the accepted order, then it sells the rest. In manual mode the shop leaves the honey alone: collect it from the hives yourself, orders included, and sell it for 15% more. Upgrading raises the price of all honey.',
     board:
-      'Customer orders appear on the board. Accept one and the beekeeper will gather the honey, pack it and hand it to the customer. Orders pay more than selling at the shop. Board upgrades unlock orders for other honey kinds, then wax and candles, and finally an order queue.',
+      'Take an order from the board. If the shop isn’t collecting honey automatically, collect it from the hives yourself. The beekeeper packs and delivers the order. Orders pay more than regular sales. Upgrade the board to unlock more varieties, wax goods and a queue.',
     festival:
       'Prepare the festival in three stages: a honey tasting, candles from the wax melter and a festive gift set, then the honey festival begins on the grounds. This is the finale of the game.',
     jar: 'Part of the honey from every harvest goes into the big jar; the rest is sold to grow the apiary. Fill marks unlock buildings and levels, and a full jar is the goal of the story.',
@@ -108,7 +108,7 @@ export const buildings: Messages['buildings'] = {
     statueParts: 'Statue parts',
     jarHoney: 'Honey in the jar',
     ordersDone: 'Orders completed',
-    honeyMade: 'Honey collected',
+    honeyMade: 'Honey produced',
     coinsEarned: 'Coins earned',
     timeSpent: 'Time at the apiary',
     jars: { one: '{amount} jar', other: '{amount} jars' },
@@ -191,7 +191,8 @@ export const buildings: Messages['buildings'] = {
     title: 'Well',
     sub: 'Water for flower beds',
     stage: 'Stage',
-    hint: 'Watering lasts longer with each upgrade; next: {unlock}',
+    hint: 'Upgrades make watering last longer; next level: {unlock}',
+    hintOpen: 'Upgrades make watering last longer; from level 5 it’s automatic',
     minutesWatering: 'min',
     auto: 'auto',
     watering: 'water',

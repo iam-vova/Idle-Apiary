@@ -86,15 +86,15 @@ export const buildings: Messages['buildings'] = {
     },
   },
   help: {
-    hive: 'Pszczoły przynoszą nektar z rabat swojego gatunku, a ul zamienia go w miód. Gotowy miód zbiera sklepik albo pszczelarz na zamówienie. Ulepszenie daje miejsce dla nowych pszczół i przyspiesza dojrzewanie miodu.',
+    hive: 'Pszczoły przynoszą nektar z rabat swojego gatunku, a ul zamienia go w miód. Gotowy miód zbiera sklepik z autosprzedażą, inaczej zbieraj go sam: miód potrzebny do zamówienia trafi do niego. Ulepszenie daje miejsce dla nowych pszczół i przyspiesza dojrzewanie miodu.',
     flower:
-      'Rabata daje nektar pszczołom swojego gatunku. Bez wody nektar przestaje przybywać: podlej ją albo zbuduj studnię. Ulepszenie daje więcej nektaru i więcej miejsc zbioru.',
-    well: 'Studnia podlewa rabaty: każdy poziom wydłuża działanie wody, a na najwyższym rabaty podlewają się same.',
+      'Przylatują tu pszczoły z uli tej samej odmiany. Po podlaniu nektar szybciej się odnawia, a pszczoły szybciej go zbierają. Ulepsz rabatę, by pomieściła więcej nektaru i pszczół.',
+    well: 'Dzięki studni rabaty dłużej pozostają wilgotne. Od poziomu 2 możesz podlać wszystkie naraz. Od poziomu 5 podlewanie jest automatyczne.',
     extractor:
       'Miodarka przyspiesza dojrzewanie miodu we wszystkich ulach naraz. Im wyższy poziom, tym szybciej nektar staje się miodem.',
     shop: 'Sklepik sam zbiera miód z uli: najpierw na przyjęte zamówienie, potem sprzedaje resztę. W trybie ręcznym sklepik nie rusza miodu: zbieraj go z uli sam, także na zamówienia, i sprzedawaj o 15% drożej. Ulepszenie podnosi cenę całego miodu.',
     board:
-      'Na tablicy pojawiają się zamówienia klientów. Przyjmij jedno, a pszczelarz zbierze miód, zapakuje go i przekaże klientowi. Zamówienia płacą więcej niż sprzedaż w sklepiku. Ulepszenia tablicy otwierają zamówienia na inne miody, potem na wosk i świece, a na końcu kolejkę zamówień.',
+      'Przyjmij zamówienie z tablicy. Jeśli sklepik nie zbiera miodu automatycznie, zbierz go z uli. Pszczelarz spakuje zamówienie i przekaże je klientowi. Zamówienia są bardziej opłacalne niż zwykła sprzedaż. Ulepsz tablicę, by odblokować inne odmiany, wyroby z wosku i kolejkę zamówień.',
     festival:
       'Przygotuj festiwal w trzech etapach: degustacja miodu, świece z topiarki wosku i świąteczny zestaw upominkowy, potem na placu zaczyna się Festiwal Miodu. To finał gry.',
     jar: 'Część miodu z każdego zbioru trafia do wielkiego słoja, reszta idzie na sprzedaż i rozwój pasieki. Znaczniki napełnienia odblokowują budynki i poziomy, a pełny słój to cel opowieści.',
@@ -108,7 +108,7 @@ export const buildings: Messages['buildings'] = {
     statueParts: 'Części posągu',
     jarHoney: 'Miód w słoju',
     ordersDone: 'Zrealizowane zamówienia',
-    honeyMade: 'Zebrany miód',
+    honeyMade: 'Wyprodukowany miód',
     coinsEarned: 'Zarobione monety',
     timeSpent: 'Czas w pasiece',
     jars: {
@@ -196,7 +196,8 @@ export const buildings: Messages['buildings'] = {
     title: 'Studnia',
     sub: 'Woda dla rabat',
     stage: 'Etap',
-    hint: 'Z każdym ulepszeniem podlewanie trwa dłużej; następne: {unlock}',
+    hint: 'Ulepszenia wydłużają podlewanie; następny poziom: {unlock}',
+    hintOpen: 'Ulepszenia wydłużają podlewanie; od poziomu 5 jest automatyczne',
     minutesWatering: 'min',
     auto: 'auto',
     watering: 'podlewanie',

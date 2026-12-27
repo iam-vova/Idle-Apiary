@@ -36,6 +36,7 @@ export const hud: Messages['hud'] = {
     title: 'Buzzwood Valley: Apicoltura accogliente',
     text: 'Caricamento…',
     aria: 'Caricamento dell’apiario',
+    error: 'Impossibile caricare la mappa. Ricarica la pagina.',
   },
   upgradeList: {
     done: 'Tutto migliorato!',
@@ -173,7 +174,7 @@ export const hud: Messages['hud'] = {
       build: 'Costruisci l’area della festa',
       toSite: 'Al cantiere',
       toGround: 'All’area',
-      honey: 'Raccogli miele per il festival',
+      honey: 'Produci miele per il festival',
       ribbon: 'Festa',
     },
     notices: {
@@ -224,7 +225,7 @@ export const hud: Messages['hud'] = {
     },
     waxMissed: 'La cera ha mancato i segni: niente merce stavolta',
     waxSold: 'Merce venduta: +{coins} monete',
-    waxToStatue: 'Barre per la statua: +{n}',
+    waxToStatue: 'Panetti per la statua: +{n}',
     waxCandles: 'candele +{n}',
     waxBars: 'panetti +{n}',
     waxStored: 'Nel magazzino della sceratrice: {got}',

@@ -19,7 +19,7 @@ export const misc: Messages['misc'] = {
     varietyLocked: 'Les graines de cette variété ne sont pas encore débloquées',
     orderActive: 'Livre ou annule d’abord la commande en cours',
     noOrder: 'Aucune commande choisie',
-    orderNotReady: 'La commande n’est pas encore emballée',
+    orderNotReady: 'Il manque encore des produits pour la commande',
     stillWet: 'Le parterre est encore humide\u00a0: arrose-le quand il aura séché',
     notReady: 'Pas encore\u00a0: quelque chose n’est pas prêt',
   },
@@ -99,7 +99,7 @@ export const misc: Messages['misc'] = {
     duration: '{h}\u00a0h {m}\u00a0min',
     stats: {
       time: 'Temps de jeu',
-      honey: 'Miel récolté',
+      honey: 'Miel produit',
       orders: 'Commandes',
       coins: 'Pièces gagnées',
       hives: 'Ruches',
@@ -118,7 +118,7 @@ export const misc: Messages['misc'] = {
     inStock: 'En réserve',
     inHives: 'Dans les ruches',
     start: 'Commencer la récolte',
-    busy: 'Termine d’abord la commande en cours',
+    busy: 'Termine d’abord la commande en cours et vide la file',
     goods: {
       clover: 'Miel des prés',
       lavender: 'Miel de lavande',
@@ -129,7 +129,7 @@ export const misc: Messages['misc'] = {
     steps: {
       tasting: {
         title: 'Dégustation à la foire',
-        text: 'Les invités goûtent les trois sortes de miel\u00a0: et décident s’ils viendront à la fête.',
+        text: 'Les invités goûtent les trois sortes de miel et décident s’ils viendront à la fête.',
       },
       candles: {
         title: 'Bougies de fête',
@@ -186,12 +186,12 @@ export const misc: Messages['misc'] = {
       common: {
         name: 'Abeille des bois',
         about: 'Butine le nectar des fleurs et le rapporte à la ruche.',
-        hint: 'Arrive avec la première ruche. Construisez une ruche.',
+        hint: 'Arrive avec la première ruche. Construis une ruche.',
       },
       golden: {
         name: 'Abeille dorée',
         about: 'Un vol sur trois rapporte une double ration de nectar.',
-        hint: 'Arrive dans vos premières minutes au rucher.',
+        hint: 'Arrive dans tes premières minutes au rucher.',
       },
       scout: {
         name: 'Abeille éclaireuse',
@@ -211,12 +211,12 @@ export const misc: Messages['misc'] = {
       wax: {
         name: 'Abeille de cire',
         about: 'Rapporte un rayon pour la cire tous les trois vols.',
-        hint: 'Attirée par la lumière chaude. Coulez 10 bougies, même dans des histoires différentes.',
+        hint: 'Attirée par la lumière chaude. Coule 10 bougies, même dans des histoires différentes.',
       },
       dew: {
         name: 'Abeille de rosée',
         about: 'Vit dans les gouttes de rosée et visite les parterres mouillés.',
-        hint: 'Adore la fraîcheur après l’arrosage. Arrosez tous les parterres en même temps, au moins trois, et regardez-les de près.',
+        hint: 'Adore la fraîcheur après l’arrosage. Arrose tous les parterres en même temps, au moins trois, et regarde-les de près.',
       },
       festive: {
         name: 'Abeille de fête',
@@ -227,32 +227,33 @@ export const misc: Messages['misc'] = {
     honey: {
       clover: {
         about: 'Clair et doux, au parfum de prairie d’été. Tout rucher commence par lui.',
-        hint: 'Produit par les ruches près des parterres de trèfle.',
+        hint: 'Il faut une ruche et un parterre de trèfle.',
       },
       lavender: {
-        about: 'Parfumé, légèrement amer. Vaut plus que le miel de prairie.',
+        about: 'Parfumé, légèrement amer. Vaut plus que le miel des prés.',
         hint: 'Il faut une ruche et un parterre de lavande.',
       },
       buckwheat: {
-        about: 'Sombre et épais, au goût prononcé. Le miel le plus précieux du rucher.',
+        about: 'Sombre et épais, au goût prononcé. C’est sur le sarrasin que le nectar se renouvelle le plus vite.',
         hint: 'Il faut une ruche et un parterre de sarrasin.',
       },
     },
     guests: {
       cat: {
         name: 'Chat-abeille',
-        about: 'Survole le rucher en costume rayé. Attrapez-le et il apportera un cadeau.',
-        hint: 'Survole parfois le rucher. Touchez-le\u00a0!',
+        about: 'Survole le rucher en costume rayé. Attrape-le et il apportera un cadeau.',
+        hint: 'Survole parfois le rucher. Touche-le\u00a0!',
       },
       swarm: {
         name: 'Essaim sauvage',
-        about: 'Un petit nuage d’abeilles sauvages. Attrapez-le et l’une d’elles restera.',
+        about:
+          'Attrape l’essaim pour accueillir une abeille dans une ruche où il reste de la place. Si toutes les ruches sont pleines, tu reçois des pièces.',
         hint: 'Passe parfois au-dessus du rucher comme un nuage doré.',
       },
       comb: {
         name: 'Rayon doré',
-        about: 'Apparaît un moment près d’une ruche et accélère le miel.',
-        hint: 'Apparaît parfois près d’une ruche. Repérez-le à temps\u00a0!',
+        about: 'Apparaît un moment près d’une ruche et double sa production de miel.',
+        hint: 'Apparaît parfois près d’une ruche. Repère-le à temps\u00a0!',
       },
     },
     count: {
@@ -264,7 +265,7 @@ export const misc: Messages['misc'] = {
     },
     ofTotal: '{n} sur {total}',
     whoIsIt: 'Qui est-ce ?',
-    howTo: 'Comment la débloquer',
+    howTo: 'Conditions de déblocage',
     inCollection: 'Dans la collection',
     locked: 'Pas encore débloqué',
     received: 'Obtenu',
@@ -278,17 +279,18 @@ export const misc: Messages['misc'] = {
     future: 'Cette abeille est encore en route. Elle arrivera bientôt dans la vallée.',
     herbarium: {
       done: 'Herbier complet !',
+      campaign: 'Tu trouveras la lavande et le sarrasin dans «\u00a0Le Petit Rucher\u00a0».',
       lavender: {
         both: 'Plante de la lavande et construis une ruche à lavande.',
         hive: 'Construis une ruche à lavande.',
         bed: 'Plante de la lavande.',
-        wait: 'Récolte ton premier miel de lavande.',
+        wait: 'Attends ton premier pot de miel de lavande.',
       },
       buckwheat: {
         both: 'Plante du sarrasin et construis une ruche à sarrasin.',
         hive: 'Construis une ruche à sarrasin.',
         bed: 'Plante du sarrasin.',
-        wait: 'Récolte ton premier miel de sarrasin.',
+        wait: 'Attends ton premier pot de miel de sarrasin.',
       },
     },
     flowers: {

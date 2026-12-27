@@ -19,7 +19,7 @@ export const misc: Messages['misc'] = {
     varietyLocked: 'Las semillas de esta variedad aún no están desbloqueadas',
     orderActive: 'Primero entrega o cancela el pedido actual',
     noOrder: 'No hay ningún pedido elegido',
-    orderNotReady: 'El pedido aún no está empacado',
+    orderNotReady: 'Aún faltan productos para el pedido',
     stillWet: 'La parcela sigue húmeda: riégala cuando se seque',
     notReady: 'Todavía no: algo no está listo',
   },
@@ -99,7 +99,7 @@ export const misc: Messages['misc'] = {
     duration: '{h}\u00a0h {m}\u00a0min',
     stats: {
       time: 'Tiempo de juego',
-      honey: 'Miel recolectada',
+      honey: 'Miel producida',
       orders: 'Pedidos',
       coins: 'Monedas ganadas',
       hives: 'Colmenas',
@@ -118,7 +118,7 @@ export const misc: Messages['misc'] = {
     inStock: 'En almacén',
     inHives: 'En colmenas',
     start: 'Empezar a reunir',
-    busy: 'Primero termina el pedido actual',
+    busy: 'Primero termina el pedido actual y vacía la cola',
     goods: {
       clover: 'Miel de pradera',
       lavender: 'Miel de lavanda',
@@ -204,9 +204,9 @@ export const misc: Messages['misc'] = {
         hint: 'Llega cuando hay una colmena y un arriate de lavanda.',
       },
       buckwheat: {
-        name: 'Abeja de alforfón',
-        about: 'En una colmena de alforfón, un vuelo de cada dos trae ración doble de néctar.',
-        hint: 'Llega cuando hay una colmena y un arriate de alforfón.',
+        name: 'Abeja de trigo sarraceno',
+        about: 'En una colmena de trigo sarraceno, un vuelo de cada dos trae ración doble de néctar.',
+        hint: 'Llega cuando hay una colmena y un arriate de trigo sarraceno.',
       },
       wax: {
         name: 'Abeja de cera',
@@ -227,15 +227,16 @@ export const misc: Messages['misc'] = {
     honey: {
       clover: {
         about: 'Claro y suave, con aroma a prado de verano. Todo colmenar empieza con ella.',
-        hint: 'La hacen las colmenas junto a los arriates de trébol.',
+        hint: 'Necesita una colmena y un arriate de trébol.',
       },
       lavender: {
         about: 'Aromática, con un toque amargo. Vale más que la miel de pradera.',
         hint: 'Necesita una colmena y un arriate de lavanda.',
       },
       buckwheat: {
-        about: 'Oscura y espesa, de sabor intenso. La miel más valiosa del colmenar.',
-        hint: 'Necesita una colmena y un arriate de alforfón.',
+        about:
+          'Oscura y espesa, de sabor intenso. El néctar se regenera más rápido en el trigo sarraceno que en las demás plantas.',
+        hint: 'Necesita una colmena y un arriate de trigo sarraceno.',
       },
     },
     guests: {
@@ -246,12 +247,13 @@ export const misc: Messages['misc'] = {
       },
       swarm: {
         name: 'Enjambre salvaje',
-        about: 'Una nubecita de abejas salvajes. Atrápala y una se quedará contigo.',
+        about:
+          'Atrapa el enjambre y una abeja se instalará en una colmena con espacio. Si todas están llenas, recibirás monedas.',
         hint: 'A veces flota sobre el colmenar como una nube dorada.',
       },
       comb: {
         name: 'Panal dorado',
-        about: 'Aparece un rato junto a una colmena y acelera la miel.',
+        about: 'Aparece un rato junto a una colmena y duplica su producción de miel.',
         hint: 'A veces aparece junto a una colmena. ¡Encuéntralo a tiempo!',
       },
     },
@@ -278,17 +280,18 @@ export const misc: Messages['misc'] = {
     future: 'Esta abeja aún está en camino. Pronto llegará al valle.',
     herbarium: {
       done: '¡Herbario completo!',
+      campaign: 'Encontrarás lavanda y trigo sarraceno en «El Pequeño Colmenar».',
       lavender: {
         both: 'Planta lavanda y construye una colmena de lavanda.',
         hive: 'Construye una colmena de lavanda.',
         bed: 'Planta lavanda.',
-        wait: 'Recoge tu primera miel de lavanda.',
+        wait: 'Espera tu primer frasco de miel de lavanda.',
       },
       buckwheat: {
         both: 'Planta trigo sarraceno y construye una colmena de trigo sarraceno.',
         hive: 'Construye una colmena de trigo sarraceno.',
         bed: 'Planta trigo sarraceno.',
-        wait: 'Recoge tu primera miel de trigo sarraceno.',
+        wait: 'Espera tu primer frasco de miel de trigo sarraceno.',
       },
     },
     flowers: {

@@ -35,7 +35,11 @@ const pips = computed(() => ({
   // все ступени, включая закрытые: «Макс.» в шапке — только когда улучшать правда нечего
   max: CONFIG.wellLevels.length,
   label: t('buildings.well.stage'),
-  hint: t('buildings.well.hint', { unlock: props.unlock }),
+  // срок открытия — только когда следующий уровень правда закрыт
+  hint:
+    props.unlock && props.level >= maxLevel.value && props.level < CONFIG.wellLevels.length
+      ? t('buildings.well.hint', { unlock: props.unlock })
+      : t('buildings.well.hintOpen'),
 }))
 const auto = computed(() => !!wellOf(CONFIG, props.level)?.auto)
 const nextTitle = computed(() => wellUpgrade(props.level, props.duration, props.all).title)

@@ -19,7 +19,7 @@ export const misc: Messages['misc'] = {
     varietyLocked: 'Bu türün tohumları henüz açılmadı',
     orderActive: 'Önce mevcut siparişi gönder ya da iptal et',
     noOrder: 'Sipariş seçilmedi',
-    orderNotReady: 'Sipariş henüz paketlenmedi',
+    orderNotReady: 'Sipariş için hâlâ eksik ürün var',
     stillWet: 'Tarh hâlâ nemli: kuruyunca sula',
     notReady: 'Henüz değil: bir şey hazır değil',
   },
@@ -99,7 +99,7 @@ export const misc: Messages['misc'] = {
     duration: '{h}\u00a0sa {m}\u00a0dk',
     stats: {
       time: 'Oynama süresi',
-      honey: 'Toplanan bal',
+      honey: 'Üretilen bal',
       orders: 'Siparişler',
       coins: 'Kazanılan altın',
       hives: 'Kovanlar',
@@ -118,7 +118,7 @@ export const misc: Messages['misc'] = {
     inStock: 'Depoda',
     inHives: 'Kovanlarda',
     start: 'Toplamaya başla',
-    busy: 'Önce mevcut siparişi bitir',
+    busy: 'Önce mevcut siparişi bitir ve sırayı boşalt',
     goods: {
       clover: 'Çayır balı',
       lavender: 'Lavanta balı',
@@ -129,7 +129,7 @@ export const misc: Messages['misc'] = {
     steps: {
       tasting: {
         title: 'Panayır tadımı',
-        text: 'Misafirler üç bal türünü de tadıyor: ve festivale gelip gelmeyeceklerine karar veriyor.',
+        text: 'Misafirler üç bal türünü de tadıyor ve festivale gelip gelmeyeceklerine karar veriyor.',
       },
       candles: {
         title: 'Şenlik mumları',
@@ -179,7 +179,7 @@ export const misc: Messages['misc'] = {
       flowers: 'Bitkiler',
       honey: 'Bal',
       visitors: 'Ziyaretçiler',
-      achievements: 'Başarılar',
+      achievements: 'Başarımlar',
     },
     soon: 'Yakında',
     bees: {
@@ -227,14 +227,14 @@ export const misc: Messages['misc'] = {
     honey: {
       clover: {
         about: 'Açık renkli ve yumuşak, yaz çayırı kokar. Her arılık onunla başlar.',
-        hint: 'Yonca tarhlarının yanındaki kovanlar yapar.',
+        hint: 'Yonca kovanı ve yonca tarhı gerekir.',
       },
       lavender: {
         about: 'Mis kokulu, hafif buruk. Çayır balından daha değerlidir.',
         hint: 'Lavanta kovanı ve lavanta tarhı gerekir.',
       },
       buckwheat: {
-        about: 'Koyu ve yoğun, güçlü tatlı. Arılığın en değerli balı.',
+        about: 'Koyu kıvamlı ve yoğun aromalı. Nektar en hızlı karabuğdayda yenilenir.',
         hint: 'Karabuğday kovanı ve karabuğday tarhı gerekir.',
       },
     },
@@ -246,12 +246,12 @@ export const misc: Messages['misc'] = {
       },
       swarm: {
         name: 'Yabani oğul',
-        about: 'Küçük bir yabani arı bulutu. Yakalarsan biri seninle kalır.',
+        about: 'Sürüyü yakaladığında bir arı boş yeri olan bir kovana yerleşir. Tüm kovanlar doluysa altın kazanırsın.',
         hint: 'Bazen altın bir bulut gibi arılığın üstünden geçer.',
       },
       comb: {
         name: 'Altın petek',
-        about: 'Bir kovanın yanında kısa süre belirir ve bal yapımını hızlandırır.',
+        about: 'Bir kovanın yanında kısa süre belirir ve bal üretimini ikiye katlar.',
         hint: 'Bazen bir kovanın yanında belirir. Zamanında fark et!',
       },
     },
@@ -278,17 +278,18 @@ export const misc: Messages['misc'] = {
     future: 'Bu arı hâlâ yolda. Yakında vadiye ulaşacak.',
     herbarium: {
       done: 'Herbaryum tamam!',
+      campaign: 'Lavanta ve karabuğdayı “Küçük Arılık” hikâyesinde bulabilirsin.',
       lavender: {
         both: 'Lavanta ek ve lavanta kovanı kur.',
         hive: 'Lavanta kovanı kur.',
         bed: 'Lavanta ek.',
-        wait: 'İlk lavanta balını topla.',
+        wait: 'İlk lavanta balı kavanozunu bekle.',
       },
       buckwheat: {
         both: 'Karabuğday ek ve karabuğday kovanı kur.',
         hive: 'Karabuğday kovanı kur.',
         bed: 'Karabuğday ek.',
-        wait: 'İlk karabuğday balını topla.',
+        wait: 'İlk karabuğday balı kavanozunu bekle.',
       },
     },
     flowers: {
@@ -301,7 +302,7 @@ export const misc: Messages['misc'] = {
       water: 'Sulama',
       coins: 'Altın',
       jarHoney: 'Kavanoza bal',
-      bars: 'Balmumu kalıpları',
+      bars: 'Balmumu külçeleri',
       byHive: 'Kovanın yanında',
       double: '×2 bal',
       seconds: '{n} sn',

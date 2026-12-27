@@ -19,7 +19,7 @@ export const misc: Messages['misc'] = {
     varietyLocked: 'Nasiona tej odmiany nie są jeszcze dostępne',
     orderActive: 'Najpierw wyślij lub anuluj bieżące zamówienie',
     noOrder: 'Nie wybrano zamówienia',
-    orderNotReady: 'Zamówienie nie jest jeszcze spakowane',
+    orderNotReady: 'W zamówieniu wciąż brakuje towaru',
     stillWet: 'Rabata jest jeszcze wilgotna: podlej ją, gdy wyschnie',
     notReady: 'Jeszcze nie: coś nie jest gotowe',
   },
@@ -99,7 +99,7 @@ export const misc: Messages['misc'] = {
     duration: '{h}\u00a0godz. {m}\u00a0min',
     stats: {
       time: 'Czas gry',
-      honey: 'Zebrany miód',
+      honey: 'Wyprodukowany miód',
       orders: 'Zamówienia',
       coins: 'Zarobione monety',
       hives: 'Ule',
@@ -118,7 +118,7 @@ export const misc: Messages['misc'] = {
     inStock: 'W magazynie',
     inHives: 'W ulach',
     start: 'Zacznij zbieranie',
-    busy: 'Najpierw dokończ bieżące zamówienie',
+    busy: 'Najpierw dokończ bieżące zamówienie i opróżnij kolejkę',
     goods: {
       clover: 'Miód łąkowy',
       lavender: 'Miód lawendowy',
@@ -129,7 +129,7 @@ export const misc: Messages['misc'] = {
     steps: {
       tasting: {
         title: 'Degustacja na jarmarku',
-        text: 'Goście próbują wszystkich trzech miodów: i decydują, czy przyjść na festiwal.',
+        text: 'Goście próbują wszystkich trzech miodów i decydują, czy przyjść na festiwal.',
       },
       candles: {
         title: 'Świąteczne świece',
@@ -227,14 +227,14 @@ export const misc: Messages['misc'] = {
     honey: {
       clover: {
         about: 'Jasny i delikatny, pachnie letnią łąką. Od niego zaczyna się każda pasieka.',
-        hint: 'Robią go ule przy rabatach z koniczyną.',
+        hint: 'Potrzebny koniczynowy ul i rabata z koniczyną.',
       },
       lavender: {
         about: 'Aromatyczny, z lekką goryczką. Droższy od łąkowego.',
         hint: 'Potrzebny lawendowy ul i rabata z lawendą.',
       },
       buckwheat: {
-        about: 'Ciemny i gęsty, o wyrazistym smaku. Najcenniejszy miód pasieki.',
+        about: 'Ciemny i gęsty, o wyrazistym smaku. Nektar najszybciej odnawia się na gryce.',
         hint: 'Potrzebny gryczany ul i rabata z gryką.',
       },
     },
@@ -246,12 +246,13 @@ export const misc: Messages['misc'] = {
       },
       swarm: {
         name: 'Dziki rój',
-        about: 'Chmurka dzikich pszczół. Złap ją, a jedna zostanie z tobą.',
+        about:
+          'Złap rój, a jedna pszczoła zamieszka w ulu z wolnym miejscem. Jeśli wszystkie ule są pełne, dostaniesz monety.',
         hint: 'Czasem przepływa nad pasieką jak złota chmurka.',
       },
       comb: {
         name: 'Złoty plaster',
-        about: 'Na chwilę pojawia się przy ulu i przyspiesza miód.',
+        about: 'Na chwilę pojawia się przy ulu i podwaja produkcję miodu.',
         hint: 'Czasem pojawia się przy jednym z uli. Zauważ go w porę!',
       },
     },
@@ -278,17 +279,18 @@ export const misc: Messages['misc'] = {
     future: 'Ta pszczoła jest jeszcze w drodze. Wkrótce dotrze do doliny.',
     herbarium: {
       done: 'Zielnik kompletny!',
+      campaign: 'Lawendę i grykę znajdziesz w historii „Mała pasieka”.',
       lavender: {
         both: 'Posadź lawendę i zbuduj ul lawendowy.',
         hive: 'Zbuduj ul lawendowy.',
         bed: 'Posadź lawendę.',
-        wait: 'Zbierz pierwszy miód lawendowy.',
+        wait: 'Poczekaj na pierwszy słoik miodu lawendowego.',
       },
       buckwheat: {
         both: 'Posadź grykę i zbuduj ul gryczany.',
         hive: 'Zbuduj ul gryczany.',
         bed: 'Posadź grykę.',
-        wait: 'Zbierz pierwszy miód gryczany.',
+        wait: 'Poczekaj na pierwszy słoik miodu gryczanego.',
       },
     },
     flowers: {

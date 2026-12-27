@@ -86,15 +86,15 @@ export const buildings: Messages['buildings'] = {
     },
   },
   help: {
-    hive: 'As abelhas trazem néctar dos canteiros da sua variedade, e a colmeia o transforma em mel. O mel pronto é coletado pela loja ou pelo apicultor para um pedido. Melhorar dá espaço para mais abelhas e acelera a produção.',
+    hive: 'As abelhas trazem néctar dos canteiros da sua variedade, e a colmeia o transforma em mel. Uma loja com venda automática coleta o mel pronto; se não, colete você mesmo: o mel que um pedido precisa vai para ele. Melhorar dá espaço para mais abelhas e acelera a produção.',
     flower:
-      'Um canteiro dá néctar às abelhas da sua variedade. Sem água, o néctar para de se acumular: regue ou construa um poço. Melhorar dá mais néctar e mais vagas para coleta.',
-    well: 'O poço rega os canteiros: cada nível faz a água durar mais, e no nível máximo os canteiros se regam sozinhos.',
+      'As abelhas vêm de colmeias da mesma variedade. A rega acelera a reposição e a coleta do néctar. Melhore o canteiro para ter mais néctar e espaço para mais abelhas.',
+    well: 'O poço prolonga o efeito da rega. No nível 2, você pode regar todos os canteiros de uma vez. No nível 5, a rega é automática.',
     extractor:
       'A centrífuga acelera a produção de mel em todas as colmeias de uma vez. Quanto maior o nível, mais rápido o néctar vira mel.',
     shop: 'A loja coleta o mel das colmeias sozinha: primeiro para o pedido aceito, depois vende o resto. No modo manual a loja não mexe no mel: colete-o das colmeias você mesmo, inclusive para pedidos, e venda por 15% a mais. Melhorar aumenta o preço de todo o mel.',
     board:
-      'Os pedidos dos clientes aparecem no quadro. Aceite um e o apicultor juntará o mel, embalará e entregará ao cliente. Pedidos pagam mais que vender na loja. Melhorias do quadro liberam pedidos de outros méis, depois de cera e velas e, por fim, uma fila de pedidos.',
+      'Aceite um pedido no quadro. Se a loja não coletar o mel automaticamente, colete-o nas colmeias. O apicultor embala o pedido e o entrega ao cliente. Os pedidos rendem mais que a venda comum. Melhore o quadro para liberar outras variedades, produtos de cera e uma fila de pedidos.',
     festival:
       'Prepare o festival em três etapas: uma degustação de mel, velas do derretedor de cera e um kit de presente festivo, então o festival do mel começa no espaço. Este é o final do jogo.',
     jar: 'Parte do mel de cada coleta vai para o grande pote; o resto é vendido para fazer o apiário crescer. As marcas de enchimento desbloqueiam construções e níveis, e o pote cheio é o objetivo da história.',
@@ -108,7 +108,7 @@ export const buildings: Messages['buildings'] = {
     statueParts: 'Peças da estátua',
     jarHoney: 'Mel no pote',
     ordersDone: 'Pedidos concluídos',
-    honeyMade: 'Mel coletado',
+    honeyMade: 'Mel produzido',
     coinsEarned: 'Moedas ganhas',
     timeSpent: 'Tempo no apiário',
     jars: { one: '{amount} pote', other: '{amount} potes' },
@@ -191,7 +191,8 @@ export const buildings: Messages['buildings'] = {
     title: 'Poço',
     sub: 'Água para os canteiros',
     stage: 'Etapa',
-    hint: 'A rega dura mais a cada melhoria; próxima: {unlock}',
+    hint: 'As melhorias prolongam a rega; próximo nível: {unlock}',
+    hintOpen: 'As melhorias prolongam a rega; no nível 5 ela é automática',
     minutesWatering: 'min',
     auto: 'auto',
     watering: 'rega',

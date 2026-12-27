@@ -19,7 +19,7 @@ export const misc: Messages['misc'] = {
     varietyLocked: 'I semi di questa varietà non sono ancora sbloccati',
     orderActive: 'Prima consegna o annulla l’ordine attuale',
     noOrder: 'Nessun ordine scelto',
-    orderNotReady: 'L’ordine non è ancora imballato',
+    orderNotReady: 'Mancano ancora prodotti per l’ordine',
     stillWet: 'L’aiuola è ancora umida: annaffiala quando si asciuga',
     notReady: 'Non ancora: qualcosa non è pronto',
   },
@@ -99,7 +99,7 @@ export const misc: Messages['misc'] = {
     duration: '{h}\u00a0h {m}\u00a0min',
     stats: {
       time: 'Tempo di gioco',
-      honey: 'Miele raccolto',
+      honey: 'Miele prodotto',
       orders: 'Ordini',
       coins: 'Monete guadagnate',
       hives: 'Arnie',
@@ -118,7 +118,7 @@ export const misc: Messages['misc'] = {
     inStock: 'In magazzino',
     inHives: 'Nelle arnie',
     start: 'Inizia la raccolta',
-    busy: 'Prima completa l’ordine attuale',
+    busy: 'Prima completa l’ordine attuale e svuota la coda',
     goods: {
       clover: 'Miele di prato',
       lavender: 'Miele di lavanda',
@@ -179,7 +179,7 @@ export const misc: Messages['misc'] = {
       flowers: 'Piante',
       honey: 'Miele',
       visitors: 'Visitatori',
-      achievements: 'Obiettivi',
+      achievements: 'Traguardi',
     },
     soon: 'In arrivo',
     bees: {
@@ -227,14 +227,15 @@ export const misc: Messages['misc'] = {
     honey: {
       clover: {
         about: 'Chiaro e delicato, profuma di prato estivo. Ogni apiario comincia da qui.',
-        hint: 'Lo producono gli alveari vicino alle aiuole di trifoglio.',
+        hint: 'Servono un alveare e un’aiuola di trifoglio.',
       },
       lavender: {
         about: 'Profumato, leggermente amarognolo. Vale più del miele di prato.',
         hint: 'Servono un alveare e un’aiuola di lavanda.',
       },
       buckwheat: {
-        about: 'Scuro e denso, dal gusto deciso. Il miele più prezioso dell’apiario.',
+        about:
+          'Scuro e denso, dal sapore intenso. Il grano saraceno è la pianta che rigenera il nettare più in fretta.',
         hint: 'Servono un alveare e un’aiuola di grano saraceno.',
       },
     },
@@ -246,12 +247,13 @@ export const misc: Messages['misc'] = {
       },
       swarm: {
         name: 'Sciame selvatico',
-        about: 'Una nuvoletta di api selvatiche. Prendila e una resterà con te.',
+        about:
+          'Cattura lo sciame e un’ape si stabilirà in un’arnia con un posto libero. Se sono tutte piene, riceverai monete.',
         hint: 'A volte passa sull’apiario come una nuvola dorata.',
       },
       comb: {
         name: 'Favo dorato',
-        about: 'Compare per poco accanto a un alveare e accelera il miele.',
+        about: 'Compare per poco accanto a un alveare e raddoppia la produzione di miele.',
         hint: 'A volte compare accanto a un alveare. Notalo in tempo!',
       },
     },
@@ -264,7 +266,7 @@ export const misc: Messages['misc'] = {
     },
     ofTotal: '{n} su {total}',
     whoIsIt: 'Chi è?',
-    howTo: 'Come sbloccarla',
+    howTo: 'Come sbloccare',
     inCollection: 'Nella collezione',
     locked: 'Non ancora sbloccato',
     received: 'Ottenuto',
@@ -278,17 +280,18 @@ export const misc: Messages['misc'] = {
     future: 'Quest’ape è ancora in viaggio. Presto arriverà nella valle.',
     herbarium: {
       done: 'Erbario completo!',
+      campaign: 'Trovi la lavanda e il grano saraceno nella storia «Il Piccolo Apiario».',
       lavender: {
         both: 'Pianta la lavanda e costruisci un alveare di lavanda.',
         hive: 'Costruisci un alveare di lavanda.',
         bed: 'Pianta la lavanda.',
-        wait: 'Raccogli il primo miele di lavanda.',
+        wait: 'Aspetta il primo barattolo di miele di lavanda.',
       },
       buckwheat: {
         both: 'Pianta il grano saraceno e costruisci un alveare di grano saraceno.',
         hive: 'Costruisci un alveare di grano saraceno.',
         bed: 'Pianta il grano saraceno.',
-        wait: 'Raccogli il primo miele di grano saraceno.',
+        wait: 'Aspetta il primo barattolo di miele di grano saraceno.',
       },
     },
     flowers: {

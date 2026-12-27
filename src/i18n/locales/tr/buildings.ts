@@ -86,15 +86,15 @@ export const buildings: Messages['buildings'] = {
     },
   },
   help: {
-    hive: 'Arılar kendi türlerindeki çiçek tarhlarından nektar getirir, kovan da onu bala çevirir. Hazır balı dükkân ya da sipariş için arıcı toplar. Geliştirme arılara yer açar ve bal yapımını hızlandırır.',
+    hive: 'Arılar kendi türlerindeki çiçek tarhlarından nektar getirir, kovan da onu bala çevirir. Otomatik satıştaki dükkân hazır balı toplar; değilse kendin topla: siparişin istediği bal siparişe gider. Geliştirme arılara yer açar ve bal yapımını hızlandırır.',
     flower:
-      'Çiçek tarhı kendi türündeki arılara nektar verir. Su olmadan nektar birikmez: sula ya da bir kuyu kur. Geliştirme daha çok nektar ve daha çok toplama yeri verir.',
-    well: 'Kuyu çiçek tarhlarını sular: her seviye suyu daha uzun tutar, en üst seviyede tarhlar kendiliğinden sulanır.',
+      'Buraya aynı türdeki kovanlardan arılar gelir. Sulama nektarın yenilenmesini ve toplanmasını hızlandırır. Daha fazla nektar ve arıya yer açmak için tarhı geliştir.',
+    well: 'Kuyu sayesinde tarhlar daha uzun süre nemli kalır. 2. seviyede tüm tarhları birden sulayabilirsin. 5. seviyede sulama otomatikleşir.',
     extractor:
       'Süzme makinesi bütün kovanlarda bal yapımını aynı anda hızlandırır. Seviye yükseldikçe nektar daha hızlı bala dönüşür.',
     shop: 'Dükkân balı kovanlardan kendi toplar: önce alınan sipariş için, sonra kalanını satar. Elle modda dükkân bala dokunmaz: siparişler dahil balı kovanlardan kendin topla ve %15 daha pahalıya sat. Geliştirme tüm balın fiyatını artırır.',
     board:
-      'Müşteri siparişleri panoda belirir. Birini kabul et, arıcı balı toplayıp paketlesin ve müşteriye teslim etsin. Siparişler dükkânda satmaktan daha çok kazandırır. Pano geliştirmeleri diğer bal türleri için siparişleri, sonra balmumu ve mumları, en sonunda da sipariş sırasını açar.',
+      'Panodan bir sipariş al. Dükkân balı otomatik toplamıyorsa kovanlardan kendin topla. Arıcı siparişi paketleyip müşteriye verir. Siparişler normal satıştan daha çok kazandırır. Diğer bal türlerini, balmumu ürünlerini ve sipariş kuyruğunu açmak için panoyu geliştir.',
     festival:
       'Festivali üç aşamada hazırla: bal tadımı, balmumu eriticiden mumlar ve şenlik hediye seti, ardından alanda bal festivali başlar. Bu, oyunun finali.',
     jar: 'Her hasattaki balın bir kısmı dev kavanoza gider; kalanı arılığı büyütmek için satılır. Doluluk işaretleri yapıların ve seviyelerin kilidini açar, dolu bir kavanoz da hikâyenin hedefidir.',
@@ -108,7 +108,7 @@ export const buildings: Messages['buildings'] = {
     statueParts: 'Heykel parçaları',
     jarHoney: 'Kavanozdaki bal',
     ordersDone: 'Tamamlanan sipariş',
-    honeyMade: 'Toplanan bal',
+    honeyMade: 'Üretilen bal',
     coinsEarned: 'Kazanılan altın',
     timeSpent: 'Arılıkta geçen süre',
     jars: { one: '{amount} kavanoz', other: '{amount} kavanoz' },
@@ -191,7 +191,8 @@ export const buildings: Messages['buildings'] = {
     title: 'Kuyu',
     sub: 'Çiçek tarhları için su',
     stage: 'Aşama',
-    hint: 'Sulama her geliştirmede daha uzun sürer; sıradaki: {unlock}',
+    hint: 'Geliştirmeler sulamayı uzatır; sonraki seviye: {unlock}',
+    hintOpen: 'Geliştirmeler sulamayı uzatır; 5. seviyede otomatikleşir',
     minutesWatering: 'dk',
     auto: 'otomatik',
     watering: 'sulama',

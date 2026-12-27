@@ -73,7 +73,7 @@ const upgradeText = computed(() => bedUpgradeStats(props.farm).join('\n'))
         <div>
           <GameIcon name="bee" />
           <b>{{ farm.occupied }}</b>
-          <small>{{ t('hive.flower.slotsOf', { max: String(farm.flowerSlots) }) }}</small>
+          <small>{{ t('hive.flower.slotsOf', { count: farm.flowerSlots }) }}</small>
         </div>
       </div>
 

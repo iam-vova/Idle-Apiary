@@ -36,6 +36,7 @@ export const hud: Messages['hud'] = {
     title: 'Buzzwood Valley: Apicultura aconchegante',
     text: 'Carregando…',
     aria: 'Carregando o apiário',
+    error: 'Não foi possível carregar o mapa. Atualize a página.',
   },
   upgradeList: {
     done: 'Tudo melhorado!',
@@ -156,7 +157,7 @@ export const hud: Messages['hud'] = {
     },
     save: {
       memory: 'Sem salvar · armazenamento indisponível',
-      blocked: 'Save não lido · o registro original está protegido',
+      blocked: 'Não foi possível ler o progresso · a cópia original está protegida',
       conflict: 'O progresso mudou em outra aba · recarregue',
       error: 'Não foi possível salvar o progresso',
     },
@@ -173,7 +174,7 @@ export const hud: Messages['hud'] = {
       build: 'Construir o espaço do festival',
       toSite: 'Ao local',
       toGround: 'Ao espaço',
-      honey: 'Junte mel para o festival',
+      honey: 'Produza mel para o festival',
       ribbon: 'Festival',
     },
     notices: {
@@ -235,7 +236,7 @@ export const hud: Messages['hud'] = {
     },
     comb: 'Favo dourado: mel em dobro por {sec} segundos!',
     boardFailed: 'Não foi possível encomendar o quadro. Confira suas moedas livres.',
-    manualSale: 'Venda manual: colete o mel das colmeias você mesmo, 15% mais caro',
+    manualSale: 'Venda manual: colete o mel das colmeias você mesmo e ganhe 15% a mais',
     autoSale: 'Venda automática: a loja volta a vender o mel sozinha',
     stepDone: '{done}: feito! Próximo: {next}',
     festivalReady: 'Tudo pronto para o festival! Os convidados estão chegando',

@@ -19,7 +19,7 @@ export const misc: Messages['misc'] = {
     varietyLocked: 'As sementes desta variedade ainda não foram liberadas',
     orderActive: 'Primeiro entregue ou cancele o pedido atual',
     noOrder: 'Nenhum pedido escolhido',
-    orderNotReady: 'O pedido ainda não foi embalado',
+    orderNotReady: 'Ainda faltam produtos para o pedido',
     stillWet: 'O canteiro ainda está úmido: regue quando secar',
     notReady: 'Ainda não: algo não está pronto',
   },
@@ -99,7 +99,7 @@ export const misc: Messages['misc'] = {
     duration: '{h}\u00a0h {m}\u00a0min',
     stats: {
       time: 'Tempo de jogo',
-      honey: 'Mel coletado',
+      honey: 'Mel produzido',
       orders: 'Pedidos',
       coins: 'Moedas ganhas',
       hives: 'Colmeias',
@@ -118,7 +118,7 @@ export const misc: Messages['misc'] = {
     inStock: 'No estoque',
     inHives: 'Nas colmeias',
     start: 'Começar a juntar',
-    busy: 'Primeiro conclua o pedido atual',
+    busy: 'Primeiro conclua o pedido atual e esvazie a fila',
     goods: {
       clover: 'Mel silvestre',
       lavender: 'Mel de lavanda',
@@ -129,7 +129,7 @@ export const misc: Messages['misc'] = {
     steps: {
       tasting: {
         title: 'Degustação da feira',
-        text: 'Os visitantes provam os três tipos de mel: e decidem se vêm ao festival.',
+        text: 'Os visitantes provam os três tipos de mel e decidem se vêm ao festival.',
       },
       candles: {
         title: 'Velas festivas',
@@ -227,31 +227,32 @@ export const misc: Messages['misc'] = {
     honey: {
       clover: {
         about: 'Claro e suave, com aroma de prado de verão. Todo o apiário começa com ele.',
-        hint: 'Feito pelas colmeias junto aos canteiros de trevo.',
+        hint: 'Precisa de uma colmeia e de um canteiro de trevo.',
       },
       lavender: {
-        about: 'Perfumado, levemente amargo. Vale mais do que o mel de prado.',
+        about: 'Perfumado, levemente amargo. Vale mais do que o mel silvestre.',
         hint: 'Precisa de uma colmeia e de um canteiro de lavanda.',
       },
       buckwheat: {
-        about: 'Escuro e espesso, de sabor intenso. O mel mais valioso do apiário.',
+        about: 'Escuro e espesso, com sabor marcante. O trigo-sarraceno é a planta que repõe o néctar mais rápido.',
         hint: 'Precisa de uma colmeia e de um canteiro de trigo-sarraceno.',
       },
     },
     guests: {
       cat: {
         name: 'Gato abelha',
-        about: 'Sobrevoa o apiário com um fato às riscas. Apanhe-o e ele traz um presente.',
+        about: 'Sobrevoa o apiário com uma fantasia listrada. Pegue o gatinho para ganhar um presente.',
         hint: 'Às vezes sobrevoa o apiário. Toque nele!',
       },
       swarm: {
         name: 'Enxame selvagem',
-        about: 'Uma nuvenzinha de abelhas selvagens. Apanhe-a e uma fica consigo.',
+        about:
+          'Pegue o enxame e uma abelha vai morar em uma colmeia com espaço. Se todas estiverem cheias, você ganha moedas.',
         hint: 'Às vezes passa sobre o apiário como uma nuvem dourada.',
       },
       comb: {
         name: 'Favo dourado',
-        about: 'Aparece por pouco tempo junto a uma colmeia e acelera o mel.',
+        about: 'Aparece por pouco tempo junto a uma colmeia e dobra a produção de mel.',
         hint: 'Às vezes aparece junto a uma colmeia. Repare a tempo!',
       },
     },
@@ -278,17 +279,18 @@ export const misc: Messages['misc'] = {
     future: 'Esta abelha ainda está a caminho. Logo chegará ao vale.',
     herbarium: {
       done: 'Herbário completo!',
+      campaign: 'Você encontra lavanda e trigo-sarraceno em “O Pequeno Apiário”.',
       lavender: {
         both: 'Plante lavanda e construa uma colmeia de lavanda.',
         hive: 'Construa uma colmeia de lavanda.',
         bed: 'Plante lavanda.',
-        wait: 'Colha seu primeiro mel de lavanda.',
+        wait: 'Espere seu primeiro pote de mel de lavanda.',
       },
       buckwheat: {
         both: 'Plante trigo-sarraceno e construa uma colmeia de trigo-sarraceno.',
         hive: 'Construa uma colmeia de trigo-sarraceno.',
         bed: 'Plante trigo-sarraceno.',
-        wait: 'Colha seu primeiro mel de trigo-sarraceno.',
+        wait: 'Espere seu primeiro pote de mel de trigo-sarraceno.',
       },
     },
     flowers: {

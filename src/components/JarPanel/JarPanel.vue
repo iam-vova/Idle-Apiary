@@ -23,7 +23,11 @@ defineEmits<{ share: [value: number]; finish: []; close: [] }>()
 const items = (at: number) => milestoneItems(props.jar.statue, at)
 const nextItems = computed(() => (props.jar.next ? items(props.jar.next.at) : []))
 // с десятыми и вниз: «24,9%» не обещает отметку 25%, пока её не прошли
-const percent = computed(() => formatNumber(Math.floor(props.jar.fill * 1000) / 10, { maximumFractionDigits: 1 }))
+const percent = computed(() =>
+  formatNumber(Math.floor(props.jar.fill * 1000) / 1000, { style: 'percent', maximumFractionDigits: 1 }),
+)
+/** Проценты по правилам языка: «25 %» во французском, «%25» в турецком. */
+const pct = (v: number) => formatNumber(v, { style: 'percent', maximumFractionDigits: 0 })
 /**
  * Отметка пройдена при открытой панели (звук, праздник у банки и подсветка магазина — в BlenderPilot):
  * 0–250 мс вспышка шкалы, 250–850 мс плитки открытого по очереди, до 3 с — на золотистом фоне,
@@ -67,7 +71,7 @@ const fullIn = computed(() =>
     <div class="game-panel__scroll">
       <div class="jar-panel__progress">
         <b>{{ jar.filled }} / {{ jar.target }}</b>
-        <span>· {{ percent }}%</span>
+        <span>· {{ percent }}</span>
       </div>
       <GameBar
         :value="jar.fill"
@@ -94,10 +98,10 @@ const fullIn = computed(() =>
           :class="{ 'is-next': m === jar.next, 'is-done': jar.fill >= m.at }"
           :style="{ left: `${m.at * 100}%` }"
         >
-          {{ jar.fill >= m.at ? '✓' : `${Math.round(m.at * 100)}%` }}
+          {{ jar.fill >= m.at ? '✓' : pct(m.at) }}
         </span>
         <!-- финальная цель -->
-        <span class="is-goal" :class="{ 'is-done': jar.done }">{{ jar.done ? '✓' : '100%' }}</span>
+        <span class="is-goal" :class="{ 'is-done': jar.done }">{{ jar.done ? '✓' : pct(1) }}</span>
       </div>
 
       <section
@@ -107,7 +111,7 @@ const fullIn = computed(() =>
         :class="{ 'is-leaving': opened.leaving }"
       >
         <header>
-          <small>{{ t('orders.jarPanel.opened') }} · {{ Math.round(opened.at * 100) }}%</small>
+          <small>{{ t('orders.jarPanel.opened') }} · {{ pct(opened.at) }}</small>
         </header>
         <ul>
           <li
@@ -130,7 +134,7 @@ const fullIn = computed(() =>
       </section>
       <section v-else-if="jar.next && !jar.done" class="game-panel__advice jar-panel__next jar-panel__next--fade">
         <header>
-          <small>{{ t('orders.jarPanel.nextUnlock') }} · {{ Math.round(jar.next.at * 100) }}%</small>
+          <small>{{ t('orders.jarPanel.nextUnlock') }} · {{ pct(jar.next.at) }}</small>
           <small v-if="nextIn">{{ nextIn }}</small>
         </header>
         <ul>
@@ -166,7 +170,7 @@ const fullIn = computed(() =>
             :aria-checked="jar.share === value"
             @click="$emit('share', value)"
           >
-            {{ value * 100 }}%
+            {{ pct(value) }}
           </button>
         </div>
         <p class="jar-panel__forecast">{{ fullIn }}</p>
@@ -176,7 +180,7 @@ const fullIn = computed(() =>
 
         <div class="game-panel__stats">
           <div>
-            <small>{{ t('orders.jarPanel.forSale') }} · {{ (1 - jar.share) * 100 }}%</small>
+            <small>{{ t('orders.jarPanel.forSale') }} · {{ pct(1 - jar.share) }}</small>
             <b>
               <GameIcon name="coin" />
               +{{ coins(jar.coinsPerMin) }}
@@ -184,7 +188,7 @@ const fullIn = computed(() =>
             </b>
           </div>
           <div class="is-accent">
-            <small>{{ t('orders.jarPanel.toJar') }} · {{ jar.share * 100 }}%</small>
+            <small>{{ t('orders.jarPanel.toJar') }} · {{ pct(jar.share) }}</small>
             <b>
               +{{ perMinute(jar.toJarPerMin) }}
               <GameIcon name="jar" />

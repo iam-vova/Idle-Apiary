@@ -86,15 +86,15 @@ export const buildings: Messages['buildings'] = {
     },
   },
   help: {
-    hive: 'Le api portano il nettare dalle aiuole della loro varietà e l’arnia lo trasforma in miele. Il miele pronto lo raccoglie la bottega o l’apicoltore per un ordine. Migliorandola aggiungi posti per le api e velocizzi la lavorazione.',
+    hive: 'Le api portano il nettare dalle aiuole della loro varietà e l’arnia lo trasforma in miele. Una bottega con vendita automatica raccoglie il miele pronto; altrimenti raccoglilo tu: quello che serve a un ordine va all’ordine. Migliorandola aggiungi posti per le api e velocizzi la lavorazione.',
     flower:
-      'Un’aiuola dà nettare alle api della sua varietà. Senza acqua il nettare smette di accumularsi: annaffiala o costruisci un pozzo. Migliorandola ottieni più nettare e più posti per la raccolta.',
-    well: 'Il pozzo annaffia le aiuole: ogni livello fa durare l’acqua più a lungo e al livello massimo le aiuole si annaffiano da sole.',
+      'Qui arrivano api dalle arnie della stessa varietà. Innaffiare accelera il rinnovo e la raccolta del nettare. Migliora l’aiuola per avere più nettare e spazio per più api.',
+    well: 'Il pozzo mantiene le aiuole umide più a lungo. Al livello 2 puoi innaffiarle tutte insieme. Al livello 5 l’irrigazione è automatica.',
     extractor:
       'Lo smielatore velocizza la lavorazione del miele in tutte le arnie insieme. Più alto è il livello, più in fretta il nettare diventa miele.',
     shop: 'La bottega raccoglie da sola il miele dalle arnie: prima per l’ordine accettato, poi vende il resto. In modalità manuale la bottega non tocca il miele: raccoglilo tu dalle arnie, anche per gli ordini, e vendilo al 15% in più. Migliorandola alzi il prezzo di tutto il miele.',
     board:
-      'Sulla bacheca compaiono gli ordini dei clienti. Accettane uno e l’apicoltore raccoglierà il miele, lo impacchetterà e lo consegnerà al cliente. Gli ordini rendono più della vendita in bottega. Migliorando la bacheca si sbloccano ordini di altre varietà, poi di cera e candele, e infine una coda di ordini.',
+      'Accetta un ordine in bacheca. Se la bottega non raccoglie il miele in automatico, raccoglilo dalle arnie. L’apicoltore prepara il pacco e lo consegna al cliente. Gli ordini rendono più delle vendite normali. Migliora la bacheca per sbloccare altre varietà, prodotti in cera e una coda di ordini.',
     festival:
       'Prepara la festa in tre tappe: una degustazione di miele, le candele della sceratrice e un set regalo festivo. Poi sull’area inizia la festa del miele. È il finale del gioco.',
     jar: 'Una parte del miele di ogni raccolto va nel grande barattolo; il resto si vende per far crescere l’apiario. Le tacche di riempimento sbloccano edifici e livelli e un barattolo pieno è l’obiettivo della storia.',
@@ -108,7 +108,7 @@ export const buildings: Messages['buildings'] = {
     statueParts: 'Parti della statua',
     jarHoney: 'Miele nel barattolo',
     ordersDone: 'Ordini completati',
-    honeyMade: 'Miele raccolto',
+    honeyMade: 'Miele prodotto',
     coinsEarned: 'Monete guadagnate',
     timeSpent: 'Tempo all’apiario',
     jars: { one: '{amount} barattolo', other: '{amount} barattoli' },
@@ -191,7 +191,8 @@ export const buildings: Messages['buildings'] = {
     title: 'Pozzo',
     sub: 'Acqua per le aiuole',
     stage: 'Fase',
-    hint: 'L’irrigazione dura di più a ogni miglioria; prossima: {unlock}',
+    hint: 'Le migliorie prolungano l’irrigazione; livello successivo: {unlock}',
+    hintOpen: 'Le migliorie prolungano l’irrigazione; al livello 5 è automatica',
     minutesWatering: 'min',
     auto: 'auto',
     watering: 'irrigazione',

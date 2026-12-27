@@ -68,6 +68,13 @@ const offers = computed(() => order.value.map((id) => props.trade.offers.find((o
 const showOffers = computed(
   () => props.trade.owned && !props.trade.pending && (!props.trade.active || props.trade.canQueue),
 )
+/** Действие кнопки заказа — и на кнопке, и для экранного диктора (вместе с покупателем). */
+const actionText = (offer: { wait: number }) =>
+  offer.wait > 0
+    ? t('orders.board.waitIn', { time: waitText(offer.wait) })
+    : props.trade.active
+      ? t('orders.board.toQueue')
+      : t('orders.board.take')
 </script>
 
 <template>
@@ -205,18 +212,12 @@ const showOffers = computed(
               primary
               small
               :hint="hintAccept && i === 0"
-              :aria-label="t('orders.board.takeLabel', { customer: offer.customer })"
+              :aria-label="t('orders.board.takeLabel', { action: actionText(offer), customer: offer.customer })"
               :disabled="offer.wait > 0"
               :title="offer.wait > 0 ? t('orders.board.onTheWay') : undefined"
               @click="$emit('accept', offer.id)"
             >
-              {{
-                offer.wait > 0
-                  ? t('orders.board.waitIn', { time: waitText(offer.wait) })
-                  : trade.active
-                    ? t('orders.board.toQueue')
-                    : t('orders.board.take')
-              }}
+              {{ actionText(offer) }}
             </GameButton>
           </footer>
         </article>

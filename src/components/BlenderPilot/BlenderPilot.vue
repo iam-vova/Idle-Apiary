@@ -1581,7 +1581,11 @@ function noteJarUnlock() {
 }
 /** Сколько ступеней колодца открыто и когда следующая: в кампании — автополив с главы 6, в банке — по отметкам. */
 const wellCap = computed(() => {
-  if (!JAR) return { cap: CONFIG.wellLevels.length - Number(!festivalChapter.value), unlock: t('hud.pilot.inChapter6') }
+  if (!JAR)
+    return {
+      cap: CONFIG.wellLevels.length - Number(!festivalChapter.value),
+      unlock: festivalChapter.value ? '' : t('hud.pilot.inChapter6'),
+    }
   const cap = goalCaps(session).well
   const at = jarUnlockAt((c) => c.well > Math.max(cap, farm.value.wellLevel))
   return {
@@ -2317,7 +2321,11 @@ async function mountScene() {
     syncInteraction()
     ready.value = true
   } catch (error) {
-    if (!disposed && request === sceneRequest) failure.value = error instanceof Error ? error.message : String(error)
+    if (!disposed && request === sceneRequest) {
+      // игроку — понятная строка на его языке, подробности — в консоль
+      console.error(error)
+      failure.value = t('hud.loading.error')
+    }
   }
 }
 function onVisibility() {
@@ -2864,6 +2872,7 @@ onBeforeUnmount(() => {
       :hive-looks="sceneStarted && looks.length > 1 ? hiveLooks : []"
       @look="dressHive"
       :apiary="{ beds: session.game.flowers.map((f) => f.variety), hives: session.game.hives.map((h) => h.variety) }"
+      :campaign="!JAR"
       @close="closeBook"
     />
     <JarFinale

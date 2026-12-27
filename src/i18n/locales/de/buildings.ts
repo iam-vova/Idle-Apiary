@@ -86,15 +86,15 @@ export const buildings: Messages['buildings'] = {
     },
   },
   help: {
-    hive: 'Bienen bringen Nektar von den Beeten ihrer Sorte, und der Stock macht daraus Honig. Fertigen Honig holt der Hofladen oder der Imker für einen Auftrag. Ausbauen schafft Platz für Bienen und beschleunigt das Brauen.',
+    hive: 'Bienen bringen Nektar von den Beeten ihrer Sorte, und der Stock macht daraus Honig. Ein Hofladen mit Autoverkauf holt fertigen Honig ab, sonst ernte ihn selbst: Was ein Auftrag braucht, geht in den Auftrag. Ausbauen schafft Platz für Bienen und beschleunigt das Brauen.',
     flower:
-      'Ein Blumenbeet gibt den Bienen seiner Sorte Nektar. Ohne Wasser sammelt sich kein Nektar mehr an: gieß es oder bau einen Brunnen. Ausbauen bringt mehr Nektar und mehr Sammelplätze.',
-    well: 'Der Brunnen gießt die Beete: Jede Stufe lässt das Wasser länger wirken, und auf der höchsten Stufe gießen sich die Beete selbst.',
+      'Bienen aus Stöcken derselben Sorte sammeln hier Nektar. Nach dem Gießen bildet sich schneller neuer Nektar und die Bienen sammeln ihn schneller. Ein Ausbau schafft Platz für mehr Nektar und mehr Bienen.',
+    well: 'Mit dem Brunnen bleiben Beete länger feucht. Ab Stufe 2 kannst du alle Beete auf einmal gießen. Ab Stufe 5 geht das automatisch.',
     extractor:
       'Die Honigschleuder beschleunigt das Honigbrauen in allen Stöcken zugleich. Je höher die Stufe, desto schneller wird Nektar zu Honig.',
     shop: 'Der Hofladen holt den Honig selbst aus den Stöcken: zuerst für den angenommenen Auftrag, dann verkauft er den Rest. Im Handmodus lässt der Laden den Honig in Ruhe: Du erntest ihn selbst aus den Stöcken, auch für Aufträge, und verkaufst ihn 15% teurer. Ausbauen erhöht den Preis für allen Honig.',
     board:
-      'Am Brett erscheinen Kundenaufträge. Nimm einen an, und der Imker sammelt den Honig, packt ihn und übergibt ihn der Kundschaft. Aufträge bringen mehr als der Verkauf im Laden. Ausbauten schalten Aufträge für andere Honigsorten frei, dann Wachs und Kerzen und schließlich eine Auftragswarteschlange.',
+      'Nimm einen Auftrag am Brett an. Wenn der Hofladen den Honig nicht automatisch abholt, ernte ihn selbst. Der Imker verpackt und übergibt die Bestellung. Aufträge bringen mehr als der normale Verkauf. Bau das Brett für weitere Sorten, Wachsprodukte und eine Warteschlange aus.',
     festival:
       'Bereite das Fest in drei Etappen vor: eine Honigverkostung, Kerzen aus der Wachsschmelze und ein festliches Geschenkset, dann beginnt das Honigfest auf dem Festplatz. Das ist das Finale des Spiels.',
     jar: 'Ein Teil des Honigs jeder Ernte kommt ins große Glas; der Rest wird verkauft, damit die Imkerei wächst. Füllmarken schalten Gebäude und Stufen frei, und ein volles Glas ist das Ziel der Geschichte.',
@@ -108,7 +108,7 @@ export const buildings: Messages['buildings'] = {
     statueParts: 'Statuenteile',
     jarHoney: 'Honig im Glas',
     ordersDone: 'Erfüllte Aufträge',
-    honeyMade: 'Geernteter Honig',
+    honeyMade: 'Produzierter Honig',
     coinsEarned: 'Verdiente Münzen',
     timeSpent: 'Zeit in der Imkerei',
     jars: { one: '{amount} Glas', other: '{amount} Gläser' },
@@ -191,7 +191,8 @@ export const buildings: Messages['buildings'] = {
     title: 'Brunnen',
     sub: 'Wasser für die Beete',
     stage: 'Stufe',
-    hint: 'Mit jedem Ausbau hält das Gießen länger; als Nächstes: {unlock}',
+    hint: 'Ausbauten verlängern das Gießen; nächste Stufe: {unlock}',
+    hintOpen: 'Ausbauten verlängern das Gießen; ab Stufe 5 geht es automatisch',
     minutesWatering: 'Min.',
     auto: 'auto',
     watering: 'Gießen',

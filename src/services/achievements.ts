@@ -181,11 +181,12 @@ function maxedBuildings({ game, scenario, config = CONFIG, boardLevel = 0 }: Far
   const now =
     Math.min(hives, game.hives.filter((h) => h.level >= maxHiveLevel(config)).length) +
     Math.min(beds, game.flowers.filter((f) => bedUpgradePrice(config, f, game.flowers) === null).length) +
-    top(game.extractor?.level, maxWorkshopLevel(config, 'extractor')) +
+    // в «Восковом шедевре» медогонки нет: её уровень в счёт не идёт
+    (scenario === 'statue' ? 0 : top(game.extractor?.level, maxWorkshopLevel(config, 'extractor'))) +
     top(game.shop?.level, maxWorkshopLevel(config, 'shop')) +
     top(game.wellLevel, config.wellLevels.length) +
     (scenario === 'apiary' ? top(boardLevel, BOARD_MAX_LEVEL) + top(game.melter?.level, MELTER_RULES.price.length) : 0)
-  return { now, goal: hives + beds + 3 + (scenario === 'apiary' ? 2 : 0) }
+  return { now, goal: hives + beds + (scenario === 'statue' ? 2 : 3) + (scenario === 'apiary' ? 2 : 0) }
 }
 /** Пчёлы во всех ульях карты, когда ульи на последнем уровне: сколько живёт и сколько поместится. */
 function allBees({ game, config = CONFIG }: Farm) {

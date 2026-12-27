@@ -36,6 +36,7 @@ export const hud: Messages['hud'] = {
     title: 'Buzzwood Valley: Gemütliche Imkerei',
     text: 'Lädt…',
     aria: 'Die Imkerei wird geladen',
+    error: 'Die Karte konnte nicht geladen werden. Lade die Seite neu.',
   },
   upgradeList: {
     done: 'Alles ausgebaut!',
@@ -173,7 +174,7 @@ export const hud: Messages['hud'] = {
       build: 'Festplatz bauen',
       toSite: 'Zum Bauplatz',
       toGround: 'Zum Festplatz',
-      honey: 'Sammle Honig für das Fest',
+      honey: 'Produziere Honig für das Fest',
       ribbon: 'Fest',
     },
     notices: {
@@ -189,7 +190,7 @@ export const hud: Messages['hud'] = {
       nearEndWait: 'Geschichte wird vorgespult…',
       storageUnavailable: 'Speicher nicht verfügbar',
       lastChapter: 'Das ist das letzte Kapitel',
-      wish: 'Plopp! Eine Münze auf dem Grund: Wunsch ist gewünscht',
+      wish: 'Platsch! Die Münze ist unten. Wünsch dir was!',
       dance: 'Der Imker konnte nicht widerstehen: ein Honigtanz!',
     },
     buyers: {
@@ -235,7 +236,7 @@ export const hud: Messages['hud'] = {
     },
     comb: 'Goldene Wabe: doppelter Honig für {sec} Sekunden!',
     boardFailed: 'Brett konnte nicht bestellt werden. Prüf deine freien Münzen.',
-    manualSale: 'Handverkauf: Ernte den Honig selbst aus den Stöcken, 15% teurer',
+    manualSale: 'Handverkauf: Ernte den Honig selbst und verdiene 15% mehr',
     autoSale: 'Autoverkauf: Der Hofladen verkauft den Honig wieder selbst',
     stepDone: '{done}: erledigt! Weiter: {next}',
     festivalReady: 'Alles bereit fürs Fest! Die Gäste sind unterwegs',

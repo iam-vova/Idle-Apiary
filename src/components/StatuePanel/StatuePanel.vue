@@ -59,7 +59,7 @@ const { t } = useLocale()
           <div>
             <img :src="GOODS_ICONS.bar" alt="" />
             <b>{{ statue.bars }}</b>
-            <small>{{ t('hive.statue.barsUnit') }}</small>
+            <small>{{ t('hive.statue.barsUnit', { count: statue.bars }) }}</small>
             <small class="is-trend">
               {{ statue.barsPerMin ? t('hive.income', { value: statue.barsPerMin }) : t('hive.statue.noComb') }}
             </small>
@@ -117,7 +117,7 @@ const { t } = useLocale()
               <small v-else-if="part.state !== 'done'">
                 {{
                   [
-                    t('hive.statue.bars', { n: String(part.bars) }),
+                    t('hive.statue.bars', { count: part.bars }),
                     part.coins && t('hive.statue.coins', { n: String(part.coins) }),
                     part.note,
                   ]

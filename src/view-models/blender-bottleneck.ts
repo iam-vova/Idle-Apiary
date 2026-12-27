@@ -1,6 +1,6 @@
 import { bedUpgradePrice, CONFIG, honeyCapacity, VARIETIES, type Variety } from '../game/model/config'
 import type { GameState } from '../game/model/state'
-import { t } from '../i18n'
+import { getLocale, t } from '../i18n'
 import { bedFix, type CanPlant, hiveProblem } from './hive-status'
 import type { UpgradeAction } from './upgrade-offers'
 
@@ -21,7 +21,9 @@ export interface KeeperAdvice {
   target: AdviceTarget | null
 }
 
-const varietyName = (v: Variety) => t(`hive.varieties.${v}.name`).toLowerCase()
+// посреди фразы — со строчной; в немецком существительные пишутся с заглавной («Klee-Beet», а не «klee-Beet»)
+const lower = (s: string) => (getLocale() === 'de' ? s : s.toLowerCase())
+const varietyName = (v: Variety) => lower(t(`hive.varieties.${v}.name`))
 
 /** Самая важная сейчас проблема хозяйства одной фразой и место, где её решить. */
 export function keeperAdvice(
@@ -79,7 +81,7 @@ export function keeperAdvice(
     const variety = VARIETIES.find((v) => v === row.variety)
     if (row.wax || !variety || row.got >= row.want || state.hives.some((h) => h.variety === variety)) continue
     return {
-      text: t('hud.advice.missingVariety', { honey: row.honey.toLowerCase(), name: varietyName(variety) }),
+      text: t('hud.advice.missingVariety', { honey: lower(row.honey), name: varietyName(variety) }),
       target: { kind: 'build' },
     }
   }
