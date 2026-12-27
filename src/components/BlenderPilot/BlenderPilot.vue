@@ -81,6 +81,7 @@ import { melterView } from '../../view-models/melter-view'
 import { formatDuration } from '../../view-models/slice-orders'
 import { upgradeBlenderMelter } from '../../services/blender-production'
 import { crazyCompletion, crazyGameplay, crazyHappytime, crazyLoading } from '../../services/crazygames'
+import { yandexGameplay, yandexReady } from '../../services/yandex-games'
 import ShopBar from '../ShopBar/ShopBar.vue'
 import FestivalFinale, { type FinaleStats } from '../FestivalFinale/FestivalFinale.vue'
 import FestivalShow from '../FestivalShow/FestivalShow.vue'
@@ -414,7 +415,11 @@ const sceneStarted = ref(!menuFirst)
 // CrazyGames: загрузка закончилась — игра началась; настройки и меню историй — пауза
 watch(
   () => !loadingShown.value,
-  (done) => done && crazyLoading(false),
+  (done) => {
+    if (!done) return
+    crazyLoading(false)
+    yandexReady()
+  },
   { immediate: true },
 )
 const records = ref(loadRecords())
@@ -1813,7 +1818,14 @@ const gameRunning = computed(
     !intro.value &&
     !tabHidden.value,
 )
-watch(gameRunning, (on) => crazyGameplay(on), { immediate: true })
+watch(
+  gameRunning,
+  (on) => {
+    crazyGameplay(on)
+    yandexGameplay(on)
+  },
+  { immediate: true },
+)
 // Прохождение кампании для CrazyGames: доля глав, 100 — только когда праздник прошёл
 watch(
   () =>

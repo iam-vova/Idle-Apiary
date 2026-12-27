@@ -16,8 +16,10 @@ function savedLocale(): Locale | null {
   }
 }
 
+/** Язык, который сообщила площадка без своего глобального объекта (Яндекс Игры). */
+let reportedLocale: string | undefined
 function platformLocales(): string[] {
-  const result: string[] = []
+  const result: string[] = reportedLocale ? [reportedLocale] : []
   try {
     const sdkLocale = (window as unknown as CrazyGamesWindow).CrazyGames?.SDK?.user?.systemInfo?.locale
     if (typeof sdkLocale === 'string') result.push(sdkLocale)
@@ -46,6 +48,11 @@ export async function initLocale(): Promise<Locale> {
 }
 
 /** Язык платформы стал известен позже (SDK CrazyGames): применяется, если игрок не выбирал язык сам. */
+/** Язык площадки известен после загрузки её SDK (Яндекс Игры): учесть его, если игрок не выбирал язык сам. */
+export function reportPlatformLocale(lang: string | undefined) {
+  reportedLocale = lang
+  refreshPlatformLocale()
+}
 export function refreshPlatformLocale() {
   if (!savedLocale()) void applyLocale(resolveLocale(platformLocales()))
 }
