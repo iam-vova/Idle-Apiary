@@ -515,8 +515,9 @@
     margin: 13px auto 0;
     width: 482px;
   }
+  // Достижений 20, у «Хозяйства» две строки: всё должно поместиться на странице без прокрутки.
   &__family {
-    margin-bottom: 13px;
+    margin-bottom: 8px;
     h3 {
       font-size: 26px;
       text-align: left;
@@ -524,7 +525,7 @@
       display: flex;
       align-items: center;
       gap: 14px;
-      height: 36px;
+      height: 32px;
       white-space: nowrap;
       line-height: 32px;
       i {
@@ -539,13 +540,16 @@
       }
     }
   }
+  // пять колонок по ширине страницы: неполная строка встаёт под те же колонки
   &__line--badges {
-    gap: 10px;
-    justify-content: flex-start;
+    display: grid;
+    grid-template-columns: repeat(5, 82px);
+    justify-content: space-between;
+    row-gap: 6px;
     margin-top: 4px;
   }
   &__tile--badge {
-    width: 88px;
+    width: 82px;
     .bee-book__holder {
       inset: 11%;
       border-radius: 20%;
@@ -557,11 +561,6 @@
       filter: sepia(0.8) saturate(0.63);
       opacity: 0.6;
     }
-  }
-  // больше пяти значков в разделе — переносятся на вторую строку тем же шагом
-  &__line--wrap {
-    flex-wrap: wrap;
-    row-gap: 8px;
   }
   &__tiny-lock {
     position: absolute;
