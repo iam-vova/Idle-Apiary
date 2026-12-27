@@ -167,6 +167,8 @@ export const orders: Messages['orders'] = {
     fullHive: { title: 'Kocaman bir aile', text: 'Bir kovanı arıyla doldur' },
     flowerParadise: { title: 'Çiçek cenneti', text: 'Haritadaki tüm çiçek tarhlarını kur ve sonuna kadar geliştir' },
     fullHerbarium: { title: 'Eksiksiz bitki albümü', text: 'Kitapta yonca, lavanta ve karabuğdayı topla' },
+    allMax: { title: 'Her şey en üst seviyede', text: 'Bir hikâyedeki tüm yapıları sonuna kadar geliştir' },
+    allBees: { title: 'Tam oğul', text: 'Haritadaki tüm kovanları sonuna kadar doldur' },
     honeyTycoon: { title: 'Bal kralı', text: 'Tek oyunda 100.000 altın kazan' },
     automation: { title: 'Kendi kendine', text: 'Dükkân kendi satsın, kuyu kendi sulasın' },
     apiaryDone: { title: 'Vadi şenliği', text: '“Küçük Arılık” hikâyesini tamamla' },

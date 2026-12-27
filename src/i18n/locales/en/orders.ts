@@ -167,6 +167,8 @@ export const orders: Messages['orders'] = {
     fullHive: { title: 'One big family', text: 'Fill a hive with bees' },
     flowerParadise: { title: 'Blooming paradise', text: 'Build and fully upgrade every flower bed on the map' },
     fullHerbarium: { title: 'Complete herbarium', text: 'Collect clover, lavender and buckwheat in the book' },
+    allMax: { title: 'Top of the line', text: 'Upgrade every building in a story to the max' },
+    allBees: { title: 'Full swarm', text: 'Fill every hive on the map to the max' },
     honeyTycoon: { title: 'Honey tycoon', text: 'Earn 100,000 coins in one playthrough' },
     automation: { title: 'Runs itself', text: 'The shop sells and the well waters on their own' },
     apiaryDone: { title: 'Valley celebration', text: 'Complete “The Little Apiary”' },

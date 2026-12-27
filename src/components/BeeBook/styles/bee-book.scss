@@ -558,11 +558,10 @@
       opacity: 0.6;
     }
   }
-  &__line--six {
-    gap: 6px;
-    .bee-book__tile--badge {
-      width: 75px;
-    }
+  // больше пяти значков в разделе — переносятся на вторую строку тем же шагом
+  &__line--wrap {
+    flex-wrap: wrap;
+    row-gap: 8px;
   }
   &__tiny-lock {
     position: absolute;

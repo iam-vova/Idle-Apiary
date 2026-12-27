@@ -1,4 +1,15 @@
-import { CONFIG, VARIETIES, bedUpgradePrice, hiveBees, wellOf, type Config } from '../game/model/config'
+import {
+  CONFIG,
+  VARIETIES,
+  bedUpgradePrice,
+  hiveBees,
+  maxHiveLevel,
+  maxWorkshopLevel,
+  wellOf,
+  type Config,
+} from '../game/model/config'
+import { MELTER_RULES } from '../game/slice/melter'
+import { BOARD_MAX_LEVEL } from '../game/slice/homestead'
 import { herbarium } from '../view-models/bee-book'
 import { allSlots } from '../game/world/slots'
 import type { GameState } from '../game/model/state'
@@ -51,6 +62,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   achievement('first-honey', 'farm'),
   achievement('full-hive', 'farm'),
   achievement('flower-paradise', 'farm'),
+  achievement('all-max', 'farm'),
+  achievement('all-bees', 'farm'),
   achievement('full-herbarium', 'farm'),
   achievement('honey-tycoon', 'farm'),
   achievement('automation', 'farm'),
@@ -139,11 +152,39 @@ export interface AchievementContext {
   finished: readonly ScenarioId[]
   /** Сорта мёда в общей книге за все прохождения. */
   bookHoney?: readonly string[]
+  /** Уровень доски заказов «Маленькой пасеки» (0 — не построена). */
+  boardLevel?: number
   cats: number
   swarms?: number
   combs?: number
   /** Гости, пойманные в этом прохождении. */
   run?: readonly MapEvent[]
+}
+
+type Farm = Pick<AchievementContext, 'game' | 'scenario' | 'config' | 'boardLevel'>
+/**
+ * Постройки истории на последнем уровне: все места под ульи и цветники, медогонка, лавка (с уровнями после
+ * фестиваля), колодец; в «Маленькой пасеке» ещё доска заказов и воскоплавка. Сколько уже на пределе и сколько всего.
+ */
+function maxedBuildings({ game, scenario, config = CONFIG, boardLevel = 0 }: Farm) {
+  const slots = allSlots(config)
+  const hives = slots.filter((s) => s.kind === 'hive').length,
+    beds = slots.filter((s) => s.kind === 'flower').length
+  const top = (level: number | undefined, max: number) => Number((level ?? 0) >= max)
+  const now =
+    Math.min(hives, game.hives.filter((h) => h.level >= maxHiveLevel(config)).length) +
+    Math.min(beds, game.flowers.filter((f) => bedUpgradePrice(config, f, game.flowers) === null).length) +
+    top(game.extractor?.level, maxWorkshopLevel(config, 'extractor')) +
+    top(game.shop?.level, maxWorkshopLevel(config, 'shop')) +
+    top(game.wellLevel, config.wellLevels.length) +
+    (scenario === 'apiary' ? top(boardLevel, BOARD_MAX_LEVEL) + top(game.melter?.level, MELTER_RULES.price.length) : 0)
+  return { now, goal: hives + beds + 3 + (scenario === 'apiary' ? 2 : 0) }
+}
+/** Пчёлы во всех ульях карты, когда ульи на последнем уровне: сколько живёт и сколько поместится. */
+function allBees({ game, config = CONFIG }: Farm) {
+  const hives = allSlots(config).filter((s) => s.kind === 'hive').length
+  const full = hiveBees(config, { level: maxHiveLevel(config) })
+  return { now: Math.min(game.bees.length, hives * full), goal: hives * full }
 }
 
 /** «Медовый спринт»: банка быстрее этого. */
@@ -158,6 +199,14 @@ const RULES: Record<string, (c: AchievementContext) => boolean> = {
   'flower-paradise': ({ game, config = CONFIG }) =>
     game.flowers.length >= allSlots(config).filter((s) => s.kind === 'flower').length &&
     game.flowers.every((f) => bedUpgradePrice(config, f, game.flowers) === null),
+  'all-max': (c) => {
+    const p = maxedBuildings(c)
+    return p.now >= p.goal
+  },
+  'all-bees': (c) => {
+    const p = allBees(c)
+    return p.goal > 0 && p.now >= p.goal
+  },
   'honey-tycoon': ({ game }) => game.stats.coinsEarned >= 100_000,
   automation: ({ game, config = CONFIG }) => !!game.shop && !!wellOf(config, game.wellLevel)?.auto,
   'apiary-done': ({ finished }) => finished.includes('apiary'),
@@ -177,8 +226,15 @@ const RULES: Record<string, (c: AchievementContext) => boolean> = {
 }
 
 /** Сколько набрано у накопительных достижений: «3 / 10». Монеты — за текущее прохождение. */
-export function achievementProgress(store: AchievementStore, game: GameState, bookHoney: readonly string[] = []) {
+export function achievementProgress(
+  store: AchievementStore,
+  game: GameState,
+  bookHoney: readonly string[] = [],
+  farm: Omit<Farm, 'game'> = { scenario: 'apiary' },
+) {
   const progress: Record<string, { now: number; goal: number }> = {
+    'all-max': maxedBuildings({ ...farm, game }),
+    'all-bees': allBees({ ...farm, game }),
     'full-herbarium': { now: herbarium(bookHoney).length, goal: VARIETIES.length },
     'honey-tycoon': { now: game.stats.coinsEarned, goal: 100_000 },
     'cat-ten': { now: store.cats, goal: 10 },

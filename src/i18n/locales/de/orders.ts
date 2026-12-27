@@ -167,6 +167,8 @@ export const orders: Messages['orders'] = {
     fullHive: { title: 'Eine große Familie', text: 'Füll einen Stock mit Bienen' },
     flowerParadise: { title: 'Blühendes Paradies', text: 'Bau alle Blumenbeete der Karte und bau sie voll aus' },
     fullHerbarium: { title: 'Volles Herbarium', text: 'Klee, Lavendel und Buchweizen im Buch sammeln' },
+    allMax: { title: 'Alles vom Feinsten', text: 'Bau alle Gebäude einer Geschichte voll aus' },
+    allBees: { title: 'Voller Schwarm', text: 'Fülle alle Bienenstöcke der Karte bis zum Rand' },
     honeyTycoon: { title: 'Honigmagnat', text: 'Verdiene 100.000 Münzen in einem Durchgang' },
     automation: { title: 'Läuft von selbst', text: 'Der Laden verkauft und der Brunnen gießt von selbst' },
     apiaryDone: { title: 'Fest im Tal', text: 'Schließe „Die kleine Imkerei“ ab' },

@@ -674,7 +674,7 @@ onBeforeUnmount(() => {
               <i></i>
               <span>{{ g.won }} / {{ g.items.length }}</span>
             </h3>
-            <div class="bee-book__line bee-book__line--badges" :class="{ 'bee-book__line--six': g.items.length === 6 }">
+            <div class="bee-book__line bee-book__line--badges" :class="{ 'bee-book__line--wrap': g.items.length > 5 }">
               <button
                 v-for="i in g.items"
                 :key="i"

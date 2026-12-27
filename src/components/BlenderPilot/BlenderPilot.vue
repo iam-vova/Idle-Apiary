@@ -1846,6 +1846,12 @@ watch(
 const achievementToasts = ref<Achievement[]>([])
 let achievementTimer: ReturnType<typeof setTimeout> | undefined
 let achievementCheckedAt = 0
+/** История, её конфиг и доска — для «всё на максимум» и «все пчёлы». */
+const achievementFarm = () => ({
+  scenario: SCENARIO,
+  config: session.homestead.config,
+  boardLevel: session.homestead.board ? session.homestead.boardLevel : 0,
+})
 function checkAchievements() {
   // Обновляем гербарий до проверки награды, в том числе при загрузке старой партии.
   if (discoverHoney(VARIETIES.filter((v) => session.game.stats.honeyByVariety[v] > 0))) collectionRev.value++
@@ -1853,7 +1859,7 @@ function checkAchievements() {
   const fresh = unlockAchievements(store, {
     game: session.game,
     bookHoney: bookCollection.value.honey,
-    scenario: SCENARIO,
+    ...achievementFarm(),
     done: JAR ? jar.value.done : session.homestead.festival === 'done',
     elapsedMs: session.elapsedMs,
     finished: (Object.keys(records.value) as ScenarioId[]).filter((id) => records.value[id]),
@@ -2781,7 +2787,7 @@ onBeforeUnmount(() => {
       :guests="bookGuests"
       :collection="bookCollection"
       :achievements="achievements"
-      :progress="achievementProgress(achievements, session.game, bookCollection.honey)"
+      :progress="achievementProgress(achievements, session.game, bookCollection.honey, achievementFarm())"
       :hive-looks="sceneStarted && looks.length > 1 ? hiveLooks : []"
       @look="dressHive"
       :apiary="{ beds: session.game.flowers.map((f) => f.variety), hives: session.game.hives.map((h) => h.variety) }"

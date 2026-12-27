@@ -167,6 +167,8 @@ export const orders: Messages['orders'] = {
     fullHive: { title: 'Una grande famiglia', text: 'Riempi un’arnia di api' },
     flowerParadise: { title: 'Paradiso in fiore', text: 'Costruisci e migliora al massimo ogni aiuola della mappa' },
     fullHerbarium: { title: 'Erbario completo', text: 'Raccogli trifoglio, lavanda e grano saraceno nel libro' },
+    allMax: { title: 'Tutto al massimo', text: 'Migliora al massimo tutti gli edifici di una storia' },
+    allBees: { title: 'Sciame completo', text: 'Riempi al massimo tutte le arnie della mappa' },
     honeyTycoon: { title: 'Magnate del miele', text: 'Guadagna 100.000 monete in una partita' },
     automation: { title: 'Va da sé', text: 'La bottega vende e il pozzo annaffia da soli' },
     apiaryDone: { title: 'Festa nella valle', text: 'Completa “Il Piccolo Apiario”' },

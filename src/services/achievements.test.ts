@@ -8,6 +8,33 @@ import {
   type AchievementContext,
 } from './achievements'
 import { discoverHoney, loadCollection } from './bee-collection'
+import { createBlenderProduction } from './blender-production'
+import { CONFIG, hiveBees, maxBedLevel, maxHiveLevel, maxWorkshopLevel } from '../game/model/config'
+import { allSlots } from '../game/world/slots'
+import { MELTER_RULES } from '../game/slice/melter'
+import { BOARD_MAX_LEVEL } from '../game/slice/homestead'
+import type { GameState } from '../game/model/state'
+
+/** «Маленькая пасека», где всё построено и улучшено до предела, ульи полны (только поля, которые смотрят правила). */
+function maxedApiary() {
+  const game = createBlenderProduction().game as GameState
+  const slots = allSlots(CONFIG)
+  game.hives = slots
+    .filter((s) => s.kind === 'hive')
+    .map((s, i) => ({ ...(game.hives[0] ?? {}), id: 100 + i, x: s.x, y: s.y, level: maxHiveLevel(CONFIG) }) as never)
+  game.flowers = slots
+    .filter((s) => s.kind === 'flower')
+    .map((s, i) => ({ id: 200 + i, x: s.x, y: s.y, level: maxBedLevel(CONFIG), variety: 'clover' }) as never)
+  const full = hiveBees(CONFIG, { level: maxHiveLevel(CONFIG) })
+  game.bees = game.hives.flatMap((h) =>
+    Array.from({ length: full }, (_, i) => ({ id: h.id * 100 + i, hiveId: h.id }) as never),
+  )
+  game.extractor = { level: maxWorkshopLevel(CONFIG, 'extractor') } as never
+  game.shop = { level: maxWorkshopLevel(CONFIG, 'shop') } as never
+  game.wellLevel = CONFIG.wellLevels.length
+  game.melter = { level: MELTER_RULES.price.length } as never
+  return game
+}
 
 const store = new Map<string, string>()
 beforeEach(() => {
@@ -29,6 +56,21 @@ const context = (over: Partial<AchievementContext> = {}): AchievementContext => 
 })
 
 describe('достижения', () => {
+  it('«всё на максимум» ждёт доску и воскоплавку, «полный рой» — все ульи полными', () => {
+    const game = maxedApiary()
+    const base = { game, scenario: 'apiary' as const }
+    expect(
+      unlockAchievements(loadAchievements(), context({ ...base, boardLevel: BOARD_MAX_LEVEL - 1 })).map((a) => a.id),
+    ).not.toContain('all-max')
+    const got = unlockAchievements(loadAchievements(), context({ ...base, boardLevel: BOARD_MAX_LEVEL })).map(
+      (a) => a.id,
+    )
+    expect(got).toEqual(expect.arrayContaining(['all-max', 'all-bees']))
+    game.bees.pop()
+    const p = achievementProgress(loadAchievements(), game, [], { scenario: 'apiary', boardLevel: BOARD_MAX_LEVEL })
+    expect(p['all-bees']!.now).toBe(p['all-bees']!.goal - 1)
+    expect(p['all-max']).toEqual({ now: p['all-max']!.goal, goal: p['all-max']!.goal })
+  })
   it('гербарий совпадает с книгой, клевер открыт сразу, повторы и чужие сорта не считаются', () => {
     const a = loadAchievements()
     const { game } = context()

@@ -170,6 +170,8 @@ export const orders: Messages['orders'] = {
       text: 'Construis et améliore au maximum tous les parterres de la carte',
     },
     fullHerbarium: { title: 'Herbier complet', text: 'Réunir le trèfle, la lavande et le sarrasin dans le livre' },
+    allMax: { title: 'Tout au maximum', text: 'Améliore au maximum tous les bâtiments d’une histoire' },
+    allBees: { title: 'Essaim complet', text: 'Remplis au maximum toutes les ruches de la carte' },
     honeyTycoon: { title: 'Magnat du miel', text: 'Gagne 100\u00a0000 pièces en une partie' },
     automation: { title: 'Ça tourne tout seul', text: 'La boutique vend et le puits arrose tout seuls' },
     apiaryDone: { title: 'Fête dans la vallée', text: 'Termine «\u00a0Le Petit Rucher\u00a0»' },
