@@ -1,5 +1,12 @@
 import './styles/blender-fonts.scss'
 import './styles/nunito.scss'
+// UI-кит — раньше компонентов: их стили дополняют блоки кита с той же специфичностью и должны идти в CSS позже
+import './ui/GameIcon/GameIcon.vue'
+import './ui/GameBar/GameBar.vue'
+import './ui/GameButton/GameButton.vue'
+import './ui/GamePanel/GamePanel.vue'
+import './ui/PanelHead/PanelHead.vue'
+import './ui/RowButton/RowButton.vue'
 import { createApp } from 'vue'
 import BlenderPilot from './components/BlenderPilot/BlenderPilot.vue'
 import { initLocale, refreshPlatformLocale, reportPlatformLocale } from './services/locale'
