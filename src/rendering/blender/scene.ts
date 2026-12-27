@@ -119,8 +119,6 @@ export interface SceneOptions {
   statue?: boolean
   /** Только при создании: глава окружения и хозяйство, чтобы загрузить сразу нужные слои, а не все. */
   stage?: number
-  /** URL продолжения карты для среза долины. */
-  valleyGround?: string
   state?: GameState | null
   /** Звуки фигур на карте: покупатель машет, берёт посылку, пасечник садится на лавку (сцена звук не играет сама). */
   onSound?: (sound: SceneSound) => void
@@ -152,9 +150,7 @@ export async function createBlenderScene(
   onSelect?: (selection: SceneSelection | null) => void,
   onProgress?: (share: number) => void,
 ) {
-  const pack = availableFarmPack(
-    initial.valleyGround ? 'lavender-valley' : initial.jar ? 'jar' : initial.statue ? 'statue' : undefined,
-  )
+  const pack = availableFarmPack(initial.jar ? 'jar' : initial.statue ? 'statue' : undefined)
   if (!pack) throw new Error('Комплект первой главы не установлен.')
   const frame = farmCamera(pack.manifest)
   /** Где в кадре карты стоит обрезанный слой; без записи картинка — во весь кадр. */
@@ -312,13 +308,7 @@ export async function createBlenderScene(
   const first = startUrls(initial.state)
   // Доля для загрузочного экрана: сколько картинок карты уже пришло из ожидаемых.
   const expected =
-    3 +
-    pack.water.length +
-    pack.lanterns.length +
-    first.length +
-    Number(!!initial.valleyGround) +
-    (initial.jar ? 1 : 0) +
-    (initial.statue ? 1 : 0)
+    3 + pack.water.length + pack.lanterns.length + first.length + (initial.jar ? 1 : 0) + (initial.statue ? 1 : 0)
   let loaded = 0
   const counted = (url: string, layer = true) =>
     fetchImage(url, layer).then((image) => {
@@ -326,12 +316,11 @@ export async function createBlenderScene(
       onProgress?.(Math.min(1, loaded / expected))
       return image
     })
-  const [ground, water, lanterns, , pilotValley, mapRight] = await Promise.all([
+  const [ground, water, lanterns, , mapRight] = await Promise.all([
     counted(firstGround),
     Promise.all(pack.water.map((url) => counted(url))),
     Promise.all(pack.lanterns.map(async (l) => ({ ...l, image: await counted(l.image, false) }))),
     Promise.all(first.map(async (url) => art.set(url, await counted(url)))),
-    initial.valleyGround ? counted(initial.valleyGround, false) : null,
     counted(rightUrl, false),
   ])
   // Цель сценария на Spine: скелет и атлас грузятся до показа карты. Предметы работы над статуей — картинки.
@@ -469,15 +458,9 @@ export async function createBlenderScene(
   Object.assign(catCanvas.style, { position: 'absolute', left: '0', top: '0', zIndex: '2', pointerEvents: 'none' })
   const catCtx = catCanvas.getContext('2d')!
   let catPainted = false
-  let mapHeight = frame.height
+  const mapHeight = frame.height
   const RIGHT_OVERLAP = 64
   const mapWidth = frame.width - RIGHT_OVERLAP + mapRight.width
-  /**
-   * Пробная сцена лавандовой долины: готовая картинка ровно под кадром.
-   */
-  let valleyGround: Picture | null = pilotValley,
-    valleyTop = frame.height,
-    valleyShown = false
   const staticCanvas = document.createElement('canvas')
   staticCanvas.width = mapWidth
   staticCanvas.height = frame.height
@@ -2598,18 +2581,6 @@ export async function createBlenderScene(
     target.y = centerY() - p.y * target.scale
     clampCamera()
   }
-  function focusValley() {
-    if (!valleyShown) return
-    // пробная сцена лавандовой долины: её перенесённые постройки
-    const hive = anchorOf('hive_3'),
-      bed = anchorOf('bed_lavender_5')
-    const point = projectPoint({ x: (hive.x + bed.x) / 2, y: (hive.y + bed.y) / 2, z: 0.45 })
-    zoom = 2.1
-    target.scale = fit * zoom
-    target.x = centerX() - point.x * target.scale
-    target.y = centerY() - point.y * target.scale
-    clampCamera()
-  }
   function changeZoom(value: number, x = width / 2, y = height / 2) {
     const world = { x: (x - target.x) / target.scale, y: (y - target.y) / target.scale }
     zoom = Math.max(minScale() / fit, Math.min(3, value))
@@ -2852,7 +2823,6 @@ export async function createBlenderScene(
     for (const image of water) put(image)
     // полоса леса — поверх воды: её деревья в перекрытии не должны закрываться слоем воды; свой ручей в ней запечён
     g.drawImage(mapRight, frame.width - RIGHT_OVERLAP, 0)
-    if (valleyGround && valleyShown) g.drawImage(valleyGround, 0, valleyTop)
     drawSelection(g)
     // Дом запечён в землю: у выбранного кольцо легло бы поверх стен — сверху кладётся отдельный слой дома.
     const cottage = interaction.selection?.kind === 'house' && farm.places.get('cottage'),
@@ -3360,19 +3330,6 @@ export async function createBlenderScene(
       keeper?.cheer()
       invalidation.invalidateActors()
     },
-    /** Пробная сцена: показать долину; focus — подвести к ней камеру. */
-    async openValley(focus = true) {
-      if (valleyShown) return
-      if (!valleyGround || valleyShown || disposed) return
-      valleyShown = true
-      mapHeight = valleyTop + valleyGround.height
-      staticCanvas.height = mapHeight
-      fit = Math.max(width / mapWidth, height / mapHeight)
-      invalidation.invalidateView()
-      if (focus) focusValley()
-      else clampCamera()
-    },
-    focusValley,
     focusPlace,
     centerSelection,
     focusBoard() {

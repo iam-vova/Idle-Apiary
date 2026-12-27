@@ -1,24 +1,11 @@
 import raw from '../assets/blender/farm-layers/manifest.json'
 import type { Point } from '../game/model/state'
 import type { HomesteadMap } from '../game/slice/map'
-import {
-  LAVENDER_VALLEY_ANCHORS,
-  LAVENDER_VALLEY_ROAD,
-  type LavenderValleyBuilding,
-} from '../game/world/lavender-valley'
 
 /** Metres ×100, independent from screen projection; original keeper speeds become 1.25 m/s. */
-export function createBlenderWorld(lavenderValley = false): HomesteadMap {
+export function createBlenderWorld(): HomesteadMap {
   const point = (p: readonly number[]): Point => ({ x: p[0]! * 100, y: p[1]! * 100 })
-  const access = (id: string) => {
-    const object = raw.objects.find((o) => o.id === id)!
-    const target = lavenderValley ? LAVENDER_VALLEY_ANCHORS[id as LavenderValleyBuilding] : undefined
-    if (!target) return point(object.access.world)
-    return point([
-      object.access.world[0]! + target[0] - object.anchor.world[0]!,
-      object.access.world[1]! + target[1] - object.anchor.world[1]!,
-    ])
-  }
+  const access = (id: string) => point(raw.objects.find((o) => o.id === id)!.access.world)
   const landmarks = {
     home: point(raw.points.cottage_door_ground.world),
     board: access('board'),
@@ -49,14 +36,9 @@ export function createBlenderWorld(lavenderValley = false): HomesteadMap {
   // в сад у колодца — между первой клумбой и колодцем, за колодцем к обеим дальним клумбам
   roads.push([point([2.5, 0.45]), point([2.0, 1.4]), point([2.0, 4.45]), sites['g0:f3']])
   roads.push([point([2.0, 4.45]), sites['g0:f4']])
-  if (lavenderValley) {
-    const [junction, aisle] = LAVENDER_VALLEY_ROAD.map(point)
-    roads.push([junction!, aisle!, sites['g1:h1']], [junction!, sites['g1:f1']], [junction!, sites['g1:f2']])
-  } else {
-    roads.push([point([-0.7, 2.6]), point([-0.6, 5.0]), point([-0.6, 7.0]), sites['g1:f1']])
-    roads.push([point([-0.6, 0.4]), point([-0.6, -2.5]), point([-0.7, -4.95]), sites['g1:h1']])
-    roads.push([point([-0.6, 7.0]), sites['g1:f2']])
-  }
+  roads.push([point([-0.7, 2.6]), point([-0.6, 5.0]), point([-0.6, 7.0]), sites['g1:f1']])
+  roads.push([point([-0.6, 0.4]), point([-0.6, -2.5]), point([-0.7, -4.95]), sites['g1:h1']])
+  roads.push([point([-0.6, 7.0]), sites['g1:f2']])
   const nodes: Point[] = [],
     edges: [number, number][] = []
   const index = (p: Point) => {

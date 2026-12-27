@@ -3,8 +3,8 @@ import { computed, ref } from 'vue'
 import { useAudioControls } from '../../composables/useAudioControls'
 import { useLocale } from '../../composables/useLocale'
 
-/** scenarios — показать кнопку «Медовые истории»; story — название текущей истории (для сброса). */
-defineProps<{ scenarios?: boolean; story: string }>()
+/** story — название текущей истории (для сброса). */
+defineProps<{ story: string }>()
 defineEmits<{ close: []; reset: []; scenarios: []; achievements: [] }>()
 
 const { musicOn, toggleMusic, soundOn, toggleSound, musicVolume, soundVolume, changeVolume } = useAudioControls()
@@ -100,7 +100,7 @@ const confirming = ref(false)
       <section class="settings-modal__section settings-modal__section--game">
         <h3 class="game-panel__label">{{ t('settings.game') }}</h3>
         <div class="settings-modal__nav">
-          <button v-if="scenarios" class="game-button game-button--plain" @click="$emit('scenarios')">
+          <button class="game-button game-button--plain" @click="$emit('scenarios')">
             <i class="game-icon game-icon--jar" aria-hidden="true"></i>
             {{ t('settings.scenarios') }}
           </button>

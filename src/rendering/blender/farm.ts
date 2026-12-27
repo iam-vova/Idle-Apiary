@@ -1,8 +1,3 @@
-import {
-  LAVENDER_VALLEY_ANCHORS,
-  LAVENDER_VALLEY_ROAD,
-  type LavenderValleyBuilding,
-} from '../../game/world/lavender-valley'
 import { project, type CameraFrame, type Point3 } from './flight'
 
 type Vector = [number, number, number]
@@ -452,54 +447,11 @@ export function jarLayout(manifest: FarmManifest): FarmManifest {
   }
 }
 
-/** Переносим вырезанные слои и все точки объекта на одну проекционную дельту. */
-function lavenderValleyLayout(manifest: FarmManifest): FarmManifest {
-  const frame = farmCamera(manifest)
-  const offsets = { ...manifest.offsets }
-  const objects = manifest.objects.map((object) => {
-    const target = LAVENDER_VALLEY_ANCHORS[object.id as LavenderValleyBuilding]
-    if (!target) return object
-    const [x, y] = object.anchor.world
-    const dx = target[0] - x,
-      dy = target[1] - y
-    const move = (from: Landmark): Landmark => {
-      const world: Vector = [from.world[0] + dx, from.world[1] + dy, from.world[2]]
-      const pixel = project(point3(world), frame)
-      return { world, pixel: [pixel.x, pixel.y] }
-    }
-    const anchor = move(object.anchor)
-    const [px, py] = object.anchor.pixel
-    const files = [
-      object.image,
-      object.shadow,
-      object.wet,
-      ...Object.values(object.levels ?? {}).flatMap((level) => [level.image, level.shadow]),
-    ]
-    for (const file of files) {
-      const offset = file && offsets[file]
-      if (offset) offsets[file] = [offset[0] + anchor.pixel[0] - px, offset[1] + anchor.pixel[1] - py]
-    }
-    return {
-      ...object,
-      anchor,
-      access: move(object.access),
-      entrance: object.entrance && move(object.entrance),
-      landing: object.landing && move(object.landing),
-    }
-  })
-  return {
-    ...manifest,
-    objects,
-    offsets,
-    paths: [...(manifest.paths ?? []), { chapter: 4, world: LAVENDER_VALLEY_ROAD.map(([x, y]) => [x, y]) }],
-  }
-}
-
-export function availableFarmPack(scenario?: 'jar' | 'statue' | 'lavender-valley') {
+export function availableFarmPack(scenario?: 'jar' | 'statue') {
   const raw = Object.values(manifests)[0]
   if (raw === undefined) return null
   const parsed = parseFarmManifest(raw)
-  const base = scenario === 'lavender-valley' ? lavenderValleyLayout(parsed) : scenario ? jarLayout(parsed) : parsed
+  const base = scenario ? jarLayout(parsed) : parsed
   const url = (name: string) => {
     const value = images[`../../assets/blender/farm-layers/${name}`]
     if (!value) throw new Error(`Не найден слой хозяйства: ${name}`)

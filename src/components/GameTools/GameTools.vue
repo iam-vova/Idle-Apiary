@@ -3,7 +3,6 @@ import { useLocale } from '../../composables/useLocale'
 import bookIcon from '../../assets/book/book-closed.webp'
 
 defineProps<{
-  hideCheats?: boolean
   /** В «Книге пасеки» есть непросмотренная находка: на кнопке точка. */
   bookNew?: boolean
 }>()
@@ -19,7 +18,7 @@ const { t } = useLocale()
     <!-- временные эффекты (бонус мёда) — слева от кнопок -->
     <slot />
     <button
-      v-if="dev && !hideCheats"
+      v-if="dev"
       class="game-button game-button--round"
       :aria-label="t('hud.gameTools.cheats')"
       :title="t('hud.gameTools.cheats')"
