@@ -166,6 +166,7 @@ export const orders: Messages['orders'] = {
     firstHoney: { title: 'Dulce comienzo', text: 'Produce tu primera miel' },
     fullHive: { title: 'Una gran familia', text: 'Llena una colmena de abejas' },
     flowerParadise: { title: 'Paraíso en flor', text: 'Construye y mejora al máximo todas las parcelas del mapa' },
+    fullHerbarium: { title: 'Herbario completo', text: 'Reúne trébol, lavanda y trigo sarraceno en el libro' },
     honeyTycoon: { title: 'Magnate de la miel', text: 'Gana 100,000 monedas en una partida' },
     automation: { title: 'Funciona solo', text: 'La tienda vende y el pozo riega por su cuenta' },
     apiaryDone: { title: 'Fiesta en el valle', text: 'Completa “El Pequeño Colmenar”' },

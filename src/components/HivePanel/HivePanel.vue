@@ -11,10 +11,14 @@ import PanelHead from '../PanelHead/PanelHead.vue'
 import RowButton from '../RowButton/RowButton.vue'
 import { hiveChips, hiveUpgradeStats } from '../../view-models/upgrade-offers'
 import { useLocale } from '../../composables/useLocale'
+import { BOOK_BEES, type BeeKind } from '../../view-models/bee-book'
+import type { HiveLook } from '../../view-models/hive-looks'
 
 const props = withDefaults(
   defineProps<{
     farm: FarmView
+    look?: HiveLook
+    available: readonly BeeKind[]
     bedBuilt: boolean
     ready: boolean
     hint: TutorialHint
@@ -24,7 +28,8 @@ const props = withDefaults(
   }>(),
   { closable: true },
 )
-defineEmits<{
+const emit = defineEmits<{
+  look: [kind: BeeKind | null]
   harvest: []
   bee: []
   upgrade: []
@@ -32,6 +37,16 @@ defineEmits<{
   close: []
 }>()
 const { t } = useLocale()
+const beeName = (kind: BeeKind) => t(`misc.book.bees.${kind}.name`)
+const portrait = computed(() => {
+  const slot = BOOK_BEES.indexOf(props.look?.kind ?? 'common')
+  return `${((slot % 4) * 100) / 3}% ${slot < 4 ? 0 : 100}%`
+})
+function choose(event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  const kind = props.available.find((k) => k === value)
+  if (kind || !value) emit('look', kind ?? null)
+}
 const pips = computed(() => ({
   level: props.farm.level,
   max: props.farm.levelMax,
@@ -216,6 +231,17 @@ onBeforeUnmount(() => clearTimeout(adviceTimer))
       >
         <i class="game-icon game-icon--up-hive" aria-hidden="true"></i>
       </RowButton>
+      <label v-if="look && available.length > 1" class="hive-panel__look">
+        <span class="hive-panel__portrait" aria-hidden="true" :style="{ backgroundPosition: portrait }"></span>
+        <span>
+          <b>{{ t('misc.book.look') }}</b>
+          <small>{{ look.choice ? beeName(look.kind) : `${t('misc.book.autoLook')} · ${beeName(look.auto)}` }}</small>
+        </span>
+        <select :aria-label="t('misc.book.look')" :value="look.choice ?? ''" @change="choose">
+          <option value="">{{ t('misc.book.autoLook') }} · {{ beeName(look.auto) }}</option>
+          <option v-for="kind in available" :key="kind" :value="kind">{{ beeName(kind) }}</option>
+        </select>
+      </label>
     </div>
   </div>
 </template>

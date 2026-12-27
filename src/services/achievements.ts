@@ -1,4 +1,5 @@
-import { CONFIG, bedUpgradePrice, hiveBees, wellOf, type Config } from '../game/model/config'
+import { CONFIG, VARIETIES, bedUpgradePrice, hiveBees, wellOf, type Config } from '../game/model/config'
+import { herbarium } from '../view-models/bee-book'
 import { allSlots } from '../game/world/slots'
 import type { GameState } from '../game/model/state'
 import type { ScenarioId } from './scenario-records'
@@ -50,6 +51,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   achievement('first-honey', 'farm'),
   achievement('full-hive', 'farm'),
   achievement('flower-paradise', 'farm'),
+  achievement('full-herbarium', 'farm'),
   achievement('honey-tycoon', 'farm'),
   achievement('automation', 'farm'),
   achievement('apiary-done', 'stories'),
@@ -135,6 +137,8 @@ export interface AchievementContext {
   elapsedMs: number
   /** Истории, у которых есть рекорд, — пройденные. */
   finished: readonly ScenarioId[]
+  /** Сорта мёда в общей книге за все прохождения. */
+  bookHoney?: readonly string[]
   cats: number
   swarms?: number
   combs?: number
@@ -147,6 +151,7 @@ const SPRINT_MS = 50 * 60_000
 
 const RULES: Record<string, (c: AchievementContext) => boolean> = {
   'first-honey': ({ game }) => game.stats.honeyProduced > 0,
+  'full-herbarium': ({ bookHoney = [] }) => herbarium(bookHoney).length === VARIETIES.length,
   'full-hive': ({ game, config = CONFIG }) =>
     game.hives.some((h) => game.bees.filter((b) => b.hiveId === h.id).length >= hiveBees(config, h)),
   // все места цветников на карте заняты, и каждый цветник — на последнем уровне
@@ -172,8 +177,9 @@ const RULES: Record<string, (c: AchievementContext) => boolean> = {
 }
 
 /** Сколько набрано у накопительных достижений: «3 / 10». Монеты — за текущее прохождение. */
-export function achievementProgress(store: AchievementStore, game: GameState) {
+export function achievementProgress(store: AchievementStore, game: GameState, bookHoney: readonly string[] = []) {
   const progress: Record<string, { now: number; goal: number }> = {
+    'full-herbarium': { now: herbarium(bookHoney).length, goal: VARIETIES.length },
     'honey-tycoon': { now: game.stats.coinsEarned, goal: 100_000 },
     'cat-ten': { now: store.cats, goal: 10 },
     // цветники на последнем уровне из всех мест под цветники на карте

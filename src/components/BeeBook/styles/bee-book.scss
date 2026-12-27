@@ -399,6 +399,118 @@
     color: #7d4a1f;
     text-wrap: balance;
   }
+  &__dress,
+  button.bee-book__herbarium-prize {
+    position: absolute;
+    top: 690px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 436px;
+  }
+  button.bee-book__herbarium-prize,
+  button.bee-book__apply {
+    height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    font-size: 26px;
+    line-height: 1.05;
+    font-weight: 900;
+    color: var(--green);
+    background: #fff8e1;
+    border: 3px solid #ba8947;
+    border-radius: 30px;
+    box-shadow: 0 4px 0 #885126;
+    &:hover {
+      background: #fffdf3;
+    }
+    .bee-book__art {
+      height: 50px;
+      width: 50px;
+    }
+    .bee-book__art--book-check {
+      width: 32px;
+    }
+  }
+  button.bee-book__apply {
+    width: 100%;
+    &::after {
+      content: '';
+      border: solid currentColor;
+      border-width: 4px 4px 0 0;
+      width: 12px;
+      height: 12px;
+      transform: rotate(-45deg) translateY(3px);
+    }
+    &[aria-expanded='true']::after {
+      display: none;
+    }
+  }
+  // Выбор меняет содержимое страницы. Даже четыре улья не перекрывают рисунок и текст пчелы.
+  .bee-book__right--choosing {
+    display: grid;
+    grid-template-rows: 75px minmax(0, 1fr) auto;
+    .bee-book__figure {
+      position: relative;
+      top: 0;
+      height: 100%;
+    }
+    .bee-book__copy,
+    .bee-book__trail,
+    .bee-book__sprig,
+    .bee-book__glow {
+      visibility: hidden;
+    }
+    .bee-book__dress {
+      position: static;
+      transform: none;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 14px;
+    }
+  }
+  &__targets {
+    display: grid;
+    gap: 10px;
+    font-size: 23px;
+    p {
+      text-wrap: balance;
+    }
+    > button {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px;
+      padding: 6px 12px;
+      text-align: left;
+      background: #fffcf1;
+      border: 2px solid #dfbd83;
+      border-radius: 20px;
+      &:hover,
+      &:disabled {
+        border-color: #84973f;
+        background: #edf5c9;
+      }
+      &:disabled {
+        color: var(--green);
+        cursor: default;
+      }
+      small {
+        display: block;
+        font-weight: 700;
+      }
+      .bee-book__art {
+        width: 60px;
+        height: 60px;
+      }
+      .bee-book__art--book-check {
+        width: 36px;
+        margin-left: auto;
+      }
+    }
+  }
   &__awards {
     margin: 13px auto 0;
     width: 482px;
@@ -444,6 +556,12 @@
     .bee-book__holder--muted .bee-book__art {
       filter: sepia(0.8) saturate(0.63);
       opacity: 0.6;
+    }
+  }
+  &__line--six {
+    gap: 6px;
+    .bee-book__tile--badge {
+      width: 75px;
     }
   }
   &__tiny-lock {
@@ -693,6 +811,13 @@
       height: 73px;
     }
   }
+  // Оставляем две строки под подписями историй над кнопкой выбора улья.
+  &__right--dressable .bee-book__trail {
+    top: 555px;
+    .bee-book__step > .bee-book__art {
+      height: 70px;
+    }
+  }
   &__step {
     display: flex;
     flex-direction: column;
@@ -936,6 +1061,20 @@
     }
     .bee-book__status {
       top: 752px;
+    }
+    .bee-book__right--dressable .bee-book__trail {
+      top: 599px;
+      .bee-book__step > .bee-book__art {
+        height: 80px;
+      }
+    }
+    .bee-book__dress,
+    button.bee-book__herbarium-prize {
+      top: 746px;
+    }
+    button.bee-book__apply,
+    button.bee-book__herbarium-prize {
+      height: 76px;
     }
     // все открытые плитки одинаковые (рамки выбора нет), чуть крупнее, по-прежнему 2 + 1
     .bee-book__triple {

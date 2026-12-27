@@ -69,7 +69,18 @@ import AwayReport from '../AwayReport/AwayReport.vue'
 import { awayMs, stampAway } from '../../services/away'
 import { awayCoins } from '../../view-models/away'
 import { addCandles, discoverBee, discoverHoney, loadCollection, type BeeKind } from '../../services/bee-collection'
-import { WAX_CANDLES, bookCells, bookNews, dewReady, hasNews, rareCandidates } from '../../view-models/bee-book'
+import {
+  BEE_SKIN,
+  WAX_CANDLES,
+  bookCells,
+  bookNews,
+  dewReady,
+  hasNews,
+  rareCandidates,
+} from '../../view-models/bee-book'
+import { availableLooks, chooseLook, hiveLook } from '../../view-models/hive-looks'
+import { loadHiveLooks, saveHiveLooks } from '../../services/hive-looks'
+import { beeLookPage } from '../../rendering/spine/assets'
 import type { RareBeeKind } from '../../game/model/state'
 import HivePanel from '../HivePanel/HivePanel.vue'
 import WellPanel from '../WellPanel/WellPanel.vue'
@@ -939,7 +950,7 @@ function closeFinale() {
 }
 function syncProduction() {
   const fraction = (session.elapsedMs - session.game.lastUpdatedAt) / 1000
-  scene?.setProduction(session.game, fraction, revision.value)
+  scene?.setProduction(session.game, fraction, revision.value, hivePages.value)
   scene?.setJar(JAR ? jarDisplay(0) : null)
 }
 function syncInteraction() {
@@ -1140,11 +1151,28 @@ function skipChapter() {
 const bookOpen = ref(false)
 const bookFresh = ref<BeeKind | null>(null)
 const collectionRev = ref(0)
+const bookCollection = computed(() => (void collectionRev.value, loadCollection()))
+const looks = computed(() => availableLooks(bookCollection.value.bees))
+const choices = ref(loadHiveLooks(SCENARIO))
+const hiveLooks = computedFromGame(() => session.game.hives.map((h) => hiveLook(h, choices.value, looks.value)))
+// Сцене нужны только готовые текстуры по текущим id. Карта не читает хранилище в кадре.
+const hivePages = computed(() => {
+  const pages = new Map<number, string>()
+  for (const { id, kind } of hiveLooks.value) if (kind !== 'common') pages.set(id, beeLookPage(BEE_SKIN[kind]))
+  return pages
+})
+function dressHive(id: number, kind: BeeKind | null) {
+  const hive = session.game.hives.find((h) => h.id === id)
+  if (!hive) return
+  const next = chooseLook(choices.value, hive, kind, looks.value)
+  if (next === choices.value) return
+  choices.value = next
+  saveHiveLooks(SCENARIO, next)
+}
 /** На кнопке книги — точка, пока любую находку (пчелу, растение, мёд, гостя, достижение) не посмотрели. */
 const bookNew = computed(() => {
-  void collectionRev.value
   void achievementToasts.value.length
-  const c = loadCollection()
+  const c = bookCollection.value
   return (
     bookCells(c.bees, c.seen).some((cell) => cell.fresh) ||
     hasNews(
@@ -1170,8 +1198,7 @@ const bookGuests = computed(() => {
   return [a.cats && 'cat', a.swarms && 'swarm', a.combs && 'comb'].filter((g): g is string => !!g)
 })
 function openBook(fresh: BeeKind | null = freshBee()) {
-  // сорта мёда этого прохождения — в книгу (раз в секунду это делает и игровой цикл)
-  discoverHoney(VARIETIES.filter((v) => session.game.stats.honeyByVariety[v] > 0))
+  checkAchievements()
   closePanel()
   bookFresh.value = fresh
   bookOpen.value = true
@@ -1181,6 +1208,12 @@ function closeBook() {
   achievementsOpen.value = false
   bookFresh.value = null
   collectionRev.value++
+}
+function openAchievements() {
+  // Старая коллекция может быть полной ещё до запуска первой партии после обновления.
+  checkAchievements()
+  settings.value = false
+  achievementsOpen.value = true
 }
 const between = (min: number, max: number) => min + Math.random() * (max - min)
 let rareAt = session.game.time + between(180, 300)
@@ -1814,9 +1847,12 @@ const achievementToasts = ref<Achievement[]>([])
 let achievementTimer: ReturnType<typeof setTimeout> | undefined
 let achievementCheckedAt = 0
 function checkAchievements() {
+  // Обновляем гербарий до проверки награды, в том числе при загрузке старой партии.
+  if (discoverHoney(VARIETIES.filter((v) => session.game.stats.honeyByVariety[v] > 0))) collectionRev.value++
   const store = achievements.value
   const fresh = unlockAchievements(store, {
     game: session.game,
+    bookHoney: bookCollection.value.honey,
     scenario: SCENARIO,
     done: JAR ? jar.value.done : session.homestead.festival === 'done',
     elapsedMs: session.elapsedMs,
@@ -2090,7 +2126,6 @@ function step(now: number) {
   if (now - achievementCheckedAt > 1000 && sceneStarted.value && !loadingShown.value) {
     achievementCheckedAt = now
     checkAchievements()
-    if (discoverHoney(VARIETIES.filter((v) => session.game.stats.honeyByVariety[v] > 0))) collectionRev.value++
     secretsTick()
   }
   previous = now
@@ -2664,6 +2699,9 @@ onBeforeUnmount(() => {
         <HivePanel
           v-else-if="selected?.kind === 'hive'"
           :farm="farm"
+          :look="hiveLooks.find((h) => h.id === farm.hiveId)"
+          :available="looks"
+          @look="dressHive(farm.hiveId, $event)"
           :bed-built="bedBuilt"
           :locked="goalLocks.hive"
           :ready="ready"
@@ -2709,7 +2747,7 @@ onBeforeUnmount(() => {
       @reset="resetProgress"
       :story="t(`hud.pilot.stories.${SCENARIO}`)"
       @scenarios="((settings = false), (scenarioMenu = true))"
-      @achievements="((settings = false), (achievementsOpen = true))"
+      @achievements="openAchievements"
       @close="settings = false"
     />
     <ScenarioMenu
@@ -2719,7 +2757,7 @@ onBeforeUnmount(() => {
       :best="scenarioBest"
       :closable="sceneStarted"
       @play="playScenario"
-      @achievements="achievementsOpen = true"
+      @achievements="openAchievements"
       @close="scenarioMenu = false"
     />
     <TutorialCoach v-if="coach && root" :root="root" :text="coach.text" :dim="coach.dim" @away="focusHint" />
@@ -2741,8 +2779,11 @@ onBeforeUnmount(() => {
       :fresh="bookFresh"
       :tab="achievementsOpen ? 'achievements' : undefined"
       :guests="bookGuests"
+      :collection="bookCollection"
       :achievements="achievements"
-      :progress="achievementProgress(achievements, session.game)"
+      :progress="achievementProgress(achievements, session.game, bookCollection.honey)"
+      :hive-looks="sceneStarted && looks.length > 1 ? hiveLooks : []"
+      @look="dressHive"
       :apiary="{ beds: session.game.flowers.map((f) => f.variety), hives: session.game.hives.map((h) => h.variety) }"
       @close="closeBook"
     />

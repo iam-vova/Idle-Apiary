@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createJarProduction } from './jar-production'
-import { loadAchievements, saveAchievements, unlockAchievements, type AchievementContext } from './achievements'
+import {
+  achievementProgress,
+  loadAchievements,
+  saveAchievements,
+  unlockAchievements,
+  type AchievementContext,
+} from './achievements'
+import { discoverHoney, loadCollection } from './bee-collection'
 
 const store = new Map<string, string>()
 beforeEach(() => {
@@ -22,6 +29,25 @@ const context = (over: Partial<AchievementContext> = {}): AchievementContext => 
 })
 
 describe('достижения', () => {
+  it('гербарий совпадает с книгой, клевер открыт сразу, повторы и чужие сорта не считаются', () => {
+    const a = loadAchievements()
+    const { game } = context()
+    expect(achievementProgress(a, game)['full-herbarium']).toEqual({ now: 1, goal: 3 })
+    const bookHoney = ['clover', 'lavender', 'lavender', 'unknown']
+    expect(achievementProgress(a, game, bookHoney)['full-herbarium']).toEqual({ now: 2, goal: 3 })
+    expect(unlockAchievements(a, context({ bookHoney }))).toEqual([])
+  })
+  it('полный гербарий из старых прохождений даёт одну награду даже без цветников в новой истории', () => {
+    discoverHoney(['buckwheat'])
+    discoverHoney(['lavender'])
+    const a = loadAchievements()
+    const bookHoney = loadCollection().honey
+    const c = context({ bookHoney })
+    expect(achievementProgress(a, c.game, bookHoney)['full-herbarium']).toEqual({ now: 3, goal: 3 })
+    expect(unlockAchievements(a, c).map((x) => x.id)).toEqual(['full-herbarium'])
+    saveAchievements(a)
+    expect(unlockAchievements(loadAchievements(), context({ bookHoney, scenario: 'statue' }))).toEqual([])
+  })
   it('открываются один раз и переживают перезагрузку', () => {
     const a = loadAchievements()
     expect(unlockAchievements(a, context({ cats: 1 })).map((x) => x.id)).toEqual(['cat-first'])

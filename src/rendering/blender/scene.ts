@@ -750,6 +750,7 @@ export async function createBlenderScene(
   let production: GameState | null = null,
     interpolation = 0,
     productionRevision = -1
+  let hivePages: ReadonlyMap<number, string> | undefined
   const beeRoutes = new Map<number, BeeVisualRoute>()
   // Пасечник: дом у крыльца на первой дорожке. Дела от игры — осмотреть новое, отнести мёд домой
   // и ящик к доске заказов; без дел бродит между постройками.
@@ -3016,6 +3017,7 @@ export async function createBlenderScene(
                 field?.target ?? farm.target,
               ),
               i: bee.id,
+              hiveId: hive.id,
             },
           ]
         })
@@ -3023,7 +3025,7 @@ export async function createBlenderScene(
     // All airborne actors remain in front of the hive and above the lavender's tips.
     const bee = skeleton('bee', beeSpine.load),
       beeImage = pic(beeSpine.page)
-    for (const { pose, i } of poses.sort(
+    for (const { pose, i, hiveId } of poses.sort(
       (a, b) => a.pose.position.x - a.pose.position.y - (b.pose.position.x - b.pose.position.y),
     )) {
       if (pose.opacity === 0 || !bee || !beeImage) continue
@@ -3033,13 +3035,12 @@ export async function createBlenderScene(
         dir = SCREEN_DIRS[pose.direction] ?? 'S'
       // область перерисовки: пчела с крыльями, а у редкой — ещё сияние (0,32 м); меньше — за ней остаются
       // полосы старых кадров
-      const settled = !!production?.rareBees?.some((b) => b.beeId === i),
-        half = (settled ? 0.34 : 0.28) * m
+      const rare = production?.rareBees?.find((b) => b.beeId === i)
+      const half = (rare ? 0.34 : 0.28) * m
       coverActor(p.x - half, p.y - half, half * 2, half * 2)
       ctx!.save()
       ctx!.globalAlpha = pose.opacity
       // редкая пчела, поселившаяся в улье: тот же полёт, но в своём цвете и с мягким сиянием
-      const rare = production?.rareBees?.find((b) => b.beeId === i)
       if (rare) {
         const look = RARE_LOOKS[rare.kind]
         const glow = ctx!.createRadialGradient(p.x, p.y, 0, p.x, p.y, 0.32 * m)
@@ -3049,11 +3050,9 @@ export async function createBlenderScene(
         ctx!.fillRect(p.x - 0.32 * m, p.y - 0.32 * m, 0.64 * m, 0.64 * m)
       }
       const clip = `${pose.phase === 'collecting' ? 'hover' : 'fly'}-${dir}`
-      const page = rare ? pic(RARE_LOOKS[rare.kind].page) : beeImage
-      if (!page) {
-        ctx!.restore()
-        continue
-      }
+      // Настоящая редкая сохраняет свой облик и сияние. Остальным меняем только страницу атласа.
+      const texture = rare ? RARE_LOOKS[rare.kind].page : hivePages?.get(hiveId)
+      const page = texture ? (pic(texture) ?? beeImage) : beeImage
       drawSkeleton(
         ctx!,
         bee,
@@ -3125,9 +3124,10 @@ export async function createBlenderScene(
     setStage(next: number) {
       useStage(next)
     },
-    setProduction(state: GameState | null, fraction = 0, revision = 0) {
-      if (state !== production || fraction !== interpolation || revision !== productionRevision)
+    setProduction(state: GameState | null, fraction = 0, revision = 0, pages?: ReadonlyMap<number, string>) {
+      if (state !== production || fraction !== interpolation || revision !== productionRevision || hivePages !== pages)
         invalidation.invalidateActors()
+      hivePages = pages
       production = state
       interpolation = fraction
       productionRevision = revision

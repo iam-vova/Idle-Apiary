@@ -167,6 +167,11 @@ export const misc: Messages['misc'] = {
   },
   /** «Книга пасеки»: коллекция видов пчёл. */
   book: {
+    look: 'Aspecto de las abejas',
+    autoLook: 'Según la flor',
+    chooseHive: 'Elegir colmena',
+    lookDone: 'Listo',
+    lookHint: 'El aspecto no cambia las habilidades de las abejas.',
     title: 'Libro del colmenar',
     progress: '{n} de {total} descubiertas',
     tabs: {

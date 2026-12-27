@@ -167,6 +167,11 @@ export const misc: Messages['misc'] = {
   },
   /** «Книга пасеки»: коллекция видов пчёл. */
   book: {
+    look: 'Arı görünümü',
+    autoLook: 'Çiçeğe göre',
+    chooseHive: 'Kovan seç',
+    lookDone: 'Tamam',
+    lookHint: 'Görünüm arıların yeteneklerini değiştirmez.',
     title: 'Arılık Kitabı',
     progress: '{total} türden {n} tanesi bulundu',
     tabs: {

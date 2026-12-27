@@ -171,6 +171,7 @@ export const orders: Messages['orders'] = {
     firstHoney: { title: 'Słodki początek', text: 'Wyprodukuj pierwszy miód' },
     fullHive: { title: 'Jedna wielka rodzina', text: 'Zapełnij ul pszczołami' },
     flowerParadise: { title: 'Kwitnący raj', text: 'Zbuduj i w pełni ulepsz każdą rabatę na mapie' },
+    fullHerbarium: { title: 'Pełny zielnik', text: 'Zbierz w księdze koniczynę, lawendę i grykę' },
     honeyTycoon: { title: 'Miodowy potentat', text: 'Zarób 100 000 monet w jednej rozgrywce' },
     automation: { title: 'Samo się kręci', text: 'Sklepik sam sprzedaje, a studnia sama podlewa' },
     apiaryDone: { title: 'Święto w dolinie', text: 'Ukończ „Małą pasiekę”' },

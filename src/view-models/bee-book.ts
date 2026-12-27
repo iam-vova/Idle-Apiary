@@ -2,10 +2,27 @@ import type { RareBeeKind } from '../game/model/state'
 import { VARIETIES } from '../game/model/config'
 
 /**
- * Виды пчёл «Книги пасеки»: лесная есть у всех, редкие прилетают сами (game/systems/rare-bees), росинка и праздничная
- * открываются секретным условием и живут только в книге.
+ * Лесная открывается с первым ульем, редкие прилетают сами. Росинка и праздничная
+ * открываются секретным условием и доступны на карте как облики.
  */
 export type BeeKind = 'common' | RareBeeKind | 'dew' | 'festive'
+
+/** Имена скинов в книге и готовых страниц атласа в полёте. */
+export const BEE_SKIN: Record<BeeKind, string> = {
+  common: 'forest',
+  scout: 'scout',
+  lavender: 'lavender',
+  buckwheat: 'buckwheat',
+  dew: 'dew',
+  wax: 'wax',
+  festive: 'festival',
+  golden: 'golden',
+}
+
+/** Клевер есть с начала, остальные растения открываются с первым мёдом своего сорта в любой истории. */
+export function herbarium(honey: readonly string[]) {
+  return VARIETIES.filter((v) => v === 'clover' || honey.includes(v))
+}
 
 /** Восковая: столько свечей за все прохождения — и она открыта в книге, а дальше прилетает на пасеку. */
 export const WAX_CANDLES = 10

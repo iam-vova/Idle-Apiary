@@ -13,7 +13,8 @@ import {
 } from '../../services/achievements'
 import { formatPlayTime, loadRecords } from '../../services/scenario-records'
 import { COMB_BOOST_SEC } from '../../services/map-events'
-import { BOOK_GUESTS, bookCells, bookNews, entryKey } from '../../view-models/bee-book'
+import { BEE_SKIN, BOOK_BEES, BOOK_GUESTS, bookCells, bookNews, entryKey, herbarium } from '../../view-models/bee-book'
+import type { HiveLook } from '../../view-models/hive-looks'
 import { VARIETIES } from '../../game/model/config'
 import { formatNumber, type MessageKey } from '../../i18n'
 import candleUrl from '../../assets/wax-casting/candle.webp'
@@ -35,11 +36,13 @@ const props = defineProps<{
   /** Гости, которых игрок уже ловил: cat, swarm, comb. */
   guests?: readonly string[]
   achievements: AchievementStore
+  collection: ReturnType<typeof loadCollection>
+  hiveLooks: readonly HiveLook[]
   progress?: Record<string, { now: number; goal: number }>
   /** Сорта грядок и ульев на пасеке сейчас — для подсказки гербария. */
   apiary?: { beds: readonly string[]; hives: readonly string[] }
 }>()
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; look: [id: number, kind: BeeKind] }>()
 const { t } = useLocale()
 const tt = (key: string, params?: Record<string, string>) => t(key as MessageKey, params)
 
@@ -96,16 +99,8 @@ const TABS: { id: BookTab; icon: string }[] = [
   { id: 'achievements', icon: 'trophy' },
 ]
 /** Скин живой пчелы книги для вида. */
-const BEE_SKIN: Record<BeeKind, string> = {
-  common: 'forest',
-  scout: 'scout',
-  lavender: 'lavender',
-  buckwheat: 'buckwheat',
-  dew: 'dew',
-  wax: 'wax',
-  festive: 'festival',
-  golden: 'golden',
-}
+const HERBARIUM_INDEX = ACHIEVEMENTS.findIndex((a) => a.id === 'full-herbarium')
+const HERBARIUM_AWARD = ACHIEVEMENTS[HERBARIUM_INDEX]!
 const FLOWER_ART = ['clover', 'lavender', 'buckwheat']
 const JAR_ART = ['meadow', 'purple', 'dark']
 /** Пчела сорта на листе пчёл: лесная, лавандовая, гречишная. */
@@ -163,11 +158,17 @@ interface Page {
   status: { icon: string; text: string; ochre?: boolean }
 }
 
-const collection = ref(loadCollection())
+const collection = ref(props.collection)
+// Пока книга открыта, на пасеке может созреть первый мёд нового сорта.
+watch(
+  () => props.collection,
+  (next) => (collection.value = next),
+)
 const records = loadRecords()
 const cells = computed(() => bookCells(collection.value.bees, collection.value.seen))
 const honeyFound = (i: number) => collection.value.honey.includes(VARIETIES[i]!)
-const flowerFound = (i: number) => i === 0 || honeyFound(i)
+const plants = computed(() => herbarium(collection.value.honey))
+const flowerFound = (i: number) => plants.value.includes(VARIETIES[i]!)
 const guestFound = (i: number) => !!props.guests?.includes(GUESTS[i]!)
 const guestCount = (i: number) => [props.achievements.cats, props.achievements.swarms, props.achievements.combs][i]!
 const won = (id: string) => !!props.achievements.unlocked[id]
@@ -276,6 +277,12 @@ const freshShown = ref(freshSlot < 0)
 /** Узкий экран: открыта карточка записи. */
 const detail = ref(freshSlot >= 0)
 const index = computed(() => picked.value[tab.value])
+const choosing = ref(false)
+const selectedBee = computed(() => {
+  const bee = cells.value[index.value]
+  return tab.value === 'bees' && bee?.found && props.hiveLooks.length ? bee.kind : null
+})
+watch([tab, index, detail], () => (choosing.value = false))
 const found = computed(() => tiles.value[tab.value].filter((x) => x.found).length)
 
 function beePage(i: number): Page {
@@ -385,7 +392,7 @@ function awardPage(i: number): Page {
     hero:
       rig && hasAwardRig(rig)
         ? { src: achievementIcon(a, earned), award: rig, glint: earned }
-        : { src: achievementIcon(a, earned), still: true },
+        : { src: achievementIcon(a, earned), still: true, glint: earned },
     text: `${a.text}.`,
     steps: p
       ? { kind: 'progress', now: p.now, goal: p.goal }
@@ -543,7 +550,8 @@ watch([tab, index], () => (freshShown.value = true))
 function onKey(e: KeyboardEvent) {
   if (e.key !== 'Escape' || e.repeat) return
   e.stopImmediatePropagation()
-  if (portrait.value && detail.value) detail.value = false
+  if (choosing.value) choosing.value = false
+  else if (portrait.value && detail.value) detail.value = false
   else emit('close')
 }
 onMounted(() => {
@@ -666,7 +674,7 @@ onBeforeUnmount(() => {
               <i></i>
               <span>{{ g.won }} / {{ g.items.length }}</span>
             </h3>
-            <div class="bee-book__line bee-book__line--badges">
+            <div class="bee-book__line bee-book__line--badges" :class="{ 'bee-book__line--six': g.items.length === 6 }">
               <button
                 v-for="i in g.items"
                 :key="i"
@@ -709,11 +717,21 @@ onBeforeUnmount(() => {
             <span class="bee-book__caption">{{ item.caption }}</span>
           </button>
         </div>
-        <p v-if="portrait && tab === 'flowers'" class="bee-book__herbarium">{{ herbariumHint }}</p>
+        <button
+          v-if="tab === 'flowers' && won(HERBARIUM_AWARD.id)"
+          class="bee-book__herbarium-prize"
+          @click="go(['achievements', HERBARIUM_INDEX])"
+        >
+          <Art :src="achievementIcon(HERBARIUM_AWARD)" />
+          {{ HERBARIUM_AWARD.title }}
+          <Art id="book-check" />
+        </button>
+        <p v-else-if="portrait && tab === 'flowers'" class="bee-book__herbarium">{{ herbariumHint }}</p>
       </div>
 
       <section
         class="bee-book__right"
+        :class="{ 'bee-book__right--choosing': choosing, 'bee-book__right--dressable': selectedBee }"
         aria-live="polite"
         :inert="portrait && !detail"
         @pointerdown="swipeStart"
@@ -724,7 +742,7 @@ onBeforeUnmount(() => {
           class="bee-book__back"
           :title="t('misc.book.back')"
           :aria-label="t('misc.book.back')"
-          @click="detail = false"
+          @click="choosing ? (choosing = false) : (detail = false)"
         >
           <svg viewBox="0 0 32 32" aria-hidden="true">
             <path
@@ -842,7 +860,32 @@ onBeforeUnmount(() => {
           <svg class="bee-book__sprig" viewBox="0 0 90 48" aria-hidden="true"><use href="#bee-book-sprig" /></svg>
         </div>
 
-        <div class="bee-book__status" :class="{ 'bee-book__status--ochre': page.status.ochre }">
+        <div v-if="selectedBee" class="bee-book__dress">
+          <button class="bee-book__apply" :aria-expanded="choosing" @click="choosing = !choosing">
+            <Art :id="choosing ? 'book-check' : 'hive'" />
+            {{ choosing ? t('misc.book.lookDone') : t('misc.book.chooseHive') }}
+          </button>
+          <div v-if="choosing" class="bee-book__targets">
+            <p>{{ t('misc.book.lookHint') }}</p>
+            <button
+              v-for="(hive, n) in hiveLooks"
+              :key="hive.id"
+              :aria-pressed="hive.kind === selectedBee"
+              :disabled="hive.kind === selectedBee"
+              @click="emit('look', hive.id, selectedBee)"
+            >
+              <Art :id="`bee${BOOK_BEES.indexOf(hive.kind)}`" />
+              <span>
+                <b>
+                  {{ t('hive.panel.title', { n: String(n + 1) }) }} · {{ t(`hive.varieties.${hive.variety}.name`) }}
+                </b>
+                <small>{{ beeName(hive.kind) }}</small>
+              </span>
+              <Art v-if="hive.kind === selectedBee" id="book-check" />
+            </button>
+          </div>
+        </div>
+        <div v-else class="bee-book__status" :class="{ 'bee-book__status--ochre': page.status.ochre }">
           <Art :id="page.status.icon" />
           <span>{{ page.status.text }}</span>
         </div>

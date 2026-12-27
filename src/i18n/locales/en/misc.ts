@@ -167,6 +167,11 @@ export const misc: Messages['misc'] = {
   },
   /** «Книга пасеки»: коллекция видов пчёл. */
   book: {
+    look: 'Bee appearance',
+    autoLook: 'Match flowers',
+    chooseHive: 'Choose a hive',
+    lookDone: 'Done',
+    lookHint: 'Changing the look keeps all bee abilities the same.',
     title: 'Apiary Book',
     progress: '{n} of {total} found',
     tabs: {

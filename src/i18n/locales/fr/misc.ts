@@ -167,6 +167,11 @@ export const misc: Messages['misc'] = {
   },
   /** «Книга пасеки»: коллекция видов пчёл. */
   book: {
+    look: 'Apparence des abeilles',
+    autoLook: 'Selon la fleur',
+    chooseHive: 'Choisir une ruche',
+    lookDone: 'Terminé',
+    lookHint: 'Les abeilles gardent leurs capacités.',
     title: 'Livre du rucher',
     progress: '{n} sur {total} découvertes',
     tabs: {
