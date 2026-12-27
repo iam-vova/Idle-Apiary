@@ -160,7 +160,7 @@ export const misc: Messages['misc'] = {
     state: {
       play: 'Jouer',
       continue: 'Continuer',
-      done: 'Rejouer',
+      done: 'Continuer',
       locked: 'Se débloque après «\u00a0Le Petit Rucher\u00a0»',
       soon: 'Bientôt',
     },

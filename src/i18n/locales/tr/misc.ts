@@ -160,7 +160,7 @@ export const misc: Messages['misc'] = {
     state: {
       play: 'Oyna',
       continue: 'Devam et',
-      done: 'Yeniden oyna',
+      done: 'Devam et',
       locked: '“Küçük Arılık” sonrası açılır',
       soon: 'Yakında',
     },

@@ -160,7 +160,7 @@ export const misc: Messages['misc'] = {
     state: {
       play: 'Spielen',
       continue: 'Weiter',
-      done: 'Nochmal spielen',
+      done: 'Weiter',
       locked: 'Öffnet sich nach „Die kleine Imkerei“',
       soon: 'Bald verfügbar',
     },

@@ -160,7 +160,7 @@ export const misc: Messages['misc'] = {
     state: {
       play: 'Jugar',
       continue: 'Continuar',
-      done: 'Jugar de nuevo',
+      done: 'Continuar',
       locked: 'Se desbloquea tras “El Pequeño Colmenar”',
       soon: 'Próximamente',
     },

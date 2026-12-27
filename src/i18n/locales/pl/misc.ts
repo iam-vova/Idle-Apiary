@@ -160,7 +160,7 @@ export const misc: Messages['misc'] = {
     state: {
       play: 'Graj',
       continue: 'Kontynuuj',
-      done: 'Zagraj ponownie',
+      done: 'Kontynuuj',
       locked: 'Otworzy się po „Małej pasiece”',
       soon: 'Wkrótce',
     },
