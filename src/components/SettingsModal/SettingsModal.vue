@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useAudioControls } from '../../composables/useAudioControls'
 import { useLocale } from '../../composables/useLocale'
+import { useFocusTrap } from '../../composables/useFocusTrap'
 import GameButton from '../../ui/GameButton/GameButton.vue'
 import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
@@ -37,11 +38,19 @@ const percent = (v: number) => `${Math.round(v * 100)}%`
 // Своей кнопки полного экрана нет: порталы (CrazyGames) дают его сами и запрещают кнопку в игре.
 /** Сброс — в два шага: сначала кнопка, потом подтверждение прямо в окне. */
 const confirming = ref(false)
+const windowEl = ref<HTMLElement>()
+useFocusTrap(windowEl)
 </script>
 
 <template>
   <div class="settings-modal" @click.self="$emit('close')">
-    <section class="settings-modal__window" role="dialog" aria-modal="true" :aria-label="t('settings.title')">
+    <section
+      ref="windowEl"
+      class="settings-modal__window"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="t('settings.title')"
+    >
       <header class="settings-modal__head">
         <h2 class="game-panel__title">{{ t('settings.title') }}</h2>
         <GameButton close :aria-label="t('common.close')" @click="$emit('close')">

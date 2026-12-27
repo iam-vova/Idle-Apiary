@@ -37,11 +37,13 @@
     gap: 3px;
     min-width: 0;
   }
+  // не помещается подпись целиком (узкий экран) — числа уходят на строку ниже, а не режут «Мёд к фестивалю»
   &__head {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: 8px;
+    gap: 0 8px;
     b {
       overflow: hidden;
       font-size: 13px;
@@ -51,6 +53,7 @@
     }
     small {
       flex: none;
+      margin-left: auto;
       font-size: 12px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;

@@ -1924,8 +1924,15 @@ const overlayOpen = computed(
     !!away.value,
 )
 watch(overlayOpen, (open) => {
-  if (open) clearTimeout(achievementTimer)
-  else {
+  if (open) {
+    clearTimeout(achievementTimer)
+    // сообщение, которое уже висело над картой, прячется вместе с картой и вернётся после закрытия окна
+    if (notice.value) {
+      pendingNotice = notice.value
+      notice.value = ''
+      clearTimeout(noticeTimer)
+    }
+  } else {
     showNextAchievement()
     if (pendingNotice) say(pendingNotice)
   }
