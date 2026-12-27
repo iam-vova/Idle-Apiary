@@ -4,9 +4,19 @@ const KEY = 'idle-apiary.scenarios'
 export type ScenarioId = 'apiary' | 'jar' | 'statue'
 type Records = Partial<Record<ScenarioId, { bestMs: number }>>
 
+const IDS: ScenarioId[] = ['apiary', 'jar', 'statue']
+
+/** Рекорды из хранилища; испорченная запись (не объект, не число) пропускается — игра не должна из-за неё встать. */
 export function loadRecords(): Records {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Records
+    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}')
+    const records: Records = {}
+    if (!raw || typeof raw !== 'object') return records
+    for (const id of IDS) {
+      const bestMs = (raw as Record<string, { bestMs?: unknown } | null>)[id]?.bestMs
+      if (typeof bestMs === 'number' && Number.isFinite(bestMs) && bestMs > 0) records[id] = { bestMs }
+    }
+    return records
   } catch {
     return {}
   }

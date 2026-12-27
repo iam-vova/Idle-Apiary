@@ -51,10 +51,12 @@ export async function initLocale(): Promise<Locale> {
 /** Язык площадки известен после загрузки её SDK (Яндекс Игры): учесть его, если игрок не выбирал язык сам. */
 export function reportPlatformLocale(lang: string | undefined) {
   reportedLocale = lang
-  refreshPlatformLocale()
+  return refreshPlatformLocale()
 }
+/** Готово — когда словарь загружен: игра ждёт его, чтобы не показаться на прежнем языке. */
 export function refreshPlatformLocale() {
-  if (!savedLocale()) void applyLocale(resolveLocale(platformLocales()))
+  // сохранённый выбор мог прийти только что из облака площадки — тогда он и применяется
+  return applyLocale(savedLocale() ?? resolveLocale(platformLocales()))
 }
 
 /** Явный выбор игрока: запоминается между запусками. */

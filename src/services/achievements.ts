@@ -101,16 +101,21 @@ export interface AchievementStore {
   run: Partial<Record<ScenarioId, MapEvent[]>>
 }
 
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+const count = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0)
+
+/** Достижения из хранилища; испорченные поля заменяются пустыми — игра не должна из-за них встать. */
 export function loadAchievements(): AchievementStore {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<AchievementStore>
-    return {
-      unlocked: v.unlocked ?? {},
-      cats: v.cats ?? 0,
-      swarms: v.swarms ?? 0,
-      combs: v.combs ?? 0,
-      run: v.run ?? {},
-    }
+    const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}')
+    const o = isRecord(v) ? v : {}
+    const unlocked = Object.fromEntries(
+      Object.entries(isRecord(o.unlocked) ? o.unlocked : {}).filter(([, at]) => typeof at === 'number'),
+    ) as Record<string, number>
+    const run = Object.fromEntries(
+      Object.entries(isRecord(o.run) ? o.run : {}).filter(([, list]) => Array.isArray(list)),
+    ) as AchievementStore['run']
+    return { unlocked, cats: count(o.cats), swarms: count(o.swarms), combs: count(o.combs), run }
   } catch {
     return { unlocked: {}, cats: 0, swarms: 0, combs: 0, run: {} }
   }
@@ -135,7 +140,9 @@ export function saveAchievementsSeen(at = Date.now()) {
 
 export function saveAchievements(store: AchievementStore) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(store))
+    const json = JSON.stringify(store)
+    // проверка идёт каждую секунду: одинаковое не переписываем (и не гоняем в облако площадки)
+    if (localStorage.getItem(KEY) !== json) localStorage.setItem(KEY, json)
   } catch {
     // приватный режим — достижения просто не запомнятся
   }

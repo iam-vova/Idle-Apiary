@@ -88,7 +88,10 @@ export function grantWaxGoods(
   const m = state.melter
   const good = m && (want ?? nextWaxGood(state))
   if (!m || !good) return null
-  const n = Math.min(count, MELTER_RULES.stockCap - m.stock[good])
+  // место под изделие, которое уже отливается, занято: иначе после отливки склад перевалит за лимит
+  const casting = m.progress !== null && m.mode === good ? 1 : 0
+  // склад бывает выше лимита (изделия вернулись из отменённого заказа): тогда 0, а не минус
+  const n = Math.max(0, Math.min(count, MELTER_RULES.stockCap - m.stock[good] - casting))
   m.stock[good] += n
   if (good === 'candle') state.stats.candlesCast = (state.stats.candlesCast ?? 0) + n
   return { good, count: n }

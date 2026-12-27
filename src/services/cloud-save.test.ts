@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CLOUD_KEY, mirrorToCloud, syncCloud, type CloudData } from './cloud-save'
+import { CLOUD_KEY, markGameStarted, mirrorToCloud, syncCloud, type CloudData } from './cloud-save'
 
 /** Хранилище как localStorage: методы на прототипе (их подменяет mirrorToCloud). */
 class FakeStorage {
@@ -74,5 +74,25 @@ describe('Облачные сохранения CrazyGames', () => {
     const before = data.getItem(CLOUD_KEY)
     store.setItem('other', 'x')
     expect(data.getItem(CLOUD_KEY)).toBe(before)
+  })
+
+  it('облако ответило после запуска игры: перезапуск, а до него игра не затирает облачный прогресс', () => {
+    class Late extends FakeStorage {}
+    const store = new Late() as unknown as Storage,
+      data = cloud()
+    store.setItem('idle-apiary.achievements', '{"cats":0}')
+    data.setItem(CLOUD_KEY, JSON.stringify({ at: 5, items: { 'idle-apiary.achievements': '{"cats":7}' } }))
+    let reloads = 0
+    markGameStarted()
+    try {
+      expect(syncCloud(data, store, () => reloads++)).toBe('cloud')
+    } finally {
+      markGameStarted(false)
+    }
+    expect(reloads).toBe(1)
+    store.setItem('idle-apiary.achievements', '{"cats":0}') // запоздалая запись старого состояния из памяти
+    store.setItem('other', 'x')
+    expect(store.getItem('idle-apiary.achievements')).toBe('{"cats":7}')
+    expect(store.getItem('other')).toBe('x')
   })
 })

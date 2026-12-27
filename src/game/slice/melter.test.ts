@@ -50,4 +50,23 @@ describe('воскоплавка сама выбирает, что отлива�
     grantWaxGoods(g, 2, 'bar')
     expect(g.stats.candlesCast).toBe(3)
   })
+  it('склад выше лимита: награда ничего не списывает (возврат из заказа, отливка, начатая до заполнения)', () => {
+    const g = game()
+    g.melter!.stock = { bar: 22, candle: 23 }
+    g.stats.candlesCast = 102
+    expect(grantWaxGoods(g, 4, 'candle')).toEqual({ good: 'candle', count: 0 })
+    expect(grantWaxGoods(g, 2, 'bar')).toEqual({ good: 'bar', count: 0 })
+    expect(g.melter!.stock).toEqual({ bar: 22, candle: 23 })
+    expect(g.stats.candlesCast).toBe(102)
+  })
+  it('награда во время отливки оставляет место под неё: склад не переваливает за лимит', () => {
+    const g = game()
+    g.melter!.stock = { bar: 20, candle: 19 }
+    g.melter!.wax = 10
+    stepMelter(g, 1)
+    expect(g.melter!.progress).not.toBeNull()
+    expect(grantWaxGoods(g, 1, 'candle')?.count).toBe(0)
+    for (let t = 0; t < 10; t++) stepMelter(g, 1)
+    expect(g.melter!.stock.candle).toBe(20)
+  })
 })

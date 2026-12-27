@@ -50,17 +50,49 @@ function readBundle(data: CloudData): Bundle | null {
  * иначе местные уходят в облако (в том числе первый раз — перенос прогресса из браузера).
  * Возвращает, откуда взят прогресс.
  */
-export function syncCloud(data: CloudData, store: Storage = localStorage): 'cloud' | 'local' {
+export function syncCloud(
+  data: CloudData,
+  store: Storage = localStorage,
+  reload: () => void = () => location.reload(),
+): 'cloud' | 'local' {
   const cloud = readBundle(data)
   const localAt = Number(store.getItem(LOCAL_AT) ?? 0) || 0
   if (cloud && cloud.at > localAt) {
     for (const key of Object.keys(localItems(store))) if (!(key in cloud.items)) store.removeItem(key)
     for (const [key, value] of Object.entries(cloud.items)) store.setItem(key, value)
     store.setItem(LOCAL_AT, String(cloud.at))
+    // Облако ответило, когда игра уже прочитала сохранения: она держит в памяти старое и затёрла бы облачное
+    // (достижения, рекорды, ферму). Запись ключей игры замирает, страница перезапускается уже с облачным прогрессом.
+    if (gameStarted) {
+      freeze(store)
+      reload()
+    }
     return 'cloud'
   }
   upload(data, store, localAt || Date.now())
   return 'local'
+}
+
+let gameStarted = false
+/** Игра смонтирована и прочитала сохранения: облако, пришедшее позже, применяется перезапуском страницы. */
+export function markGameStarted(started = true) {
+  gameStarted = started
+}
+
+let frozen = false
+/** До перезагрузки ключи игры не меняются: в браузере уже лежит прогресс из облака. */
+function freeze(store: Storage) {
+  if (frozen) return
+  frozen = true
+  const proto = Object.getPrototypeOf(store) as Storage
+  const setItem = proto.setItem,
+    removeItem = proto.removeItem
+  proto.setItem = function (this: Storage, key: string, value: string) {
+    if (this !== store || !ours(key)) setItem.call(this, key, value)
+  }
+  proto.removeItem = function (this: Storage, key: string) {
+    if (this !== store || !ours(key)) removeItem.call(this, key)
+  }
 }
 
 function upload(data: CloudData, store: Storage, at: number) {
@@ -77,7 +109,7 @@ let mirroring = false
  * отправку). Вызывается один раз, после syncCloud.
  */
 export function mirrorToCloud(data: CloudData, store: Storage = localStorage) {
-  if (mirroring) return
+  if (mirroring || frozen) return
   mirroring = true
   const proto = Object.getPrototypeOf(store) as Storage
   const setItem = proto.setItem,

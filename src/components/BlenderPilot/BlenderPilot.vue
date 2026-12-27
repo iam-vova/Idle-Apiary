@@ -519,6 +519,8 @@ let festivalIntro: ReturnType<typeof setTimeout> | undefined
 /** Вступление к празднику на карте: камера на площадку, конфетти и реплика — потом ролик. */
 function startFestivalIntro() {
   if (festivalIntro) return
+  // итоги — на момент победы: пока идут конфетти и ролик, хозяйство работает, но в счёт это не идёт
+  snapFinale()
   closePanel()
   cutscene.value = true
   sfx.confetti()
@@ -541,17 +543,23 @@ function festivalShowEnd() {
  */
 /** Итоги открыты впервые (сразу после праздника): кубок, конфетти и отбивка. */
 const finaleFirst = ref(false)
-function openFinale() {
-  finaleFirst.value = !finaleSnapshot.value
-  if (finaleFirst.value) sfx.finale()
-  if (!finaleSnapshot.value) {
-    finaleSnapshot.value = liveFinaleStats.value
-    try {
-      localStorage.setItem(FINALE_KEY, JSON.stringify(finaleSnapshot.value))
-    } catch {
-      // приватный режим — итоги покажутся текущими
-    }
+/** Снимок сделан, а итоги ещё не открывались: первое открытие — с кубком и отбивкой. */
+let finaleUnseen = false
+function snapFinale() {
+  if (finaleSnapshot.value) return
+  finaleSnapshot.value = liveFinaleStats.value
+  finaleUnseen = true
+  try {
+    localStorage.setItem(FINALE_KEY, JSON.stringify(finaleSnapshot.value))
+  } catch {
+    // приватный режим — итоги покажутся текущими
   }
+}
+function openFinale() {
+  snapFinale()
+  finaleFirst.value = finaleUnseen
+  finaleUnseen = false
+  if (finaleFirst.value) sfx.finale()
   finale.value = true
 }
 /** Итоги фестиваля, сохранённые при первой победе (вместе с прогрессом: стираются при «Начать заново»). */
@@ -701,7 +709,8 @@ const mapActive = computed(() => ready.value && !building.value)
 // --- Обучение: приветствие пасечника, подсказки с кольцом и облачком, реплики в начале глав ---
 const root = ref<HTMLElement>()
 /** Приветствие — один раз на историю, в начале новой игры. */
-const intro = ref(!restored && !wasSeen(`intro-${SCENARIO}`) ? (SCENARIO as IntroId) : null)
+// приветствие и при перезагрузке на нём самом: пока оно открыто, игра стоит, и время партии ещё на нуле
+const intro = ref((!restored || session.game.time < 1) && !wasSeen(`intro-${SCENARIO}`) ? (SCENARIO as IntroId) : null)
 function closeIntro(skip = false) {
   markSeen(`intro-${SCENARIO}`)
   if (skip) {
@@ -1814,8 +1823,9 @@ watch(
 /** Вкладка скрыта — игра стоит (и SDK узнаёт о паузе). */
 const tabHidden = ref(typeof document !== 'undefined' && document.hidden)
 /**
- * Игра идёт: одно условие и для игрового цикла, и для сигнала CrazyGames. Стоит, пока грузится карта, открыты меню
- * историй, настройки или достижения, идёт приветствие пасечника или вкладка скрыта.
+ * Игра идёт: одно условие и для игрового цикла, и для сигнала площадкам. Стоит, пока грузится карта, открыты меню
+ * историй, настройки, книга или достижения (книга закрывает карту целиком, откуда бы её ни открыли), идёт приветствие
+ * пасечника или вкладка скрыта.
  */
 const gameRunning = computed(
   () =>
@@ -1823,6 +1833,7 @@ const gameRunning = computed(
     !loadingShown.value &&
     !scenarioMenu.value &&
     !settings.value &&
+    !bookOpen.value &&
     !achievementsOpen.value &&
     !intro.value &&
     !tabHidden.value,

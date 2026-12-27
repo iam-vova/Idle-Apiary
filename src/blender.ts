@@ -1,23 +1,23 @@
 import './styles/blender-fonts.scss'
 import './styles/nunito.scss'
-// Общие блоки интерфейса подключаются раньше компонентов: те дополняют их своими классами.
 import { createApp } from 'vue'
 import BlenderPilot from './components/BlenderPilot/BlenderPilot.vue'
 import { initLocale, refreshPlatformLocale, reportPlatformLocale } from './services/locale'
 import { crazyLoading, initCrazyGames, onCrazyGames } from './services/crazygames'
 import { initYandexGames, onYandexGames, yandexLang } from './services/yandex-games'
+import { markGameStarted } from './services/cloud-save'
 
 // язык игрока (его словарь грузится отдельно) — до показа игры, чтобы она не мелькнула на русском
 const locale = initLocale()
 crazyLoading(true)
 // Язык CrazyGames известен после загрузки SDK: если игрок не выбирал язык сам — берём его
-const sdk = initCrazyGames().then((api) => {
-  if (api) refreshPlatformLocale()
+const sdk = initCrazyGames().then(async (api) => {
+  if (api) await refreshPlatformLocale()
   return api
 })
 // Яндекс Игры: язык и облачный прогресс — тоже после загрузки SDK
-const yandex = initYandexGames().then((api) => {
-  if (api) reportPlatformLocale(yandexLang(api))
+const yandex = initYandexGames().then(async (api) => {
+  if (api) await reportPlatformLocale(yandexLang(api))
   return api
 })
 
@@ -29,4 +29,7 @@ const ready = Promise.all([
   onCrazyGames() ? Promise.race([sdk, new Promise((resolve) => setTimeout(resolve, SDK_WAIT_MS))]) : undefined,
   onYandexGames() ? Promise.race([yandex, new Promise((resolve) => setTimeout(resolve, SDK_WAIT_MS))]) : undefined,
 ])
-void ready.then(() => createApp(BlenderPilot).mount('#app'))
+void ready.then(() => {
+  createApp(BlenderPilot).mount('#app')
+  markGameStarted()
+})

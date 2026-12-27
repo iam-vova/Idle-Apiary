@@ -96,6 +96,9 @@
       gap: 6px;
       align-items: center;
       justify-content: center;
+      // длинное слово без пробелов («Honiggeschichten») переносится, а не вылезает за рамку
+      overflow-wrap: anywhere;
+      hyphens: auto;
     }
   }
   &__reset {
@@ -210,9 +213,10 @@
       }
     }
   }
+  // «désactivé», «deaktiviert» шире процентов: ширина по тексту, проценты не прыгают
   &__value {
     flex: none;
-    width: 42px;
+    min-width: 42px;
     font-size: 13px;
     font-weight: 900;
     color: #6b4a2b;
@@ -221,6 +225,14 @@
   // узкий телефон: поля окна меньше, языки — короче отступы
   @media (max-width: 360px) {
     padding: 8px;
+    &__nav .game-button {
+      padding-inline: 8px;
+      font-size: 13px;
+      .game-icon {
+        width: 20px;
+        height: 20px;
+      }
+    }
     &__window {
       padding: 14px 12px 16px;
     }

@@ -56,6 +56,18 @@ const context = (over: Partial<AchievementContext> = {}): AchievementContext => 
 })
 
 describe('достижения', () => {
+  it('испорченная запись не ломает игру: поля заменяются пустыми, одинаковое не переписывается', () => {
+    store.set('idle-apiary.achievements', '{"unlocked":false,"cats":null,"run":[1]}')
+    const a = loadAchievements()
+    expect(a).toEqual({ unlocked: {}, cats: 0, swarms: 0, combs: 0, run: {} })
+    expect(unlockAchievements(a, context({ cats: 1 }))).toBeInstanceOf(Array)
+    saveAchievements(a)
+    let writes = 0
+    const set = localStorage.setItem
+    localStorage.setItem = (k, v) => (writes++, set(k, v))
+    saveAchievements(a)
+    expect(writes).toBe(0)
+  })
   it('«всё на максимум» ждёт доску и воскоплавку, «полный рой» — все ульи полными', () => {
     const game = maxedApiary()
     const base = { game, scenario: 'apiary' as const }
