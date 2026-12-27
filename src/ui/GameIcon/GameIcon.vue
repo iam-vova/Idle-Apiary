@@ -7,11 +7,12 @@ const attrs = useAttrs()
 </script>
 
 <template>
-  <i
+  <span
     class="game-icon"
     :class="name && `game-icon--${name}`"
+    :role="attrs['aria-label'] ? 'img' : undefined"
     :aria-hidden="attrs['aria-label'] ? undefined : 'true'"
-  ></i>
+  ></span>
 </template>
 
 <style lang="scss" src="./styles/component.scss"></style>
