@@ -4,9 +4,12 @@ import { computed, ref, watch } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { GOODS_ICONS } from '../../services/goods-icons'
 import { coins, type TradeView } from '../../view-models/blender-farm'
-import PanelHead from '../PanelHead/PanelHead.vue'
-import RowButton from '../RowButton/RowButton.vue'
+import PanelHead from '../../ui/PanelHead/PanelHead.vue'
+import RowButton from '../../ui/RowButton/RowButton.vue'
 import { useLocale } from '../../composables/useLocale'
+import GameBar from '../../ui/GameBar/GameBar.vue'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 const props = defineProps<{
   trade: TradeView
@@ -93,7 +96,7 @@ const showOffers = computed(
             :class="{ 'is-done': i + 1 < trade.step, 'is-current': i + 1 === trade.step }"
           >
             <span>
-              <i v-if="i + 1 < trade.step" class="game-icon game-icon--check" aria-hidden="true"></i>
+              <GameIcon name="check" v-if="i + 1 < trade.step" />
               <template v-else>{{ i + 1 }}</template>
             </span>
             <em>{{ name }}</em>
@@ -103,38 +106,31 @@ const showOffers = computed(
           <h3>{{ trade.active.customer }}</h3>
           <p v-for="row in trade.active.rows" :key="row.variety" class="board-panel__want">
             <img v-if="row.wax" class="board-panel__good" :src="GOODS_ICONS[row.wax]" alt="" />
-            <i v-else class="game-icon" :class="`game-icon--honey-${row.variety}`" aria-hidden="true"></i>
+            <GameIcon :name="`honey-${row.variety}`" v-else />
             {{ row.honey }}
             <span class="board-panel__got" :class="{ 'board-panel__got--done': row.got >= row.want }">
               {{ row.got }} / {{ row.want }}
             </span>
           </p>
           <!-- полоса — только пока идёт сбор: при упаковке и передаче этап виден в строке этапов -->
-          <div
+          <GameBar
+            :value="trade.active.collected / trade.active.amount"
+            :text="
+              t('orders.board.collected', {
+                collected: String(trade.active.collected),
+                amount: String(trade.active.amount),
+              })
+            "
             v-if="trade.phase === 'gathering'"
-            class="game-bar"
             role="progressbar"
             :aria-label="t('orders.board.collectedLabel')"
             :aria-valuenow="trade.active.collected"
             :aria-valuemax="trade.active.amount"
             aria-valuemin="0"
-          >
-            <span
-              class="game-bar__fill"
-              :style="{ width: `${(trade.active.collected / trade.active.amount) * 100}%` }"
-            ></span>
-            <span class="game-bar__text">
-              {{
-                t('orders.board.collected', {
-                  collected: String(trade.active.collected),
-                  amount: String(trade.active.amount),
-                })
-              }}
-            </span>
-          </div>
+          ></GameBar>
           <footer v-if="!trade.active.festival" class="board-panel__foot">
             <p class="board-panel__pay">
-              <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+              <GameIcon name="coin" />
               {{ coins(trade.active.reward) }}
               <small>{{ t('orders.board.payAfter') }}</small>
             </p>
@@ -161,13 +157,13 @@ const showOffers = computed(
             </h3>
             <p v-for="row in order.rows" :key="row.variety" class="board-panel__want">
               <img v-if="row.wax" class="board-panel__good" :src="GOODS_ICONS[row.wax]" alt="" />
-              <i v-else class="game-icon" :class="`game-icon--honey-${row.variety}`" aria-hidden="true"></i>
+              <GameIcon :name="`honey-${row.variety}`" v-else />
               {{ row.honey }} × {{ row.want }}
             </p>
           </div>
           <footer class="board-panel__foot">
             <p class="board-panel__pay" :aria-label="t('orders.board.payment', { coins: coins(order.reward) })">
-              <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+              <GameIcon name="coin" />
               {{ coins(order.reward) }}
             </p>
             <button
@@ -196,18 +192,19 @@ const showOffers = computed(
             <h3>{{ offer.customer }}</h3>
             <p v-for="row in offer.rows" :key="row.variety" class="board-panel__want">
               <img v-if="row.wax" class="board-panel__good" :src="GOODS_ICONS[row.wax]" alt="" />
-              <i v-else class="game-icon" :class="`game-icon--honey-${row.variety}`" aria-hidden="true"></i>
+              <GameIcon :name="`honey-${row.variety}`" v-else />
               {{ row.honey }} × {{ row.want }}
             </p>
           </div>
           <footer class="board-panel__foot">
             <p class="board-panel__pay" :aria-label="t('orders.board.payment', { coins: coins(offer.reward) })">
-              <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+              <GameIcon name="coin" />
               {{ coins(offer.reward) }}
             </p>
-            <button
-              class="game-button game-button--primary game-button--small"
-              :class="{ 'game-button--hint': hintAccept && i === 0 }"
+            <GameButton
+              primary
+              small
+              :hint="hintAccept && i === 0"
               :aria-label="t('orders.board.takeLabel', { customer: offer.customer })"
               :disabled="offer.wait > 0"
               :title="offer.wait > 0 ? t('orders.board.onTheWay') : undefined"
@@ -220,7 +217,7 @@ const showOffers = computed(
                     ? t('orders.board.toQueue')
                     : t('orders.board.take')
               }}
-            </button>
+            </GameButton>
           </footer>
         </article>
       </template>
@@ -234,7 +231,7 @@ const showOffers = computed(
           :disabled="!trade.canUpgrade"
           @click="$emit('upgrade')"
         >
-          <i class="game-icon game-icon--box" aria-hidden="true"></i>
+          <GameIcon name="box" />
         </RowButton>
       </template>
     </div>

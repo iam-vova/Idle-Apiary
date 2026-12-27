@@ -4,6 +4,8 @@ import { setMusicTheme } from '../../audio/music'
 import { audioGraph, isMusicOn, isPlatformMuted, musicVolume } from '../../audio/sfx'
 import { createFestivalShow } from '../../rendering/festival/show'
 import { useLocale } from '../../composables/useLocale'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 /** Песня громче фоновой темы: она и есть праздник (громкость музыки из настроек сверху). */
 const SONG_GAIN = 0.45
@@ -12,7 +14,7 @@ const SONG_GAIN = 0.45
 const emit = defineEmits<{ end: [] }>()
 const { t } = useLocale()
 const film = ref<HTMLVideoElement>()
-const skip = ref<HTMLButtonElement>()
+const skip = ref<InstanceType<typeof GameButton>>()
 const ready = ref(false)
 const opening = ref(true)
 const fading = ref(false)
@@ -49,7 +51,7 @@ function connectSound(video: HTMLVideoElement) {
 
 onMounted(() => {
   const video = film.value!
-  skip.value?.focus({ preventScroll: true })
+  skip.value?.$el.focus({ preventScroll: true })
   setMusicTheme('quiet')
   connectSound(video)
   stop = createFestivalShow(video, finish)
@@ -77,16 +79,16 @@ onBeforeUnmount(() => {
     ></video>
     <p v-if="!ready" class="festival-show__loading" role="status">{{ t('misc.festival.show.loading') }}</p>
     <p v-else class="festival-show__title" :class="{ 'festival-show__title--hidden': !opening }">
-      <i class="game-icon game-icon--bee" aria-hidden="true"></i>
+      <GameIcon name="bee" />
       {{ t('misc.festival.title') }}
     </p>
-    <button ref="skip" class="game-button festival-show__skip" @keydown.tab.prevent @click="finish">
+    <GameButton ref="skip" class="festival-show__skip" @keydown.tab.prevent @click="finish">
       {{ t('misc.festival.show.skip') }}
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <path d="m3 3 7 5-7 5z" fill="currentColor" />
         <path d="M13 3v10" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
       </svg>
-    </button>
+    </GameButton>
   </div>
 </template>
 

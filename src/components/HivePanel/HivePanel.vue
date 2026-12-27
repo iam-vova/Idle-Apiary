@@ -7,12 +7,15 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { perMinute, type FarmView } from '../../view-models/blender-farm'
 import type { TutorialHint } from '../../view-models/blender-hint'
-import PanelHead from '../PanelHead/PanelHead.vue'
-import RowButton from '../RowButton/RowButton.vue'
+import PanelHead from '../../ui/PanelHead/PanelHead.vue'
+import RowButton from '../../ui/RowButton/RowButton.vue'
 import { hiveChips, hiveUpgradeStats } from '../../view-models/upgrade-offers'
 import { useLocale } from '../../composables/useLocale'
 import { BOOK_BEES, type BeeKind } from '../../view-models/bee-book'
 import type { HiveLook } from '../../view-models/hive-looks'
+import GameBar from '../../ui/GameBar/GameBar.vue'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -119,17 +122,17 @@ onBeforeUnmount(() => clearTimeout(adviceTimer))
     <div class="game-panel__scroll">
       <div class="game-panel__chips">
         <div :title="t('hive.panel.beesTitle')">
-          <i class="game-icon game-icon--bee" aria-hidden="true"></i>
+          <GameIcon name="bee" />
           <b>{{ farm.crew }}</b>
           <small>{{ t('hive.panel.beesOf', { max: String(farm.crewMax) }) }}</small>
         </div>
         <div v-if="farm.crew && !handSale" :title="t('hive.panel.rateTitle')">
-          <i class="game-icon" :class="`game-icon--honey-${farm.hiveVariety}`" aria-hidden="true"></i>
+          <GameIcon :name="`honey-${farm.hiveVariety}`" />
           <b>{{ perMinute(farm.honeyPerMin) }}</b>
           <small>{{ t('hive.panel.rateUnit') }}</small>
         </div>
         <div v-if="handSale" :title="t('hive.panel.honeyTitle')">
-          <i class="game-icon" :class="`game-icon--honey-${farm.hiveVariety}`" aria-hidden="true"></i>
+          <GameIcon :name="`honey-${farm.hiveVariety}`" />
           <b>{{ farm.honey }}</b>
           <small>{{ t('hive.panel.honeyOf', { max: String(farm.honeyMax) }) }}</small>
         </div>
@@ -137,59 +140,57 @@ onBeforeUnmount(() => clearTimeout(adviceTimer))
 
       <div class="hive-panel__meters">
         <div class="game-panel__meter">
-          <i class="game-icon game-icon--drop" aria-hidden="true"></i>
-          <div
-            class="game-bar game-bar--nectar"
+          <GameIcon name="drop" />
+          <GameBar
+            nectar
+            :value="farm.nectar / farm.nectarMax"
             role="progressbar"
             :aria-label="t('hive.panel.nectar')"
             :aria-valuenow="farm.nectar"
             :aria-valuemax="farm.nectarMax"
             aria-valuemin="0"
           >
-            <span class="game-bar__fill" :style="{ width: `${(farm.nectar / farm.nectarMax) * 100}%` }"></span>
-            <span class="game-bar__text">
+            <template #text>
               {{ nectarText }}
               <span v-if="farm.reserved" class="hive-panel__more">
                 {{ t('hive.panel.nectarOnWay', { n: String(farm.reserved) }) }}
               </span>
-            </span>
-          </div>
+            </template>
+          </GameBar>
         </div>
         <div class="game-panel__meter">
-          <i class="game-icon" :class="`game-icon--honey-${farm.hiveVariety}`" aria-hidden="true"></i>
-          <div
-            class="game-bar game-bar--honey"
+          <GameIcon :name="`honey-${farm.hiveVariety}`" />
+          <GameBar
+            honey
+            :value="farm.processing ?? 0"
+            :text="farm.processing === null ? t('hive.panel.waitingNectar') : t('hive.panel.processing')"
             role="progressbar"
             :aria-label="t('hive.panel.processingLabel')"
             :aria-valuenow="Math.round((farm.processing ?? 0) * 100)"
             aria-valuemax="100"
             aria-valuemin="0"
-          >
-            <span class="game-bar__fill" :style="{ width: `${(farm.processing ?? 0) * 100}%` }"></span>
-            <span class="game-bar__text">
-              {{ farm.processing === null ? t('hive.panel.waitingNectar') : t('hive.panel.processing') }}
-            </span>
-          </div>
+          ></GameBar>
         </div>
       </div>
 
-      <button
+      <GameButton
+        primary
+        wide
+        :hint="hint === 'harvest'"
         v-if="handSale"
-        class="game-button game-button--primary game-button--wide"
-        :class="{ 'game-button--hint': hint === 'harvest' }"
         :disabled="!ready || farm.honey === 0"
         @click="$emit('harvest')"
       >
         {{ farm.honeyReserved || (farm.jar && !farm.wax) ? t('hive.panel.collect') : t('hive.panel.sell') }}
         <span v-if="farm.honeyValue > 0">
-          <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+          <GameIcon name="coin" />
           +{{ farm.honeyValue }}
         </span>
         <span v-if="farm.honeyToJar > 0">
           +{{ farm.honeyToJar }}
-          <i class="game-icon" :class="`game-icon--honey-${farm.hiveVariety}`" aria-hidden="true"></i>
+          <GameIcon :name="`honey-${farm.hiveVariety}`" />
         </span>
-      </button>
+      </GameButton>
       <p v-if="farm.honeyReserved" class="game-panel__text">
         {{ t('hive.panel.toOrder', { n: String(farm.honeyReserved) }) }}
       </p>
@@ -215,7 +216,7 @@ onBeforeUnmount(() => clearTimeout(adviceTimer))
         :disabled="!ready || full || farm.beeNeedsBed || farm.coins < farm.beePrice"
         @click="$emit('bee')"
       >
-        <i class="game-icon game-icon--up-bee" aria-hidden="true"></i>
+        <GameIcon name="up-bee" />
       </RowButton>
       <RowButton
         v-if="farm.hiveUpgrade !== null"
@@ -229,7 +230,7 @@ onBeforeUnmount(() => clearTimeout(adviceTimer))
         :disabled="!ready || !!locked || !!farm.hiveUpgradeBlock || farm.coins < farm.hiveUpgrade"
         @click="$emit('upgrade')"
       >
-        <i class="game-icon game-icon--up-hive" aria-hidden="true"></i>
+        <GameIcon name="up-hive" />
       </RowButton>
       <label v-if="look && available.length > 1" class="hive-panel__look">
         <span class="hive-panel__portrait" aria-hidden="true" :style="{ backgroundPosition: portrait }"></span>

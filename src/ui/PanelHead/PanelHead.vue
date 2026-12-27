@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocale } from '../../composables/useLocale'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -89,17 +91,12 @@ onBeforeUnmount(() => observer?.disconnect())
       @pointerdown.stop
       @click="helpOpen = !helpOpen"
     >
-      <i class="game-icon game-icon--question" aria-hidden="true"></i>
+      <GameIcon name="question" />
     </button>
     <p v-if="help && helpOpen" class="panel-head__popup" role="tooltip">{{ help }}</p>
-    <button
-      v-if="closable"
-      class="game-button game-button--close"
-      :aria-label="t('hud.panelHead.close')"
-      @click="$emit('close')"
-    >
-      <i class="game-icon game-icon--close" aria-hidden="true"></i>
-    </button>
+    <GameButton close v-if="closable" :aria-label="t('hud.panelHead.close')" @click="$emit('close')">
+      <GameIcon name="close" />
+    </GameButton>
   </header>
 </template>
 

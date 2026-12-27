@@ -6,6 +6,8 @@ import statue from '../../assets/scenarios/statue.webp'
 import statueOpen from '../../assets/scenarios/statue-open.webp'
 import { useLocale } from '../../composables/useLocale'
 import type { ScenarioId } from '../../services/scenario-records'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 /** play — можно начать, continue — уже начат, done — пройден (можно вернуться), locked — закрыт, soon — откроется в обновлении. */
 export type ScenarioState = 'play' | 'continue' | 'done' | 'locked' | 'soon'
@@ -63,10 +65,10 @@ const SPRIG =
         :aria-label="t('misc.scenarios.achievements')"
         @click="$emit('achievements')"
       >
-        <i class="game-icon game-icon--trophy" aria-hidden="true"></i>
+        <GameIcon name="trophy" />
       </button>
       <button v-if="closable" class="scenario-menu__close" :aria-label="t('common.close')" @click="$emit('close')">
-        <i class="game-icon game-icon--close" aria-hidden="true"></i>
+        <GameIcon name="close" />
       </button>
       <ul class="scenario-menu__cards">
         <li
@@ -77,13 +79,14 @@ const SPRIG =
         >
           <div class="scenario-menu__art">
             <img class="scenario-menu__image" :src="imageOf(card)" alt="" />
-            <i
+            <GameIcon
+              name="lock"
               v-if="states[card.id] === 'locked'"
-              class="game-icon game-icon--lock scenario-menu__badge"
+              class="scenario-menu__badge"
               :aria-label="t('misc.scenarios.locked')"
-            ></i>
+            />
             <span v-else-if="states[card.id] === 'done'" class="scenario-menu__badge scenario-menu__badge--done">
-              <i class="game-icon game-icon--check" aria-hidden="true"></i>
+              <GameIcon name="check" />
             </span>
           </div>
           <h3>{{ t(`misc.scenarios.cards.${card.id}.title`) }}</h3>
@@ -91,14 +94,15 @@ const SPRIG =
           <p v-if="best[card.id]" class="scenario-menu__best">
             {{ t('misc.scenarios.best', { time: best[card.id] ?? '' }) }}
           </p>
-          <button
-            class="game-button game-button--wide"
-            :class="states[card.id] === 'done' ? 'scenario-menu__again' : 'game-button--build'"
+          <GameButton
+            wide
+            :build="states[card.id] !== 'done'"
+            :class="{ 'scenario-menu__again': states[card.id] === 'done' }"
             :disabled="!playable(card.id)"
             @click="playable(card.id) && $emit('play', card.id)"
           >
             {{ t(`misc.scenarios.state.${states[card.id]}`) }}
-          </button>
+          </GameButton>
         </li>
       </ul>
     </section>

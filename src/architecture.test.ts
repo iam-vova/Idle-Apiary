@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 // Границы слоёв и порядок папок (README «Архитектура»). Направление зависимостей одно:
-//   game  ←  rendering · view-models · audio  ←  services · composables  ←  components
+//   game  ←  rendering · view-models · audio  ←  services · composables  ←  ui  ←  components
+// ui — общие блоки интерфейса (кнопка, значок, полоса, панель): не знают об игре и экранах.
 // game — чистая детерминированная симуляция: без браузера, Vue, Pixi, часов и случайности.
 // rendering только читает state и не знает об интерфейсе; view-models — чистые функции без Vue и Pixi.
 
@@ -52,6 +53,8 @@ describe('границы слоёв', () => {
   it('composables не знают о компонентах', () =>
     onlyDependsOn('composables', ['game', 'view-models', 'audio', 'services', 'composables', 'vue', 'i18n']))
   it('i18n самостоятелен', () => onlyDependsOn('i18n', ['i18n']))
+  it('ui не знает о компонентах и игре', () =>
+    onlyDependsOn('ui', ['ui', 'view-models', 'composables', 'assets', 'i18n', 'vue']))
 
   it('game детерминирован: нет часов, случайности и браузера', () => {
     for (const f of layer('game')) {
@@ -63,9 +66,9 @@ describe('границы слоёв', () => {
 })
 
 describe('порядок папок', () => {
-  it('Vue-компоненты — только в components/<Имя>/<Имя>.vue', () => {
+  it('Vue-компоненты — только в components/<Имя>/<Имя>.vue и ui/<Имя>/<Имя>.vue', () => {
     for (const f of files.filter((f) => f.path.endsWith('.vue'))) {
-      expect(f.path, f.path).toMatch(/^components\/([A-Z]\w+)\/\1\.vue$/)
+      expect(f.path, f.path).toMatch(/^(?:components|ui)\/([A-Z]\w+)\/\1\.vue$/)
     }
   })
 
@@ -75,9 +78,9 @@ describe('порядок папок', () => {
 
   it('компонент: корневой блок по имени, стили — в styles/component.scss', () => {
     for (const f of files.filter((f) => f.path.endsWith('.vue'))) {
-      const name = f.path.split('/')[1]!
+      const [root, name] = f.path.split('/') as [string, string]
       const block = name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
-      const dir = `components/${name}/styles/`
+      const dir = `${root}/${name}/styles/`
       expect(f.text, f.path).toContain('<style lang="scss" src="./styles/component.scss"></style>')
       expect(f.text, f.path).not.toMatch(/<style(?![^>]*src=)/) // стилей внутри компонента нет
       expect(f.text, `${f.path}: корневой блок .${block}`).toMatch(new RegExp(`class="${block}[" ]`))
@@ -87,7 +90,7 @@ describe('порядок папок', () => {
   })
 
   it('один файл стилей — один блок: имя файла и есть блок', () => {
-    for (const f of files.filter((f) => /^components\/\w+\/styles\/(?!component\.scss)/.test(f.path))) {
+    for (const f of files.filter((f) => /^(?:components|ui)\/\w+\/styles\/(?!component\.scss)/.test(f.path))) {
       const block = f.path.split('/').pop()!.replace('.scss', '')
       const roots = [...code(f.text).matchAll(/^\.([a-z][a-z0-9-]*)\s*\{/gm)].map((m) => m[1])
       expect(roots, f.path).toEqual([block])

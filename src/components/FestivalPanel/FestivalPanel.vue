@@ -6,10 +6,13 @@ import { VARIETIES } from '../../game/model/config'
 import type { Good } from '../../game/model/state'
 import { FESTIVAL, type FestivalStage } from '../../game/slice/homestead'
 import { WAX_GOODS } from '../../game/slice/melter'
-import PanelHead from '../PanelHead/PanelHead.vue'
+import PanelHead from '../../ui/PanelHead/PanelHead.vue'
 import { GOODS_ICONS } from '../../services/goods-icons'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { useLocale } from '../../composables/useLocale'
+import GameBar from '../../ui/GameBar/GameBar.vue'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 const props = defineProps<{
   stage: FestivalStage
@@ -61,9 +64,9 @@ const sub = computed(() =>
     <div class="game-panel__scroll">
       <template v-if="stage === 'done'">
         <p class="game-panel__text">{{ t('misc.festival.doneText') }}</p>
-        <button class="game-button game-button--build game-button--wide" @click="$emit('finale')">
+        <GameButton build wide @click="$emit('finale')">
           {{ t('misc.festival.summary') }}
-        </button>
+        </GameButton>
       </template>
 
       <template v-else>
@@ -97,24 +100,22 @@ const sub = computed(() =>
                 :src="GOODS_ICONS[row.good]"
                 alt=""
               />
-              <i v-else class="game-icon" :class="`game-icon--honey-${row.good}`" aria-hidden="true"></i>
+              <GameIcon :name="`honey-${row.good}`" v-else />
               {{ row.name }}
             </span>
             <span class="festival-panel__count">
               <i v-if="row.have >= row.need" class="festival-panel__check" :aria-label="t('misc.festival.ready')"></i>
               {{ row.have }} / {{ row.need }}
             </span>
-            <div
-              class="game-bar"
+            <GameBar
+              :value="row.have / row.need"
               :class="{ 'game-bar--done': row.have >= row.need }"
               role="progressbar"
               :aria-label="row.name"
               :aria-valuenow="row.have"
               aria-valuemin="0"
               :aria-valuemax="row.need"
-            >
-              <span class="game-bar__fill" :style="{ width: `${(row.have / row.need) * 100}%` }"></span>
-            </div>
+            ></GameBar>
             <span v-if="!got && row.stock" class="festival-panel__stock">
               {{
                 row.good === 'candle' || row.good === 'bar' ? t('misc.festival.inStock') : t('misc.festival.inHives')
@@ -123,13 +124,9 @@ const sub = computed(() =>
           </li>
         </ul>
         <template v-if="!got">
-          <button
-            class="game-button game-button--primary game-button--wide"
-            :disabled="!ready || busy"
-            @click="$emit('start')"
-          >
+          <GameButton primary wide :disabled="!ready || busy" @click="$emit('start')">
             {{ t('misc.festival.start') }}
-          </button>
+          </GameButton>
           <p v-if="busy" class="game-panel__warning">{{ t('misc.festival.busy') }}</p>
         </template>
       </template>

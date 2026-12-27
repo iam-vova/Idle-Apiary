@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import keeper from '../../assets/onboarding/keeper-portrait.webp'
-import PanelHead from '../PanelHead/PanelHead.vue'
+import PanelHead from '../../ui/PanelHead/PanelHead.vue'
 import { useLocale } from '../../composables/useLocale'
 import type { AdviceTarget, KeeperAdvice } from '../../view-models/blender-bottleneck'
+import GameButton from '../../ui/GameButton/GameButton.vue'
 
 defineProps<{
   /** Самое узкое место хозяйства и где его решить. */
@@ -24,13 +25,9 @@ const { t } = useLocale()
     </PanelHead>
     <div class="game-panel__scroll">
       <p :class="advice.target ? 'game-panel__card keeper-panel__advice' : 'game-panel__advice'">{{ advice.text }}</p>
-      <button
-        v-if="advice.target"
-        class="game-button game-button--primary game-button--wide"
-        @click="$emit('show', advice.target)"
-      >
+      <GameButton primary wide v-if="advice.target" @click="$emit('show', advice.target)">
         {{ t('quests.keeper.show') }}
-      </button>
+      </GameButton>
     </div>
   </div>
 </template>

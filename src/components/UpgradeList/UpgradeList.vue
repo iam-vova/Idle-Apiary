@@ -5,6 +5,7 @@ import { coins as formatCoins } from '../../view-models/blender-farm'
 import { BUILDING_ICONS as ICONS } from '../../services/building-icons'
 import { groupTitle, UPGRADE_GROUPS, type UpgradeAction, type UpgradeCard } from '../../view-models/upgrade-offers'
 import { useLocale } from '../../composables/useLocale'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 const props = defineProps<{ cards: UpgradeCard[]; coins: number; ready: boolean }>()
 defineEmits<{ open: [action: UpgradeAction]; buy: [action: UpgradeAction]; hover: [action: UpgradeAction | null] }>()
@@ -22,7 +23,7 @@ const groups = computed(() =>
 <template>
   <div class="upgrade-list">
     <div v-if="!groups.length" class="game-panel__empty">
-      <span class="game-panel__empty-badge"><i class="game-icon game-icon--star" aria-hidden="true"></i></span>
+      <span class="game-panel__empty-badge"><GameIcon name="star" /></span>
       <b>{{ t('hud.upgradeList.done') }}</b>
     </div>
     <section v-for="group in groups" :key="group.id" class="upgrade-list__group">
@@ -67,7 +68,7 @@ const groups = computed(() =>
             <b v-if="row.label">{{ row.label }}</b>
             <span v-if="row.chips" class="upgrade-list__chips">
               <span v-for="chip in row.chips" :key="chip.icon + chip.title" :title="chip.title">
-                <i class="game-icon" :class="`game-icon--${chip.icon}`" aria-hidden="true"></i>
+                <GameIcon :name="chip.icon" />
                 {{ chip.from }}→
                 <b>{{ chip.to }}</b>
               </span>
@@ -77,7 +78,7 @@ const groups = computed(() =>
             </template>
           </span>
           <span class="upgrade-list__buy">
-            <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+            <GameIcon name="coin" />
             {{ formatCoins(row.price) }}
           </span>
         </button>

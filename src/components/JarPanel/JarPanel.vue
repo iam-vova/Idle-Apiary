@@ -7,8 +7,11 @@ import { formatNumber } from '../../i18n'
 import { jarEta, milestoneItems, type JarView } from '../../view-models/jar-view'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { lookIcon } from '../../services/look-icons'
-import PanelHead from '../PanelHead/PanelHead.vue'
+import PanelHead from '../../ui/PanelHead/PanelHead.vue'
 import { useLocale } from '../../composables/useLocale'
+import GameBar from '../../ui/GameBar/GameBar.vue'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 /**
  * Карточка большой банки: распределение мёда между продажей и банкой — главная развилка сценария.
@@ -66,8 +69,9 @@ const fullIn = computed(() =>
         <b>{{ jar.filled }} / {{ jar.target }}</b>
         <span>· {{ percent }}%</span>
       </div>
-      <div
-        class="game-bar jar-panel__bar"
+      <GameBar
+        :value="jar.fill"
+        class="jar-panel__bar"
         :class="{ 'is-flash': opened }"
         role="progressbar"
         :aria-label="t('orders.jarPanel.honeyLabel')"
@@ -75,14 +79,13 @@ const fullIn = computed(() =>
         aria-valuemin="0"
         :aria-valuemax="jar.target"
       >
-        <span class="game-bar__fill" :style="{ width: `${jar.fill * 100}%` }"></span>
         <i
           v-for="m in jar.milestones"
           :key="m.at"
           :class="{ 'is-next': m === jar.next }"
           :style="{ left: `${m.at * 100}%` }"
         ></i>
-      </div>
+      </GameBar>
       <!-- подписи отметок под полосой; ближайшая — жирная -->
       <div class="jar-panel__marks" aria-hidden="true">
         <span
@@ -113,13 +116,13 @@ const fullIn = computed(() =>
             :style="{ animationDelay: `${0.25 + (i * 0.6) / Math.max(1, opened.items.length)}s` }"
           >
             <span class="jar-panel__unlock-icon">
-              <i v-if="item.gameIcon" class="game-icon jar-panel__reward" :class="`game-icon--${item.gameIcon}`"></i>
+              <GameIcon :name="item.gameIcon" v-if="item.gameIcon" class="jar-panel__reward" />
               <img
                 v-else
                 :src="(item.look && lookIcon(item.look.kind, item.look.key)) ?? BUILDING_ICONS[item.icon]"
                 alt=""
               />
-              <i v-if="item.upgrade" class="game-icon game-icon--arrow" :aria-label="t('orders.jarPanel.upgrade')"></i>
+              <GameIcon name="arrow" v-if="item.upgrade" :aria-label="t('orders.jarPanel.upgrade')" />
             </span>
             <span>{{ item.text }}</span>
           </li>
@@ -133,13 +136,13 @@ const fullIn = computed(() =>
         <ul>
           <li v-for="item in nextItems" :key="item.text">
             <span class="jar-panel__unlock-icon">
-              <i v-if="item.gameIcon" class="game-icon jar-panel__reward" :class="`game-icon--${item.gameIcon}`"></i>
+              <GameIcon :name="item.gameIcon" v-if="item.gameIcon" class="jar-panel__reward" />
               <img
                 v-else
                 :src="(item.look && lookIcon(item.look.kind, item.look.key)) ?? BUILDING_ICONS[item.icon]"
                 alt=""
               />
-              <i v-if="item.upgrade" class="game-icon game-icon--arrow" :aria-label="t('orders.jarPanel.upgrade')"></i>
+              <GameIcon name="arrow" v-if="item.upgrade" :aria-label="t('orders.jarPanel.upgrade')" />
             </span>
             <span>{{ item.text }}</span>
           </li>
@@ -148,9 +151,9 @@ const fullIn = computed(() =>
 
       <template v-if="jar.done">
         <p class="game-panel__advice">{{ t('orders.jarPanel.full') }}</p>
-        <button class="game-button game-button--build game-button--wide" @click="$emit('finish')">
+        <GameButton build wide @click="$emit('finish')">
           {{ t('orders.jarPanel.finish') }}
-        </button>
+        </GameButton>
       </template>
       <template v-else>
         <h3 class="game-panel__label">{{ t('orders.jarPanel.share') }}</h3>
@@ -175,7 +178,7 @@ const fullIn = computed(() =>
           <div>
             <small>{{ t('orders.jarPanel.forSale') }} · {{ (1 - jar.share) * 100 }}%</small>
             <b>
-              <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+              <GameIcon name="coin" />
               +{{ coins(jar.coinsPerMin) }}
               {{ t('orders.jarPanel.perMin') }}
             </b>
@@ -184,7 +187,7 @@ const fullIn = computed(() =>
             <small>{{ t('orders.jarPanel.toJar') }} · {{ jar.share * 100 }}%</small>
             <b>
               +{{ perMinute(jar.toJarPerMin) }}
-              <i class="game-icon game-icon--jar" aria-hidden="true"></i>
+              <GameIcon name="jar" />
               {{ t('orders.jarPanel.perMin') }}
             </b>
           </div>

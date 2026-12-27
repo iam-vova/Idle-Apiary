@@ -5,11 +5,12 @@ import { BUILDING_HELP } from '../../services/building-help'
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { perMinute, type FarmView } from '../../view-models/blender-farm'
-import PanelHead from '../PanelHead/PanelHead.vue'
-import RowButton from '../RowButton/RowButton.vue'
+import PanelHead from '../../ui/PanelHead/PanelHead.vue'
+import RowButton from '../../ui/RowButton/RowButton.vue'
 import { workshopChips, workshopUpgradeStats } from '../../view-models/upgrade-offers'
 import { formatNumber } from '../../i18n'
 import { useLocale } from '../../composables/useLocale'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 const props = defineProps<{
   kind: 'extractor' | 'shop'
@@ -55,20 +56,12 @@ const pips = computed(() => ({
       <!-- что делает постройка — в «?»; здесь только цифры -->
       <div class="game-panel__chips">
         <div>
-          <i
-            class="game-icon"
-            :class="extractor ? 'game-icon--stat-extractor' : 'game-icon--stat-price'"
-            aria-hidden="true"
-          ></i>
+          <GameIcon :name="extractor ? 'stat-extractor' : 'stat-price'" />
           <b>×{{ formatNumber(extractor ? farm.extractorSpeed : farm.shopPriceMultiplier) }}</b>
           <small>{{ extractor ? t('buildings.workshop.extractorStat') : t('buildings.workshop.shopStat') }}</small>
         </div>
         <div>
-          <i
-            class="game-icon"
-            :class="extractor ? 'game-icon--stat-honey' : 'game-icon--stat-income'"
-            aria-hidden="true"
-          ></i>
+          <GameIcon :name="extractor ? 'stat-honey' : 'stat-income'" />
           <b>{{ extractor ? perMinute(farm.farmHoneyPerMin) : formatNumber(Math.round(farm.incomePerMin)) }}</b>
           <small>{{ extractor ? t('buildings.workshop.honeyPerMin') : t('buildings.workshop.incomePerMin') }}</small>
         </div>
@@ -107,7 +100,7 @@ const pips = computed(() => ({
         :disabled="!ready || !!locked || farm.coins < price"
         @click="$emit('upgrade')"
       >
-        <i class="game-icon" :class="extractor ? 'game-icon--crank' : 'game-icon--up-price'" aria-hidden="true"></i>
+        <GameIcon :name="extractor ? 'crank' : 'up-price'" />
       </RowButton>
     </div>
   </div>

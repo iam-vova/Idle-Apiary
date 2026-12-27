@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import { useAudioControls } from '../../composables/useAudioControls'
 import { useLocale } from '../../composables/useLocale'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 /** story — название текущей истории (для сброса). */
 defineProps<{ story: string }>()
@@ -42,9 +44,9 @@ const confirming = ref(false)
     <section class="settings-modal__window" role="dialog" aria-modal="true" :aria-label="t('settings.title')">
       <header class="settings-modal__head">
         <h2 class="game-panel__title">{{ t('settings.title') }}</h2>
-        <button class="game-button game-button--close" :aria-label="t('common.close')" @click="$emit('close')">
-          <i class="game-icon game-icon--close" aria-hidden="true"></i>
-        </button>
+        <GameButton close :aria-label="t('common.close')" @click="$emit('close')">
+          <GameIcon name="close" />
+        </GameButton>
       </header>
 
       <section class="settings-modal__section settings-modal__section--sound">
@@ -59,7 +61,7 @@ const confirming = ref(false)
             :title="t(s.on.value ? 'common.disable' : 'common.enable')"
             @click="s.toggle"
           >
-            <i class="game-icon" :class="`game-icon--${s.icon}`" aria-hidden="true"></i>
+            <GameIcon :name="s.icon" />
           </button>
           <label class="settings-modal__slider">
             <span>{{ s.title }}</span>
@@ -82,17 +84,17 @@ const confirming = ref(false)
         <div class="settings-modal__line settings-modal__line--langs">
           <span>{{ t('settings.language') }}</span>
           <div class="settings-modal__langs" role="group" :aria-label="t('settings.language')">
-            <button
+            <GameButton
+              plain
               v-for="l in locales"
               :key="l"
-              class="game-button game-button--plain"
               :class="{ 'settings-modal__lang--active': l === locale }"
               :aria-pressed="l === locale"
               :lang="l"
               @click="choose(l)"
             >
               {{ names[l] }}
-            </button>
+            </GameButton>
           </div>
         </div>
       </section>
@@ -100,27 +102,27 @@ const confirming = ref(false)
       <section class="settings-modal__section settings-modal__section--game">
         <h3 class="game-panel__label">{{ t('settings.game') }}</h3>
         <div class="settings-modal__nav">
-          <button class="game-button game-button--plain" @click="$emit('scenarios')">
-            <i class="game-icon game-icon--jar" aria-hidden="true"></i>
+          <GameButton plain @click="$emit('scenarios')">
+            <GameIcon name="jar" />
             {{ t('settings.scenarios') }}
-          </button>
-          <button class="game-button game-button--plain" @click="$emit('achievements')">
-            <i class="game-icon game-icon--trophy" aria-hidden="true"></i>
+          </GameButton>
+          <GameButton plain @click="$emit('achievements')">
+            <GameIcon name="trophy" />
             {{ t('settings.achievements') }}
-          </button>
+          </GameButton>
         </div>
         <div v-if="!confirming" class="settings-modal__reset">
-          <button class="game-button game-button--plain game-button--danger" @click="confirming = true">
+          <GameButton plain danger @click="confirming = true">
             {{ t('settings.restart') }}
-          </button>
+          </GameButton>
         </div>
         <div v-else class="settings-modal__confirm" role="alert">
           <p>{{ t('settings.restartConfirm', { story }) }}</p>
           <div>
-            <button class="game-button game-button--plain" @click="confirming = false">{{ t('common.cancel') }}</button>
-            <button class="game-button game-button--plain game-button--danger" @click="$emit('reset')">
+            <GameButton plain @click="confirming = false">{{ t('common.cancel') }}</GameButton>
+            <GameButton plain danger @click="$emit('reset')">
               {{ t('settings.restartYes') }}
-            </button>
+            </GameButton>
           </div>
         </div>
       </section>

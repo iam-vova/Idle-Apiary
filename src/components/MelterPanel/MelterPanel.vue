@@ -3,8 +3,10 @@ import { useLocale } from '../../composables/useLocale'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { GOODS_ICONS, MELTER_UPGRADE_ICONS, RAW_ICONS } from '../../services/goods-icons'
 import type { MelterView } from '../../view-models/melter-view'
-import PanelHead from '../PanelHead/PanelHead.vue'
-import RowButton from '../RowButton/RowButton.vue'
+import PanelHead from '../../ui/PanelHead/PanelHead.vue'
+import RowButton from '../../ui/RowButton/RowButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
+import GameBar from '../../ui/GameBar/GameBar.vue'
 
 /**
  * Воскоплавка работает сама: воск приходит с мёда, изделия отливаются сначала для заказа, потом по очереди.
@@ -59,16 +61,16 @@ const { t } = useLocale()
               <img :src="RAW_ICONS.wax" :alt="t('hive.melter.wax')" :title="t('hive.melter.waxPerItem')" />
               {{ g.wax }}
               <span class="melter-panel__time">
-                <i class="game-icon game-icon--stat-time" aria-hidden="true"></i>
+                <GameIcon name="stat-time" />
                 {{ t('hive.melter.castTime', { sec: String(g.time) }) }}
               </span>
             </span>
-            <span
-              class="game-bar game-bar--thin melter-panel__cast"
+            <GameBar
+              thin
+              :value="g.bar?.value ?? 0"
+              class="melter-panel__cast"
               :class="{ 'melter-panel__cast--wax': g.bar?.kind === 'wax' }"
-            >
-              <span class="game-bar__fill" :style="{ width: `${(g.bar?.value ?? 0) * 100}%` }"></span>
-            </span>
+            ></GameBar>
           </span>
           <span class="melter-panel__stock" :title="t('hive.melter.stock')">
             {{ g.stock }}

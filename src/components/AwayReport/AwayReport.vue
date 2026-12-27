@@ -5,6 +5,7 @@ import { formatNumber } from '../../i18n'
 import heroArt from '../../assets/away/hero.webp'
 import SpineArt from '../SpineArt/SpineArt.vue'
 import { awayCoinPage, loadAwayCoin } from '../../rendering/spine/away-coin'
+import GameButton from '../../ui/GameButton/GameButton.vue'
 
 /**
  * «С возвращением!» — компактное окно: улей с пчелой, сколько пасека заработала и за сколько (монеты уже начислены),
@@ -34,9 +35,9 @@ onMounted(() => dialog.value?.focus())
         <strong class="away-report__sum">+{{ formatNumber(coins) }}</strong>
         <span class="away-report__for">{{ t('misc.away.for', { time }) }}</span>
       </p>
-      <button class="game-button game-button--wide game-button--build away-report__go" @click="$emit('close')">
+      <GameButton wide build class="away-report__go" @click="$emit('close')">
         {{ t('misc.away.take') }}
-      </button>
+      </GameButton>
     </section>
   </div>
 </template>

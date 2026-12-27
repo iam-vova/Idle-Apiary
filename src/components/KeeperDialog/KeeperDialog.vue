@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import keeper from '../../assets/onboarding/keeper-portrait.webp'
 import { useLocale } from '../../composables/useLocale'
+import GameButton from '../../ui/GameButton/GameButton.vue'
 
 /** Приветствие пасечника в начале истории: кто он, какая цель и первое действие. */
 defineProps<{ title: string; text: string; /** Показать «Пропустить обучение». */ skippable?: boolean }>()
@@ -16,7 +17,7 @@ const { t } = useLocale()
         <h2 class="keeper-dialog__title">{{ title }}</h2>
         <p class="keeper-dialog__text">{{ text }}</p>
         <div class="keeper-dialog__actions">
-          <button class="game-button game-button--build" @click="$emit('start')">{{ t('quests.keeper.start') }}</button>
+          <GameButton build @click="$emit('start')">{{ t('quests.keeper.start') }}</GameButton>
           <button v-if="skippable" class="keeper-dialog__skip" @click="$emit('skip')">
             {{ t('quests.keeper.skipTutorial') }}
           </button>

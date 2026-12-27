@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import PanelHead from '../PanelHead/PanelHead.vue'
+import PanelHead from '../../ui/PanelHead/PanelHead.vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import type { HouseJournal } from '../../view-models/blender-house'
 import { useLocale } from '../../composables/useLocale'

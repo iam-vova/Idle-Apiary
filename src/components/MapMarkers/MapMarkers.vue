@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 import type { TutorialHint } from '../../view-models/blender-hint'
 import { useLocale } from '../../composables/useLocale'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 interface Point {
   x: number
@@ -53,7 +55,7 @@ const pointerHigh = computed(() => {
       :aria-label="t('hud.mapMarkers.harvest', { honey: String(bubble.honey) })"
       @click="$emit('harvest', bubble.id)"
     >
-      <i class="game-icon game-icon--jar" aria-hidden="true"></i>
+      <GameIcon name="jar" />
       {{ bubble.honey }}
     </button>
     <button
@@ -65,7 +67,7 @@ const pointerHigh = computed(() => {
       :aria-label="waterAll ? t('hud.mapMarkers.waterAll') : t('hud.mapMarkers.water')"
       @click="$emit('water', bed.id)"
     >
-      <i class="game-icon game-icon--water" aria-hidden="true"></i>
+      <GameIcon name="water" />
     </button>
     <button
       v-if="alert"
@@ -75,7 +77,7 @@ const pointerHigh = computed(() => {
       :aria-label="t('hud.mapMarkers.board')"
       @click="$emit('board')"
     >
-      <i class="game-icon game-icon--alert" aria-hidden="true"></i>
+      <GameIcon name="alert" />
     </button>
     <i
       v-if="pointer"
@@ -84,18 +86,19 @@ const pointerHigh = computed(() => {
       :style="at(pointer)"
       aria-hidden="true"
     ></i>
-    <button
+    <GameButton
+      build
+      :hint="hint === 'site'"
       v-if="site"
-      class="map-markers__site game-button game-button--build"
-      :class="{ 'game-button--hint': hint === 'site' }"
+      class="map-markers__site"
       :style="at(site.point)"
       :disabled="!site.affordable"
       :aria-label="t('hud.mapMarkers.buildAria', { name: site.name, price: String(site.price) })"
       @click="$emit('build')"
     >
-      <i class="game-icon game-icon--check" aria-hidden="true"></i>
+      <GameIcon name="check" />
       {{ t('hud.mapMarkers.build', { price: String(site.price) }) }}
-    </button>
+    </GameButton>
   </div>
 </template>
 

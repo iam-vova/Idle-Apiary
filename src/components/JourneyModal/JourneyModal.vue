@@ -2,6 +2,9 @@
 import { computed, ref, watch } from 'vue'
 import { useLocale } from '../../composables/useLocale'
 import type { ChapterView, JourneyView } from '../../view-models/blender-journey'
+import GameBar from '../../ui/GameBar/GameBar.vue'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 const props = defineProps<{
   chapters: ChapterView[]
@@ -49,33 +52,30 @@ function label(quest: ChapterView['quests'][number]) {
     <section class="journey-modal__window" role="dialog" aria-modal="true" :aria-label="t('quests.journey.title')">
       <header class="journey-modal__head">
         <h2 class="game-panel__title">{{ t('quests.journey.title') }}</h2>
-        <div
-          class="game-bar"
+        <GameBar
+          :value="journey.share"
+          :text="t('quests.journey.chapterOf', { chapter: journey.chapter, total: journey.total })"
           role="progressbar"
           :aria-label="t('quests.journey.progressLabel')"
           :aria-valuenow="Math.round(journey.share * 100)"
           aria-valuemax="100"
           aria-valuemin="0"
-        >
-          <span class="game-bar__fill" :style="{ width: `${journey.share * 100}%` }"></span>
-          <span class="game-bar__text">
-            {{ t('quests.journey.chapterOf', { chapter: journey.chapter, total: journey.total }) }}
-          </span>
-        </div>
-        <button class="game-button game-button--close" :aria-label="t('common.close')" @click="$emit('close')">
-          <i class="game-icon game-icon--close" aria-hidden="true"></i>
-        </button>
+        ></GameBar>
+        <GameButton close :aria-label="t('common.close')" @click="$emit('close')">
+          <GameIcon name="close" />
+        </GameButton>
       </header>
 
       <div class="journey-modal__slider">
-        <button
-          class="game-button game-button--round journey-modal__arrow"
+        <GameButton
+          round
+          class="journey-modal__arrow"
           :aria-label="t('quests.journey.prev')"
           :disabled="page === 0"
           @click="go(-1)"
         >
-          <i class="game-icon game-icon--arrow" aria-hidden="true"></i>
-        </button>
+          <GameIcon name="arrow" />
+        </GameButton>
         <div
           class="journey-modal__viewport"
           @pointerdown="swipeX = $event.clientX"
@@ -94,7 +94,7 @@ function label(quest: ChapterView['quests'][number]) {
             >
               <div class="journey-modal__chapter-head">
                 <span class="journey-modal__badge">
-                  <i v-if="chapter.done" class="game-icon game-icon--check" aria-hidden="true"></i>
+                  <GameIcon name="check" v-if="chapter.done" />
                   <template v-else>{{ chapter.index + 1 }}</template>
                 </span>
                 <span class="journey-modal__name">
@@ -116,10 +116,10 @@ function label(quest: ChapterView['quests'][number]) {
                     :key="quest.id"
                     :class="{ 'is-done': quest.done, 'is-current': quest.current, 'is-ready': quest.unpaid }"
                   >
-                    <span><i v-if="quest.done" class="game-icon game-icon--check" aria-hidden="true"></i></span>
+                    <span><GameIcon name="check" v-if="quest.done" /></span>
                     {{ label(quest) }}
                     <b v-if="!quest.done || quest.unpaid">
-                      <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+                      <GameIcon name="coin" />
                       +{{ quest.reward }}
                     </b>
                   </li>
@@ -128,32 +128,33 @@ function label(quest: ChapterView['quests'][number]) {
             </article>
           </div>
         </div>
-        <button
-          class="game-button game-button--round journey-modal__arrow journey-modal__arrow--next"
+        <GameButton
+          round
+          class="journey-modal__arrow journey-modal__arrow--next"
           :aria-label="t('quests.journey.next')"
           :disabled="page === chapters.length - 1"
           @click="go(1)"
         >
-          <i class="game-icon game-icon--arrow" aria-hidden="true"></i>
-        </button>
+          <GameIcon name="arrow" />
+        </GameButton>
       </div>
       <div class="journey-modal__dots" aria-hidden="true">
         <i v-for="(c, i) in chapters" :key="c.index" :class="{ 'is-shown': i === page, 'is-done': c.done }"></i>
       </div>
 
       <footer v-if="claimable" class="journey-modal__foot">
-        <button class="game-button game-button--primary" @click="$emit('claim', $event.currentTarget as HTMLElement)">
+        <GameButton primary @click="$emit('claim', $event.currentTarget as HTMLElement)">
           {{ claimable > 1 ? t('quests.journey.claimMany', { count: claimable }) : t('quests.journey.claimOne') }}
           <span>
-            <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+            <GameIcon name="coin" />
             +{{ claimTotal }}
           </span>
-        </button>
+        </GameButton>
       </footer>
       <footer v-else-if="goal" class="journey-modal__foot">
-        <button class="game-button game-button--build" @click="$emit('go')">
+        <GameButton build @click="$emit('go')">
           {{ t('quests.journey.toGoal', { goal: goal.toLowerCase() }) }}
-        </button>
+        </GameButton>
       </footer>
     </section>
   </div>

@@ -4,6 +4,8 @@ import { useLocale } from '../../composables/useLocale'
 import { formatNumber, type MessageKey } from '../../i18n'
 import festivalIcon from '../../assets/building-icons/festival.webp'
 import garland from '../../assets/festival/garland.webp'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 export interface FinaleStats {
   /** Игровое время, секунды. */
@@ -131,7 +133,7 @@ onBeforeUnmount(() => {
         <div class="festival-finale__hero" aria-hidden="true">
           <img class="festival-finale__garland" :src="garland" alt="" />
           <img class="festival-finale__stage" :src="festivalIcon" alt="" />
-          <i class="game-icon game-icon--trophy festival-finale__cup"></i>
+          <GameIcon name="trophy" class="festival-finale__cup" />
         </div>
         <h2 id="festival-finale-title" class="festival-finale__title">{{ t('misc.festival.finaleTitle') }}</h2>
         <p class="festival-finale__done">{{ t('misc.festival.creditsDone') }}</p>
@@ -144,7 +146,7 @@ onBeforeUnmount(() => {
       >
         <dl class="festival-finale__highlights">
           <div v-for="h in highlights" :key="h.label">
-            <i class="game-icon" :class="`game-icon--${h.icon}`" aria-hidden="true"></i>
+            <GameIcon :name="h.icon" />
             <dd>{{ h.value }}</dd>
             <dt>{{ h.label }}</dt>
           </div>
@@ -152,7 +154,7 @@ onBeforeUnmount(() => {
         <!-- сорта — «из них» под плиткой мёда: язычок указывает на неё -->
         <ul class="festival-finale__varieties">
           <li v-for="v in varieties" :key="v.icon" :title="v.name">
-            <i class="game-icon" :class="`game-icon--${v.icon}`" aria-hidden="true"></i>
+            <GameIcon :name="v.icon" />
             <span class="festival-finale__sr">{{ v.name }}</span>
             {{ v.value }}
           </li>
@@ -167,12 +169,12 @@ onBeforeUnmount(() => {
       </div>
       <footer class="festival-finale__actions">
         <!-- впереди ещё две истории: главное действие — к ним, остаться на пасеке — второстепенное -->
-        <button class="game-button game-button--build game-button--wide" @click="$emit('stories')">
+        <GameButton build wide @click="$emit('stories')">
           {{ allDone ? t('orders.jarFinale.toStories') : t('misc.festival.otherStories') }}
-        </button>
-        <button class="game-button game-button--plain game-button--wide" @click="$emit('close')">
+        </GameButton>
+        <GameButton plain wide @click="$emit('close')">
           {{ t('misc.festival.back') }}
-        </button>
+        </GameButton>
       </footer>
     </section>
   </div>

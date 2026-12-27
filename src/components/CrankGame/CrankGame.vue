@@ -17,6 +17,9 @@ import { honeyExtractorPage, loadHoneyExtractor } from '../../rendering/spine/ho
 import { mixClips } from '../../rendering/spine/mix'
 import { crankSound } from '../../audio/sfx'
 import { useLocale } from '../../composables/useLocale'
+import GameBar from '../../ui/GameBar/GameBar.vue'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 /**
  * Окно мини-игры «Медогонка»: сама медогонка крупно — зажми, и её ручка крутится, соты вращаются; пока стрелка
@@ -148,9 +151,9 @@ function close() {
     <section class="crank-game__window" role="dialog" aria-modal="true" :aria-label="t('misc.crank.title')">
       <header class="crank-game__head">
         <h2 class="game-panel__title">{{ t('misc.crank.title') }}</h2>
-        <button class="game-button game-button--close" :aria-label="t('common.close')" @click="close">
-          <i class="game-icon game-icon--close" aria-hidden="true"></i>
-        </button>
+        <GameButton close :aria-label="t('common.close')" @click="close">
+          <GameIcon name="close" />
+        </GameButton>
       </header>
 
       <svg class="crank-game__gauge" viewBox="0 0 200 118" aria-hidden="true">
@@ -218,15 +221,17 @@ function close() {
       <p class="crank-game__reward" :class="{ 'crank-game__reward--live': inZone || done }">
         {{ t('misc.crank.reward', { percent: Math.round(score * 100), seconds: crankBoostSec(score) }) }}
       </p>
-      <div v-if="!done" class="game-bar crank-game__time" role="progressbar" :aria-label="t('misc.crank.timeLeft')">
-        <span class="game-bar__fill" :style="{ width: `${(1 - (crank.time ?? 0) / CRANK_SECONDS) * 100}%` }"></span>
-        <span class="game-bar__text">
-          {{ started ? t('misc.crank.left', { seconds: left }) : t('misc.crank.timer', { seconds: CRANK_SECONDS }) }}
-        </span>
-      </div>
-      <button v-else class="game-button game-button--build game-button--wide" @click="emit('finish', score)">
+      <GameBar
+        :value="1 - (crank.time ?? 0) / CRANK_SECONDS"
+        :text="started ? t('misc.crank.left', { seconds: left }) : t('misc.crank.timer', { seconds: CRANK_SECONDS })"
+        v-if="!done"
+        class="crank-game__time"
+        role="progressbar"
+        :aria-label="t('misc.crank.timeLeft')"
+      ></GameBar>
+      <GameButton build wide v-else @click="emit('finish', score)">
         {{ t('misc.crank.take') }}
-      </button>
+      </GameButton>
     </section>
   </div>
 </template>

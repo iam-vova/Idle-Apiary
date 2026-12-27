@@ -28,6 +28,8 @@ import {
   waxStarted,
   type WaxMold,
 } from '../../services/wax-pour-game'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 /**
  * Окно мини-игры «Отливка воска»: верстак с формой и ковшом — зажми, и льётся расплавленный воск; отпусти у зелёной
@@ -281,9 +283,9 @@ function close() {
     >
       <header class="wax-pour-game__head">
         <h2 class="game-panel__title">{{ t('misc.waxPour.title') }}</h2>
-        <button class="game-button game-button--close" :aria-label="t('common.close')" @click="close">
-          <i class="game-icon game-icon--close" aria-hidden="true"></i>
-        </button>
+        <GameButton close :aria-label="t('common.close')" @click="close">
+          <GameIcon name="close" />
+        </GameButton>
       </header>
 
       <div class="wax-pour-game__steps" :aria-label="t('misc.waxPour.steps')">
@@ -353,7 +355,7 @@ function close() {
         </span>
         <template v-if="reward === 'coins'">
           ·
-          <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+          <GameIcon name="coin" />
           {{ amount }}
         </template>
       </p>
@@ -365,11 +367,7 @@ function close() {
         alt=""
         :style="{ left: `${f.x}px`, top: `${f.y}px`, '--dx': `${f.dx}px`, '--dy': `${f.dy}px` }"
       />
-      <button
-        v-if="done"
-        class="game-button game-button--build game-button--wide wax-pour-game__done"
-        @click="emit('finish', score, prize())"
-      >
+      <GameButton build wide v-if="done" class="wax-pour-game__done" @click="emit('finish', score, prize())">
         {{
           amount <= 0
             ? t('common.close')
@@ -379,7 +377,7 @@ function close() {
                 ? t('misc.waxPour.toStatue')
                 : t('misc.waxPour.store')
         }}
-      </button>
+      </GameButton>
     </section>
   </div>
 </template>

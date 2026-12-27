@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useLocale } from '../../composables/useLocale'
 import { customerName } from '../../view-models/orders'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 const props = defineProps<{
   customer: string
@@ -35,7 +36,7 @@ const status = computed(() =>
     :aria-label="t('orders.tracker.label', { customer: name, phase: phaseText })"
     @click="$emit('open')"
   >
-    <i class="game-icon game-icon--board" aria-hidden="true"></i>
+    <GameIcon name="board" />
     <!-- в строке — только этап: он и нужен игроку; покупатель — в подсказке и в панели доски -->
     <span class="order-tracker__text" :title="name">{{ status }}</span>
     <span v-if="!festival" class="order-tracker__dots" aria-hidden="true">

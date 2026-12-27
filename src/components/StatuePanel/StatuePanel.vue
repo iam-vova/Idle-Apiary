@@ -5,8 +5,11 @@ import type { StatuePartId } from '../../game/model/state'
 import type { StatueView } from '../../view-models/statue-view'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { GOODS_ICONS, PART_ICONS } from '../../services/goods-icons'
-import PanelHead from '../PanelHead/PanelHead.vue'
-import RowButton from '../RowButton/RowButton.vue'
+import PanelHead from '../../ui/PanelHead/PanelHead.vue'
+import RowButton from '../../ui/RowButton/RowButton.vue'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
+import GameBar from '../../ui/GameBar/GameBar.vue'
 
 /**
  * Карточка «Воскового шедевра»: этап, бруски из воскоплавки и детали статуи на выбор (улучшения — в панели
@@ -33,17 +36,13 @@ const { t } = useLocale()
     <div class="game-panel__scroll">
       <template v-if="statue.revealed">
         <p class="game-panel__advice">{{ t('hive.statue.revealed') }}</p>
-        <button class="game-button game-button--primary game-button--wide" @click="$emit('finish')">
+        <GameButton primary wide @click="$emit('finish')">
           {{ t('hive.statue.finish') }}
-        </button>
+        </GameButton>
       </template>
-      <button
-        v-else-if="statue.ready"
-        class="game-button game-button--primary game-button--wide"
-        @click="$emit('reveal')"
-      >
+      <GameButton primary wide v-else-if="statue.ready" @click="$emit('reveal')">
         {{ t('hive.statue.reveal') }}
-      </button>
+      </GameButton>
       <RowButton
         v-else-if="!statue.pedestal"
         :title="t('hive.statue.pedestal')"
@@ -84,16 +83,15 @@ const { t } = useLocale()
           <h3 class="game-panel__label">
             {{ t('hive.statue.parts', { done: String(statue.done), total: String(statue.total) }) }}
           </h3>
-          <span
-            class="game-bar game-bar--thin"
+          <GameBar
+            thin
+            :value="statue.done / statue.total"
             role="progressbar"
             :aria-label="t('hive.statue.partsLabel')"
             :aria-valuenow="statue.done"
             aria-valuemin="0"
             :aria-valuemax="statue.total"
-          >
-            <span class="game-bar__fill" :style="{ width: `${(statue.done / statue.total) * 100}%` }"></span>
-          </span>
+          ></GameBar>
         </div>
         <ul class="statue-panel__parts">
           <li
@@ -127,27 +125,25 @@ const { t } = useLocale()
                     .join(' · ')
                 }}
               </small>
-              <span
+              <GameBar
+                thin
+                :value="part.progress ?? 0"
                 v-if="part.state === 'craft'"
-                class="game-bar game-bar--thin statue-panel__craft"
+                class="statue-panel__craft"
                 aria-hidden="true"
-              >
-                <span class="game-bar__fill" :style="{ width: `${(part.progress ?? 0) * 100}%` }"></span>
-              </span>
+              ></GameBar>
             </span>
-            <button
+            <GameButton
+              primary
+              small
               v-if="part.state === 'ready'"
-              class="game-button game-button--primary game-button--small statue-panel__make"
+              class="statue-panel__make"
               :disabled="!ready"
               @click="$emit('part', part.id)"
             >
               {{ t('hive.statue.make') }}
-            </button>
-            <i
-              v-else-if="part.state === 'done'"
-              class="game-icon game-icon--check statue-panel__check"
-              aria-hidden="true"
-            ></i>
+            </GameButton>
+            <GameIcon name="check" v-else-if="part.state === 'done'" class="statue-panel__check" />
           </li>
         </ul>
       </template>

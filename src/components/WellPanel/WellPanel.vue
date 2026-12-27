@@ -3,10 +3,11 @@ import { BUILDING_HELP } from '../../services/building-help'
 import { computed } from 'vue'
 import { BUILDING_ICONS } from '../../services/building-icons'
 import { CONFIG, wellOf } from '../../game/model/config'
-import PanelHead from '../PanelHead/PanelHead.vue'
-import RowButton from '../RowButton/RowButton.vue'
+import PanelHead from '../../ui/PanelHead/PanelHead.vue'
+import RowButton from '../../ui/RowButton/RowButton.vue'
 import { minutes, wellUpgrade } from '../../view-models/upgrade-offers'
 import { useLocale } from '../../composables/useLocale'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 const props = defineProps<{
   /** Ступень колодца: 1–4 — временный полив, 5 — автополив. */
@@ -58,12 +59,12 @@ const lockedText = computed(() => t('buildings.well.locked', { unlock: props.unl
     <div class="game-panel__scroll">
       <div class="game-panel__chips">
         <div>
-          <i class="game-icon game-icon--stat-water-time" aria-hidden="true"></i>
+          <GameIcon name="stat-water-time" />
           <b>{{ auto ? t('buildings.well.auto') : minutes(duration) }}</b>
           <small>{{ auto ? t('buildings.well.watering') : t('buildings.well.minutesWatering') }}</small>
         </div>
         <div>
-          <i class="game-icon game-icon--stat-water-all" aria-hidden="true"></i>
+          <GameIcon name="stat-water-all" />
           <b>{{ all || auto ? t('buildings.well.bedsAll') : t('buildings.well.bedsOne') }}</b>
           <small>{{ all || auto ? t('buildings.well.bedsAllUnit') : t('buildings.well.bedsOneUnit') }}</small>
         </div>
@@ -78,7 +79,7 @@ const lockedText = computed(() => t('buildings.well.locked', { unlock: props.unl
         :disabled="!ready || next === null || coins < next"
         @click="$emit('upgrade')"
       >
-        <i class="game-icon game-icon--up-water" aria-hidden="true"></i>
+        <GameIcon name="up-water" />
       </RowButton>
     </div>
   </div>

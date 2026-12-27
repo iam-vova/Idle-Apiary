@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { StatChip } from '../../view-models/upgrade-offers'
 import { coins } from '../../view-models/blender-farm'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 // Булевы пропсы Vue без значения по умолчанию превращаются в false: цену показываем, пока её явно не скрыли.
 withDefaults(
   defineProps<{
@@ -26,9 +28,10 @@ withDefaults(
 </script>
 
 <template>
-  <button
-    class="row-button game-button"
-    :class="{ 'row-button--picked': picked, 'game-button--hint': hint, 'row-button--chips': chips?.length }"
+  <GameButton
+    :hint="hint"
+    class="row-button"
+    :class="{ 'row-button--picked': picked, 'row-button--chips': chips?.length }"
   >
     <slot />
     <span class="row-button__text">
@@ -37,7 +40,7 @@ withDefaults(
         <slot name="text">
           <template v-if="chips?.length">
             <span v-for="chip in chips" :key="chip.title" class="row-button__chip">
-              <i class="game-icon" :class="`game-icon--${chip.icon}`" aria-hidden="true"></i>
+              <GameIcon :name="chip.icon" />
               <span class="row-button__chip-name">{{ chip.name }}</span>
               <span class="row-button__chip-value">
                 {{ chip.from }} →
@@ -53,14 +56,14 @@ withDefaults(
       <em v-if="warning">{{ warning }}</em>
     </span>
     <span v-if="showPrice !== false" class="row-button__price">
-      <i v-if="locked" class="game-icon game-icon--lock" aria-hidden="true"></i>
+      <GameIcon name="lock" v-if="locked" />
       <template v-else-if="price !== null">
-        <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+        <GameIcon name="coin" />
         {{ coins(price) }}
       </template>
-      <i v-else class="game-icon game-icon--check" aria-hidden="true"></i>
+      <GameIcon name="check" v-else />
     </span>
-  </button>
+  </GameButton>
 </template>
 
 <style lang="scss" src="./styles/component.scss"></style>

@@ -6,10 +6,12 @@ import { useLocale } from '../../composables/useLocale'
 import { coins as formatCoins } from '../../view-models/blender-farm'
 import type { BuildOption } from '../../services/blender-build'
 import type { TutorialHint } from '../../view-models/blender-hint'
-import RowButton from '../RowButton/RowButton.vue'
+import RowButton from '../../ui/RowButton/RowButton.vue'
 import UpgradeList from '../UpgradeList/UpgradeList.vue'
 import { BUILDING_ICONS, type BuildingIcon } from '../../services/building-icons'
 import { type UpgradeAction, type UpgradeCard } from '../../view-models/upgrade-offers'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 const props = defineProps<{
   options: BuildOption[]
@@ -122,7 +124,7 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
           @click="$emit('pick', option.kind)"
         >
           <img v-if="modelIcon(option)" :src="modelIcon(option)" alt="" />
-          <i v-else class="game-icon game-icon--flower" :class="SEEDS[option.icon]" aria-hidden="true"></i>
+          <GameIcon name="flower" v-else :class="SEEDS[option.icon]" />
         </RowButton>
 
         <!-- три состояния: доступно; не хватает монет — кнопка серая; не открыто — пунктир, блёклая картинка и отметка -->
@@ -159,31 +161,27 @@ const SEEDS: Partial<Record<BuildOption['icon'], string>> = {
 
         <template v-if="choice">
           <p class="game-panel__text">{{ t('buildings.buildPanel.placeHint') }}</p>
-          <button
-            class="game-button game-button--build game-button--wide"
-            :disabled="!ready || choice.price === null || coins < price"
-            @click="$emit('confirm')"
-          >
+          <GameButton build wide :disabled="!ready || choice.price === null || coins < price" @click="$emit('confirm')">
             {{ t('buildings.buildPanel.build', { price: formatCoins(price) }) }}
-            <i class="game-icon game-icon--coin" aria-hidden="true"></i>
-          </button>
+            <GameIcon name="coin" />
+          </GameButton>
         </template>
         <div v-else-if="allBuilt" class="game-panel__empty">
-          <span class="game-panel__empty-badge"><i class="game-icon game-icon--star" aria-hidden="true"></i></span>
+          <span class="game-panel__empty-badge"><GameIcon name="star" /></span>
           <b v-if="noChapters">{{ t('buildings.buildPanel.allBuilt') }}</b>
           <template v-else>
             <b>{{ t('buildings.buildPanel.chapterBuilt') }}</b>
             <p>{{ t('buildings.buildPanel.chapterNext') }}</p>
-            <button class="game-button game-button--plain" @click="$emit('goals')">
+            <GameButton plain @click="$emit('goals')">
               {{ t('buildings.buildPanel.goals') }}
-            </button>
+            </GameButton>
           </template>
         </div>
       </template>
     </div>
-    <button v-if="choice" class="game-button game-button--plain" @click="$emit('close')">
+    <GameButton plain v-if="choice" @click="$emit('close')">
       {{ t('common.cancel') }}
-    </button>
+    </GameButton>
   </div>
 </template>
 

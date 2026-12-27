@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { useLocale } from '../../composables/useLocale'
+import GameBar from '../../ui/GameBar/GameBar.vue'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 defineProps<{
   /** Номер задания с единицы. */
@@ -36,22 +39,21 @@ const { t } = useLocale()
       {{ done ? t('hud.questCard.done') : (ribbon ?? t('hud.questCard.ribbon', { number: String(number) })) }}
     </span>
     <button class="quest-card__close" :aria-label="t('hud.questCard.hide')" @click.stop="$emit('hide')">
-      <i class="game-icon game-icon--close" aria-hidden="true"></i>
+      <GameIcon name="close" />
     </button>
     <img v-if="icon" class="quest-card__icon" :src="icon" alt="" />
     <h2 class="quest-card__title">{{ title }}</h2>
     <div class="quest-card__row">
-      <div
-        class="game-bar"
+      <GameBar
+        :value="progress / target"
         role="progressbar"
         :aria-label="t('hud.questCard.progress')"
         :aria-valuenow="progress"
         :aria-valuemax="target"
         aria-valuemin="0"
       >
-        <span class="game-bar__fill" :style="{ width: `${(progress / target) * 100}%` }"></span>
-        <span class="game-bar__text">{{ text }} · {{ progress }}/{{ target }}</span>
-      </div>
+        <template #text>{{ text }} · {{ progress }}/{{ target }}</template>
+      </GameBar>
       <p class="quest-card__task">{{ text }}</p>
       <span class="quest-card__count">{{ progress }}/{{ target }}</span>
       <span
@@ -59,19 +61,19 @@ const { t } = useLocale()
         class="quest-card__reward"
         :aria-label="t('hud.questCard.reward', { reward: String(reward) })"
       >
-        <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+        <GameIcon name="coin" />
         +{{ reward }}
       </span>
-      <button
+      <GameButton
+        go
         v-if="!done"
-        class="game-button game-button--go"
         :disabled="!ready"
         :aria-label="actionText"
         :title="actionText"
         @click.stop="$emit('go')"
       >
-        <i class="game-icon game-icon--arrow" aria-hidden="true"></i>
-      </button>
+        <GameIcon name="arrow" />
+      </GameButton>
     </div>
     <ol
       v-if="steps && steps.length > 1"

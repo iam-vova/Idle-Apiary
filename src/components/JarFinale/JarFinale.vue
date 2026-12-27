@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useLocale } from '../../composables/useLocale'
 import statueArt from '../../assets/finale/statue.webp'
 import jarArt from '../../assets/finale/jar.webp'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 /**
  * Итог истории «Большая банка» или «Восковой шедевр» — в одном стиле с финалом фестиваля:
@@ -59,23 +61,23 @@ onMounted(() => dialog.value?.focus())
       <p class="jar-finale__done">{{ t('orders.jarFinale.done', { name }) }}</p>
       <dl class="jar-finale__tiles">
         <div>
-          <i class="game-icon game-icon--clock" aria-hidden="true"></i>
+          <GameIcon name="clock" />
           <dd>{{ time }}</dd>
           <dt>{{ t('misc.festival.stats.time') }}</dt>
         </div>
         <div :class="{ 'jar-finale__tile--record': record }">
-          <i class="game-icon game-icon--trophy" aria-hidden="true"></i>
+          <GameIcon name="trophy" />
           <dd>{{ best }}</dd>
           <dt>{{ record ? t('orders.jarFinale.record') : t('orders.jarFinale.bestLabel') }}</dt>
         </div>
       </dl>
       <footer class="jar-finale__actions">
-        <button class="game-button game-button--build game-button--wide" @click="$emit('stories')">
+        <GameButton build wide @click="$emit('stories')">
           {{ allDone ? t('orders.jarFinale.toStories') : t('misc.festival.otherStories') }}
-        </button>
-        <button class="game-button game-button--plain game-button--wide" @click="$emit('close')">
+        </GameButton>
+        <GameButton plain wide @click="$emit('close')">
           {{ t('misc.festival.back') }}
-        </button>
+        </GameButton>
       </footer>
     </section>
   </div>

@@ -164,6 +164,9 @@ import QuestCard from '../QuestCard/QuestCard.vue'
 import FestivalHoney from '../FestivalHoney/FestivalHoney.vue'
 import { festivalStepTitle } from '../../view-models/festival-steps'
 import { questIcon } from '../../services/quest-icons'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GamePanel from '../../ui/GamePanel/GamePanel.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 type Scene = Awaited<ReturnType<typeof createBlenderScene>>
 type Point = { x: number; y: number }
@@ -2352,26 +2355,26 @@ onBeforeUnmount(() => {
         :class="{ 'blender-pilot__plate--pulse': coinPulse }"
         :aria-label="t('hud.pilot.coins', { coins: String(farm.balance) })"
       >
-        <i class="game-icon game-icon--coin" aria-hidden="true"></i>
+        <GameIcon name="coin" />
         {{ coins(Math.max(0, farm.balance - coinsInFlight)) }}
       </span>
       <!-- Глава — рядом с монетами: прогресс читается вместе с ресурсами, справа остаются только служебные кнопки. -->
-      <button
+      <GameButton
         v-if="!JAR && journey.label"
-        class="game-button game-button--pill"
-        :class="{ 'game-button--ready': claimable > 0 }"
+        pill
+        :ready="claimable > 0"
+        :badge="claimable"
         :aria-label="claimable ? t('hud.pilot.journeyClaim', { n: String(claimable) }) : t('hud.pilot.journey')"
         @click="toggleJourney"
       >
-        <i class="game-icon game-icon--star" aria-hidden="true"></i>
+        <GameIcon name="star" />
         <span class="blender-pilot__journey-label">{{ journey.label }}</span>
-        <span v-if="claimable" class="game-button__badge" aria-hidden="true">{{ claimable }}</span>
-      </button>
+      </GameButton>
     </div>
     <!-- справа сверху — временные эффекты и настройки; слева — экономика, глава и заказ -->
     <GameTools :book-new="bookNew" @book="openBook()" @settings="settings = true" @cheats="cheatsOpen = !cheatsOpen">
       <span v-if="boost" class="blender-pilot__boost" :aria-label="t('hud.pilot.boostAria', { sec: String(boost) })">
-        <i class="game-icon game-icon--jar" aria-hidden="true"></i>
+        <GameIcon name="jar" />
         {{ t('hud.pilot.boostText', { time: formatDuration(boost) }) }}
       </span>
     </GameTools>
@@ -2488,10 +2491,11 @@ onBeforeUnmount(() => {
     >
       +{{ gain.amount }}
     </span>
-    <i
+    <GameIcon
+      name="coin"
       v-for="coin in coinFlights"
       :key="coin.id"
-      class="game-icon game-icon--coin blender-pilot__coin"
+      class="blender-pilot__coin"
       :style="{
         left: `${coin.x}px`,
         top: `${coin.y}px`,
@@ -2499,9 +2503,8 @@ onBeforeUnmount(() => {
         '--dy': `${coin.dy}px`,
         animationDelay: `${coin.delay}ms`,
       }"
-      aria-hidden="true"
       @animationend="land(coin.id)"
-    ></i>
+    />
     <span
       v-for="gain in honeyGains"
       :key="gain.id"
@@ -2511,10 +2514,11 @@ onBeforeUnmount(() => {
     >
       +{{ gain.amount }}
     </span>
-    <i
+    <GameIcon
+      name="jar"
       v-for="jar in honeyFlights"
       :key="jar.id"
-      class="game-icon game-icon--jar blender-pilot__coin"
+      class="blender-pilot__coin"
       :style="{
         left: `${jar.x}px`,
         top: `${jar.y}px`,
@@ -2522,13 +2526,13 @@ onBeforeUnmount(() => {
         '--dy': `${jar.dy}px`,
         animationDelay: `${jar.delay}ms`,
       }"
-      aria-hidden="true"
       @animationend="landHoney(jar.id)"
-    ></i>
-    <i
+    />
+    <GameIcon
+      name="jar"
       v-for="drop in jarFlights"
       :key="drop.id"
-      class="game-icon game-icon--jar blender-pilot__coin"
+      class="blender-pilot__coin"
       :style="{
         left: `${drop.x}px`,
         top: `${drop.y}px`,
@@ -2536,9 +2540,8 @@ onBeforeUnmount(() => {
         '--dy': `${drop.dy}px`,
         animationDelay: `${drop.delay}ms`,
       }"
-      aria-hidden="true"
       @animationend="landJar(drop.id)"
-    ></i>
+    />
     <p
       v-if="buyerLine"
       :key="buyerLine.id"
@@ -2559,14 +2562,15 @@ onBeforeUnmount(() => {
 
     <div class="blender-pilot__dock">
       <template v-if="ready">
-        <button
-          class="game-button game-button--round blender-pilot__whole"
+        <GameButton
+          round
+          class="blender-pilot__whole"
           :aria-label="t('hud.pilot.wholeMap')"
           :title="t('hud.pilot.wholeMap')"
           @click="scene?.resetCamera()"
         >
-          <i class="game-icon game-icon--zoom-out" aria-hidden="true"></i>
-        </button>
+          <GameIcon name="zoom-out" />
+        </GameButton>
       </template>
     </div>
     <p v-if="saveWarning(saveStatus)" class="blender-pilot__save" role="status">
@@ -2575,8 +2579,9 @@ onBeforeUnmount(() => {
 
     <!-- Правый сайдбар: карточка магазина (кнопки и сам магазин) и под ней — отдельная карточка выбранного объекта. -->
     <div class="blender-pilot__sidebar">
-      <div
-        class="blender-pilot__shop game-panel"
+      <GamePanel
+        tag="div"
+        class="blender-pilot__shop"
         :class="{ 'blender-pilot__shop--open': shopOpen, 'blender-pilot__shop--behind': objectOpen }"
       >
         <ShopBar
@@ -2612,8 +2617,8 @@ onBeforeUnmount(() => {
             {{ t('hud.pilot.reserved', { coins: String(trade.reservedCoins) }) }}
           </p>
         </section>
-      </div>
-      <aside v-if="objectOpen" class="blender-pilot__panel game-panel" :aria-label="t('hud.pilot.selected')">
+      </GamePanel>
+      <GamePanel tag="aside" v-if="objectOpen" class="blender-pilot__panel" :aria-label="t('hud.pilot.selected')">
         <MelterPanel
           v-if="statueMelter && selected?.kind === 'extractor'"
           :melter="statueMelter"
@@ -2721,7 +2726,7 @@ onBeforeUnmount(() => {
         <p v-if="trade.reservedCoins" class="game-panel__text">
           {{ t('hud.pilot.reserved', { coins: String(trade.reservedCoins) }) }}
         </p>
-      </aside>
+      </GamePanel>
     </div>
 
     <JourneyModal

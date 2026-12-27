@@ -26,6 +26,8 @@ export type Cheat =
   | 'wipe'
 
 import { useLocale } from '../../composables/useLocale'
+import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 defineEmits<{ cheat: [kind: Cheat]; close: [] }>()
 const speed = defineModel<number>('speed', { required: true })
@@ -39,79 +41,73 @@ const { t } = useLocale()
   <div class="cheat-panel" role="dialog" :aria-label="t('misc.cheats.title')">
     <header class="cheat-panel__head">
       <h3 class="game-panel__label">{{ t('misc.cheats.heading') }}</h3>
-      <button class="game-button game-button--close" :aria-label="t('common.close')" @click="$emit('close')">
-        <i class="game-icon game-icon--close" aria-hidden="true"></i>
-      </button>
+      <GameButton close :aria-label="t('common.close')" @click="$emit('close')">
+        <GameIcon name="close" />
+      </GameButton>
     </header>
     <div class="cheat-panel__row">
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'coins100')">
+      <GameButton plain @click="$emit('cheat', 'coins100')">
         {{ t('misc.cheats.coins100') }}
-      </button>
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'coins1000')">
+      </GameButton>
+      <GameButton plain @click="$emit('cheat', 'coins1000')">
         {{ t('misc.cheats.coins1000') }}
-      </button>
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'honey')">
+      </GameButton>
+      <GameButton plain @click="$emit('cheat', 'honey')">
         {{ t('misc.cheats.honey') }}
-      </button>
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'water')">
+      </GameButton>
+      <GameButton plain @click="$emit('cheat', 'water')">
         {{ t('misc.cheats.water') }}
-      </button>
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'chapter')">
+      </GameButton>
+      <GameButton plain @click="$emit('cheat', 'chapter')">
         {{ t('misc.cheats.chapter') }}
-      </button>
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'cat')">{{ t('misc.cheats.cat') }}</button>
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'swarm')">
+      </GameButton>
+      <GameButton plain @click="$emit('cheat', 'cat')">{{ t('misc.cheats.cat') }}</GameButton>
+      <GameButton plain @click="$emit('cheat', 'swarm')">
         {{ t('misc.cheats.swarm') }}
-      </button>
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'comb')">
+      </GameButton>
+      <GameButton plain @click="$emit('cheat', 'comb')">
         {{ t('misc.cheats.comb') }}
-      </button>
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'golden')">
+      </GameButton>
+      <GameButton plain @click="$emit('cheat', 'golden')">
         {{ t('misc.cheats.golden') }}
-      </button>
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'crank')">
+      </GameButton>
+      <GameButton plain @click="$emit('cheat', 'crank')">
         {{ t('misc.cheats.crank') }}
-      </button>
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'wax')">{{ t('misc.cheats.wax') }}</button>
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'buyer')">
+      </GameButton>
+      <GameButton plain @click="$emit('cheat', 'wax')">{{ t('misc.cheats.wax') }}</GameButton>
+      <GameButton plain @click="$emit('cheat', 'buyer')">
         {{ t('misc.cheats.buyer') }}
-      </button>
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'nearEnd')">
+      </GameButton>
+      <GameButton plain @click="$emit('cheat', 'nearEnd')">
         {{ t('misc.cheats.nearEnd') }}
-      </button>
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'partyIntro')">
+      </GameButton>
+      <GameButton plain @click="$emit('cheat', 'partyIntro')">
         {{ t('misc.cheats.partyIntro') }}
-      </button>
-      <button class="game-button game-button--plain" @click="$emit('cheat', 'party')">
+      </GameButton>
+      <GameButton plain @click="$emit('cheat', 'party')">
         {{ t('misc.cheats.party') }}
-      </button>
-      <button class="game-button game-button--plain game-button--danger" @click="$emit('cheat', 'wipe')">
+      </GameButton>
+      <GameButton plain danger @click="$emit('cheat', 'wipe')">
         {{ t('misc.cheats.wipe') }}
-      </button>
+      </GameButton>
     </div>
     <div class="cheat-panel__row" role="group" :aria-label="t('misc.cheats.startGroup')">
       <span class="cheat-panel__caption">{{ t('misc.cheats.start') }}</span>
-      <button
+      <GameButton
+        plain
         v-for="n in STARTS"
         :key="n"
-        class="game-button game-button--plain"
         :title="t('misc.cheats.startHint', { n })"
         @click="$emit('cheat', `chapter${n}`)"
       >
         {{ n }}
-      </button>
+      </GameButton>
     </div>
     <div class="cheat-panel__row" role="group" :aria-label="t('misc.cheats.speedGroup')">
       <span class="cheat-panel__caption">{{ t('misc.cheats.speed') }}</span>
-      <button
-        v-for="value in SPEEDS"
-        :key="value"
-        class="game-button game-button--plain"
-        :aria-pressed="speed === value"
-        @click="speed = value"
-      >
+      <GameButton plain v-for="value in SPEEDS" :key="value" :aria-pressed="speed === value" @click="speed = value">
         ×{{ value }}
-      </button>
+      </GameButton>
     </div>
   </div>
 </template>
