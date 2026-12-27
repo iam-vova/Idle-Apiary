@@ -29,6 +29,12 @@
       width: 26px;
       height: 26px;
     }
+    // длинная подпись («Améliorations») не вылезает за рамку: сначала ужимаются отступы, в крайнем случае — многоточие
+    .shop-bar__label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .game-button__badge {
       right: -8px;
       top: -10px;
@@ -81,8 +87,8 @@
     gap: 6px;
     &__button {
       height: 40px;
-      padding: 0 10px;
-      gap: 6px;
+      padding: 0 4px;
+      gap: 4px;
       font-size: 14px;
       border-width: 2px;
       border-radius: 12px;

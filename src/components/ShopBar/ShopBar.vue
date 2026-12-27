@@ -39,7 +39,7 @@ const { t } = useLocale()
       @click="$emit('open', 'build')"
     >
       <GameIcon name="shop" />
-      {{ t('hud.shopBar.builds') }}
+      <span class="shop-bar__label">{{ t('hud.shopBar.builds') }}</span>
     </GameButton>
     <GameButton
       v-if="upgrades !== null"
@@ -53,7 +53,7 @@ const { t } = useLocale()
       @click="$emit('open', 'upgrades')"
     >
       <GameIcon name="box" />
-      {{ t('hud.shopBar.upgrades') }}
+      <span class="shop-bar__label">{{ t('hud.shopBar.upgrades') }}</span>
     </GameButton>
   </nav>
 </template>

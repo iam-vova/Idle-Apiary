@@ -28,6 +28,13 @@ defineEmits<{ harvest: [hiveId: number]; water: [bedId: number]; board: []; buil
 const { t } = useLocale()
 
 const at = (point: Point) => ({ left: `${point.x}px`, top: `${point.y}px` })
+/**
+ * Кнопка «Построить» — на 190 px выше места, но не выше нижнего края верхней строки (монеты, глава): на низком
+ * экране (телефон в альбомной ориентации) иначе её закрывала кнопка главы и касание открывало путь по главам.
+ */
+const SITE_LIFT = 190,
+  HUD_BOTTOM = 68
+const siteAt = (point: Point) => ({ left: `${point.x}px`, top: `max(${point.y - SITE_LIFT}px, ${HUD_BOTTOM}px)` })
 // Лейка рядом с мёдом соседнего улья сдвигается вбок, чтобы пузырьки не наползали и полив не попадал по мёду.
 const waterAt = (point: Point) => {
   const near = props.honey.find((b) => Math.abs(b.point.x - point.x) < 110 && Math.abs(b.point.y - point.y) < 56)
@@ -91,7 +98,7 @@ const pointerHigh = computed(() => {
       :hint="hint === 'site'"
       v-if="site"
       class="map-markers__site"
-      :style="at(site.point)"
+      :style="siteAt(site.point)"
       :disabled="!site.affordable"
       :aria-label="t('hud.mapMarkers.buildAria', { name: site.name, price: String(site.price) })"
       @click="$emit('build')"

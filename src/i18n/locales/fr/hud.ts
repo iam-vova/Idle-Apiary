@@ -14,7 +14,7 @@ export const hud: Messages['hud'] = {
     aria: 'Boutique',
     builds: 'Construire',
     buildsBadge: 'À construire\u00a0: {n}',
-    upgrades: 'Améliorations',
+    upgrades: 'Améliorer',
     upgradesBadge: 'À améliorer\u00a0: {n}',
   },
   gameTools: {

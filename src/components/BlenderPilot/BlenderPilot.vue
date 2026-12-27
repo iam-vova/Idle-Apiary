@@ -1344,7 +1344,17 @@ function awayTick() {
   awayChecked = true
   checkAway(awayAtLoad)
 }
+let pendingNotice = '',
+  setupDone = false
+onMounted(() => (setupDone = true))
 function say(text: string) {
+  // под окном сообщение не видно (и закрывало бы его кнопки) — покажем, когда окно закроют
+  if (setupDone && overlayOpen.value) {
+    pendingNotice = text
+    notice.value = ''
+    return
+  }
+  pendingNotice = ''
   notice.value = text
   clearTimeout(noticeTimer)
   noticeTimer = setTimeout(() => (notice.value = ''), 4000)
@@ -1889,7 +1899,7 @@ function checkAchievements() {
 }
 /** Плашки по одной: каждая со звуком, держится 4 с. */
 function showNextAchievement() {
-  if (!achievementToasts.value.length) return
+  if (!achievementToasts.value.length || (setupDone && overlayOpen.value)) return
   sfx.achievement()
   clearTimeout(achievementTimer)
   achievementTimer = setTimeout(() => {
@@ -1897,6 +1907,29 @@ function showNextAchievement() {
     showNextAchievement()
   }, 4000)
 }
+/**
+ * Открыто окно поверх карты. Плашки наград и сообщения ждут его закрытия: иначе плашка закрывала ползунки
+ * настроек, а касание сквозь неё попадало в кнопки окна (смена языка).
+ */
+const overlayOpen = computed(
+  () =>
+    settings.value ||
+    scenarioMenu.value ||
+    questLog.value ||
+    bookOpen.value ||
+    achievementsOpen.value ||
+    finale.value ||
+    !!jarFinale.value ||
+    !!intro.value ||
+    !!away.value,
+)
+watch(overlayOpen, (open) => {
+  if (open) clearTimeout(achievementTimer)
+  else {
+    showNextAchievement()
+    if (pendingNotice) say(pendingNotice)
+  }
+})
 /** Действия «Воскового шедевра»: постамент, воскоплавка, деталь, снятие покрывала. */
 function statueAct(result: commands.CommandResult, sound: () => void = sfx.build) {
   if (!result.ok) {
@@ -2793,7 +2826,11 @@ onBeforeUnmount(() => {
       @start="closeIntro()"
       @skip="closeIntro(true)"
     />
-    <AchievementToast v-if="achievementToasts[0]" :key="achievementToasts[0].id" :achievement="achievementToasts[0]" />
+    <AchievementToast
+      v-if="achievementToasts[0] && !overlayOpen"
+      :key="achievementToasts[0].id"
+      :achievement="achievementToasts[0]"
+    />
     <!-- поверх меню историй не показываем: монеты уже начислены, окно ждёт, пока откроют пасеку -->
     <AwayReport v-if="away && !scenarioMenu" v-bind="away" @close="away = null" />
     <BeeBook

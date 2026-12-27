@@ -407,6 +407,16 @@
     transform: translateX(-50%);
     width: 436px;
   }
+  button.bee-book__apply {
+    position: relative;
+  }
+  // книга масштабируется под экран: на телефоне в альбомной ориентации кнопка ~19 px — касание ловит и поле вокруг
+  button.bee-book__herbarium-prize::after,
+  button.bee-book__apply::before {
+    position: absolute;
+    inset: -30px -12px;
+    content: '';
+  }
   button.bee-book__herbarium-prize,
   button.bee-book__apply {
     height: 62px;
