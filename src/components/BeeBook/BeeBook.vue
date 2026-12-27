@@ -137,13 +137,13 @@ type Steps =
   | { kind: 'rewards' }
   | { kind: 'progress'; now: number; goal: number }
   | { kind: 'record'; time: string }
-  | { kind: 'wreath'; earned: boolean }
+  | { kind: 'wreath' }
 interface Page {
   title: string
   hero: {
     art?: string
     src?: string
-    still?: boolean
+    lockedAward?: boolean
     glint?: boolean
     flower?: boolean
     unknown?: boolean
@@ -155,7 +155,7 @@ interface Page {
   meta?: string
   text: string
   steps?: Steps
-  status: { icon: string; text: string; ochre?: boolean }
+  status: { icon?: string; text: string; ochre?: boolean }
 }
 
 const collection = ref(props.collection)
@@ -388,20 +388,23 @@ function awardPage(i: number): Page {
   const best = earned && RECORD_OF[a.id] ? records[RECORD_OF[a.id]!]?.bestMs : undefined
   return {
     title: a.title,
-    // полученное — живой значок; закрытое — тихий значок в рамке (статуя — под покрывалом, тоже живая)
-    hero:
-      rig && hasAwardRig(rig)
-        ? { src: achievementIcon(a, earned), award: rig, glint: earned }
-        : { src: achievementIcon(a, earned), still: true, glint: earned },
+    hero: {
+      src: achievementIcon(a, earned),
+      award: rig && hasAwardRig(rig) ? rig : undefined,
+      lockedAward: !earned,
+      glint: earned,
+    },
     text: `${a.text}.`,
     steps: p
       ? { kind: 'progress', now: p.now, goal: p.goal }
       : best !== undefined
         ? { kind: 'record', time: formatPlayTime(best) }
-        : { kind: 'wreath', earned },
+        : earned
+          ? { kind: 'wreath' }
+          : undefined,
     status: earned
       ? { icon: 'book-check', text: t('misc.book.received') }
-      : { icon: 'lock', text: t('misc.book.locked'), ochre: true },
+      : { text: t('misc.book.locked'), ochre: true },
   }
 }
 const page = computed<Page>(() => {
@@ -759,7 +762,7 @@ onBeforeUnmount(() => {
         <div
           class="bee-book__figure"
           :class="{
-            'bee-book__figure--still': page.hero.still,
+            'bee-book__figure--locked-award': page.hero.lockedAward,
             'bee-book__figure--unknown': page.hero.unknown,
             'bee-book__figure--flower': page.hero.flower,
           }"
@@ -795,6 +798,7 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <Art v-if="page.hero.unknown" id="lock" extra="bee-book__biglock" />
+          <Art v-if="page.hero.lockedAward" id="lock" extra="bee-book__award-lock" />
         </div>
         <div class="bee-book__copy">
           <b v-if="page.meta">{{ page.meta }}</b>
@@ -856,7 +860,7 @@ onBeforeUnmount(() => {
           <svg class="bee-book__sprig bee-book__sprig--flipped" viewBox="0 0 90 48" aria-hidden="true">
             <use href="#bee-book-sprig" />
           </svg>
-          <Art :id="page.steps.earned ? 'trophy' : 'lock'" />
+          <Art id="trophy" />
           <svg class="bee-book__sprig" viewBox="0 0 90 48" aria-hidden="true"><use href="#bee-book-sprig" /></svg>
         </div>
 
@@ -885,9 +889,27 @@ onBeforeUnmount(() => {
             </button>
           </div>
         </div>
-        <div v-else class="bee-book__status" :class="{ 'bee-book__status--ochre': page.status.ochre }">
-          <Art :id="page.status.icon" />
+        <div
+          v-else
+          class="bee-book__status"
+          :class="{
+            'bee-book__status--ochre': page.status.ochre,
+            'bee-book__status--standalone': page.hero.lockedAward && !page.steps,
+          }"
+        >
+          <Art v-if="page.status.icon" :id="page.status.icon" />
+          <svg
+            v-if="page.hero.lockedAward"
+            class="bee-book__sprig bee-book__sprig--flipped"
+            viewBox="0 0 90 48"
+            aria-hidden="true"
+          >
+            <use href="#bee-book-sprig" />
+          </svg>
           <span>{{ page.status.text }}</span>
+          <svg v-if="page.hero.lockedAward" class="bee-book__sprig" viewBox="0 0 90 48" aria-hidden="true">
+            <use href="#bee-book-sprig" />
+          </svg>
         </div>
       </section>
     </div>
