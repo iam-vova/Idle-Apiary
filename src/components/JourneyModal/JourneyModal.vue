@@ -127,7 +127,7 @@ useFocusTrap(dialogEl)
                     :class="{ 'is-done': quest.done, 'is-current': quest.current, 'is-ready': quest.unpaid }"
                   >
                     <span><GameIcon name="check" v-if="quest.done" /></span>
-                    {{ label(quest) }}
+                    <em class="journey-modal__task">{{ label(quest) }}</em>
                     <b v-if="!quest.done || quest.unpaid">
                       <GameIcon name="coin" />
                       +{{ quest.reward }}

@@ -218,6 +218,9 @@
     overscroll-behavior: contain;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    // строка по высоте текста: в невысоком списке ряды не сжимаются, длинная цель не вылезает из плашки — список
+    // прокручивается
+    grid-auto-rows: max-content;
     gap: 8px;
     padding: 6px 8px 10px;
     li {
@@ -233,7 +236,7 @@
       border: 2px solid #d3b27c;
       border-radius: 12px;
     }
-    span {
+    span:where(:not(.game-icon)) {
       display: grid;
       place-items: center;
       width: 24px;
@@ -247,6 +250,14 @@
         height: 12px;
       }
     }
+    // текст цели сжимается и переносится (длинное слово — по слогам), награда справа всегда видна
+    .journey-modal__task {
+      flex: 1;
+      min-width: 0;
+      font-style: normal;
+      hyphens: auto;
+      overflow-wrap: break-word;
+    }
     b {
       display: inline-flex;
       flex: none;
@@ -259,7 +270,7 @@
         height: 18px;
       }
     }
-    .is-done span {
+    .is-done span:where(:not(.game-icon)) {
       background: #6f9a45;
       border: 2px solid #2f4a1c;
     }
@@ -267,7 +278,7 @@
       font-weight: 800;
       background: #ffe9ac;
       border-color: #5a3a1e;
-      span {
+      span:where(:not(.game-icon)) {
         border-color: #5a3a1e;
       }
     }
@@ -275,7 +286,7 @@
       font-weight: 800;
       background: #e3f0cf;
       border-color: #2f4a1c;
-      span {
+      span:where(:not(.game-icon)) {
         background: #6f9a45;
         border: 2px solid #2f4a1c;
       }

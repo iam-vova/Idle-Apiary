@@ -138,7 +138,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 2px 13px;
-    span {
+    span:where(:not(.game-icon)) {
       display: inline-flex;
       align-items: center;
       gap: 2px;

@@ -149,7 +149,7 @@
       white-space: nowrap;
       color: #6b5a44;
     }
-    span {
+    span:where(:not(.game-icon)) {
       display: grid;
       flex: none;
       place-items: center;
@@ -168,7 +168,7 @@
     .is-current {
       font-weight: 800;
       color: #4a2f17;
-      span {
+      span:where(:not(.game-icon)) {
         background: #f6b93b;
         border-color: #5a3a1e;
       }
@@ -178,7 +178,7 @@
       font-style: normal;
       text-overflow: ellipsis;
     }
-    .is-done span {
+    .is-done span:where(:not(.game-icon)) {
       background: #6f9a45;
       border-color: #2f4a1c;
     }

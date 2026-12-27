@@ -173,6 +173,21 @@ function search() {
       else if (!target.matches('.map-markers__pointer')) side = 'below'
     }
   }
+  // слева от кнопки в узком сайдбаре облачко ложилось на карточку задания и закрывало её текст (телефон в альбомной
+  // ориентации, «Постройки») — тогда под кнопку
+  if (compact && side === 'left' && inSidebar && !narrow) {
+    const card = props.root.querySelector<HTMLElement>('.blender-pilot__goals')?.getBoundingClientRect()
+    const right = sidebarLeft(target, base),
+      mid = y + r.height / 2
+    if (
+      card &&
+      card.width > 0 &&
+      card.right - base.left > right - 2 * half &&
+      card.bottom - base.top > mid - 30 &&
+      card.top - base.top < mid + 30
+    )
+      side = 'below'
+  }
   const next: Box = {
     x: Math.round(x - pad),
     y: Math.round(y - pad),

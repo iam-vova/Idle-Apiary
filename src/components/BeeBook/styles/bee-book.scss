@@ -543,7 +543,7 @@
         flex: 1;
         border-top: 2px dashed #b981454d;
       }
-      span {
+      span:where(:not(.game-icon)) {
         font-size: 22px;
         color: var(--green);
         font-weight: 900;
@@ -949,7 +949,7 @@
     background: #eac790;
     overflow: hidden;
     box-shadow: inset 0 3px 5px #90491847;
-    span {
+    span:where(:not(.game-icon)) {
       display: block;
       height: 100%;
       background: linear-gradient(#ffe882, #ffbd20 52%, #ea8b0e);

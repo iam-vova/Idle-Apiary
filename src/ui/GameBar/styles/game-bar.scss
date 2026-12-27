@@ -28,6 +28,12 @@
     color: #4a2f17;
     white-space: nowrap;
   }
+  // подпись не влезает в узкую полосу — многоточие справа, а не срез с обеих сторон
+  &__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   // Тонкая полоса хода без подписи (отливка, лепка).
   &--thin {
     flex: none;

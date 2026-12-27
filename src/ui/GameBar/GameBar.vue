@@ -24,7 +24,9 @@ defineProps<{
   >
     <span class="game-bar__fill" :style="{ width: `${Math.min(1, Math.max(0, value)) * 100}%` }"></span>
     <span v-if="text || $slots.text" class="game-bar__text">
-      <slot name="text">{{ text }}</slot>
+      <span class="game-bar__label">
+        <slot name="text">{{ text }}</slot>
+      </span>
     </span>
     <slot />
   </div>

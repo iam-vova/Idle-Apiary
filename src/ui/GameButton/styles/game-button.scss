@@ -78,7 +78,7 @@
   &--wide {
     width: 100%;
   }
-  &--primary span {
+  &--primary span:where(:not(.game-icon)) {
     display: inline-flex;
     align-items: center;
     gap: 4px;
