@@ -161,6 +161,7 @@ export const orders: Messages['orders'] = {
   achievementGroups: {
     farm: 'Sítio',
     stories: 'Histórias de mel',
+    glade: 'Clareira florida',
     cat: 'Visitas do apiário',
     fun: 'Só por diversão',
   },
@@ -178,6 +179,14 @@ export const orders: Messages['orders'] = {
     statueDone: { title: 'Mestre da cera', text: 'Revele a estátua de cera' },
     jarSprint: { title: 'Corrida do mel', text: 'Conclua “O Grande Pote” em menos de 50 minutos' },
     allStories: { title: 'Final feliz', text: 'Conclua as três histórias de mel' },
+    gladeFirst: { title: 'A peônia chama', text: 'Invoque sua primeira abelha na Clareira florida' },
+    gladeNeighbors: {
+      title: 'Boas vizinhas',
+      text: 'Aloje uma abelha especial em cada uma de três colmeias do mesmo apiário',
+    },
+    gladeMaster: { title: 'Em plena forma', text: 'Leve uma abelha da clareira ao nível 5' },
+    gladeLegends: { title: 'Âmbar e luar', text: 'Obtenha a Rainha de âmbar e a Abelha lunar' },
+    gladeAlbum: { title: 'As sete juntas', text: 'Colecione os sete tipos de abelhas da Clareira florida' },
     catFirst: { title: 'Isso é uma abelha?', text: 'Pegue o gato voador' },
     catTen: { title: 'Gateiro', text: 'Pegue o gato voador 10 vezes' },
     swarmFirst: { title: 'Visitas inesperadas', text: 'Pegue seu primeiro enxame selvagem' },

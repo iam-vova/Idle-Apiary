@@ -161,6 +161,7 @@ export const orders: Messages['orders'] = {
   achievementGroups: {
     farm: 'La granja',
     stories: 'Historias de miel',
+    glade: 'Claro en flor',
     cat: 'Visitas del colmenar',
     fun: 'Por diversión',
   },
@@ -178,6 +179,14 @@ export const orders: Messages['orders'] = {
     statueDone: { title: 'Maestro de la cera', text: 'Descubre la estatua de cera' },
     jarSprint: { title: 'Carrera de miel', text: 'Termina “El Gran Frasco” en menos de 50 minutos' },
     allStories: { title: 'Final feliz', text: 'Completa las tres historias de miel' },
+    gladeFirst: { title: 'La peonía llama', text: 'Invoca a tu primera abeja en el Claro en flor' },
+    gladeNeighbors: {
+      title: 'Buenas vecinas',
+      text: 'Aloja una abeja especial en cada una de tres colmenas del mismo apiario',
+    },
+    gladeMaster: { title: 'En plena forma', text: 'Sube al nivel 5 a una abeja del claro' },
+    gladeLegends: { title: 'Ámbar y luna', text: 'Consigue a la Reina de ámbar y a la Abeja lunar' },
+    gladeAlbum: { title: 'Las siete', text: 'Reúne los siete tipos de abejas del Claro en flor' },
     catFirst: { title: '¿Eso es una abeja?', text: 'Atrapa al gato volador' },
     catTen: { title: 'Cuidador de gatos', text: 'Atrapa al gato volador 10 veces' },
     swarmFirst: { title: 'Visitas inesperadas', text: 'Atrapa tu primer enjambre silvestre' },

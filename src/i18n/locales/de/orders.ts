@@ -161,6 +161,7 @@ export const orders: Messages['orders'] = {
   achievementGroups: {
     farm: 'Hof',
     stories: 'Honiggeschichten',
+    glade: 'Blumenlichtung',
     cat: 'Gäste der Imkerei',
     fun: 'Einfach so',
   },
@@ -178,6 +179,14 @@ export const orders: Messages['orders'] = {
     statueDone: { title: 'Meister des Wachses', text: 'Enthülle die Wachsstatue' },
     jarSprint: { title: 'Honigsprint', text: 'Schaffe „Das große Glas“ in unter 50 Minuten' },
     allStories: { title: 'Happy End', text: 'Schließe alle drei Honiggeschichten ab' },
+    gladeFirst: { title: 'Blütenruf', text: 'Rufe deine erste Biene auf der Blumenlichtung' },
+    gladeNeighbors: {
+      title: 'Gute Nachbarn',
+      text: 'Besetze drei Stöcke derselben Imkerei mit je einer besonderen Biene',
+    },
+    gladeMaster: { title: 'In voller Blüte', text: 'Bringe eine Biene von der Lichtung auf Stufe 5' },
+    gladeLegends: { title: 'Bernstein und Mond', text: 'Sammle die Bernsteinkönigin und die Mondbiene' },
+    gladeAlbum: { title: 'Alle sieben', text: 'Sammle alle sieben Bienenarten der Blumenlichtung' },
     catFirst: { title: 'Ist das eine Biene?', text: 'Fang die fliegende Katze' },
     catTen: { title: 'Katzenhüter', text: 'Fang die fliegende Katze 10-mal' },
     swarmFirst: { title: 'Ungebetene Gäste', text: 'Fang deinen ersten wilden Schwarm' },

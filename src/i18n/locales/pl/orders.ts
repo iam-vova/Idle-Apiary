@@ -166,6 +166,7 @@ export const orders: Messages['orders'] = {
   achievementGroups: {
     farm: 'Gospodarstwo',
     stories: 'Miodowe historie',
+    glade: 'Kwietna polana',
     cat: 'Goście pasieki',
     fun: 'Dla zabawy',
   },
@@ -183,6 +184,14 @@ export const orders: Messages['orders'] = {
     statueDone: { title: 'Mistrz wosku', text: 'Odsłoń woskowy posąg' },
     jarSprint: { title: 'Miodowy sprint', text: 'Ukończ „Wielki Słój” w mniej niż 50 minut' },
     allStories: { title: 'Szczęśliwe zakończenie', text: 'Ukończ wszystkie trzy miodowe historie' },
+    gladeFirst: { title: 'Zew piwonii', text: 'Przywołaj pierwszą pszczołę na Kwietnej polanie' },
+    gladeNeighbors: {
+      title: 'Dobre sąsiadki',
+      text: 'Umieść po jednej wyjątkowej pszczole w trzech ulach tej samej pasieki',
+    },
+    gladeMaster: { title: 'W pełni sił', text: 'Rozwiń dowolną pszczołę z polany do poziomu 5' },
+    gladeLegends: { title: 'Bursztyn i księżyc', text: 'Zdobądź Bursztynową królową i Księżycową pszczołę' },
+    gladeAlbum: { title: 'Cała siódemka', text: 'Zbierz wszystkie siedem gatunków pszczół z Kwietnej polany' },
     catFirst: { title: 'To pszczoła?', text: 'Złap latającego kota' },
     catTen: { title: 'Kociarz', text: 'Złap latającego kota 10 razy' },
     swarmFirst: { title: 'Nieproszeni goście', text: 'Złap pierwszy dziki rój' },

@@ -161,6 +161,7 @@ export const orders: Messages['orders'] = {
   achievementGroups: {
     farm: 'La ferme',
     stories: 'Histoires de miel',
+    glade: 'Clairière fleurie',
     cat: 'Visiteurs du rucher',
     fun: 'Juste pour rire',
   },
@@ -181,6 +182,14 @@ export const orders: Messages['orders'] = {
     statueDone: { title: 'Maître de la cire', text: 'Dévoile la statue de cire' },
     jarSprint: { title: 'Sprint mielleux', text: 'Termine «\u00a0Le Grand Pot\u00a0» en moins de 50 minutes' },
     allStories: { title: 'Fin heureuse', text: 'Termine les trois histoires de miel' },
+    gladeFirst: { title: 'L’appel de la pivoine', text: 'Appeler une première abeille dans la Clairière fleurie' },
+    gladeNeighbors: {
+      title: 'Bonnes voisines',
+      text: 'Installer une abeille spéciale dans chacune de trois ruches du même rucher',
+    },
+    gladeMaster: { title: 'En pleine forme', text: 'Faire atteindre le niveau 5 à une abeille de la clairière' },
+    gladeLegends: { title: 'Ambre et lune', text: 'Obtenir la Reine d’ambre et l’Abeille lunaire' },
+    gladeAlbum: { title: 'Les sept réunies', text: 'Réunir les sept espèces d’abeilles de la Clairière fleurie' },
     catFirst: { title: 'C’est une abeille\u00a0?', text: 'Attrape le chat volant' },
     catTen: { title: 'Gardien de chats', text: 'Attrape le chat volant 10 fois' },
     swarmFirst: { title: 'Invités surprise', text: 'Attrape ton premier essaim sauvage' },

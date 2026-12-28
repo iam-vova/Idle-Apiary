@@ -6,6 +6,10 @@ import farmText from '../../assets/spine/awards/farm.atlas?raw'
 import farmLiteText from '../../assets/spine/awards/farm-lite.atlas?raw'
 import farmFull from '../../assets/spine/awards/farm.webp'
 import farmLite from '../../assets/spine/awards/farm-lite.webp'
+import gladeText from '../../assets/spine/awards/glade.atlas?raw'
+import gladeLiteText from '../../assets/spine/awards/glade-lite.atlas?raw'
+import gladeFull from '../../assets/spine/awards/glade.webp'
+import gladeLite from '../../assets/spine/awards/glade-lite.webp'
 import { ATLAS_SCALE } from '../device'
 import { parseAtlas, parseSkeleton, type SkeletonData } from './skeleton'
 
@@ -18,8 +22,9 @@ const LITE = ATLAS_SCALE < 1
 const RIGS = import.meta.glob<string>('../../assets/spine/awards/rigs/*.json', { query: '?url', import: 'default' })
 const main = { page: LITE ? lite : full, regions: parseAtlas(LITE ? liteText : atlasText) }
 const farm = { page: LITE ? farmLite : farmFull, regions: parseAtlas(LITE ? farmLiteText : farmText) }
+const glade = { page: LITE ? gladeLite : gladeFull, regions: parseAtlas(LITE ? gladeLiteText : gladeText) }
 // Область <id>/art определяет страницу и для загрузки текстуры, и для координат всех частей скелета.
-const atlasFor = (id: string) => (farm.regions.has(`${id}/art`) ? farm : main)
+const atlasFor = (id: string) => [glade, farm].find((a) => a.regions.has(`${id}/art`)) ?? main
 export const awardsPage = (id: string) => atlasFor(id).page
 const loaded = new Map<string, Promise<SkeletonData>>()
 export const hasAwardRig = (id: string) => `../../assets/spine/awards/rigs/${id}.json` in RIGS

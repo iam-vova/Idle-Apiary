@@ -1911,12 +1911,15 @@ watch(
 const achievementToasts = ref<Achievement[]>([])
 let achievementTimer: ReturnType<typeof setTimeout> | undefined
 let achievementCheckedAt = 0
-/** История, её конфиг и доска — для «всё на максимум» и «все пчёлы». */
+/** Данные для правил достижений и счётчиков в книге. */
 const achievementFarm = () => ({
   scenario: SCENARIO,
   config: session.homestead.config,
+  gladeCollection: glade.profile.value.collection,
   boardLevel: session.homestead.board ? session.homestead.boardLevel : 0,
 })
+// После успешного призыва или переселения. Начисление янтаря само эти ссылки не меняет.
+watch([() => glade.profile.value.collection, () => glade.profile.value.homes[SCENARIO]], checkAchievements)
 function checkAchievements() {
   // Обновляем гербарий до проверки награды, в том числе при загрузке старой партии.
   if (discoverHoney(VARIETIES.filter((v) => session.game.stats.honeyByVariety[v] > 0))) collectionRev.value++

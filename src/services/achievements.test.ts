@@ -9,11 +9,14 @@ import {
 } from './achievements'
 import { discoverHoney, loadCollection } from './bee-collection'
 import { createBlenderProduction } from './blender-production'
-import { CONFIG, hiveBees, maxBedLevel, maxHiveLevel, maxWorkshopLevel } from '../game/model/config'
-import { allSlots } from '../game/world/slots'
+import { CONFIG, GLADE_RULES, hiveBees, maxBedLevel, maxHiveLevel, maxWorkshopLevel } from '../game/model/config'
+import { allSlots, slotOf } from '../game/world/slots'
 import { MELTER_RULES } from '../game/slice/melter'
 import { BOARD_MAX_LEVEL } from '../game/slice/homestead'
 import type { GameState } from '../game/model/state'
+import { GUESTS, startGlade, type Glade } from '../game/model/glade'
+import { bindGlade, gladeRewards, moveGuest, summon } from '../game/commands/glade'
+import { chapterPreset } from './chapter-preset'
 
 /** «Маленькая пасека», где всё построено и улучшено до предела, ульи полны (только поля, которые смотрят правила). */
 function maxedApiary() {
@@ -115,6 +118,76 @@ describe('достижения', () => {
       context({ done: true, elapsedMs: 30 * 60_000, finished: ['apiary', 'jar', 'statue'] }),
     ).map((x) => x.id)
     expect(ids).toEqual(expect.arrayContaining(['jar-sprint', 'all-stories', 'statue-done']))
+  })
+})
+
+describe('Достижения Цветочной поляны', () => {
+  const ids = (c: AchievementContext) => {
+    const a = loadAchievements()
+    const fresh = unlockAchievements(a, c)
+      .filter((v) => v.group === 'glade')
+      .map((v) => v.id)
+    saveAchievements(a)
+    return fresh
+  }
+  it('выбор цели без призыва, первая пчела и пять повторных встреч', () => {
+    let g: Glade = { ...startGlade(), tickets: 6, wish: 'luna' }
+    expect(ids(context({ gladeCollection: g.collection }))).toEqual([])
+    for (let n = 1; n <= 6; n++) {
+      g = summon(g, 0, 0)!.profile
+      const c = context({ gladeCollection: g.collection })
+      expect(ids(c)).toEqual(n === 1 ? ['glade-first'] : n === 5 ? ['glade-master'] : [])
+      const p = achievementProgress(loadAchievements(), c.game, [], c)
+      expect(p['glade-master']).toEqual({ now: Math.min(n, 5), goal: 5 })
+      expect(p['glade-legends']).toEqual({ now: 1, goal: 2 })
+      expect(p['glade-album']).toEqual({ now: 1, goal: 7 })
+    }
+    expect(g.amber).toBe(GLADE_RULES.refund[5])
+  })
+  it('засчитывает прежнюю коллекцию, награда за значок выдаётся раз за все истории', () => {
+    const g = startGlade()
+    g.collection = Object.fromEntries(GUESTS.map((k) => [k, k === 'mint' ? 5 : 1]))
+    const c = context({ gladeCollection: g.collection })
+    const fresh = ids(c)
+    expect(fresh).toEqual(['glade-first', 'glade-master', 'glade-legends', 'glade-album'])
+    const paid = gladeRewards(g, 'jar', g.marks.jar, fresh)
+    expect(paid.amber).toBe(4 * GLADE_RULES.achievement)
+    expect(ids({ ...c, scenario: 'statue' })).toEqual([])
+    expect(gladeRewards(paid, 'statue', g.marks.statue, Object.keys(loadAchievements().unlocked))).toBe(paid)
+  })
+  it('два разных легендарных вида и семь разных видов считаются отдельно', () => {
+    const c = context({ gladeCollection: { queen: 2, luna: 2, berry: 3, mint: 2, blueberry: 1, bolt: 1 } })
+    expect(ids(c)).toEqual(['glade-first', 'glade-legends'])
+    expect(achievementProgress(loadAchievements(), c.game, [], c)['glade-album']).toEqual({ now: 6, goal: 7 })
+    expect(ids({ ...c, gladeCollection: { ...c.gladeCollection, fairy: 1 } })).toEqual(['glade-album'])
+  })
+  it('соседями становятся три активные пчелы одной пасеки, перенос и пустое место не считаются', () => {
+    const game = chapterPreset(5).game
+    let g = startGlade()
+    g.collection = { mint: 1, berry: 1, bolt: 1 }
+    const c = context({ game, scenario: 'apiary', gladeCollection: g.collection })
+    const move = (n: number, k: 'berry' | 'mint' | 'bolt') => {
+      g = moveGuest(g, game, 'apiary', slotOf(game.hives[n]!)!.id, k)!
+      bindGlade(g, game, 'apiary')
+    }
+    move(0, 'mint')
+    move(1, 'mint')
+    move(2, 'berry')
+    const count = () => achievementProgress(loadAchievements(), game, [], c)['glade-neighbors']
+    expect(count()).toEqual({ now: 2, goal: 3 })
+    expect(ids(c)).toEqual(['glade-first'])
+    move(0, 'bolt')
+    bindGlade(g, game, 'jar')
+    expect(count()?.now).toBe(0)
+    const workers = game.bees
+    game.bees = workers.filter((b) => b.hiveId !== game.hives[2]!.id)
+    bindGlade(g, game, 'apiary')
+    expect(count()?.now).toBe(2)
+    expect(ids(c)).toEqual([])
+    game.bees = workers
+    bindGlade(g, game, 'apiary')
+    expect(ids(c)).toEqual(['glade-neighbors'])
+    expect(ids(c)).toEqual([])
   })
 })
 

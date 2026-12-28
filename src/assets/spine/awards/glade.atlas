@@ -1,0 +1,100 @@
+glade.webp
+size: 1536,1328
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+glade-album/art
+  bounds: 6,6,462,459
+glade-master/art
+  bounds: 480,6,467,454
+glade-first/art
+  bounds: 959,6,480,365
+glade-neighbors/art
+  bounds: 6,477,494,343
+garden/peony
+  bounds: 512,477,390,295
+glade-legends/art
+  bounds: 914,477,479,261
+glade/queen-head
+  bounds: 6,832,197,197
+glade/luna-head
+  bounds: 215,832,197,197
+glade/queen-abdomen
+  bounds: 424,832,198,155
+glade/luna-abdomen
+  bounds: 634,832,198,155
+glade/luna-charm
+  bounds: 844,832,151,148
+glade/berry-head
+  bounds: 1007,832,132,132
+glade/mint-head
+  bounds: 1151,832,132,132
+glade/blueberry-head
+  bounds: 1295,832,132,132
+effects/shine
+  bounds: 6,1041,98,122
+glade/queen-wingBack
+  bounds: 116,1041,105,120
+glade/luna-wingBack
+  bounds: 233,1041,105,120
+shine/star
+  bounds: 350,1041,124,117
+garden/petal
+  bounds: 486,1041,104,108
+glade/berry-abdomen
+  bounds: 602,1041,132,103
+glade/mint-abdomen
+  bounds: 746,1041,132,103
+glade/blueberry-abdomen
+  bounds: 890,1041,132,103
+parts/feelL
+  bounds: 1034,1041,71,101
+glade/queen-charm
+  bounds: 1117,1041,156,94
+glade/queen-wingFront
+  bounds: 1285,1041,157,92
+glade/luna-wingFront
+  bounds: 6,1175,157,92
+glade/berry-charm
+  bounds: 175,1175,104,88
+glade/berry-wingBack
+  bounds: 291,1175,70,80
+glade/mint-wingBack
+  bounds: 373,1175,70,80
+glade/blueberry-wingBack
+  bounds: 455,1175,70,80
+glade/blueberry-charm
+  bounds: 537,1175,104,77
+parts/feelR
+  bounds: 653,1175,78,76
+glade/mint-charm
+  bounds: 743,1175,104,65
+glade/berry-wingFront
+  bounds: 859,1175,105,61
+glade/mint-wingFront
+  bounds: 976,1175,105,61
+glade/blueberry-wingFront
+  bounds: 1093,1175,105,61
+parts/grin
+  bounds: 1210,1175,71,52
+journal/forest/eyeL
+  bounds: 1293,1175,44,41
+parts/footRear
+  bounds: 1349,1175,39,41
+parts/footFront
+  bounds: 1400,1175,40,40
+parts/gleeR
+  bounds: 1452,1175,62,39
+journal/forest/eyeR
+  bounds: 6,1279,27,39
+parts/footMid
+  bounds: 45,1279,41,37
+parts/sleepR
+  bounds: 98,1279,62,35
+parts/gleeL
+  bounds: 172,1279,92,34
+parts/sleepL
+  bounds: 276,1279,92,30
+journal/forest/mouth
+  bounds: 380,1279,40,19

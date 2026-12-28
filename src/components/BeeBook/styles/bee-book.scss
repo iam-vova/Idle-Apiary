@@ -245,6 +245,7 @@
   }
   [data-section='achievements'] h1 {
     gap: 14px;
+    height: 62px;
     .bee-book__sprig {
       width: 42px;
     }
@@ -522,12 +523,13 @@
     }
   }
   &__awards {
-    margin: 13px auto 0;
+    --badge-size: 74px;
+    margin: 6px auto 0;
     width: 482px;
   }
-  // Достижений 20, у «Хозяйства» две строки: всё должно поместиться на странице без прокрутки.
+  // Пять разделов, шесть рядов. На телефоне используем дополнительную высоту страницы.
   &__family {
-    margin-bottom: 8px;
+    margin-bottom: 5px;
     h3 {
       font-size: 26px;
       text-align: left;
@@ -553,13 +555,13 @@
   // пять колонок по ширине страницы: неполная строка встаёт под те же колонки
   &__line--badges {
     display: grid;
-    grid-template-columns: repeat(5, 82px);
+    grid-template-columns: repeat(5, var(--badge-size));
     justify-content: space-between;
     row-gap: 6px;
-    margin-top: 4px;
+    margin-top: 2px;
   }
   &__tile--badge {
-    width: 82px;
+    width: var(--badge-size);
     .bee-book__holder {
       inset: 11%;
       border-radius: 20%;
@@ -1114,12 +1116,13 @@
       gap: 36px;
     }
     .bee-book__awards {
-      margin-top: 34px;
+      --badge-size: 82px;
+      margin-top: 12px;
     }
     .bee-book__family {
-      margin-bottom: 21px;
+      margin-bottom: 6px;
       .bee-book__line {
-        margin-top: 9px;
+        margin-top: 4px;
       }
     }
   }

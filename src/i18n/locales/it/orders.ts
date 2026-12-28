@@ -161,6 +161,7 @@ export const orders: Messages['orders'] = {
   achievementGroups: {
     farm: 'La fattoria',
     stories: 'Storie di miele',
+    glade: 'Radura fiorita',
     cat: 'Ospiti dell’apiario',
     fun: 'Solo per gioco',
   },
@@ -178,6 +179,14 @@ export const orders: Messages['orders'] = {
     statueDone: { title: 'Maestro della cera', text: 'Svela la statua di cera' },
     jarSprint: { title: 'Sprint di miele', text: 'Completa “Il Grande Barattolo” in meno di 50 minuti' },
     allStories: { title: 'Lieto fine', text: 'Completa tutte e tre le storie di miele' },
+    gladeFirst: { title: 'La peonia chiama', text: 'Evoca la tua prima ape nella Radura fiorita' },
+    gladeNeighbors: {
+      title: 'Buone vicine',
+      text: 'Ospita un’ape speciale in ciascuno di tre alveari dello stesso apiario',
+    },
+    gladeMaster: { title: 'In piena forma', text: 'Porta un’ape della radura al livello 5' },
+    gladeLegends: { title: 'Ambra e luna', text: 'Ottieni la Regina d’ambra e l’Ape lunare' },
+    gladeAlbum: { title: 'Tutte e sette', text: 'Raccogli tutti e sette i tipi di api della Radura fiorita' },
     catFirst: { title: 'Ma è un’ape?', text: 'Acchiappa il gatto volante' },
     catTen: { title: 'Gattaro', text: 'Acchiappa il gatto volante 10 volte' },
     swarmFirst: { title: 'Ospiti inattesi', text: 'Cattura il tuo primo sciame selvatico' },

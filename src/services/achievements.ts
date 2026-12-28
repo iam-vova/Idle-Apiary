@@ -1,5 +1,6 @@
 import {
   CONFIG,
+  GLADE_RULES,
   VARIETIES,
   bedUpgradePrice,
   hiveBees,
@@ -8,6 +9,7 @@ import {
   wellOf,
   type Config,
 } from '../game/model/config'
+import { GLADE, GUESTS, LEGENDS, type Glade } from '../game/model/glade'
 import { MELTER_RULES } from '../game/slice/melter'
 import { BOARD_MAX_LEVEL } from '../game/slice/homestead'
 import { herbarium } from '../view-models/bee-book'
@@ -20,11 +22,11 @@ import { t, type MessageKey } from '../i18n'
 
 /**
  * Достижения — общие для всех медовых историй и переживают «Сбросить прогресс» (свой ключ хранилища).
- * Не задания: награда — только значок, на баланс не влияют.
+ * Поляна выдаёт янтарь один раз за каждый открытый значок.
  */
 const KEY = 'idle-apiary.achievements'
 
-export type AchievementGroup = 'farm' | 'stories' | 'cat' | 'fun'
+export type AchievementGroup = 'farm' | 'stories' | 'glade' | 'cat' | 'fun'
 export interface Achievement {
   id: string
   group: AchievementGroup
@@ -36,7 +38,7 @@ export interface Achievement {
 export const ACHIEVEMENT_GROUPS: Record<AchievementGroup, string> = Object.defineProperties(
   {} as Record<AchievementGroup, string>,
   Object.fromEntries(
-    (['farm', 'stories', 'cat', 'fun'] as const).map((g) => [
+    (['farm', 'stories', 'glade', 'cat', 'fun'] as const).map((g) => [
       g,
       { enumerable: true, get: () => t(`orders.achievementGroups.${g}` as MessageKey) },
     ]),
@@ -72,6 +74,11 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   achievement('statue-done', 'stories'),
   achievement('jar-sprint', 'stories'),
   achievement('all-stories', 'stories'),
+  achievement('glade-first', 'glade'),
+  achievement('glade-neighbors', 'glade'),
+  achievement('glade-master', 'glade'),
+  achievement('glade-legends', 'glade'),
+  achievement('glade-album', 'glade'),
   achievement('cat-first', 'cat'),
   achievement('cat-ten', 'cat'),
   achievement('swarm-first', 'cat'),
@@ -159,6 +166,8 @@ export interface AchievementContext {
   finished: readonly ScenarioId[]
   /** Сорта мёда в общей книге за все прохождения. */
   bookHoney?: readonly string[]
+  /** Коллекция поляны общая, работающие пчёлы определяются по ульям текущей истории. */
+  gladeCollection?: Glade['collection']
   /** Уровень доски заказов «Маленькой пасеки» (0 — не построена). */
   boardLevel?: number
   cats: number
@@ -168,7 +177,20 @@ export interface AchievementContext {
   run?: readonly MapEvent[]
 }
 
-type Farm = Pick<AchievementContext, 'game' | 'scenario' | 'config' | 'boardLevel'>
+type Farm = Pick<AchievementContext, 'game' | 'scenario' | 'config' | 'boardLevel' | 'gladeCollection'>
+
+/** Одинаковые счётчики для книги и выдачи наград. Старые назначения на пустые места не считаются. */
+function gladeProgress({ game, gladeCollection: levels = {} }: Pick<Farm, 'game' | 'gladeCollection'>) {
+  const owned = GUESTS.filter((kind) => (levels[kind] ?? 0) > 0)
+  const active = new Set(game.hives.map((h) => h[GLADE]?.kind))
+  return {
+    'glade-first': { now: Number(owned.length > 0), goal: 1 },
+    'glade-neighbors': { now: owned.filter((id) => active.has(id)).length, goal: 3 },
+    'glade-master': { now: Math.max(0, ...owned.map((id) => levels[id]!)), goal: GLADE_RULES.maxLevel },
+    'glade-legends': { now: LEGENDS.filter((id) => owned.includes(id)).length, goal: LEGENDS.length },
+    'glade-album': { now: owned.length, goal: GUESTS.length },
+  }
+}
 /**
  * Постройки истории на последнем уровне: все места под ульи и цветники, медогонка, лавка (с уровнями после
  * фестиваля), колодец; в «Маленькой пасеке» ещё доска заказов и воскоплавка. Сколько уже на пределе и сколько всего.
@@ -241,6 +263,7 @@ export function achievementProgress(
   farm: Omit<Farm, 'game'> = { scenario: 'apiary' },
 ) {
   const progress: Record<string, { now: number; goal: number }> = {
+    ...gladeProgress({ ...farm, game }),
     'all-max': maxedBuildings({ ...farm, game }),
     'all-bees': allBees({ ...farm, game }),
     'full-herbarium': { now: herbarium(bookHoney).length, goal: VARIETIES.length },
@@ -258,7 +281,12 @@ export function achievementProgress(
 
 /** Новые достижения: открывает их в store (сохранять — вызывающему) и возвращает. */
 export function unlockAchievements(store: AchievementStore, context: AchievementContext): Achievement[] {
-  const fresh = ACHIEVEMENTS.filter((a) => !store.unlocked[a.id] && RULES[a.id]!(context))
+  const glade: Record<string, { now: number; goal: number }> = gladeProgress(context)
+  const fresh = ACHIEVEMENTS.filter(({ id }) => {
+    if (store.unlocked[id]) return false
+    const p = glade[id]
+    return p ? p.now >= p.goal : RULES[id]!(context)
+  })
   for (const a of fresh) store.unlocked[a.id] = Date.now()
   return fresh
 }
