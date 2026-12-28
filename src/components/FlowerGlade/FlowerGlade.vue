@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { useGlade } from '../../composables/useGlade'
 import { useLocale } from '../../composables/useLocale'
+import { formatNumber } from '../../i18n'
 import {
   GUESTS,
   LEGENDS,
@@ -461,15 +462,26 @@ onBeforeUnmount(() => {
           {{ i + 3 }}★ · {{ rate }}%
         </b>
       </div>
-      <p>{{ t('glade.drawInfo') }} {{ t('glade.how') }}</p>
-      <p>{{ t('glade.pity') }}</p>
-      <strong>
-        {{ t('glade.next', { star: 4, n: chance.epic }) }}
-        <br />
-        {{ t('glade.next', { star: 5, n: chance.legendary }) }}
-        <template v-if="g.guaranteed">· {{ guaranteedText }}</template>
-      </strong>
-      <p>{{ t('glade.duplicate', { max: rules.maxLevel, next: rules.maxLevel + 1 }) }}</p>
+      <!-- правила короткими строками с числами: абзацы никто не читал -->
+      <div class="flower-glade__rate">
+        <span>{{ t('glade.pityEpic') }}</span>
+        <b>
+          ≤ {{ chance.epic }}
+          <img :src="ticket" alt="" />
+        </b>
+      </div>
+      <div class="flower-glade__rate">
+        <span>{{ t('glade.pityLegend') }}</span>
+        <b>
+          ≤ {{ chance.legendary }}
+          <img :src="ticket" alt="" />
+        </b>
+      </div>
+      <div class="flower-glade__rate" :class="{ 'flower-glade__rate--sure': g.guaranteed }">
+        <span>{{ t('glade.targetChance') }}</span>
+        <b>{{ formatNumber(g.guaranteed ? 1 : 0.5, { style: 'percent' }) }}</b>
+      </div>
+      <p>{{ t('glade.dupShort', { max: rules.maxLevel }) }}</p>
       <div class="flower-glade__rates flower-glade__refunds">
         <b v-for="tier in grades" :key="tier">
           {{ tier }}★

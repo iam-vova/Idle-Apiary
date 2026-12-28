@@ -37,9 +37,6 @@ export const glade = {
   achievement: 'Başarım',
   ticket: 'Her 30 siparişte',
   bonus: 'Özel arı',
-  how: 'İlk 5★ en geç 10, sonra 20 çağrıda gelir. Her 5 çağrıda en az bir 4★. Sayaçlar tüm hikâyelerde ortaktır.',
-  duplicate:
-    'Aynı arının her kopyası {max}. seviyeye kadar seviye atlatır. Bu arı {next}. kez çıktığında ve sonrasında her seferinde kehribar kazanırsın.',
   one: 'Kovan başına bir özel arı. Her tür bir hikâyede sadece tek bir kovanda olabilir.',
   worker: 'Normal bir işçinin yerini alır.',
   price: 'Bir bilet 100 kehribar',
@@ -49,7 +46,6 @@ export const glade = {
   goal: '5★ hedefi',
   drawInfo: 'Her bilete bir arı. 3★ ve 4★ arılar rastgele gelir.',
   condition: '5★ gelirse seçtiğin arının çıkma şansı %50.',
-  pity: 'Sadece 5★ arını seçebilirsin. Bir 5★ geldiğinde seçtiğin arının çıkma şansı %50. Diğeri gelirse bir sonraki 5★ seçtiğin arı olacak. Hedefi değiştirmek garantiyi ve sayaçları sıfırlamaz.',
   guaranteed: 'Sıradaki 5★ kesinlikle {name}',
   mine: 'Arılarım',
   empty: 'Çayırda kazandığın arılar burada görünür. Onları kovanlara yerleştirebilirsin.',
@@ -67,4 +63,8 @@ export const glade = {
   legendary: 'Efsanevi',
   current: 'Bu çağrının olasılıkları',
   setting: 'Çağırılıyor',
+  pityEpic: '4★ garantisi',
+  pityLegend: '5★ garantisi',
+  targetChance: 'Seçilen 5★ şansı',
+  dupShort: 'Tekrarlar arıyı {max}. seviyeye kadar yükseltir, sonra kehribar verir:',
 }

@@ -580,6 +580,12 @@
       width: 27px;
       height: 24px;
     }
+    &--sure b {
+      color: #4f7a2b;
+    }
+  }
+  &__rates + &__rate {
+    margin-top: 6px;
   }
   &__guest,
   &__site {

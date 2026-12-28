@@ -37,9 +37,6 @@ export const glade = {
   achievement: 'Succès',
   ticket: 'Toutes les 30 commandes',
   bonus: 'Abeille spéciale',
-  how: 'Première 5★ en 10 appels au plus, puis 20. Au moins 4★ tous les 5 appels. Compteurs communs aux histoires.',
-  duplicate:
-    'Chaque doublon fait gagner un niveau à l’abeille jusqu’au niveau {max}. À partir du {next}ᵉ exemplaire de la même abeille, vous recevez de l’ambre.',
   one: 'Une abeille spéciale par ruche. Chaque espèce occupe une seule ruche par histoire.',
   worker: 'Remplace une ouvrière ordinaire.',
   price: 'Un ticket coûte 100 ambres',
@@ -49,7 +46,6 @@ export const glade = {
   goal: 'Cible 5★',
   drawInfo: 'Une abeille par ticket. Les 3★ et 4★ sont aléatoires.',
   condition: 'Si une 5★ arrive, vous avez 50 % de chances d’obtenir votre choix.',
-  pity: 'Seule la cible 5★ se choisit. Une 5★ sur deux en moyenne correspond à votre choix hors garantie. Si l’autre arrive, la prochaine 5★ sera celle que vous aurez choisie. Changer de cible conserve la garantie et les compteurs.',
   guaranteed: 'Prochaine 5★ garantie · {name}',
   mine: 'Mes abeilles',
   empty: 'Les abeilles obtenues dans la clairière apparaissent ici. Vous pourrez les installer dans vos ruches.',
@@ -67,4 +63,8 @@ export const glade = {
   legendary: 'Légendaire',
   current: 'Chances pour cet appel',
   setting: 'Appel en cours',
+  pityEpic: 'Garantie 4★',
+  pityLegend: 'Garantie 5★',
+  targetChance: 'Chance d’avoir votre 5★ choisie',
+  dupShort: 'Les doublons montent l’abeille jusqu’au niveau {max}, puis donnent de l’ambre\u00a0:',
 }

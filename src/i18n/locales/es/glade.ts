@@ -37,9 +37,6 @@ export const glade = {
   achievement: 'Logro',
   ticket: 'Cada 30 pedidos',
   bonus: 'Abeja especial',
-  how: 'Primera 5★ en 10 intentos o menos, luego en 20. Al menos 4★ cada 5 intentos. Contadores comunes para todas las historias.',
-  duplicate:
-    'Cada repetida sube un nivel hasta el {max}. A partir de la copia {next} de la misma abeja, recibes ámbar.',
   one: 'Una abeja especial por colmena. Cada especie solo ocupa una colmena por historia.',
   worker: 'Sustituye a una obrera común.',
   price: 'Un boleto cuesta 100 de ámbar',
@@ -49,7 +46,6 @@ export const glade = {
   goal: 'Objetivo 5★',
   drawInfo: 'Una abeja por boleto. Las de 3★ y 4★ salen al azar.',
   condition: 'Si sale una de 5★, hay un 50% de que sea la elegida.',
-  pity: 'Solo eliges la abeja de 5★. Cuando sale una de 5★, hay un 50% de que sea la elegida. Si sale la otra, la siguiente de 5★ será la que elijas. Cambiar el objetivo mantiene la garantía y los contadores.',
   guaranteed: 'Próxima 5★ garantizada · {name}',
   mine: 'Mis abejas',
   empty: 'Las abejas que consigas en el claro aparecerán aquí. Podrás asignarlas a tus colmenas.',
@@ -67,4 +63,8 @@ export const glade = {
   legendary: 'Legendaria',
   current: 'Probabilidades de esta llamada',
   setting: 'Llamando',
+  pityEpic: 'Garantía 4★',
+  pityLegend: 'Garantía 5★',
+  targetChance: 'Probabilidad de tu 5★ elegida',
+  dupShort: 'Las repetidas suben la abeja hasta el nivel {max}; después dan ámbar:',
 }

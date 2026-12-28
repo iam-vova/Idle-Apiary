@@ -37,9 +37,6 @@ export const glade = {
   achievement: 'Erfolg',
   ticket: 'Je 30 Aufträge',
   bonus: 'Spezialbiene',
-  how: 'Erste 5★ binnen 10 Rufen, danach 20. Mindestens 4★ alle 5 Rufe. Alle Geschichten teilen sich die Zähler.',
-  duplicate:
-    'Jede weitere Biene derselben Art erhöht die Stufe bis auf {max}. Ab der {next}. Biene dieser Art gibt es Bernstein.',
   one: 'Eine Spezialbiene pro Stock. Jede Art darf pro Geschichte nur einen Stock bewohnen.',
   worker: 'Ersetzt eine normale Arbeiterin.',
   price: 'Ein Ticket kostet 100 Bernstein',
@@ -49,7 +46,6 @@ export const glade = {
   goal: '5★-Ziel',
   drawInfo: 'Eine Biene pro Ticket. Alle 3★ und 4★ sind zufällig.',
   condition: 'Bei 5★ liegt die Chance auf deine Wahl bei 50 %.',
-  pity: 'Du wählst nur die 5★-Biene. Bei 5★ hast du 50 % Chance auf deine Wahl. Erscheint die andere, ist die nächste 5★-Biene garantiert deine Wahl. Ein Wechsel behält Garantie und Zähler bei.',
   guaranteed: 'Nächste 5★ garantiert {name}',
   mine: 'Meine Bienen',
   empty: 'Deine Bienen von der Lichtung erscheinen hier. Du kannst sie in Stöcke setzen.',
@@ -67,4 +63,8 @@ export const glade = {
   legendary: 'Legendär',
   current: 'Chancen für diesen Ruf',
   setting: 'Bienenruf',
+  pityEpic: '4★-Garantie',
+  pityLegend: '5★-Garantie',
+  targetChance: 'Chance auf deine 5★-Wahl',
+  dupShort: 'Duplikate steigern die Biene bis Stufe {max}, danach gibt es Bernstein:',
 }
