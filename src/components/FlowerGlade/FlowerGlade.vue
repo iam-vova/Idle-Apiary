@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { useGlade } from '../../composables/useGlade'
 import { useLocale } from '../../composables/useLocale'
 import { formatNumber } from '../../i18n'
+import { sfx } from '../../audio/sfx'
 import {
   GUESTS,
   LEGENDS,
@@ -114,12 +115,20 @@ const payout = [
 const orderProgress = (batch: number) => (g.value.orders % batch) + '/' + batch
 
 let enter: number | undefined, finish: number | undefined
+/** Звук прилёта играет один раз: по таймеру появления или сразу, если анимацию пропустили. */
+let arrived = true
+function arrive() {
+  if (arrived || !prize.value) return
+  arrived = true
+  sfx.gladeBee(STARS[prize.value.kind])
+}
 function top() {
   nextTick(() => dialog.value?.scrollTo(0, 0))
 }
 function finishDraw(skip = false) {
   clearTimeout(enter)
   clearTimeout(finish)
+  arrive()
   if (skip) {
     celebrating.value = false
     skipped.value = true
@@ -145,8 +154,9 @@ function setWish(id: Legend) {
 function action() {
   if (phase.value !== 'idle' || page.value !== 'home' || error.value) return
   if (!g.value.tickets) {
-    if (g.value.amber >= rules.price) buy()
-    else switchTo('rules')
+    if (g.value.amber >= rules.price) {
+      if (buy()) sfx.gladeTicket()
+    } else switchTo('rules')
     return
   }
   if (!g.value.wish) return
@@ -159,12 +169,17 @@ function reveal() {
   beeReady.value = false
   flowerReady.value = false
   skipped.value = false
+  arrived = false
   if (calm) {
     finishDraw()
     return
   }
   phase.value = 'opening'
-  enter = window.setTimeout(() => (phase.value = 'arrival'), 560)
+  sfx.gladeSummon()
+  enter = window.setTimeout(() => {
+    phase.value = 'arrival'
+    arrive()
+  }, 560)
   finish = window.setTimeout(() => finishDraw(), 2150)
 }
 function house(id: Guest) {
@@ -174,6 +189,7 @@ function house(id: Guest) {
 }
 function assign(site: string, remove: boolean) {
   if (move(site, remove ? null : featured.value)) {
+    if (!remove) sfx.bee()
     prize.value = null
     phase.value = 'idle'
     switchTo('mine')

@@ -276,6 +276,8 @@ function limited(minMs: number, play: () => void) {
   }
 }
 
+const GLADE_SOUND = { 3: 'common', 4: 'rare', 5: 'legend' } as const
+
 export const sfx = {
   /** Короткое завершение цели; проигрывается только при переходе карточки в done. */
   quest: () => sample('quest', 0.55) || [523, 659, 784].forEach((f, i) => tone(f, 0.16, 'sine', 0.08, 0, i * 0.09)),
@@ -368,4 +370,10 @@ export const sfx = {
   parcel: () => void sample('parcel', 0.5),
   /** Пасечник присел на лавку. */
   bench: () => void sample('bench', 0.4),
+  /** Поляна: билет брошен в цветок, нарастающее волшебство до появления пчелы. */
+  gladeSummon: () => void sample('glade-summon', 0.45, 0),
+  /** Поляна: прилетела пчела, звук по редкости. */
+  gladeBee: (star: 3 | 4 | 5) => void sample(`glade-${GLADE_SOUND[star]}`, star === 5 ? 0.7 : 0.55, 0),
+  /** Поляна: билет куплен за янтарь. */
+  gladeTicket: () => void sample('glade-ticket', 0.5),
 }
