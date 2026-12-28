@@ -26,7 +26,6 @@ export const glade = {
   available: 'Libero',
   here: 'Alveare {n}',
   level: 'Liv. {n}',
-  next: '{star}★ entro {n} tentativi',
   odds: 'Probabilità',
   earn: 'Biglietti e ambra',
   orders: 'Ogni 10 ordini',
@@ -65,4 +64,9 @@ export const glade = {
   pityLegend: 'Garanzia 5★',
   targetChance: 'Probabilità della 5★ scelta',
   dupShort: 'I doppioni alzano l’ape fino al livello {max}, poi danno ambra:',
+  anyLegend: 'Un’ape 5★',
+  arrives: {
+    one: '{name} arriva alla prossima evocazione',
+    other: '{name} arriva entro {count} evocazioni',
+  },
 }

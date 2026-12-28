@@ -26,7 +26,6 @@ export const glade = {
   available: 'Libre',
   here: 'Ruche {n}',
   level: 'Niv. {n}',
-  next: '{star}★ sous {n} appels max.',
   odds: 'Chances',
   earn: 'Tickets et ambre',
   orders: 'Toutes les 10 commandes',
@@ -65,4 +64,9 @@ export const glade = {
   pityLegend: 'Garantie 5★',
   targetChance: 'Chance d’avoir votre 5★ choisie',
   dupShort: 'Les doublons montent l’abeille jusqu’au niveau {max}, puis donnent de l’ambre\u00a0:',
+  anyLegend: 'Une abeille 5★',
+  arrives: {
+    one: '{name} arrive au prochain appel',
+    other: '{name} arrive en {count} appels au plus',
+  },
 }

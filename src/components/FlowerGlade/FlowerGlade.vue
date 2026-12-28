@@ -29,6 +29,7 @@ import flower from '../../assets/glade/peony.webp'
 import pollen from '../../assets/glade/pollen.webp'
 import { celebrateGlade } from '../../rendering/glade-celebration'
 import check from '../../assets/herbarium/book-check.webp'
+import bookIcon from '../../assets/book/book-closed.webp'
 
 const props = defineProps<{ control: ReturnType<typeof useGlade> }>()
 /** Коллекция и выбор улья — в «Книге пасеки», закладка «Особые пчёлы»: открыть её на этой пчеле. */
@@ -73,6 +74,16 @@ const title = computed(() => {
   if (showingPrize.value) return t(prize.value?.kind === prize.value?.wish ? 'glade.hit' : 'glade.received')
   return t('glade.title')
 })
+/** Веточки у подписи «Выберите пчелу 5★», как в книге пасеки. */
+const SPRIG =
+  'M32 34Q8 21 5 8Q32 11 32 34M49 26Q29 19 30 3Q49 8 49 26M57 21Q63 0 84 3Q76 17 57 21M45 29Q60 20 76 25Q62 40 45 29M25 36Q43 28 55 40Q40 49 25 36'
+/** Когда прилетит выбранная 5★: гарант — по имени, иначе «пчела 5★» (выбранная выпадет с шансом 50%). */
+const arrival = computed(() =>
+  t('glade.arrives', {
+    name: g.value.guaranteed && g.value.wish ? t(`glade.${g.value.wish}`) : t('glade.anyLegend'),
+    count: String(chance.value.legendary),
+  }),
+)
 const power = (id: Guest) => guestPower(id, g.value.collection[id] ?? 1)
 const levelLabel = guestLevel
 const nextAmber = computed(() => (prize.value ? repeatAmber(prize.value.kind, prize.value.level) : 0))
@@ -227,27 +238,42 @@ onBeforeUnmount(() => {
     </header>
     <p v-if="error" class="flower-glade__warning" role="alert">{{ t('glade.error') }}</p>
     <template v-if="isMain">
-      <div class="flower-glade__scene flower-glade__scene--goals">
-        <div class="flower-glade__wallet">
-          <button @click="switchTo('rules')" :aria-label="t('glade.earn')">
-            <img :src="amber" alt="" />
-            {{ g.amber }}
+      <section class="flower-glade__field">
+        <div class="flower-glade__nav">
+          <button class="flower-glade__book" @click="emit('book')">
+            <img :src="bookIcon" alt="" />
+            {{ t('glade.mine') }}
+            <b>{{ owned.length }}/{{ GUESTS.length }}</b>
+            <span aria-hidden="true">›</span>
           </button>
-          <button @click="switchTo('rules')" :aria-label="t('glade.earn')">
-            <img :src="ticket" alt="" />
-            {{ g.tickets }}
+          <button class="flower-glade__balance" :aria-label="t('glade.earn')" @click="switchTo('rules')">
+            <span>
+              <img :src="amber" alt="" />
+              {{ g.amber }}
+            </span>
+            <span>
+              <img :src="ticket" alt="" />
+              {{ g.tickets }}
+            </span>
           </button>
         </div>
-        <div class="flower-glade__targets" role="group" :aria-label="t('glade.prompt')">
+        <p class="flower-glade__lead">
+          <svg v-for="side in 2" :key="side" viewBox="0 0 90 48" aria-hidden="true">
+            <path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" d="M6 37 Q36 39 74 10" />
+            <path fill="currentColor" :d="SPRIG" />
+          </svg>
+          <span>{{ t('glade.prompt') }}</span>
+        </p>
+        <div class="flower-glade__picks" role="group" :aria-label="t('glade.prompt')">
           <button
             v-for="id in LEGENDS"
             :key="id"
-            class="flower-glade__target"
+            class="flower-glade__pick"
             :aria-pressed="g.wish === id"
             :disabled="error"
             @click="setWish(id)"
           >
-            <span class="flower-glade__portrait">
+            <span class="flower-glade__pick-art">
               <img v-if="!portraits[id]" :src="portrait(id)" alt="" />
               <SpineArt
                 :skin="id"
@@ -258,42 +284,32 @@ onBeforeUnmount(() => {
                 @ready="portraits[id] = true"
               />
             </span>
-            <span class="flower-glade__name">
+            <span class="flower-glade__pick-name">
               <img v-if="g.wish === id" :src="check" alt="" />
               {{ t(`glade.${id}`) }}
             </span>
+            <span class="flower-glade__pick-power">{{ power(id) }}</span>
           </button>
         </div>
-      </div>
-      <section class="flower-glade__body">
-        <div class="flower-glade__caption" aria-live="polite">
-          <template v-if="g.wish">
-            <h3>{{ t('glade.goal') }} · {{ t(`glade.${g.wish}`) }}</h3>
-            <p>{{ power(g.wish) }}</p>
-          </template>
-          <template v-else>
-            <h3>{{ t('glade.prompt') }}</h3>
-            <p>{{ t('glade.drawInfo') }}</p>
-          </template>
-        </div>
-        <button class="flower-glade__odds" @click="switchTo('rules')">
-          <span>{{ t('glade.current') }}</span>
-          <span class="flower-glade__rates">
-            <b v-for="tier in grades" :key="tier">{{ tier }}★ · {{ rates[tier] }}%</b>
-          </span>
-        </button>
-        <button class="flower-glade__pity" @click="switchTo('rules')">
-          <span v-if="g.guaranteed">{{ guaranteedText }}</span>
-          <span>{{ t('glade.next', { star: 5, n: chance.legendary }) }}</span>
-        </button>
-        <div class="flower-glade__actions">
-          <GameButton plain class="flower-glade__mine" @click="emit('book')">
-            {{ t('glade.mine') }}
-            <small>{{ owned.length }}/{{ GUESTS.length }}</small>
-          </GameButton>
+        <div class="flower-glade__lower">
+          <button class="flower-glade__chances" @click="switchTo('rules')">
+            <span class="flower-glade__chances-title">{{ t('glade.current') }}</span>
+            <span class="flower-glade__chances-row">
+              <span v-for="tier in grades" :key="tier">
+                {{ tier }}
+                <img :src="star" alt="★" />
+                <b>{{ rates[tier] }}%</b>
+              </span>
+            </span>
+          </button>
+          <p class="flower-glade__arrival" aria-live="polite">
+            <template v-if="g.wish">{{ arrival }}</template>
+            <template v-else>{{ t('glade.drawInfo') }}</template>
+          </p>
           <GameButton
             v-if="g.tickets > 0 || g.amber >= rules.price"
             primary
+            wide
             class="flower-glade__summon"
             :disabled="error || !g.wish"
             @click="action"
@@ -308,7 +324,9 @@ onBeforeUnmount(() => {
               <img :src="amber" alt="" />
             </span>
           </GameButton>
-          <GameButton v-else primary @click="switchTo('rules')">{{ t('glade.earn') }}</GameButton>
+          <GameButton v-else primary wide class="flower-glade__summon" @click="switchTo('rules')">
+            {{ t('glade.earn') }}
+          </GameButton>
         </div>
       </section>
     </template>

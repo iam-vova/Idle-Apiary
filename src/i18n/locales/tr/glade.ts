@@ -26,7 +26,6 @@ export const glade = {
   available: 'Boş',
   here: 'Kovan {n}',
   level: 'Sv. {n}',
-  next: 'En geç {n} çağrıda {star}★',
   odds: 'Olasılıklar',
   earn: 'Bilet ve kehribar',
   orders: 'Her 10 siparişte',
@@ -65,4 +64,9 @@ export const glade = {
   pityLegend: '5★ garantisi',
   targetChance: 'Seçilen 5★ şansı',
   dupShort: 'Tekrarlar arıyı {max}. seviyeye kadar yükseltir, sonra kehribar verir:',
+  anyLegend: '5★ arı',
+  arrives: {
+    one: '{name} bir sonraki çağrıda gelir',
+    other: '{name} en geç {count} çağrıda gelir',
+  },
 }

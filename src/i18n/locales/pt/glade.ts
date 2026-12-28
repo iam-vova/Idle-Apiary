@@ -26,7 +26,6 @@ export const glade = {
   available: 'Livre',
   here: 'Colmeia {n}',
   level: 'Nív. {n}',
-  next: '{star}★ em até {n} tentativas',
   odds: 'Chances',
   earn: 'Bilhetes e âmbar',
   orders: 'A cada 10 pedidos',
@@ -65,4 +64,9 @@ export const glade = {
   pityLegend: 'Garantia 5★',
   targetChance: 'Chance da 5★ escolhida',
   dupShort: 'Repetidas sobem a abelha até o nível {max}, depois dão âmbar:',
+  anyLegend: 'Uma abelha 5★',
+  arrives: {
+    one: '{name} chega na próxima invocação',
+    other: '{name} chega em até {count} invocações',
+  },
 }

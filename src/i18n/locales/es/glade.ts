@@ -26,7 +26,6 @@ export const glade = {
   available: 'Libre',
   here: 'Colmena {n}',
   level: 'Niv. {n}',
-  next: '{star}★ en {n} intentos o menos',
   odds: 'Probabilidades',
   earn: 'Boletos y ámbar',
   orders: 'Cada 10 pedidos',
@@ -65,4 +64,9 @@ export const glade = {
   pityLegend: 'Garantía 5★',
   targetChance: 'Probabilidad de tu 5★ elegida',
   dupShort: 'Las repetidas suben la abeja hasta el nivel {max}; después dan ámbar:',
+  anyLegend: 'Una abeja 5★',
+  arrives: {
+    one: '{name} llega con la próxima invocación',
+    other: '{name} llega en {count} invocaciones o antes',
+  },
 }

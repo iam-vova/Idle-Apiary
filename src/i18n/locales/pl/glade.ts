@@ -26,7 +26,6 @@ export const glade = {
   available: 'Wolne',
   here: 'Ul {n}',
   level: 'Poz. {n}',
-  next: '{star}★ w ciągu {n} prób',
   odds: 'Szanse',
   earn: 'Bilety i bursztyn',
   orders: 'Co 10 zamówień',
@@ -65,4 +64,11 @@ export const glade = {
   pityLegend: 'Gwarancja 5★',
   targetChance: 'Szansa na wybraną 5★',
   dupShort: 'Duplikaty podnoszą poziom pszczoły do {max}, potem dają bursztyn:',
+  anyLegend: 'Pszczoła 5★',
+  arrives: {
+    one: '{name} przyleci przy następnym przywołaniu',
+    few: '{name} przyleci najpóźniej w ciągu {count} przywołań',
+    many: '{name} przyleci najpóźniej w ciągu {count} przywołań',
+    other: '{name} przyleci najpóźniej w ciągu {count} przywołań',
+  },
 }

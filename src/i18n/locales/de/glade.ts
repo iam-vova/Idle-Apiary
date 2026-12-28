@@ -26,7 +26,6 @@ export const glade = {
   available: 'Frei',
   here: 'Im Stock {n}',
   level: 'St. {n}',
-  next: '{star}★ in höchstens {n} Rufen',
   odds: 'Chancen',
   earn: 'Tickets und Bernstein',
   orders: 'Je 10 Aufträge',
@@ -65,4 +64,9 @@ export const glade = {
   pityLegend: '5★-Garantie',
   targetChance: 'Chance auf deine 5★-Wahl',
   dupShort: 'Duplikate steigern die Biene bis Stufe {max}, danach gibt es Bernstein:',
+  anyLegend: 'Eine 5★-Biene',
+  arrives: {
+    one: '{name} kommt mit dem nächsten Ruf',
+    other: '{name} kommt in spätestens {count} Rufen',
+  },
 }

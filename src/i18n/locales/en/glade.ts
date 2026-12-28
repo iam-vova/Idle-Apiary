@@ -26,7 +26,6 @@ export const glade = {
   available: 'Free',
   here: 'In hive {n}',
   level: 'Lv. {n}',
-  next: '{star}★ within {n} summons',
   odds: 'Summon odds',
   earn: 'Earn tickets and amber',
   orders: 'Every 10 orders',
@@ -65,4 +64,9 @@ export const glade = {
   pityLegend: '5★ guarantee',
   targetChance: 'Chance your 5★ pick comes',
   dupShort: 'Duplicates level the bee up to {max}, then give amber:',
+  anyLegend: 'A 5★ bee',
+  arrives: {
+    one: '{name} arrives with the next summon',
+    other: '{name} arrives within {count} summons',
+  },
 }
