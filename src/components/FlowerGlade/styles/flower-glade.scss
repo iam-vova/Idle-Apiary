@@ -743,7 +743,7 @@
       font-size: clamp(13px, 3.9vw, 16px);
     }
   }
-  @media (max-height: 480px) and (min-width: 600px) {
+  @media (max-height: 480px) and (min-width: 540px) {
     width: min(95vw, 790px);
     &[open]:has(.flower-glade__scene) {
       display: grid;
