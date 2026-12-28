@@ -180,6 +180,7 @@ export const misc: Messages['misc'] = {
       honey: 'Miel',
       visitors: 'Visitantes',
       achievements: 'Logros',
+      special: 'Abejas especiales',
     },
     soon: 'Próximamente',
     bees: {
@@ -263,6 +264,12 @@ export const misc: Messages['misc'] = {
       honey: 'Variedades hechas',
       visitors: 'Vistos',
       achievements: 'Conseguidos',
+      special: 'Invocadas',
+    },
+    special: {
+      hint: 'Las abejas especiales se invocan en el Claro en flor con un boleto o ámbar.',
+      locked: 'Aún no invocada',
+      free: 'Aún no está en una colmena',
     },
     ofTotal: '{n} de {total}',
     whoIsIt: '¿Quién es?',

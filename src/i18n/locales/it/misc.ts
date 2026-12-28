@@ -180,6 +180,7 @@ export const misc: Messages['misc'] = {
       honey: 'Miele',
       visitors: 'Visitatori',
       achievements: 'Traguardi',
+      special: 'Api speciali',
     },
     soon: 'In arrivo',
     bees: {
@@ -263,6 +264,12 @@ export const misc: Messages['misc'] = {
       honey: 'Varietà prodotte',
       visitors: 'Incontrati',
       achievements: 'Ottenuti',
+      special: 'Evocate',
+    },
+    special: {
+      hint: 'Le api speciali si evocano nella Radura fiorita con un biglietto o con l’ambra.',
+      locked: 'Non ancora evocata',
+      free: 'Non ancora in un alveare',
     },
     ofTotal: '{n} su {total}',
     whoIsIt: 'Chi è?',

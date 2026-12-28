@@ -180,6 +180,7 @@ export const misc: Messages['misc'] = {
       honey: 'Bal',
       visitors: 'Ziyaretçiler',
       achievements: 'Başarımlar',
+      special: 'Özel arılar',
     },
     soon: 'Yakında',
     bees: {
@@ -261,6 +262,12 @@ export const misc: Messages['misc'] = {
       honey: 'Yapılan çeşit',
       visitors: 'Karşılaşılan',
       achievements: 'Kazanılan',
+      special: 'Çağrıldı',
+    },
+    special: {
+      hint: 'Özel arılar Çiçekli Çayır’da bilet ya da kehribarla çağrılır.',
+      locked: 'Henüz çağrılmadı',
+      free: 'Henüz bir kovanda değil',
     },
     ofTotal: '{n} / {total}',
     whoIsIt: 'Bu kim?',

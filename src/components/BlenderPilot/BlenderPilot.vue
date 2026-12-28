@@ -63,7 +63,7 @@ import { FESTIVAL_QUESTS, blenderQuest, chapterStart } from '../../view-models/b
 import BoardPanel from '../BoardPanel/BoardPanel.vue'
 import BuildPanel from '../BuildPanel/BuildPanel.vue'
 import FlowerPanel from '../FlowerPanel/FlowerPanel.vue'
-import { GLADE } from '../../game/model/glade'
+import { GLADE, type Guest } from '../../game/model/glade'
 import { useGlade } from '../../composables/useGlade'
 import GameTools from '../GameTools/GameTools.vue'
 import BeeBook from '../BeeBook/BeeBook.vue'
@@ -229,10 +229,27 @@ function syncGlade() {
     Object.keys(achievements.value.unlocked).filter((k) => !!achievements.value.unlocked[k]),
   )
 }
-function openGlade(id?: number) {
+function openGlade() {
   if (!ready.value || !gladeAvailable.value || loadingShown.value) return
   syncGlade()
-  glade.open(id)
+  glade.open()
+}
+/** Особые пчёлы — закладка книги. Из окна поляны книга после закрытия возвращает на поляну. */
+const bookSpecial = ref<{ id?: Guest; choose?: boolean } | null>(null)
+let bookToGlade = false
+function openSpecial(id?: Guest, fromGlade = false) {
+  if (!gladeAvailable.value) return
+  bookToGlade = fromGlade
+  glade.opened.value = false
+  glade.prize.value = null
+  bookSpecial.value = { id, choose: !!id }
+  openBook(null)
+}
+/** Кнопка особой пчелы в панели улья: её страница в книге, а пока особых пчёл нет — сама поляна. */
+function hiveSpecial(hiveId: number) {
+  const kind = glade.sites.value.find((s) => s.id === hiveId)?.kind
+  if (kind || Object.keys(glade.profile.value.collection).length) openSpecial(kind ?? undefined)
+  else openGlade()
 }
 /** Как часто ход симуляции обновляет панель (мс); действия игрока обновляют её сразу. */
 const REVISION_MS = 250
@@ -1245,7 +1262,15 @@ function openBook(fresh: BeeKind | null = freshBee()) {
   bookFresh.value = fresh
   bookOpen.value = true
 }
+function summonFromBook() {
+  bookToGlade = true
+  closeBook()
+}
 function closeBook() {
+  const back = bookToGlade
+  bookToGlade = false
+  bookSpecial.value = null
+  if (back) void nextTick(openGlade)
   bookOpen.value = false
   achievementsOpen.value = false
   bookFresh.value = null
@@ -2499,7 +2524,7 @@ onBeforeUnmount(() => {
         {{ t('hud.pilot.boostText', { time: formatDuration(boost) }) }}
       </span>
     </GameTools>
-    <FlowerGlade v-if="gladeVisible" :control="glade" />
+    <FlowerGlade v-if="gladeVisible" :control="glade" @book="openSpecial($event, true)" />
     <CheatPanel v-if="CheatPanel && cheatsOpen" v-model:speed="speed" @cheat="cheat" @close="cheatsOpen = false" />
 
     <div class="blender-pilot__goals">
@@ -2833,7 +2858,7 @@ onBeforeUnmount(() => {
           v-else-if="selected?.kind === 'hive'"
           :farm="farm"
           :guest="glade.sites.value.find((s) => s.id === farm.hiveId)?.kind"
-          @glade="openGlade(farm.hiveId)"
+          @glade="hiveSpecial(farm.hiveId)"
           :look="hiveLooks.find((h) => h.id === farm.hiveId)"
           :available="looks"
           @look="dressHive(farm.hiveId, $event)"
@@ -2925,6 +2950,9 @@ onBeforeUnmount(() => {
       @look="dressHive"
       :apiary="{ beds: session.game.flowers.map((f) => f.variety), hives: session.game.hives.map((h) => h.variety) }"
       :campaign="!JAR"
+      :glade="gladeAvailable ? glade : undefined"
+      :special="bookSpecial ?? undefined"
+      @summon="summonFromBook"
       @close="closeBook"
     />
     <JarFinale

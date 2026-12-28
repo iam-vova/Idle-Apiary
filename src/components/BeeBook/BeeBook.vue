@@ -18,17 +18,25 @@ import type { HiveLook } from '../../view-models/hive-looks'
 import { VARIETIES } from '../../game/model/config'
 import { formatNumber, type MessageKey } from '../../i18n'
 import candleUrl from '../../assets/wax-casting/candle.webp'
+import starUrl from '../../assets/game-icons/star.webp'
 import BookBee from '../BookBee/BookBee.vue'
 import SpineArt from '../SpineArt/SpineArt.vue'
 import { awardsPage, hasAwardRig, loadAward } from '../../rendering/spine/awards'
 import { useFocusTrap } from '../../composables/useFocusTrap'
+import type { useGlade } from '../../composables/useGlade'
+import { GUESTS as SPECIAL, STARS, type Guest } from '../../game/model/glade'
+import { portrait as specialArt } from '../../services/glade-art'
+import { gladePage, loadVisitors } from '../../rendering/spine/glade'
+import { guestLevel, guestPower } from '../../view-models/glade'
+import { sfx } from '../../audio/sfx'
 
 /**
  * «Книга пасеки» — зелёный гербарий: на широком экране разворот (записи раздела слева, выбранная справа), на узком —
- * одна страница: записи или карточка со стрелкой назад. Пять закладок: пчёлы, растения, мёд, гости, достижения.
+ * одна страница: записи или карточка со стрелкой назад. Закладки: пчёлы, растения, мёд, гости, достижения и, когда
+ * открыта Цветочная поляна, особые пчёлы с поляны (уровни и выбор улья).
  * Страница нарисована на сцене 1536 × 1024 (портрет 1024 × 1536) и целиком масштабируется под окно.
  */
-export type BookTab = 'bees' | 'flowers' | 'honey' | 'visitors' | 'achievements'
+export type BookTab = 'bees' | 'flowers' | 'honey' | 'visitors' | 'achievements' | 'special'
 const props = defineProps<{
   /** Только что найденная пчела: книга открывается на её странице. */
   fresh?: BeeKind | null
@@ -44,8 +52,12 @@ const props = defineProps<{
   apiary?: { beds: readonly string[]; hives: readonly string[] }
   /** Открыта «Маленькая пасека»: лаванда и гречиха растут только в ней — в других историях подсказка ведёт туда. */
   campaign?: boolean
+  /** Цветочная поляна: есть — в книге закладка особых пчёл с выбором улья. */
+  glade?: ReturnType<typeof useGlade>
+  /** Особая пчела, на странице которой открыть книгу; `choose` сразу показывает ульи. */
+  special?: { id?: Guest; choose?: boolean }
 }>()
-const emit = defineEmits<{ close: []; look: [id: number, kind: BeeKind] }>()
+const emit = defineEmits<{ close: []; look: [id: number, kind: BeeKind]; summon: [] }>()
 const { t } = useLocale()
 const tt = (key: string, params?: Record<string, string>) => t(key as MessageKey, params)
 
@@ -94,12 +106,13 @@ const Art: FunctionalComponent<{ id?: string; src?: string; extra?: string }> = 
 }
 
 // --- Записи ---
-const TABS: { id: BookTab; icon: string }[] = [
+const TABS: { id: BookTab; icon: string; src?: string }[] = [
   { id: 'bees', icon: 'bee-tab' },
   { id: 'flowers', icon: 'flower-tab' },
   { id: 'honey', icon: 'honey-tab' },
   { id: 'visitors', icon: 'icon-visitors' },
   { id: 'achievements', icon: 'trophy' },
+  ...(props.glade ? [{ id: 'special' as const, icon: '', src: specialArt('queen') }] : []),
 ]
 /** Скин живой пчелы книги для вида. */
 const HERBARIUM_INDEX = ACHIEVEMENTS.findIndex((a) => a.id === 'full-herbarium')
@@ -141,6 +154,7 @@ type Steps =
   | { kind: 'progress'; now: number; goal: number }
   | { kind: 'record'; time: string }
   | { kind: 'wreath' }
+  | { kind: 'stars'; n: number }
 interface Page {
   title: string
   hero: {
@@ -154,6 +168,8 @@ interface Page {
     live?: string
     /** Живой значок достижения (скелет Spine) поверх картинки. */
     award?: string
+    /** Живая особая пчела с поляны (скин Spine поляны). */
+    special?: Guest
   }
   meta?: string
   text: string
@@ -175,6 +191,8 @@ const flowerFound = (i: number) => plants.value.includes(VARIETIES[i]!)
 const guestFound = (i: number) => !!props.guests?.includes(GUESTS[i]!)
 const guestCount = (i: number) => [props.achievements.cats, props.achievements.swarms, props.achievements.combs][i]!
 const won = (id: string) => !!props.achievements.unlocked[id]
+/** Уровень особой пчелы с поляны; 0 — ещё не призвана. */
+const level = (id: Guest) => props.glade?.profile.value.collection[id] ?? 0
 const honeyName = (i: number) => tt(`hive.varieties.${VARIETIES[i]}.honey`)
 const flowerName = (i: number) => tt(`hive.varieties.${VARIETIES[i]}.name`)
 /**
@@ -206,6 +224,7 @@ const achievementsViewed = ref(false)
 const awardsOpened = ref<string[]>([])
 /** Точка на закладке: в разделе есть непросмотренная находка. */
 const tabNew = computed<Record<BookTab, boolean>>(() => ({
+  special: false,
   bees: cells.value.some((c) => c.fresh),
   flowers: news.value.flowers.some(Boolean),
   honey: news.value.honey.some(Boolean),
@@ -246,6 +265,7 @@ const tiles = computed<Record<BookTab, Tile[]>>(() => ({
     fresh: !!news.value.achievements[a.id] && !awardsOpened.value.includes(a.id),
     name: a.title,
   })),
+  special: SPECIAL.map((id) => ({ src: specialArt(id), found: !!level(id), name: tt(`glade.${id}`) })),
 }))
 const groups = computed(() =>
   (Object.keys(ACHIEVEMENT_GROUPS) as AchievementGroup[]).map((group) => {
@@ -259,7 +279,7 @@ const groups = computed(() =>
   }),
 )
 
-const tab = ref<BookTab>(props.tab ?? 'bees')
+const tab = ref<BookTab>(props.special && props.glade ? 'special' : (props.tab ?? 'bees'))
 const freshSlot = props.fresh ? cells.value.findIndex((c) => c.kind === props.fresh) : -1
 /** Выбранная запись каждого раздела. */
 const picked = ref<Record<BookTab, number>>({
@@ -271,6 +291,7 @@ const picked = ref<Record<BookTab, number>>({
     0,
     ACHIEVEMENTS.findIndex((a) => !won(a.id)),
   ),
+  special: Math.max(0, SPECIAL.indexOf(props.special?.id ?? SPECIAL.find((id) => level(id)) ?? 'berry')),
 })
 /** Живой значок какого достижения уже нарисован (картинку под ним можно прятать). */
 const awardReady = ref<string | null>(null)
@@ -283,12 +304,28 @@ function awardLoader(id: string) {
 }
 /** Живая пчела загрузилась: картинку под ней можно прятать. */
 const liveReady = ref(false)
+/** Какая живая особая пчела уже нарисована. */
+const specialReady = ref<Guest | null>(null)
+/** Ряды плиток: у пчёл 3 + 2 + 3, у особых пчёл по звёздам 3★, 4★, 5★. */
+const rows = computed(() =>
+  tab.value === 'special'
+    ? [
+        [0, 1, 2],
+        [3, 4],
+        [5, 6],
+      ]
+    : [
+        [0, 1, 2],
+        [3, 4],
+        [5, 6, 7],
+      ],
+)
 /** Радость (happy) — только у только что найденной пчелы, один раз за открытие книги. */
 const freshShown = ref(freshSlot < 0)
 /** Узкий экран: открыта карточка записи. */
-const detail = ref(freshSlot >= 0)
+const detail = ref(freshSlot >= 0 || !!props.special?.id)
 const index = computed(() => picked.value[tab.value])
-const choosing = ref(false)
+const choosing = ref(!!props.special?.choose && !!props.special.id)
 const selectedBee = computed(() => {
   const bee = cells.value[index.value]
   return tab.value === 'bees' && bee?.found && props.hiveLooks.length ? bee.kind : null
@@ -418,9 +455,39 @@ function awardPage(i: number): Page {
       : { text: t('misc.book.locked'), ochre: true },
   }
 }
+const RARITY = { 3: 'base', 4: 'epic', 5: 'legendary' } as const
+/** Где живёт особая пчела в этой истории. */
+const homeOf = (id: Guest) => props.glade?.sites.value.find((s) => s.kind === id)
+function specialPage(i: number): Page {
+  const id = SPECIAL[i]!,
+    lv = level(id),
+    home = homeOf(id)
+  return {
+    title: tt(`glade.${id}`),
+    hero: { src: specialArt(id), glint: !!lv, unknown: !lv, special: lv ? id : undefined },
+    meta: lv ? `${tt(`glade.${RARITY[STARS[id]]}`)} · ${guestLevel(lv)}` : t('misc.book.howTo'),
+    text: lv ? guestPower(id, lv) : t('misc.book.special.hint'),
+    steps: { kind: 'stars', n: STARS[id] },
+    status: !lv
+      ? { icon: 'lock', text: t('misc.book.special.locked'), ochre: true }
+      : home
+        ? { icon: 'book-check', text: t('glade.here', { n: home.index }) }
+        : { icon: 'hive', text: t('misc.book.special.free'), ochre: true },
+  }
+}
+/** Выбор улья для открытой особой пчелы: как выбор вида улья у пчёл книги. */
+const selectedSpecial = computed(() => {
+  const id = tab.value === 'special' ? SPECIAL[index.value] : undefined
+  return id && level(id) && props.glade ? id : null
+})
+function settle(site: string, id: Guest, remove: boolean) {
+  if (props.glade?.move(site, remove ? null : id) && !remove) sfx.bee()
+}
 const page = computed<Page>(() => {
   const i = index.value
   switch (tab.value) {
+    case 'special':
+      return specialPage(i)
     case 'bees':
       return beePage(i)
     case 'flowers':
@@ -636,7 +703,7 @@ useFocusTrap(dialogEl)
           @click="openTab(item.id)"
         >
           <Art :id="item.id === tab ? 'tab-on' : 'tab'" extra="bee-book__frame" />
-          <Art :id="item.icon" extra="bee-book__thumb" />
+          <Art :id="item.icon" :src="item.src" extra="bee-book__thumb" />
         </button>
       </nav>
       <button
@@ -666,33 +733,39 @@ useFocusTrap(dialogEl)
           </div>
         </div>
 
-        <div v-if="tab === 'bees'" class="bee-book__queens">
-          <div
-            v-for="row in [
-              [0, 1, 2],
-              [3, 4],
-              [5, 6, 7],
-            ]"
-            :key="row[0]"
-            class="bee-book__line"
-          >
+        <div v-if="tab === 'bees' || tab === 'special'" class="bee-book__queens">
+          <div v-for="row in rows" :key="row[0]" class="bee-book__line">
             <button
               v-for="i in row"
               :key="i"
               class="bee-book__tile bee-book__tile--bee"
-              :class="{ 'bee-book__tile--current': isPicked(i), 'bee-book__tile--fresh': tiles.bees[i]!.fresh }"
+              :class="{ 'bee-book__tile--current': isPicked(i), 'bee-book__tile--fresh': tiles[tab][i]!.fresh }"
               :aria-pressed="isPicked(i)"
-              :title="tiles.bees[i]!.name"
-              :aria-label="tiles.bees[i]!.name"
+              :title="tiles[tab][i]!.name"
+              :aria-label="tiles[tab][i]!.name"
               @click="choose(i)"
             >
               <Art :id="isPicked(i) ? 'picked' : 'stamp'" extra="bee-book__frame" />
-              <span class="bee-book__holder" :class="{ 'bee-book__holder--muted': !tiles.bees[i]!.found }">
-                <Art :id="tiles.bees[i]!.art" />
+              <span class="bee-book__holder" :class="{ 'bee-book__holder--muted': !tiles[tab][i]!.found }">
+                <Art :id="tiles[tab][i]!.art" :src="tiles[tab][i]!.src" />
               </span>
-              <Art v-if="sealed(i, tiles.bees[i]!)" id="book-check" extra="bee-book__seal" />
+              <Art v-if="sealed(i, tiles[tab][i]!)" id="book-check" extra="bee-book__seal" />
             </button>
           </div>
+          <button v-if="tab === 'special'" class="bee-book__herbarium-prize bee-book__summon" @click="emit('summon')">
+            <Art :src="specialArt('luna')" />
+            {{ t('glade.title') }}
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path
+                d="M12 6l10 10-10 10"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
         </div>
 
         <div v-else-if="tab === 'achievements'" class="bee-book__awards">
@@ -759,7 +832,7 @@ useFocusTrap(dialogEl)
 
       <section
         class="bee-book__right"
-        :class="{ 'bee-book__right--choosing': choosing, 'bee-book__right--dressable': selectedBee }"
+        :class="{ 'bee-book__right--choosing': choosing, 'bee-book__right--dressable': selectedBee || selectedSpecial }"
         aria-live="polite"
         :inert="portrait && !detail"
         @pointerdown="swipeStart"
@@ -804,13 +877,29 @@ useFocusTrap(dialogEl)
           </template>
           <div class="bee-book__object">
             <Art
-              v-show="!(page.hero.live && liveReady) && !(page.hero.award && awardReady === page.hero.award)"
+              v-show="
+                !(page.hero.live && liveReady) &&
+                !(page.hero.award && awardReady === page.hero.award) &&
+                !(page.hero.special && specialReady === page.hero.special)
+              "
               :id="page.hero.art"
               :src="page.hero.src"
               extra="bee-book__specimen"
             />
             <div v-if="page.hero.live" v-show="liveReady" class="bee-book__live">
               <BookBee :skin="page.hero.live" :intro="freshShown ? undefined : 'happy'" @ready="liveReady = true" />
+            </div>
+            <div v-if="page.hero.special" v-show="specialReady === page.hero.special" class="bee-book__live">
+              <SpineArt
+                :key="page.hero.special"
+                :skin="page.hero.special"
+                :page="gladePage"
+                :load="loadVisitors"
+                :unit="565"
+                :lift="20"
+                tap="happy"
+                @ready="specialReady = page.hero.special ?? null"
+              />
             </div>
             <div v-if="page.hero.award" v-show="awardReady === page.hero.award" class="bee-book__award">
               <SpineArt
@@ -881,6 +970,9 @@ useFocusTrap(dialogEl)
             <strong>{{ page.steps.time }}</strong>
           </div>
         </div>
+        <div v-else-if="page.steps?.kind === 'stars'" class="bee-book__stars" :aria-label="`${page.steps.n}★`">
+          <img v-for="n in page.steps.n" :key="n" :src="starUrl" alt="" />
+        </div>
         <div v-else-if="page.steps?.kind === 'wreath'" class="bee-book__wreath">
           <svg class="bee-book__sprig bee-book__sprig--flipped" viewBox="0 0 90 48" aria-hidden="true">
             <use href="#bee-book-sprig" />
@@ -911,6 +1003,41 @@ useFocusTrap(dialogEl)
                 <small>{{ beeName(hive.kind) }}</small>
               </span>
               <Art v-if="hive.kind === selectedBee" id="book-check" />
+            </button>
+          </div>
+        </div>
+        <div v-else-if="selectedSpecial && glade" class="bee-book__dress">
+          <button class="bee-book__apply" :aria-expanded="choosing" @click="choosing = !choosing">
+            <Art :id="choosing ? 'book-check' : 'hive'" />
+            {{ choosing ? t('misc.book.lookDone') : homeOf(selectedSpecial) ? page.status.text : t('glade.hives') }}
+          </button>
+          <div v-if="choosing" class="bee-book__targets bee-book__targets--special">
+            <p>{{ t('glade.one') }}</p>
+            <p v-if="!glade.sites.value.length">{{ t('glade.none') }}</p>
+            <button
+              v-for="s in glade.sites.value"
+              :key="s.site"
+              :aria-pressed="s.kind === selectedSpecial"
+              :disabled="glade.error.value || (!s.available && s.kind !== selectedSpecial)"
+              @click="settle(s.site, selectedSpecial, s.kind === selectedSpecial)"
+            >
+              <Art v-if="s.kind" :src="specialArt(s.kind)" />
+              <Art v-else id="hive" />
+              <span>
+                <b>{{ t('glade.hive', { n: s.index }) }} · {{ t(`hive.varieties.${s.variety}.name`) }}</b>
+                <small>
+                  {{ !s.available ? t('glade.needs') : s.kind ? t(`glade.${s.kind}`) : t('glade.available') }}
+                </small>
+              </span>
+              <strong>
+                {{
+                  s.kind === selectedSpecial
+                    ? t('glade.remove')
+                    : homeOf(selectedSpecial)
+                      ? t('glade.move')
+                      : t('glade.join')
+                }}
+              </strong>
             </button>
           </div>
         </div>

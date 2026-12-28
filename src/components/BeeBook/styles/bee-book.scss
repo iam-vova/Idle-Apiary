@@ -467,6 +467,7 @@
       top: 0;
       height: 100%;
     }
+    .bee-book__stars,
     .bee-book__copy,
     .bee-book__trail,
     .bee-book__sprig,
@@ -520,6 +521,33 @@
         width: 36px;
         margin-left: auto;
       }
+    }
+  }
+  // ульи для особой пчелы: занятый ею — зелёный, недоступный — бледный, справа действие
+  &__targets--special > button {
+    font-size: 21px;
+    > .bee-book__art {
+      width: 56px;
+      height: 56px;
+    }
+    &:disabled {
+      color: inherit;
+      opacity: 0.55;
+      border-color: #dfbd83;
+      background: #fffcf1;
+    }
+    &[aria-pressed='true'] {
+      border-color: #84973f;
+      background: #edf5c9;
+    }
+    > span:not(.bee-book__art) {
+      flex: 1;
+      min-width: 0;
+    }
+    strong {
+      flex: none;
+      color: var(--green);
+      font-weight: 900;
     }
   }
   &__awards {
@@ -796,6 +824,7 @@
     }
   }
   &__trail,
+  &__stars,
   &__gifts,
   &__record,
   &__progress,
@@ -930,6 +959,26 @@
   }
   &__wreath {
     gap: 12px;
+  }
+  // редкость особой пчелы: звёзды на месте цепочки «откуда берётся»
+  &__stars {
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    img {
+      width: 64px;
+      height: 64px;
+      filter: drop-shadow(0 3px 2px #8a4a1240);
+    }
+  }
+  // переход на Цветочную поляну под альбомом особых пчёл
+  button.bee-book__summon {
+    white-space: nowrap;
+    svg {
+      width: 26px;
+      height: 26px;
+      flex: none;
+    }
   }
   &__rewards em {
     font-style: normal;

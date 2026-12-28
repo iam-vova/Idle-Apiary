@@ -180,6 +180,7 @@ export const misc = {
       honey: 'Мёд',
       visitors: 'Гости',
       achievements: 'Достижения',
+      special: 'Особые пчёлы',
     },
     soon: 'Скоро',
     bees: {
@@ -262,6 +263,12 @@ export const misc = {
       honey: 'Сортов собрано',
       visitors: 'Встречено',
       achievements: 'Получено',
+      special: 'Призвано',
+    },
+    special: {
+      hint: 'Особых пчёл призывают на Цветочной поляне за билет или янтарь.',
+      locked: 'Ещё не призвана',
+      free: 'Пока не живёт в улье',
     },
     ofTotal: '{n} из {total}',
     whoIsIt: 'Кто здесь?',

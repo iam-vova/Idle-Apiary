@@ -180,6 +180,7 @@ export const misc: Messages['misc'] = {
       honey: 'Honey',
       visitors: 'Visitors',
       achievements: 'Achievements',
+      special: 'Special bees',
     },
     soon: 'Coming soon',
     bees: {
@@ -261,6 +262,12 @@ export const misc: Messages['misc'] = {
       honey: 'Varieties made',
       visitors: 'Met',
       achievements: 'Earned',
+      special: 'Summoned',
+    },
+    special: {
+      hint: 'Special bees are summoned at the Flower Glade for a ticket or amber.',
+      locked: 'Not summoned yet',
+      free: 'Not in a hive yet',
     },
     ofTotal: '{n} of {total}',
     whoIsIt: 'Who is this?',

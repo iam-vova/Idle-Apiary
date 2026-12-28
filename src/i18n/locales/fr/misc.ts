@@ -180,6 +180,7 @@ export const misc: Messages['misc'] = {
       honey: 'Miel',
       visitors: 'Visiteurs',
       achievements: 'Succès',
+      special: 'Abeilles spéciales',
     },
     soon: 'Bientôt',
     bees: {
@@ -262,6 +263,12 @@ export const misc: Messages['misc'] = {
       honey: 'Variétés récoltées',
       visitors: 'Rencontrés',
       achievements: 'Obtenus',
+      special: 'Appelées',
+    },
+    special: {
+      hint: 'Les abeilles spéciales s’appellent à la Clairière fleurie contre un ticket ou de l’ambre.',
+      locked: 'Pas encore appelée',
+      free: 'Pas encore dans une ruche',
     },
     ofTotal: '{n} sur {total}',
     whoIsIt: 'Qui est-ce ?',
