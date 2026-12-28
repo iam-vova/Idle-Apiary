@@ -200,6 +200,13 @@ function back() {
   opened.value = false
 }
 const isMain = computed(() => page.value === 'home' && phase.value === 'idle')
+/** Клик по затемнению вокруг окна закрывает его, как крестик. Окно — сам dialog, поэтому сверяем координаты с его рамкой. */
+function outside(e: MouseEvent) {
+  const box = dialog.value?.getBoundingClientRect()
+  if (!box || e.target !== dialog.value) return
+  if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)
+    opened.value = false
+}
 onMounted(() => {
   dialog.value?.showModal()
   if (prize.value) reveal()
@@ -220,6 +227,7 @@ onBeforeUnmount(() => {
     :aria-label="title"
     @cancel.prevent="back"
     @keydown.esc.stop
+    @click="outside"
   >
     <header class="flower-glade__head">
       <GameButton
@@ -299,13 +307,13 @@ onBeforeUnmount(() => {
           <span>{{ t('glade.next', { star: 5, n: chance.legendary }) }}</span>
         </button>
         <div class="flower-glade__actions">
-          <GameButton primary class="flower-glade__mine" @click="switchTo('mine')">
+          <GameButton plain class="flower-glade__mine" @click="switchTo('mine')">
             {{ t('glade.mine') }}
             <small>{{ owned.length }}/{{ GUESTS.length }}</small>
           </GameButton>
           <GameButton
             v-if="g.tickets > 0"
-            build
+            primary
             class="flower-glade__summon"
             :disabled="error || !g.wish"
             @click="action"
@@ -318,7 +326,7 @@ onBeforeUnmount(() => {
           </GameButton>
           <GameButton
             v-else-if="g.amber >= rules.price"
-            build
+            primary
             class="flower-glade__buy"
             :disabled="error"
             @click="action"
@@ -329,7 +337,7 @@ onBeforeUnmount(() => {
               <img :src="amber" alt="" />
             </span>
           </GameButton>
-          <GameButton v-else build @click="switchTo('rules')">{{ t('glade.earn') }}</GameButton>
+          <GameButton v-else primary @click="switchTo('rules')">{{ t('glade.earn') }}</GameButton>
         </div>
       </section>
     </template>
