@@ -19,10 +19,10 @@ import { gladePage, loadBloom, loadVisitors } from '../../rendering/spine/glade'
 import { portrait } from '../../services/glade-art'
 import SpineArt from '../SpineArt/SpineArt.vue'
 import GameButton from '../../ui/GameButton/GameButton.vue'
+import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 import ticket from '../../assets/glade/ticket.webp'
 import amber from '../../assets/glade/amber.webp'
 import star from '../../assets/game-icons/star.webp'
-import close from '../../assets/game-icons/close.webp'
 import flower from '../../assets/glade/peony.webp'
 import pollen from '../../assets/glade/pollen.webp'
 import { celebrateGlade } from '../../rendering/glade-celebration'
@@ -231,18 +231,18 @@ onBeforeUnmount(() => {
   >
     <header class="flower-glade__head">
       <GameButton
-        round
+        close
         class="flower-glade__circle"
         :aria-label="isMain ? t('glade.details') : t('glade.back')"
         @click="isMain ? switchTo('rules') : back()"
       >
-        {{ isMain ? '?' : '‹' }}
+        <GameIcon :name="isMain ? 'question' : 'arrow'" :class="{ 'flower-glade__back': !isMain }" />
       </GameButton>
       <h2>
         <slot name="title" :title="title">{{ title }}</slot>
       </h2>
-      <GameButton round class="flower-glade__circle" :aria-label="t('common.close')" @click="opened = false">
-        <img :src="close" alt="" />
+      <GameButton close :aria-label="t('common.close')" @click="opened = false">
+        <GameIcon name="close" />
       </GameButton>
     </header>
     <p v-if="error" class="flower-glade__warning" role="alert">{{ t('glade.error') }}</p>

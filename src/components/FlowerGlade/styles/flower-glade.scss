@@ -80,17 +80,13 @@
     border-bottom: 2px solid #d3b27c;
     background: #fff3d6;
   }
-  &__circle.game-button {
-    flex: none;
-    width: 39px;
-    height: 39px;
-    font-size: 24px;
-    line-height: 1;
-    font-weight: 900;
-    img {
-      width: 72%;
-      height: 72%;
-    }
+  // «?» и «назад» как кнопка подсказки в шапке построек, крестик — общий GameButton close
+  &__circle .game-icon {
+    width: 24px;
+    height: 24px;
+  }
+  &__back {
+    transform: scaleX(-1);
   }
   &__scene {
     height: clamp(195px, min(54vw, 37dvh), 310px);
@@ -641,11 +637,6 @@
     &__head {
       min-height: 50px;
       padding: 6px 10px;
-    }
-    &__circle.game-button {
-      width: 34px;
-      height: 34px;
-      font-size: 22px;
     }
     &__body {
       padding: 7px 12px 17px;
