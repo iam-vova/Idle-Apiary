@@ -171,6 +171,7 @@ export const misc: Messages['misc'] = {
     autoLook: 'In base al fiore',
     chooseHive: 'Scegli un’arnia',
     lookDone: 'Fatto',
+    lookUndo: 'Annulla',
     lookHint: 'Le api mantengono le loro abilità.',
     title: 'Libro dell’apiario',
     progress: '{n} di {total} scoperte',
@@ -180,7 +181,6 @@ export const misc: Messages['misc'] = {
       honey: 'Miele',
       visitors: 'Visitatori',
       achievements: 'Traguardi',
-      special: 'Api speciali',
     },
     soon: 'In arrivo',
     bees: {
@@ -264,9 +264,9 @@ export const misc: Messages['misc'] = {
       honey: 'Varietà prodotte',
       visitors: 'Incontrati',
       achievements: 'Ottenuti',
-      special: 'Evocate',
     },
     special: {
+      title: 'Api speciali',
       hint: 'Le api speciali si evocano nella Radura fiorita con un biglietto o con l’ambra.',
       locked: 'Non ancora evocata',
       free: 'Non ancora in un alveare',

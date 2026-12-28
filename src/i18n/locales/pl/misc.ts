@@ -171,6 +171,7 @@ export const misc: Messages['misc'] = {
     autoLook: 'Według rośliny',
     chooseHive: 'Wybierz ul',
     lookDone: 'Gotowe',
+    lookUndo: 'Cofnij',
     lookHint: 'Wygląd nie zmienia zdolności pszczół.',
     title: 'Księga pasieki',
     progress: 'Odkryto {n} z {total}',
@@ -180,7 +181,6 @@ export const misc: Messages['misc'] = {
       honey: 'Miód',
       visitors: 'Goście',
       achievements: 'Osiągnięcia',
-      special: 'Specjalne pszczoły',
     },
     soon: 'Wkrótce',
     bees: {
@@ -263,9 +263,9 @@ export const misc: Messages['misc'] = {
       honey: 'Odmian zebrano',
       visitors: 'Spotkano',
       achievements: 'Zdobyto',
-      special: 'Przywołane',
     },
     special: {
+      title: 'Specjalne pszczoły',
       hint: 'Specjalne pszczoły przywołuje się na Kwietnej polanie za bilet lub bursztyn.',
       locked: 'Jeszcze nieprzywołana',
       free: 'Jeszcze nie mieszka w ulu',

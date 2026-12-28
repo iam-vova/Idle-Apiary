@@ -171,6 +171,7 @@ export const misc: Messages['misc'] = {
     autoLook: 'Selon la fleur',
     chooseHive: 'Choisir une ruche',
     lookDone: 'Terminé',
+    lookUndo: 'Annuler',
     lookHint: 'Les abeilles gardent leurs capacités.',
     title: 'Livre du rucher',
     progress: '{n} sur {total} découvertes',
@@ -180,7 +181,6 @@ export const misc: Messages['misc'] = {
       honey: 'Miel',
       visitors: 'Visiteurs',
       achievements: 'Succès',
-      special: 'Abeilles spéciales',
     },
     soon: 'Bientôt',
     bees: {
@@ -263,9 +263,9 @@ export const misc: Messages['misc'] = {
       honey: 'Variétés récoltées',
       visitors: 'Rencontrés',
       achievements: 'Obtenus',
-      special: 'Appelées',
     },
     special: {
+      title: 'Abeilles spéciales',
       hint: 'Les abeilles spéciales s’appellent à la Clairière fleurie contre un ticket ou de l’ambre.',
       locked: 'Pas encore appelée',
       free: 'Pas encore dans une ruche',

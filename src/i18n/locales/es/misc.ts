@@ -171,6 +171,7 @@ export const misc: Messages['misc'] = {
     autoLook: 'Según la flor',
     chooseHive: 'Elegir colmena',
     lookDone: 'Listo',
+    lookUndo: 'Quitar',
     lookHint: 'El aspecto no cambia las habilidades de las abejas.',
     title: 'Libro del colmenar',
     progress: '{n} de {total} descubiertas',
@@ -180,7 +181,6 @@ export const misc: Messages['misc'] = {
       honey: 'Miel',
       visitors: 'Visitantes',
       achievements: 'Logros',
-      special: 'Abejas especiales',
     },
     soon: 'Próximamente',
     bees: {
@@ -264,9 +264,9 @@ export const misc: Messages['misc'] = {
       honey: 'Variedades hechas',
       visitors: 'Vistos',
       achievements: 'Conseguidos',
-      special: 'Invocadas',
     },
     special: {
+      title: 'Abejas especiales',
       hint: 'Las abejas especiales se invocan en el Claro en flor con un boleto o ámbar.',
       locked: 'Aún no invocada',
       free: 'Aún no está en una colmena',

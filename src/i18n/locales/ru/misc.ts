@@ -171,6 +171,7 @@ export const misc = {
     autoLook: 'По сорту',
     chooseHive: 'Выбрать для улья',
     lookDone: 'Готово',
+    lookUndo: 'Отменить',
     lookHint: 'Облик не меняет способности пчёл.',
     title: 'Книга пасеки',
     progress: 'Открыто {n} из {total}',
@@ -180,7 +181,6 @@ export const misc = {
       honey: 'Мёд',
       visitors: 'Гости',
       achievements: 'Достижения',
-      special: 'Особые пчёлы',
     },
     soon: 'Скоро',
     bees: {
@@ -263,9 +263,9 @@ export const misc = {
       honey: 'Сортов собрано',
       visitors: 'Встречено',
       achievements: 'Получено',
-      special: 'Призвано',
     },
     special: {
+      title: 'Особые пчёлы',
       hint: 'Особых пчёл призывают на Цветочной поляне за билет или янтарь.',
       locked: 'Ещё не призвана',
       free: 'Пока не живёт в улье',

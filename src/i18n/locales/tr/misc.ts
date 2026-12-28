@@ -171,6 +171,7 @@ export const misc: Messages['misc'] = {
     autoLook: 'Çiçeğe göre',
     chooseHive: 'Kovan seç',
     lookDone: 'Tamam',
+    lookUndo: 'Geri al',
     lookHint: 'Görünüm arıların yeteneklerini değiştirmez.',
     title: 'Arılık Kitabı',
     progress: '{total} türden {n} tanesi bulundu',
@@ -180,7 +181,6 @@ export const misc: Messages['misc'] = {
       honey: 'Bal',
       visitors: 'Ziyaretçiler',
       achievements: 'Başarımlar',
-      special: 'Özel arılar',
     },
     soon: 'Yakında',
     bees: {
@@ -262,9 +262,9 @@ export const misc: Messages['misc'] = {
       honey: 'Yapılan çeşit',
       visitors: 'Karşılaşılan',
       achievements: 'Kazanılan',
-      special: 'Çağrıldı',
     },
     special: {
+      title: 'Özel arılar',
       hint: 'Özel arılar Çiçekli Çayır’da bilet ya da kehribarla çağrılır.',
       locked: 'Henüz çağrılmadı',
       free: 'Henüz bir kovanda değil',

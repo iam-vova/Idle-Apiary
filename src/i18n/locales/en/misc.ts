@@ -171,6 +171,7 @@ export const misc: Messages['misc'] = {
     autoLook: 'Match flowers',
     chooseHive: 'Choose a hive',
     lookDone: 'Done',
+    lookUndo: 'Undo',
     lookHint: 'Changing the look keeps all bee abilities the same.',
     title: 'Apiary Book',
     progress: '{n} of {total} found',
@@ -180,7 +181,6 @@ export const misc: Messages['misc'] = {
       honey: 'Honey',
       visitors: 'Visitors',
       achievements: 'Achievements',
-      special: 'Special bees',
     },
     soon: 'Coming soon',
     bees: {
@@ -262,9 +262,9 @@ export const misc: Messages['misc'] = {
       honey: 'Varieties made',
       visitors: 'Met',
       achievements: 'Earned',
-      special: 'Summoned',
     },
     special: {
+      title: 'Special bees',
       hint: 'Special bees are summoned at the Flower Glade for a ticket or amber.',
       locked: 'Not summoned yet',
       free: 'Not in a hive yet',

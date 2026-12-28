@@ -330,6 +330,49 @@
       gap: 15px;
     }
   }
+  // с поляной: восемь пчёл книги по четыре в ряд, ниже раздел особых пчёл
+  &__queens--glade {
+    gap: 8px;
+    margin-top: 14px;
+    .bee-book__line {
+      gap: 10px;
+    }
+    .bee-book__tile--bee {
+      width: 108px;
+    }
+  }
+  &__special-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 40px;
+    margin-top: 10px;
+    font-size: 24px;
+    font-weight: 900;
+    white-space: nowrap;
+    i {
+      flex: 1;
+      height: 1px;
+      border-top: 2px dashed #b981454d;
+    }
+    span:where(:not(.game-icon)) {
+      font-size: 22px;
+      color: var(--green);
+    }
+  }
+  button.bee-book__summon {
+    padding: 4px 14px;
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--green);
+    background: #fff8e1;
+    border: 2px solid #ba8947;
+    border-radius: 20px;
+    box-shadow: 0 3px 0 #885126;
+    &:hover {
+      background: #fffdf3;
+    }
+  }
   &__tile--bee {
     width: 153px;
     .bee-book__holder {
@@ -521,6 +564,21 @@
         width: 36px;
         margin-left: auto;
       }
+    }
+  }
+  // улей с обликом, выбранным вручную: зелёный, справа «Отменить»
+  &__targets > button.bee-book__undo {
+    border-color: #84973f;
+    background: #edf5c9;
+    color: var(--green);
+    span:not(.bee-book__art) {
+      flex: 1;
+      min-width: 0;
+    }
+    strong {
+      flex: none;
+      font-weight: 900;
+      color: #8a4a1d;
     }
   }
   // ульи для особой пчелы: занятый ею — зелёный, недоступный — бледный, справа действие
@@ -971,15 +1029,6 @@
       filter: drop-shadow(0 3px 2px #8a4a1240);
     }
   }
-  // переход на Цветочную поляну под альбомом особых пчёл
-  button.bee-book__summon {
-    white-space: nowrap;
-    svg {
-      width: 26px;
-      height: 26px;
-      flex: none;
-    }
-  }
   &__rewards em {
     font-style: normal;
   }
@@ -1163,6 +1212,16 @@
     .bee-book__queens {
       margin-top: 72px;
       gap: 36px;
+    }
+    .bee-book__queens--glade {
+      margin-top: 30px;
+      gap: 14px;
+      .bee-book__line {
+        gap: 14px;
+      }
+      .bee-book__tile--bee {
+        width: 132px;
+      }
     }
     .bee-book__awards {
       --badge-size: 82px;

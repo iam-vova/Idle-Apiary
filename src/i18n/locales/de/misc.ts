@@ -171,6 +171,7 @@ export const misc: Messages['misc'] = {
     autoLook: 'Nach Sorte',
     chooseHive: 'Bienenstock wählen',
     lookDone: 'Fertig',
+    lookUndo: 'Aufheben',
     lookHint: 'Die Fähigkeiten der Bienen bleiben gleich.',
     title: 'Imkerbuch',
     progress: '{n} von {total} entdeckt',
@@ -180,7 +181,6 @@ export const misc: Messages['misc'] = {
       honey: 'Honig',
       visitors: 'Gäste',
       achievements: 'Erfolge',
-      special: 'Spezialbienen',
     },
     soon: 'Bald',
     bees: {
@@ -263,9 +263,9 @@ export const misc: Messages['misc'] = {
       honey: 'Sorten gemacht',
       visitors: 'Getroffen',
       achievements: 'Erhalten',
-      special: 'Gerufen',
     },
     special: {
+      title: 'Spezialbienen',
       hint: 'Spezialbienen rufst du auf der Blumenlichtung mit einem Ticket oder Bernstein.',
       locked: 'Noch nicht gerufen',
       free: 'Noch in keinem Stock',

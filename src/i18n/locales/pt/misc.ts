@@ -171,6 +171,7 @@ export const misc: Messages['misc'] = {
     autoLook: 'Conforme a flor',
     chooseHive: 'Escolher colmeia',
     lookDone: 'Pronto',
+    lookUndo: 'Desfazer',
     lookHint: 'As habilidades das abelhas continuam iguais.',
     title: 'Livro do apiário',
     progress: '{n} de {total} descobertas',
@@ -180,7 +181,6 @@ export const misc: Messages['misc'] = {
       honey: 'Mel',
       visitors: 'Visitantes',
       achievements: 'Conquistas',
-      special: 'Abelhas especiais',
     },
     soon: 'Em breve',
     bees: {
@@ -263,9 +263,9 @@ export const misc: Messages['misc'] = {
       honey: 'Variedades feitas',
       visitors: 'Encontrados',
       achievements: 'Conquistados',
-      special: 'Invocadas',
     },
     special: {
+      title: 'Abelhas especiais',
       hint: 'As abelhas especiais são invocadas na Clareira florida com um bilhete ou âmbar.',
       locked: 'Ainda não invocada',
       free: 'Ainda não está em uma colmeia',
