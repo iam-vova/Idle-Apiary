@@ -15,7 +15,7 @@ import { formatPlayTime, loadRecords } from '../../services/scenario-records'
 import { COMB_BOOST_SEC } from '../../services/map-events'
 import { BEE_SKIN, BOOK_BEES, BOOK_GUESTS, bookCells, bookNews, entryKey, herbarium } from '../../view-models/bee-book'
 import type { HiveLook } from '../../view-models/hive-looks'
-import { VARIETIES } from '../../game/model/config'
+import { GLADE_RULES, VARIETIES } from '../../game/model/config'
 import { formatNumber, type MessageKey } from '../../i18n'
 import candleUrl from '../../assets/wax-casting/candle.webp'
 import starUrl from '../../assets/game-icons/star.webp'
@@ -27,7 +27,7 @@ import type { useGlade } from '../../composables/useGlade'
 import { GUESTS as SPECIAL, STARS, type Guest } from '../../game/model/glade'
 import { portrait as specialArt } from '../../services/glade-art'
 import { gladePage, loadVisitors } from '../../rendering/spine/glade'
-import { guestLevel, guestPower } from '../../view-models/glade'
+import { guestPower } from '../../view-models/glade'
 import { sfx } from '../../audio/sfx'
 
 /**
@@ -153,7 +153,7 @@ type Steps =
   | { kind: 'progress'; now: number; goal: number }
   | { kind: 'record'; time: string }
   | { kind: 'wreath' }
-  | { kind: 'stars'; n: number }
+  | { kind: 'level'; level: number; max: number; next: string }
 interface Page {
   title: string
   hero: {
@@ -169,6 +169,8 @@ interface Page {
     award?: string
     /** Живая особая пчела с поляны (скин Spine поляны). */
     special?: Guest
+    /** Звёзды редкости под названием (особые пчёлы). */
+    stars?: number
   }
   meta?: string
   text: string
@@ -471,10 +473,21 @@ function specialPage(i: number): Page {
     home = homeOf(id)
   return {
     title: tt(`glade.${id}`),
-    hero: { src: specialArt(id), glint: !!lv, unknown: !lv, special: lv ? id : undefined },
-    meta: lv ? `${tt(`glade.${RARITY[STARS[id]]}`)} · ${guestLevel(lv)}` : t('misc.book.howTo'),
+    hero: { src: specialArt(id), glint: !!lv, unknown: !lv, special: lv ? id : undefined, stars: STARS[id] },
+    meta: lv ? tt(`glade.${RARITY[STARS[id]]}`) : t('misc.book.howTo'),
     text: lv ? guestPower(id, lv) : t('misc.book.special.hint'),
-    steps: { kind: 'stars', n: STARS[id] },
+    // прокачка: уровень точками и что даст следующий повтор
+    steps: lv
+      ? {
+          kind: 'level',
+          level: lv,
+          max: GLADE_RULES.maxLevel,
+          next:
+            lv < GLADE_RULES.maxLevel
+              ? t('misc.book.special.next', { n: String(lv + 1), bonus: guestPower(id, lv + 1) })
+              : t('misc.book.special.max'),
+        }
+      : undefined,
     status: !lv
       ? { icon: 'lock', text: t('misc.book.special.locked'), ochre: true }
       : home
@@ -861,6 +874,9 @@ useFocusTrap(dialogEl)
           </svg>
         </button>
         <h2>{{ page.title }}</h2>
+        <div v-if="page.hero.stars" class="bee-book__grade" :aria-label="`${page.hero.stars}★`">
+          <img v-for="n in page.hero.stars" :key="n" :src="starUrl" alt="" />
+        </div>
         <div
           class="bee-book__figure"
           :class="{
@@ -974,8 +990,18 @@ useFocusTrap(dialogEl)
             <strong>{{ page.steps.time }}</strong>
           </div>
         </div>
-        <div v-else-if="page.steps?.kind === 'stars'" class="bee-book__stars" :aria-label="`${page.steps.n}★`">
-          <img v-for="n in page.steps.n" :key="n" :src="starUrl" alt="" />
+        <div v-else-if="page.steps?.kind === 'level'" class="bee-book__level">
+          <div
+            class="bee-book__pips"
+            role="img"
+            :aria-label="t('misc.book.special.level', { n: String(page.steps.level), max: String(page.steps.max) })"
+          >
+            <span>
+              {{ t('misc.book.special.level', { n: String(page.steps.level), max: String(page.steps.max) }) }}
+            </span>
+            <i v-for="n in page.steps.max" :key="n" :class="{ 'is-on': n <= page.steps.level }"></i>
+          </div>
+          <p>{{ page.steps.next }}</p>
         </div>
         <div v-else-if="page.steps?.kind === 'wreath'" class="bee-book__wreath">
           <svg class="bee-book__sprig bee-book__sprig--flipped" viewBox="0 0 90 48" aria-hidden="true">
@@ -986,7 +1012,12 @@ useFocusTrap(dialogEl)
         </div>
 
         <div v-if="selectedBee" class="bee-book__dress">
-          <button class="bee-book__apply" :aria-expanded="choosing" @click="choosing = !choosing">
+          <button
+            class="bee-book__apply"
+            :class="{ 'bee-book__apply--go': !choosing }"
+            :aria-expanded="choosing"
+            @click="choosing = !choosing"
+          >
             <Art :id="choosing ? 'book-check' : 'hive'" />
             {{ choosing ? t('misc.book.lookDone') : t('misc.book.chooseHive') }}
           </button>
@@ -1014,7 +1045,12 @@ useFocusTrap(dialogEl)
           </div>
         </div>
         <div v-else-if="selectedSpecial && glade" class="bee-book__dress">
-          <button class="bee-book__apply" :aria-expanded="choosing" @click="choosing = !choosing">
+          <button
+            class="bee-book__apply"
+            :class="{ 'bee-book__apply--go': !choosing }"
+            :aria-expanded="choosing"
+            @click="choosing = !choosing"
+          >
             <Art :id="choosing ? 'book-check' : 'hive'" />
             {{ choosing ? t('misc.book.lookDone') : homeOf(selectedSpecial) ? page.status.text : t('glade.hives') }}
           </button>

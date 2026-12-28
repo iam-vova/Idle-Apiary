@@ -501,6 +501,20 @@
       width: 32px;
     }
   }
+  // «Выбрать улей» — переход дальше, зелёная кнопка по стайлгайду
+  button.bee-book__apply--go {
+    color: #fff;
+    text-shadow: 0 2px 0 #2f4a1c;
+    background: #6f9a45;
+    border-color: #2f4a1c;
+    box-shadow:
+      inset 0 3px 0 #93bd62,
+      inset 0 -4px 0 #55793a,
+      0 4px 0 #2f4a1c;
+    &:hover {
+      background: #7aa64e;
+    }
+  }
   button.bee-book__apply {
     width: 100%;
     &::after {
@@ -524,7 +538,8 @@
       top: 0;
       height: 100%;
     }
-    .bee-book__stars,
+    .bee-book__level,
+    .bee-book__grade,
     .bee-book__copy,
     .bee-book__trail,
     .bee-book__sprig,
@@ -896,7 +911,7 @@
     }
   }
   &__trail,
-  &__stars,
+  &__level,
   &__gifts,
   &__record,
   &__progress,
@@ -1032,15 +1047,58 @@
   &__wreath {
     gap: 12px;
   }
-  // редкость особой пчелы: звёзды на месте цепочки «откуда берётся»
-  &__stars {
+  // особая пчела: звёзды редкости под названием
+  &__grade {
+    position: absolute;
+    z-index: 2;
+    top: 70px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    img {
+      width: 34px;
+      height: 34px;
+      filter: drop-shadow(0 2px 1px #8a4a1240);
+    }
+  }
+  // прокачка особой пчелы: уровень точками и бонус следующего уровня
+  &__level {
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    img {
-      width: 64px;
-      height: 64px;
-      filter: drop-shadow(0 3px 2px #8a4a1240);
+    gap: 8px;
+    p {
+      margin: 0;
+      font-size: 23px;
+      font-weight: 800;
+      color: #79411b;
+      text-wrap: balance;
+    }
+  }
+  &__pips {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    span:where(:not(.game-icon)) {
+      margin-right: 6px;
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--green);
+    }
+    i {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 3px solid #b9864a;
+      background: #f3e0b7;
+      box-shadow: inset 0 2px 3px #8a4a1230;
+      &.is-on {
+        border-color: #a2630f;
+        background: radial-gradient(circle at 40% 35%, #ffe68a, #f2a91e 70%);
+        box-shadow: 0 2px 0 #8a4a12;
+      }
     }
   }
   &__rewards em {
