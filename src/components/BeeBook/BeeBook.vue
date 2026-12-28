@@ -753,7 +753,10 @@ useFocusTrap(dialogEl)
                 v-for="i in row"
                 :key="i"
                 class="bee-book__tile bee-book__tile--bee"
-                :class="{ 'bee-book__tile--current': isPicked(i), 'bee-book__tile--fresh': tiles.bees[i]!.fresh }"
+                :class="[
+                  { 'bee-book__tile--current': isPicked(i), 'bee-book__tile--fresh': tiles.bees[i]!.fresh },
+                  i >= SPECIAL_AT && `bee-book__tile--grade${STARS[SPECIAL[i - SPECIAL_AT]!]}`,
+                ]"
                 :aria-pressed="isPicked(i)"
                 :title="tiles.bees[i]!.name"
                 :aria-label="tiles.bees[i]!.name"
