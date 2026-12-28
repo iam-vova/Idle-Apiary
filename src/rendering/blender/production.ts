@@ -1,3 +1,4 @@
+import { workRate } from '../../game/systems/glade'
 import type { Bee, FlowerBed, GameState, Hive } from '../../game/model/state'
 import { beeStateDuration } from '../../game/systems/simulation'
 import { directionRow, flightLegPose, flightPose, FLOWER, ENTRANCE, type Point3 } from './flight'
@@ -61,7 +62,10 @@ export function productionBeePose(
   if (bee.state === 'Idle' || ((bee.state === 'Collecting' || bee.state === 'FlyingToFlower') && !flower))
     return flightPose(0, entrance)
   const duration = beeStateDuration(bee, hive, flower)
-  const progress = Math.max(0, Math.min(1, (bee.progress + Math.max(0, interpolation)) / Math.max(duration, 1e-9)))
+  const progress = Math.max(
+    0,
+    Math.min(1, (bee.progress + Math.max(0, interpolation) * workRate(bee, hive)) / Math.max(duration, 1e-9)),
+  )
   const phase = bee.state === 'FlyingToFlower' ? 'outbound' : bee.state === 'Collecting' ? 'collecting' : 'returning'
   // Small visual offsets spread simultaneous departures/landings at the common entrance.
   // Core progress and delivery times remain untouched; every visible path is continuous.

@@ -1,0 +1,116 @@
+glade.webp
+size: 1536,1416
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+pma: false
+garden/peony
+  bounds: 4,4,390,295
+garden/petal
+  bounds: 400,4,248,257
+glade/berry-head
+  bounds: 654,4,253,253
+glade/mint-head
+  bounds: 913,4,253,253
+glade/blueberry-head
+  bounds: 1172,4,253,253
+glade/bolt-head
+  bounds: 4,305,253,253
+glade/fairy-head
+  bounds: 263,305,253,253
+glade/queen-head
+  bounds: 522,305,253,253
+glade/luna-head
+  bounds: 781,305,253,253
+effects/blossom
+  bounds: 1040,305,330,252
+garden/pollen
+  bounds: 4,564,270,229
+glade/berry-abdomen
+  bounds: 280,564,254,199
+glade/mint-abdomen
+  bounds: 540,564,254,199
+glade/blueberry-abdomen
+  bounds: 800,564,254,199
+glade/bolt-abdomen
+  bounds: 1060,564,254,199
+glade/fairy-abdomen
+  bounds: 4,799,254,199
+glade/queen-abdomen
+  bounds: 264,799,254,199
+glade/luna-abdomen
+  bounds: 524,799,254,199
+glade/bolt-charm
+  bounds: 784,799,151,190
+glade/luna-charm
+  bounds: 941,799,194,190
+glade/berry-charm
+  bounds: 1141,799,200,169
+glade/berry-wingBack
+  bounds: 1347,799,135,154
+glade/mint-wingBack
+  bounds: 4,1004,135,154
+glade/blueberry-wingBack
+  bounds: 145,1004,135,154
+glade/bolt-wingBack
+  bounds: 286,1004,135,154
+glade/fairy-wingBack
+  bounds: 427,1004,135,154
+glade/queen-wingBack
+  bounds: 568,1004,135,154
+glade/luna-wingBack
+  bounds: 709,1004,135,154
+glade/blueberry-charm
+  bounds: 850,1004,200,148
+glade/fairy-charm
+  bounds: 1056,1004,200,142
+glade/mint-charm
+  bounds: 1262,1004,200,125
+effects/shine
+  bounds: 4,1164,98,122
+glade/queen-charm
+  bounds: 108,1164,200,121
+glade/berry-wingFront
+  bounds: 314,1164,201,118
+glade/mint-wingFront
+  bounds: 521,1164,201,118
+glade/blueberry-wingFront
+  bounds: 728,1164,201,118
+glade/bolt-wingFront
+  bounds: 935,1164,201,118
+glade/fairy-wingFront
+  bounds: 1142,1164,201,118
+glade/queen-wingFront
+  bounds: 4,1292,201,118
+glade/luna-wingFront
+  bounds: 211,1292,201,118
+parts/feelL
+  bounds: 418,1292,71,101
+parts/feelR
+  bounds: 495,1292,78,76
+effects/sipDrop
+  bounds: 579,1292,55,67
+parts/grin
+  bounds: 640,1292,71,52
+journal/forest/eyeL
+  bounds: 717,1292,44,41
+parts/footRear
+  bounds: 767,1292,39,41
+parts/footFront
+  bounds: 812,1292,40,40
+journal/forest/eyeR
+  bounds: 858,1292,27,39
+parts/gleeR
+  bounds: 891,1292,62,39
+parts/footMid
+  bounds: 959,1292,41,37
+parts/sleepR
+  bounds: 1006,1292,62,35
+parts/gleeL
+  bounds: 1074,1292,92,34
+parts/sip
+  bounds: 1172,1292,27,34
+parts/sleepL
+  bounds: 1205,1292,92,30
+journal/forest/mouth
+  bounds: 1303,1292,40,19

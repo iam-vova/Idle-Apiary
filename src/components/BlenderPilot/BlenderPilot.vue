@@ -63,6 +63,8 @@ import { FESTIVAL_QUESTS, blenderQuest, chapterStart } from '../../view-models/b
 import BoardPanel from '../BoardPanel/BoardPanel.vue'
 import BuildPanel from '../BuildPanel/BuildPanel.vue'
 import FlowerPanel from '../FlowerPanel/FlowerPanel.vue'
+import { GLADE } from '../../game/model/glade'
+import { useGlade } from '../../composables/useGlade'
 import GameTools from '../GameTools/GameTools.vue'
 import BeeBook from '../BeeBook/BeeBook.vue'
 import AwayReport from '../AwayReport/AwayReport.vue'
@@ -205,6 +207,33 @@ const session = restored?.session ?? (JAR ? createJarProduction(GOAL) : createBl
 if (restored && !JAR) refreshOffers(session.homestead)
 /** Состояние игры не реактивно: счётчик говорит Vue, что оно изменилось. */
 const revision = ref(0)
+const glade = useGlade(session.game, SCENARIO, revision, !!restored)
+const FlowerGlade = defineAsyncComponent(() => import('../FlowerGlade/FlowerGlade.vue'))
+const gladeVisible = glade.opened
+const gladeAvailable = computed(() => {
+  void revision.value
+  return session.game.bees.length > 0
+})
+function syncGlade() {
+  if (
+    !sceneStarted.value ||
+    !ready.value ||
+    resetting ||
+    persistence.status === 'blocked' ||
+    persistence.status === 'conflict'
+  )
+    return
+  const tally = JAR ? Math.min(4, Math.floor(jar.value.fill * 4)) : chapters.value.filter((c) => c.done).length
+  glade.reward(
+    { orders: JAR ? 0 : session.game.stats.ordersShipped, steps: tally, finished: freePlay() },
+    Object.keys(achievements.value.unlocked).filter((k) => !!achievements.value.unlocked[k]),
+  )
+}
+function openGlade(id?: number) {
+  if (!ready.value || !gladeAvailable.value || loadingShown.value) return
+  syncGlade()
+  glade.open(id)
+}
 /** Как часто ход симуляции обновляет панель (мс); действия игрока обновляют её сразу. */
 const REVISION_MS = 250
 let productionDirty = false
@@ -1033,6 +1062,7 @@ function persist() {
       encodeFarm(session, savedQuestProgress(questCard.value, { ...quests.progress(), playing: true })),
     )
   saveStatus.value = persistence.status
+  syncGlade()
 }
 watch(guideHidden, persist)
 /** Временно, для плейтестов: стирает сохранение и начинает с пустой поляны. */
@@ -1240,6 +1270,7 @@ function rareTick() {
     loadingShown.value ||
     cutscene.value ||
     !!jarFinale.value ||
+    gladeVisible.value ||
     bookOpen.value ||
     !!away.value
   )
@@ -1269,7 +1300,10 @@ function catchRare(kind: RareBeeKind) {
       (!home.length || home.some((h) => h.id === b.hiveId)) && !session.game.rareBees?.some((r) => r.beeId === b.id),
   )
   if (!bees.length) return
-  ;(session.game.rareBees ??= []).push({ kind, beeId: bees[Math.floor(Math.random() * bees.length)]!.id, trips: 0 })
+  const regular = bees.filter((b) => !session.game.hives.some((h) => h[GLADE]?.beeId === b.id))
+  // Пойманная пчела имеет приоритет, если обычных сборщиц не осталось.
+  const pool = regular.length ? regular : bees
+  ;(session.game.rareBees ??= []).push({ kind, beeId: pool[Math.floor(Math.random() * pool.length)]!.id, trips: 0 })
   sfx.goldenComb()
   const first = discoverBee(kind)
   collectionRev.value++
@@ -1489,7 +1523,7 @@ function onButtonClick(event: MouseEvent) {
 function onKey(event: KeyboardEvent) {
   if (cutscene.value) return
   if (event.key !== 'Escape' || event.repeat) return
-  if (festivalShow.value) return
+  if (festivalShow.value || gladeVisible.value) return
   if (achievementsOpen.value) achievementsOpen.value = false
   else if (miniOpen.value)
     return // мини-игра закрывается сама — с наградой за набранное, как крестиком
@@ -1833,7 +1867,7 @@ if (!restored) achievements.value.run[SCENARIO] = []
 const achievementsOpen = ref(false)
 // Книга закрывает карту целиком: пока она открыта, карта не перерисовывается (на iPhone не хватало памяти)
 watch(
-  () => bookOpen.value || achievementsOpen.value,
+  () => bookOpen.value || achievementsOpen.value || gladeVisible.value,
   (on) => scene?.setCovered(on),
 )
 /** Вкладка скрыта — игра стоит (и SDK узнаёт о паузе). */
@@ -1850,6 +1884,7 @@ const gameRunning = computed(
     !scenarioMenu.value &&
     !settings.value &&
     !bookOpen.value &&
+    !gladeVisible.value &&
     !achievementsOpen.value &&
     !intro.value &&
     !tabHidden.value,
@@ -1899,6 +1934,7 @@ function checkAchievements() {
     run: store.run[SCENARIO] ?? [],
   })
   saveAchievements(store)
+  syncGlade()
   if (!fresh.length) return
   achievementToasts.value.push(...fresh)
   if (achievementToasts.value.length === fresh.length) showNextAchievement()
@@ -1934,6 +1970,7 @@ const overlayOpen = computed(
     scenarioMenu.value ||
     questLog.value ||
     bookOpen.value ||
+    gladeVisible.value ||
     achievementsOpen.value ||
     finale.value ||
     !!jarFinale.value ||
@@ -2411,6 +2448,7 @@ onBeforeUnmount(() => {
       'blender-pilot--coach': !!coach,
       'blender-pilot--building': building,
       'blender-pilot--boost': !!boost,
+      'blender-pilot--glade': gladeAvailable,
     }"
     @pointerdown.capture="(noteInput(), dismissBuildMenuOutside($event))"
   >
@@ -2444,12 +2482,21 @@ onBeforeUnmount(() => {
       </GameButton>
     </div>
     <!-- справа сверху — временные эффекты и настройки; слева — экономика, глава и заказ -->
-    <GameTools :book-new="bookNew" @book="openBook()" @settings="settings = true" @cheats="cheatsOpen = !cheatsOpen">
+    <GameTools
+      :glade="gladeAvailable"
+      :glade-new="!!glade.profile.value.tickets"
+      @glade="openGlade()"
+      :book-new="bookNew"
+      @book="openBook()"
+      @settings="settings = true"
+      @cheats="cheatsOpen = !cheatsOpen"
+    >
       <span v-if="boost" class="blender-pilot__boost" :aria-label="t('hud.pilot.boostAria', { sec: String(boost) })">
         <GameIcon name="jar" />
         {{ t('hud.pilot.boostText', { time: formatDuration(boost) }) }}
       </span>
     </GameTools>
+    <FlowerGlade v-if="gladeVisible" :control="glade" />
     <CheatPanel v-if="CheatPanel && cheatsOpen" v-model:speed="speed" @cheat="cheat" @close="cheatsOpen = false" />
 
     <div class="blender-pilot__goals">
@@ -2782,6 +2829,8 @@ onBeforeUnmount(() => {
         <HivePanel
           v-else-if="selected?.kind === 'hive'"
           :farm="farm"
+          :guest="glade.sites.value.find((s) => s.id === farm.hiveId)?.kind"
+          @glade="openGlade(farm.hiveId)"
           :look="hiveLooks.find((h) => h.id === farm.hiveId)"
           :available="looks"
           @look="dressHive(farm.hiveId, $event)"

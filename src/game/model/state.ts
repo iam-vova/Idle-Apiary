@@ -1,3 +1,4 @@
+import { GLADE, type Companion } from './glade'
 // Форма состояния игры. Только данные — никакой логики, никаких ссылок на PixiJS/Vue.
 // Всё сериализуется в JSON как есть.
 
@@ -25,6 +26,7 @@ export interface Workshop extends GridObject {
 }
 
 export interface Hive extends GridObject {
+  [GLADE]?: Companion
   /** Сорт, на который настроен улей: пчёлы летают только к грядкам этого сорта, мёд — этого сорта. */
   variety: Variety
   nectar: number

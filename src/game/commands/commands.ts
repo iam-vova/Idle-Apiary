@@ -14,6 +14,8 @@ import {
   wellOf,
   wellPrice,
 } from '../model/config'
+import { isLegend, type Glade, type Guest, type Story } from '../model/glade'
+import * as glade from './glade'
 import { currentMission } from '../systems/missions'
 import { emit } from './events'
 import { collectHoney, fillOffers, openVarieties, orderReady, orderBaseValue } from '../systems/orders'
@@ -349,4 +351,25 @@ export function shipOrder(state: GameState): CommandResult {
   state.orders.active = null
   emit(state, { type: 'orderShipped', reward: order.reward })
   return ok()
+}
+
+export { gladeRewards, bindGlade, freeWorker, type Prize } from './glade'
+
+// Результат передаётся на запись целиком. Профиль попадает в игру только после успешного сохранения.
+type GladeResult<Extra = unknown> = (CommandResult & { ok: false }) | ({ ok: true; profile: Glade } & Extra)
+export function chooseLegend(g: Glade, kind: Guest): GladeResult {
+  if (!isLegend(kind)) return { ok: false, error: 'notReady' }
+  return { ok: true, profile: g.wish === kind ? g : { ...g, wish: kind } }
+}
+export function buyTicket(g: Glade): GladeResult {
+  const profile = glade.buyTicket(g)
+  return profile ? { ok: true, profile } : { ok: false, error: 'notReady' }
+}
+export function summon(g: Glade, roll: number, pick: number): GladeResult<{ prize: glade.Prize }> {
+  const result = glade.summon(g, roll, pick)
+  return result ? { ok: true, ...result } : { ok: false, error: 'notReady' }
+}
+export function moveGuest(g: Glade, game: GameState, story: Story, site: string, kind: Guest | null): GladeResult {
+  const profile = glade.moveGuest(g, game, story, site, kind)
+  return profile ? { ok: true, profile } : { ok: false, error: 'notReady' }
 }

@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { useLocale } from '../../composables/useLocale'
+import peony from '../../assets/glade/peony.webp'
 import bookIcon from '../../assets/book/book-closed.webp'
 import GameButton from '../../ui/GameButton/GameButton.vue'
 import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 
 defineProps<{
-  /** В «Книге пасеки» есть непросмотренная находка: на кнопке точка. */
+  glade?: boolean
+  gladeNew?: boolean
+  /** В книге есть непросмотренная находка. */
   bookNew?: boolean
 }>()
-defineEmits<{ settings: []; cheats: []; book: [] }>()
+defineEmits<{ settings: []; cheats: []; book: []; glade: [] }>()
 /** Кнопка читов — только при локальной разработке. */
 const dev = import.meta.env.DEV
 
@@ -19,6 +22,17 @@ const { t } = useLocale()
   <div class="game-tools">
     <!-- временные эффекты (бонус мёда) — слева от кнопок -->
     <slot />
+    <GameButton
+      v-if="glade"
+      round
+      class="game-tools__glade"
+      :class="{ 'game-tools__glade--new': gladeNew }"
+      :title="t('glade.title')"
+      :aria-label="t('glade.title')"
+      @click="$emit('glade')"
+    >
+      <img :src="peony" alt="" />
+    </GameButton>
     <GameButton
       round
       v-if="dev"

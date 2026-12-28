@@ -1,3 +1,4 @@
+import { workRate, lunarDelivery, flowerBonus } from './glade'
 import {
   bedCapacity,
   bedRegen,
@@ -36,9 +37,10 @@ export function tick(state: GameState, dt = CONFIG.simulationDtMs / 1000, cfg: C
   const boost = (state.boostUntil ?? 0) > state.time ? 2 : 1
   for (const hive of state.hives) processHive(state, hive, dt * boost, cfg, boost)
   for (const flower of state.flowers) {
-    const regen = bedRegen(cfg, flower) * (flower.water > 0 ? cfg.waterRegenFactor : 1)
+    const { regenFactor, waterFactor } = flowerBonus(state.hives, flower.variety)
+    const regen = bedRegen(cfg, flower) * regenFactor * (flower.water > 0 ? cfg.waterRegenFactor : 1)
     flower.nectar = Math.min(bedCapacity(cfg, flower), flower.nectar + regen * dt)
-    flower.water = Math.max(0, flower.water - dt)
+    flower.water = Math.max(0, flower.water - dt / waterFactor)
     // колодец с желобами поливает сам, как только цветник высох
     if (flower.water <= 0 && wellOf(cfg, state.wellLevel)?.auto) flower.water = waterDurationOf(cfg, state.wellLevel)
   }
@@ -85,10 +87,11 @@ function advanceBee(
     // который ещё не прожит. В остальных фазах прогресс — уже прожитое время; если длительность
     // сократилась посреди фазы (полили цветник, улей перенесли ближе), фаза завершается сейчас, без бонуса.
     const left = beeStateDuration(bee, hive, flower, cfg) - bee.progress
-    const need = bee.state === 'FlyingToFlower' ? left : Math.max(0, left)
+    const rate = workRate(bee, hive)
+    const need = (bee.state === 'FlyingToFlower' ? left : Math.max(0, left)) / rate
 
     if (t + EPS < need) {
-      bee.progress += t
+      bee.progress += t * rate
       return
     }
     t = Math.max(0, t - need)
@@ -114,6 +117,7 @@ function advanceBee(
       if (bee.carryingNectar > 0)
         for (const rare of state.rareBees ?? [])
           if (rare.beeId === bee.id) rareTrip(state, rare, hive, bee.carryingNectar, cfg)
+      lunarDelivery(state, hive, bee, cfg)
       bee.carryingNectar = 0
       bee.legFrom = null
       bee.state = 'Idle'
@@ -189,5 +193,5 @@ function assignBee(bee: Bee, hives: Map<Id, Hive>, flowers: FlowerBed[], cfg: Co
   bee.state = 'FlyingToFlower'
   bee.targetFlowerId = best.id
   bee.legFrom = centerOf(hive)
-  bee.progress = carry // вылет «задним числом» — в момент возврата внутри тика
+  bee.progress = carry * workRate(bee, hive) // вылет «задним числом» — в момент возврата внутри тика
 }

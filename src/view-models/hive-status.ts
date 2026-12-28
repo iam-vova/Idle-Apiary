@@ -1,3 +1,5 @@
+import { GLADE } from '../game/model/glade'
+import { workRate, flowerBonus } from '../game/systems/glade'
 import {
   bedRegen,
   bedSlots,
@@ -111,14 +113,25 @@ export function hiveThroughput(state: GameState, hive: Hive, cfg: Config = CONFI
   const nearest = Math.min(...own.map((f) => distance(center, centerOf(f))))
   const collect = (f: { water: number }) =>
     collectTimeOf(cfg, hive.variety) * (f.water > 0 ? cfg.waterCollectFactor : 1)
-  const crew = state.bees.filter((b) => b.hiveId === hive.id).length
-  const trip = own.length ? collect(own[0]!) + (2 * nearest) / cfg.beeSpeed : Infinity
-  const bees = (crew * cfg.beeCapacity * perMin) / trip
+  const crew = state.bees.filter((b) => b.hiveId === hive.id)
+  const ally = hive[GLADE]
+  const { regenFactor } = flowerBonus(state.hives, hive.variety)
+  const flight = (2 * nearest) / cfg.beeSpeed
+  const pickingTime = own.length ? collect(own[0]!) : Infinity
+  const bees = ally
+    ? crew.reduce((sum, { id }) => {
+        const trip =
+          pickingTime / workRate({ id, state: 'Collecting' }, hive) +
+          flight / workRate({ id, state: 'Returning' }, hive)
+        const extra = ally.kind === 'luna' && id === ally.beeId ? ally.power : 0
+        return sum + ((cfg.beeCapacity + extra) * perMin) / trip
+      }, 0)
+    : (crew.length * cfg.beeCapacity * perMin) / (pickingTime + flight)
 
   const sharing = state.hives.filter((h) => h.variety === hive.variety).length
   const beds =
     own.reduce((sum, f) => {
-      const regen = bedRegen(cfg, f) * (f.water > 0 ? cfg.waterRegenFactor : 1)
+      const regen = bedRegen(cfg, f) * regenFactor * (f.water > 0 ? cfg.waterRegenFactor : 1)
       const picking = (bedSlots(cfg, f) * cfg.beeCapacity) / collect(f)
       return sum + Math.min(regen, picking) * perMin
     }, 0) / sharing

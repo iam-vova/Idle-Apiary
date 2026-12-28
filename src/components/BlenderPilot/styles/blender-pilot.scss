@@ -75,6 +75,17 @@
       }
     }
   }
+  &--glade &__resources {
+    right: 210px;
+    @media (max-width: 760px), (max-height: 500px) {
+      right: 120px;
+    }
+  }
+  &--glade.blender-pilot--boost &__resources {
+    @media (orientation: landscape) and (max-width: 760px) {
+      right: 215px;
+    }
+  }
   &__journey-label {
     min-width: 0;
     overflow: hidden;

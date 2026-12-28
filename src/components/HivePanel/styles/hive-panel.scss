@@ -1,5 +1,40 @@
 // Панель улья: пчёлы, нектар, мёд и улучшения.
 .hive-panel {
+  &__guest {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    background: #fff8df;
+    border-radius: 14px;
+    border: 2px solid #c89f65;
+    padding: 6px 10px;
+    color: #55331d;
+    text-align: left;
+    font: inherit;
+    font-size: 14px;
+    width: 100%;
+    margin: 5px 0;
+    img {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+    }
+    span {
+      flex: 1;
+    }
+    b,
+    small {
+      display: block;
+    }
+    small {
+      color: #754c30;
+      font-size: 13px;
+    }
+    > b {
+      font-size: 24px;
+    }
+  }
   display: flex;
   flex-direction: column;
   gap: 10px;

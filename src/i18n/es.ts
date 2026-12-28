@@ -1,3 +1,4 @@
+import { glade } from './locales/es/glade'
 import type { Messages } from './ru'
 import { hud } from './locales/es/hud'
 import { quests } from './locales/es/quests'
@@ -7,6 +8,7 @@ import { orders } from './locales/es/orders'
 import { misc } from './locales/es/misc'
 
 export const es: Messages = {
+  glade,
   common: {
     close: 'Cerrar',
     cancel: 'Cancelar',

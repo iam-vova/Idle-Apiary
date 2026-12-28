@@ -62,17 +62,20 @@ function draw(now: number) {
     props.skin,
   )
 }
+let generation = 0
 function start() {
+  const request = ++generation
   cancelAnimationFrame(frame)
   data = null
   const img = new Image()
   img.src = props.page
   void Promise.all([props.load(), img.decode()])
     .then(([d]) => {
+      if (request !== generation || !canvas.value) return
       data = d
       image = img
       clip = { name: props.intro ?? 'idle', start: performance.now() }
-      frame = requestAnimationFrame(draw)
+      draw(clip.start)
       emit('ready')
     })
     .catch(() => {})
@@ -80,7 +83,10 @@ function start() {
 // другой скелет (выбрали другое достижение) — загрузить и начать заново
 watch(() => props.load, start)
 onMounted(start)
-onBeforeUnmount(() => cancelAnimationFrame(frame))
+onBeforeUnmount(() => {
+  generation++
+  cancelAnimationFrame(frame)
+})
 </script>
 
 <template>

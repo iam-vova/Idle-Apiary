@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { needText } from '../../view-models/errors'
+import type { Guest } from '../../game/model/glade'
+import { portrait as guestPortrait } from '../../services/glade-art'
+import peony from '../../assets/glade/peony.webp'
 import { lookIcon } from '../../services/look-icons'
 import { hiveKey } from '../../game/model/look-keys'
 import { BUILDING_HELP } from '../../services/building-help'
@@ -20,6 +23,7 @@ import GameIcon from '../../ui/GameIcon/GameIcon.vue'
 const props = withDefaults(
   defineProps<{
     farm: FarmView
+    guest?: Guest
     look?: HiveLook
     available: readonly BeeKind[]
     bedBuilt: boolean
@@ -33,6 +37,7 @@ const props = withDefaults(
 )
 const emit = defineEmits<{
   look: [kind: BeeKind | null]
+  glade: []
   harvest: []
   bee: []
   upgrade: []
@@ -243,6 +248,14 @@ onBeforeUnmount(() => clearTimeout(adviceTimer))
           <option v-for="kind in available" :key="kind" :value="kind">{{ beeName(kind) }}</option>
         </select>
       </label>
+      <button v-if="farm.crew > 0" class="hive-panel__guest" @click="$emit('glade')">
+        <img :src="guest ? guestPortrait(guest) : peony" alt="" />
+        <span>
+          <b>{{ t('glade.bonus') }}</b>
+          <small>{{ guest ? t(`glade.${guest}`) : t('glade.title') }}</small>
+        </span>
+        <b>›</b>
+      </button>
     </div>
   </div>
 </template>

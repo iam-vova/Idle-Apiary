@@ -1,3 +1,4 @@
+import { glade } from './locales/ru/glade'
 import type { KeyOf, Widen } from './types'
 import { hud } from './locales/ru/hud'
 import { quests } from './locales/ru/quests'
@@ -8,6 +9,7 @@ import { misc } from './locales/ru/misc'
 
 /** Исходный словарь: его ключи задают набор сообщений для всех языков. */
 export const ru = {
+  glade,
   common: {
     close: 'Закрыть',
     cancel: 'Отмена',

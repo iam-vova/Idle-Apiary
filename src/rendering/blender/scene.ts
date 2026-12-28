@@ -1,3 +1,4 @@
+import { GLADE } from '../../game/model/glade'
 import cottageUrl from '../../assets/blender/cottage/cottage.webp'
 import { project, type Point3 } from './flight'
 import type { GameState, RareBeeKind } from '../../game/model/state'
@@ -3017,6 +3018,7 @@ export async function createBlenderScene(
                 field?.target ?? farm.target,
               ),
               i: bee.id,
+              companion: hive[GLADE],
               hiveId: hive.id,
             },
           ]
@@ -3025,7 +3027,7 @@ export async function createBlenderScene(
     // All airborne actors remain in front of the hive and above the lavender's tips.
     const bee = skeleton('bee', beeSpine.load),
       beeImage = pic(beeSpine.page)
-    for (const { pose, i, hiveId } of poses.sort(
+    for (const { pose, i, hiveId, companion } of poses.sort(
       (a, b) => a.pose.position.x - a.pose.position.y - (b.pose.position.x - b.pose.position.y),
     )) {
       if (pose.opacity === 0 || !bee || !beeImage) continue
@@ -3051,7 +3053,11 @@ export async function createBlenderScene(
       }
       const clip = `${pose.phase === 'collecting' ? 'hover' : 'fly'}-${dir}`
       // Настоящая редкая сохраняет свой облик и сияние. Остальным меняем только страницу атласа.
-      const texture = rare ? RARE_LOOKS[rare.kind].page : hivePages?.get(hiveId)
+      const texture = rare
+        ? RARE_LOOKS[rare.kind].page
+        : companion?.beeId === i
+          ? beeLookPage('glade-' + companion.kind)
+          : hivePages?.get(hiveId)
       const page = texture ? (pic(texture) ?? beeImage) : beeImage
       drawSkeleton(
         ctx!,

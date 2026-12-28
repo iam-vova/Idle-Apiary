@@ -8,6 +8,7 @@
   align-items: center;
   gap: 10px;
   // «Книга пасеки»: обложка книги вместо значка; новая находка — золотая точка
+  &__glade,
   &__book {
     position: relative;
     img {

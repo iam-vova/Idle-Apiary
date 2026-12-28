@@ -237,3 +237,32 @@ export const bedUpgradePrice = (
 /** Длительность переработки 1 мёда: уровень медогонки и уровень улья ускоряют. */
 export const processDuration = (cfg: Config, extractorLevel: number, hive: { level: number }) =>
   cfg.processTime / (extractorSpeedMultiplier(cfg, extractorLevel) * levelOf(cfg, hive).speed)
+
+/** Постоянная поляна. Проценты считаются до применения гарантий. */
+export const GLADE_RULES = {
+  maxLevel: 5,
+  price: 100,
+  starter: 1,
+  epic: 5,
+  first: 10,
+  legendary: 20,
+  epicChance: 22,
+  legendaryChance: 3,
+  orderBatch: 10,
+  orderAmber: 50,
+  ticketBatch: 30,
+  chapter: 50,
+  milestone: 75,
+  finish: 2,
+  achievement: 30,
+  refund: { 3: 20, 4: 50, 5: 100 },
+  skills: {
+    berry: [15, 20, 25, 30, 35],
+    mint: [25, 30, 35, 40, 45],
+    blueberry: [8, 10, 12, 14, 16],
+    bolt: [50, 65, 80, 90, 100],
+    fairy: [25, 30, 35, 40, 45],
+    queen: [10, 12, 14, 16, 18],
+    luna: [1, 2, 3, 4, 5],
+  },
+} as const
