@@ -321,6 +321,23 @@
     bottom: 8%;
     filter: drop-shadow(0 2px 2px #67350950);
   }
+  // особая пчела живёт в улье: значок крупнее, на светлом круге, чтобы не сливался с рамкой марки
+  &__seal--hive {
+    width: 31%;
+    height: 31%;
+    right: 3%;
+    bottom: 3%;
+    border-radius: 50%;
+    // картинка улья приходит инлайн-фоном: меняем только цвет и размер, не сбрасывая её
+    background-color: #fffbec;
+    background-size: 72%;
+    background-position: center;
+    background-repeat: no-repeat;
+    box-shadow:
+      0 0 0 2px #d9b06b,
+      0 2px 3px #67350940;
+    filter: none;
+  }
   &__queens {
     display: flex;
     flex-direction: column;

@@ -75,13 +75,14 @@ useFocusTrap(windowEl)
           </button>
           <label class="settings-modal__slider">
             <span>{{ s.title }}</span>
+            <!-- --fill: число для CSS, а не локализованный процент («100 %» ломает градиент) -->
             <input
               type="range"
               min="0"
               max="1"
               step="0.05"
               :value="s.on.value ? s.level.value : 0"
-              :style="{ '--fill': percent(s.on.value ? s.level.value : 0) }"
+              :style="{ '--fill': `${(s.on.value ? s.level.value : 0) * 100}%` }"
               @input="changeVolume(s.kind, Number(($event.target as HTMLInputElement).value))"
             />
           </label>
