@@ -468,6 +468,14 @@
   button.bee-book__apply {
     position: relative;
   }
+  // особая пчела: бонус, уровень с подсказкой и кнопка улья сдвинуты выше, чтобы уместиться в странице
+  .bee-book__right--special .bee-book__copy {
+    top: 428px;
+    height: 84px;
+  }
+  .bee-book__dress--special {
+    top: 652px;
+  }
   // книга масштабируется под экран: на телефоне в альбомной ориентации кнопка ~19 px — касание ловит и поле вокруг
   button.bee-book__herbarium-prize::after,
   button.bee-book__apply::before {
@@ -1047,7 +1055,7 @@
   &__wreath {
     gap: 12px;
   }
-  // особая пчела: звёзды редкости под названием
+  // особая пчела: звёзды и редкость одной строкой под названием
   &__grade {
     position: absolute;
     z-index: 2;
@@ -1056,15 +1064,33 @@
     right: 0;
     display: flex;
     justify-content: center;
-    gap: 4px;
+    align-items: center;
+    gap: 12px;
+    span:where(:not(.game-icon)) {
+      display: flex;
+      gap: 3px;
+    }
     img {
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
       filter: drop-shadow(0 2px 1px #8a4a1240);
+    }
+    b {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--green);
+    }
+    .bee-book__grade--4 {
+      color: #8a4bb0;
+    }
+    .bee-book__grade--5 {
+      color: #b0690c;
     }
   }
   // прокачка особой пчелы: уровень точками и бонус следующего уровня
   &__level {
+    top: 514px;
+    height: auto;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -1074,6 +1100,12 @@
       font-size: 23px;
       font-weight: 800;
       color: #79411b;
+      text-wrap: balance;
+    }
+    small {
+      font-size: 17px;
+      font-weight: 700;
+      color: #8a6238;
       text-wrap: balance;
     }
   }
@@ -1253,6 +1285,16 @@
     .bee-book__dress,
     button.bee-book__herbarium-prize {
       top: 746px;
+    }
+    .bee-book__right--special .bee-book__copy {
+      top: 470px;
+      height: 96px;
+    }
+    .bee-book__level {
+      top: 572px;
+    }
+    .bee-book__dress--special {
+      top: 724px;
     }
     button.bee-book__apply,
     button.bee-book__herbarium-prize {
