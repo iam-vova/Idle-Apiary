@@ -44,7 +44,7 @@ export function tick(state: GameState, dt = CONFIG.simulationDtMs / 1000, cfg: C
     // колодец с желобами поливает сам, как только цветник высох
     if (flower.water <= 0 && wellOf(cfg, state.wellLevel)?.auto) flower.water = waterDurationOf(cfg, state.wellLevel)
   }
-  for (const bee of state.bees) assignBee(bee, hives, state.flowers, cfg)
+  for (const bee of launchOrder(state.bees)) assignBee(bee, hives, state.flowers, cfg)
   stepStatue(state, dt)
   stepMelter(state, dt)
 
@@ -161,6 +161,29 @@ function processHive(state: GameState, hive: Hive, dt: number, cfg: Config, yiel
   // лавка сама забирает мёд: сначала в активный заказ, остальное — в продажу
   // в ручном режиме лавка ульи не трогает: мёд — и для заказов тоже — игрок собирает сам
   if (state.shop && !state.shop.manual && hive.honey > 0) collectHoney(state, hive, 'shop', cfg)
+}
+
+/**
+ * Очередь вылета, когда нектара мало: ульи по очереди. Раньше свободные пчёлы шли по id, и улей с меньшим id
+ * забирал каждую каплю, а остальные стояли. Теперь первым летит улей, у которого в работе меньшая доля пчёл;
+ * k-я свободная пчела улья считается так, будто k его пчёл уже вылетели. Равенство — по id, порядок детерминирован.
+ */
+function launchOrder(bees: readonly Bee[]): Bee[] {
+  const crew = new Map<Id, number>()
+  const busy = new Map<Id, number>()
+  for (const bee of bees) {
+    crew.set(bee.hiveId, (crew.get(bee.hiveId) ?? 0) + 1)
+    if (bee.state !== 'Idle') busy.set(bee.hiveId, (busy.get(bee.hiveId) ?? 0) + 1)
+  }
+  const queued = new Map<Id, number>()
+  const idle: { bee: Bee; share: number }[] = []
+  for (const bee of bees) {
+    if (bee.state !== 'Idle') continue
+    const k = queued.get(bee.hiveId) ?? 0
+    queued.set(bee.hiveId, k + 1)
+    idle.push({ bee, share: ((busy.get(bee.hiveId) ?? 0) + k) / crew.get(bee.hiveId)! })
+  }
+  return idle.sort((a, b) => a.share - b.share || a.bee.id - b.bee.id).map((x) => x.bee)
 }
 
 /** Выбор ближайшей грядки сорта улья и атомарное резервирование места в улье, слота и нектара грядки. */

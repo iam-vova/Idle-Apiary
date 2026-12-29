@@ -142,6 +142,29 @@ describe('резервирование', () => {
     expect(state.bees.filter((b) => b.state === 'FlyingToFlower')).toHaveLength(1)
   })
 
+  it('нектара мало: ульи вылетают по очереди, а не только улей с меньшим id', () => {
+    const state = createEmptyState(0)
+    const first = addHive(state, 2, 3)
+    const second = addHive(state, 6, 3)
+    const flower = addFlower(state, 4, 3)
+    // пчёлы первого улья с меньшими id: раньше они забирали каждый груз
+    for (let i = 0; i < 3; i++) addBee(state, first.id)
+    for (let i = 0; i < 3; i++) addBee(state, second.id)
+    // на грядке каждый раз ровно один груз, и только когда никто к ней не летит
+    const trips = new Map<number, number>()
+    const was = new Map<number, string>()
+    run(state, 900, CONFIG, () => {
+      for (const bee of state.bees) {
+        if (bee.state === 'FlyingToFlower' && was.get(bee.id) !== 'FlyingToFlower')
+          trips.set(bee.hiveId, (trips.get(bee.hiveId) ?? 0) + 1)
+        was.set(bee.id, bee.state)
+      }
+      flower.nectar = flower.reservedNectar > 0 ? flower.reservedNectar : LOAD
+    })
+    expect(trips.get(first.id) ?? 0).toBeGreaterThan(5)
+    expect(trips.get(second.id) ?? 0).toBeGreaterThan(5)
+  })
+
   it('цветник обслуживает не больше трёх пчёл одновременно', () => {
     const { state, hive, flower } = singleBeeSetup(4, 3)
     for (let i = 0; i < 3; i++) addBee(state, hive.id)
