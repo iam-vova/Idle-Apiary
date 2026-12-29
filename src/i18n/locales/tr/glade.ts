@@ -68,9 +68,9 @@ export const glade = {
     swarm: 'Kovan hızı +%{n}',
     nectar: 'Uçuş başına +{n} nektar',
   },
-  wishChance: '{name}: 5★ arasında {p} şans',
+  wishChance: '5★ arasında seçtiğin arının şansı: {p}',
   pityLine: {
-    one: '5★ arı en geç {count} çağrıda',
-    other: '5★ arı en geç {count} çağrıda',
+    one: '5★ için en fazla {count} çağrı',
+    other: '5★ için en fazla {count} çağrı',
   },
 }

@@ -84,7 +84,7 @@ const wishLine = computed(() => {
   const id = g.value.wish
   if (!id) return t('glade.drawInfo')
   if (g.value.guaranteed) return guaranteedText.value
-  return t('glade.wishChance', { name: t(`glade.${id}`), p: formatNumber(0.5, { style: 'percent' }) })
+  return t('glade.wishChance', { p: formatNumber(0.5, { style: 'percent' }) })
 })
 /** Короткий бонус для низкого экрана: «+10% к скорости улья». */
 const SHORT = { queen: 'swarm', luna: 'nectar' } as const satisfies Record<Legend, string>

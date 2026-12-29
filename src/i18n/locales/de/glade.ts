@@ -68,9 +68,9 @@ export const glade = {
     swarm: '+{n}% Stocktempo',
     nectar: '+{n} Nektar je Flug',
   },
-  wishChance: '{name}: {p} Chance unter den 5★',
+  wishChance: 'Chance auf deine Wahl unter den 5★: {p}',
   pityLine: {
-    one: 'Eine 5★-Biene in höchstens {count} Ruf',
-    other: 'Eine 5★-Biene in höchstens {count} Rufen',
+    one: 'Bis 5★: höchstens {count} Ruf',
+    other: 'Bis 5★: höchstens {count} Rufe',
   },
 }

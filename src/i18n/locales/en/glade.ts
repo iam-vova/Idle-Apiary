@@ -68,9 +68,9 @@ export const glade = {
     swarm: '+{n}% hive speed',
     nectar: '+{n} nectar per trip',
   },
-  wishChance: '{name}: {p} chance among 5★',
+  wishChance: 'Chance of your pick among 5★: {p}',
   pityLine: {
-    one: 'A 5★ bee in at most {count} summon',
-    other: 'A 5★ bee in at most {count} summons',
+    one: 'To 5★: {count} summon at most',
+    other: 'To 5★: {count} summons at most',
   },
 }

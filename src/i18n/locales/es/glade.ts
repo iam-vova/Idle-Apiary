@@ -68,9 +68,9 @@ export const glade = {
     swarm: '+{n}% velocidad de colmena',
     nectar: '+{n} néctar por viaje',
   },
-  wishChance: '{name}: {p} de probabilidad entre las 5★',
+  wishChance: 'Probabilidad de tu elegida entre las 5★: {p}',
   pityLine: {
-    one: 'Abeja 5★ en {count} invocación como máximo',
-    other: 'Abeja 5★ en {count} invocaciones como máximo',
+    one: 'Hasta 5★: {count} invocación como máximo',
+    other: 'Hasta 5★: {count} invocaciones como máximo',
   },
 }

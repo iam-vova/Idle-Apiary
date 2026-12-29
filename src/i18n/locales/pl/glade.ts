@@ -68,11 +68,11 @@ export const glade = {
     swarm: '+{n}% szybkości ula',
     nectar: '+{n} nektaru na lot',
   },
-  wishChance: '{name}: {p} szans wśród 5★',
+  wishChance: 'Szansa na wybraną pszczołę wśród 5★: {p}',
   pityLine: {
-    one: 'Pszczoła 5★: najwyżej {count} przywołanie',
-    few: 'Pszczoła 5★: najwyżej {count} przywołania',
-    many: 'Pszczoła 5★: najwyżej {count} przywołań',
-    other: 'Pszczoła 5★: najwyżej {count} przywołania',
+    one: 'Do 5★: najwyżej {count} przywołanie',
+    few: 'Do 5★: najwyżej {count} przywołania',
+    many: 'Do 5★: najwyżej {count} przywołań',
+    other: 'Do 5★: najwyżej {count} przywołania',
   },
 }

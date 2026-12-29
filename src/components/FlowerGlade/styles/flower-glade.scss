@@ -765,21 +765,21 @@
     &__field {
       --art: clamp(110px, 32dvh, 170px);
       display: grid;
-      grid-template-columns: 56% 44%;
+      grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
       grid-template-areas:
         'lead nav'
         'picks lower';
       grid-template-rows: auto 1fr;
+      column-gap: 20px;
       align-items: center;
       padding-top: 0;
     }
-    // поляна уходит под правую колонку и гаснет справа: окно не делится на две картинки
+    // поляна только в левой колонке и гаснет к её правому краю: под текстом справа ровный крем
     &__picks::before {
-      right: -90px;
       height: 100%;
       inset-block: -20% -4%;
       mask-image:
-        linear-gradient(#0000 2%, #000 30%, #000 75%, #0000), linear-gradient(90deg, #000 calc(100% - 80px), #0000);
+        linear-gradient(#0000 2%, #000 30%, #000 75%, #0000), linear-gradient(90deg, #000 calc(100% - 70px), #0000);
       mask-composite: intersect;
     }
     &__nav {
@@ -795,6 +795,10 @@
     }
     &__picks {
       grid-area: picks;
+    }
+    // имена в две строки у обеих пчёл: кнопки и описания под ними на одной высоте
+    &__pick-name {
+      min-height: calc(2.16em + 12px);
     }
     &__lower,
     &__nav {
@@ -830,6 +834,12 @@
       }
       &__chances {
         margin-top: 4px;
+      }
+      &__chances-title {
+        display: none;
+      }
+      &__chances-row span + span {
+        border-left: 0;
       }
       &__chances-row span {
         font-size: 15px;

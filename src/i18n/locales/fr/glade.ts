@@ -68,9 +68,9 @@ export const glade = {
     swarm: '+{n}\u00a0% de vitesse de la ruche',
     nectar: '+{n} nectar par trajet',
   },
-  wishChance: '{name}\u00a0: {p} de chance parmi les 5★',
+  wishChance: 'Chance d’avoir votre choix parmi les 5★\u00a0: {p}',
   pityLine: {
-    one: 'Abeille 5★ en {count} appel au plus',
-    other: 'Abeille 5★ en {count} appels au plus',
+    one: 'Jusqu’à 5★\u00a0: {count} appel au plus',
+    other: 'Jusqu’à 5★\u00a0: {count} appels au plus',
   },
 }
