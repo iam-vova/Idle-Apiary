@@ -425,6 +425,20 @@ onBeforeUnmount(() => {
       </section>
     </template>
     <section v-else-if="page === 'rules'" class="flower-glade__rules">
+      <h3>{{ t('glade.earn') }}</h3>
+      <div v-for="[label, n, img] in payout" :key="label" class="flower-glade__rate">
+        <span>
+          {{ t(label === 'ticketBatch' ? 'glade.ticket' : `glade.${label}`) }}
+          <small v-if="label === 'orders' || label === 'ticketBatch'">
+            ({{ orderProgress(label === 'orders' ? rules.orderBatch : rules.ticketBatch) }})
+          </small>
+        </span>
+        <b>
+          +{{ n }}
+          <img :src="img" alt="" />
+        </b>
+      </div>
+      <p>{{ t('glade.price') }}</p>
       <h3>{{ t('glade.odds') }}</h3>
       <div class="flower-glade__rates">
         <b
@@ -463,20 +477,6 @@ onBeforeUnmount(() => {
           </span>
         </b>
       </div>
-      <h3>{{ t('glade.earn') }}</h3>
-      <div v-for="[label, n, img] in payout" :key="label" class="flower-glade__rate">
-        <span>
-          {{ t(label === 'ticketBatch' ? 'glade.ticket' : `glade.${label}`) }}
-          <small v-if="label === 'orders' || label === 'ticketBatch'">
-            ({{ orderProgress(label === 'orders' ? rules.orderBatch : rules.ticketBatch) }})
-          </small>
-        </span>
-        <b>
-          +{{ n }}
-          <img :src="img" alt="" />
-        </b>
-      </div>
-      <p>{{ t('glade.price') }}</p>
     </section>
   </dialog>
 </template>
