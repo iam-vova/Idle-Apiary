@@ -112,8 +112,7 @@ const TABS: { id: BookTab; icon: string }[] = [
   { id: 'achievements', icon: 'trophy' },
 ]
 /** Скин живой пчелы книги для вида. */
-const HERBARIUM_INDEX = ACHIEVEMENTS.findIndex((a) => a.id === 'full-herbarium')
-const HERBARIUM_AWARD = ACHIEVEMENTS[HERBARIUM_INDEX]!
+const HERBARIUM_AWARD = ACHIEVEMENTS.find((a) => a.id === 'full-herbarium')!
 const FLOWER_ART = ['clover', 'lavender', 'buckwheat']
 const JAR_ART = ['meadow', 'purple', 'dark']
 /** Пчела сорта на листе пчёл: лесная, лавандовая, гречишная. */
@@ -844,16 +843,9 @@ useFocusTrap(dialogEl)
             <span class="bee-book__caption">{{ item.caption }}</span>
           </button>
         </div>
-        <button
-          v-if="tab === 'flowers' && won(HERBARIUM_AWARD.id)"
-          class="bee-book__herbarium-prize"
-          @click="go(['achievements', HERBARIUM_INDEX])"
-        >
-          <Art :src="achievementIcon(HERBARIUM_AWARD)" />
-          {{ HERBARIUM_AWARD.title }}
-          <Art id="book-check" />
-        </button>
-        <p v-else-if="portrait && tab === 'flowers'" class="bee-book__herbarium">{{ herbariumHint }}</p>
+        <p v-if="portrait && tab === 'flowers' && !won(HERBARIUM_AWARD.id)" class="bee-book__herbarium">
+          {{ herbariumHint }}
+        </p>
       </div>
 
       <section

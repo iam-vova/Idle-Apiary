@@ -1908,6 +1908,14 @@ const gameRunning = computed(
     !intro.value &&
     !tabHidden.value,
 )
+/**
+ * Пасека работает: окна поверх карты (книга, поляна, достижения, настройки) её не останавливают — мёд копится,
+ * как в любой idle-игре. Стоит только при загрузке, в меню историй, в приветствии и в скрытой вкладке.
+ * Площадкам по-прежнему сообщаем паузу по gameRunning: в окнах игрок не играет.
+ */
+const simRunning = computed(
+  () => sceneStarted.value && !loadingShown.value && !scenarioMenu.value && !intro.value && !tabHidden.value,
+)
 watch(
   gameRunning,
   (on) => {
@@ -2235,8 +2243,8 @@ function step(now: number) {
   const festivalBefore = session.homestead.festival
   const festivalStepBefore = session.homestead.festivalStep
   const receiptId = session.homestead.receipts[0]?.id
-  // игра стоит по тем же условиям, что видит SDK (gameRunning); document.hidden — сразу, не дожидаясь события
-  if (previous !== null && gameRunning.value && !document.hidden) {
+  // производство идёт и под открытыми окнами (simRunning); document.hidden — сразу, не дожидаясь события
+  if (previous !== null && simRunning.value && !document.hidden) {
     const order = orderSnapshot()
     const events: GameEvent[] = []
     if (advanceBlenderProduction(session, (now - previous) * speed.value, events)) productionDirty = true
