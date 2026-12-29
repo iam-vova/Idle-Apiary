@@ -167,12 +167,7 @@ export const misc: Messages['misc'] = {
   },
   /** «Книга пасеки»: коллекция видов пчёл. */
   book: {
-    look: 'Aspetto delle api',
-    autoLook: 'In base al fiore',
-    chooseHive: 'Scegli un’arnia',
     lookDone: 'Fatto',
-    lookUndo: 'Annulla',
-    lookHint: 'Le api mantengono le loro abilità.',
     title: 'Libro dell’apiario',
     progress: '{n} di {total} scoperte',
     tabs: {

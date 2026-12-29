@@ -620,21 +620,6 @@
       }
     }
   }
-  // улей с обликом, выбранным вручную: зелёный, справа «Отменить»
-  &__targets > button.bee-book__undo {
-    border-color: #84973f;
-    background: #edf5c9;
-    color: var(--green);
-    span:not(.bee-book__art) {
-      flex: 1;
-      min-width: 0;
-    }
-    strong {
-      flex: none;
-      font-weight: 900;
-      color: #8a4a1d;
-    }
-  }
   // ульи для особой пчелы: занятый ею — зелёный, недоступный — бледный, справа действие
   &__targets--special > button {
     font-size: 21px;

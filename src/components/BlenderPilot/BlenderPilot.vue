@@ -80,8 +80,7 @@ import {
   hasNews,
   rareCandidates,
 } from '../../view-models/bee-book'
-import { availableLooks, chooseLook, hiveLook } from '../../view-models/hive-looks'
-import { loadHiveLooks, saveHiveLooks } from '../../services/hive-looks'
+import { availableLooks, hiveLook } from '../../view-models/hive-looks'
 import { beeLookPage } from '../../rendering/spine/assets'
 import type { RareBeeKind } from '../../game/model/state'
 import HivePanel from '../HivePanel/HivePanel.vue'
@@ -245,6 +244,7 @@ function openSpecial(id?: Guest, fromGlade = false) {
   bookSpecial.value = { id, choose: !!id }
   openBook(null)
 }
+const hiveGuest = (hiveId: number) => glade.sites.value.find((s) => s.id === hiveId)?.kind ?? undefined
 /** Кнопка особой пчелы в панели улья: её страница в книге, а пока особых пчёл нет — сама поляна. */
 function hiveSpecial(hiveId: number) {
   const kind = glade.sites.value.find((s) => s.id === hiveId)?.kind
@@ -1212,22 +1212,13 @@ const bookFresh = ref<BeeKind | null>(null)
 const collectionRev = ref(0)
 const bookCollection = computed(() => (void collectionRev.value, loadCollection()))
 const looks = computed(() => availableLooks(bookCollection.value.bees))
-const choices = ref(loadHiveLooks(SCENARIO))
-const hiveLooks = computedFromGame(() => session.game.hives.map((h) => hiveLook(h, choices.value, looks.value)))
+const hiveLooks = computedFromGame(() => session.game.hives.map((h) => hiveLook(h, looks.value)))
 // Сцене нужны только готовые текстуры по текущим id. Карта не читает хранилище в кадре.
 const hivePages = computed(() => {
   const pages = new Map<number, string>()
   for (const { id, kind } of hiveLooks.value) if (kind !== 'common') pages.set(id, beeLookPage(BEE_SKIN[kind]))
   return pages
 })
-function dressHive(id: number, kind: BeeKind | null) {
-  const hive = session.game.hives.find((h) => h.id === id)
-  if (!hive) return
-  const next = chooseLook(choices.value, hive, kind, looks.value)
-  if (next === choices.value) return
-  choices.value = next
-  saveHiveLooks(SCENARIO, next)
-}
 /** На кнопке книги — точка, пока любую находку (пчелу, растение, мёд, гостя, достижение) не посмотрели. */
 const bookNew = computed(() => {
   void achievementToasts.value.length
@@ -2857,11 +2848,9 @@ onBeforeUnmount(() => {
         <HivePanel
           v-else-if="selected?.kind === 'hive'"
           :farm="farm"
-          :guest="glade.sites.value.find((s) => s.id === farm.hiveId)?.kind"
+          :guest="hiveGuest(farm.hiveId)"
+          :guest-level="glade.profile.value.collection[hiveGuest(farm.hiveId) ?? 'berry']"
           @glade="hiveSpecial(farm.hiveId)"
-          :look="hiveLooks.find((h) => h.id === farm.hiveId)"
-          :available="looks"
-          @look="dressHive(farm.hiveId, $event)"
           :bed-built="bedBuilt"
           :locked="goalLocks.hive"
           :ready="ready"
@@ -2946,8 +2935,6 @@ onBeforeUnmount(() => {
       :collection="bookCollection"
       :achievements="achievements"
       :progress="achievementProgress(achievements, session.game, bookCollection.honey, achievementFarm())"
-      :hive-looks="sceneStarted && looks.length > 1 ? hiveLooks : []"
-      @look="dressHive"
       :apiary="{ beds: session.game.flowers.map((f) => f.variety), hives: session.game.hives.map((h) => h.variety) }"
       :campaign="!JAR"
       :glade="gladeAvailable ? glade : undefined"

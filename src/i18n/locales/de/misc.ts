@@ -167,12 +167,7 @@ export const misc: Messages['misc'] = {
   },
   /** «Книга пасеки»: коллекция видов пчёл. */
   book: {
-    look: 'Aussehen der Bienen',
-    autoLook: 'Nach Sorte',
-    chooseHive: 'Bienenstock wählen',
     lookDone: 'Fertig',
-    lookUndo: 'Aufheben',
-    lookHint: 'Die Fähigkeiten der Bienen bleiben gleich.',
     title: 'Imkerbuch',
     progress: '{n} von {total} entdeckt',
     tabs: {

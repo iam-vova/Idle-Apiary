@@ -14,8 +14,7 @@ import PanelHead from '../../ui/PanelHead/PanelHead.vue'
 import RowButton from '../../ui/RowButton/RowButton.vue'
 import { hiveChips, hiveUpgradeStats } from '../../view-models/upgrade-offers'
 import { useLocale } from '../../composables/useLocale'
-import { BOOK_BEES, type BeeKind } from '../../view-models/bee-book'
-import type { HiveLook } from '../../view-models/hive-looks'
+import { guestPower } from '../../view-models/glade'
 import GameBar from '../../ui/GameBar/GameBar.vue'
 import GameButton from '../../ui/GameButton/GameButton.vue'
 import GameIcon from '../../ui/GameIcon/GameIcon.vue'
@@ -24,8 +23,8 @@ const props = withDefaults(
   defineProps<{
     farm: FarmView
     guest?: Guest
-    look?: HiveLook
-    available: readonly BeeKind[]
+    /** Уровень особой пчелы: бонус в строке считается с ним. */
+    guestLevel?: number
     bedBuilt: boolean
     ready: boolean
     hint: TutorialHint
@@ -35,8 +34,7 @@ const props = withDefaults(
   }>(),
   { closable: true },
 )
-const emit = defineEmits<{
-  look: [kind: BeeKind | null]
+defineEmits<{
   glade: []
   harvest: []
   bee: []
@@ -45,16 +43,6 @@ const emit = defineEmits<{
   close: []
 }>()
 const { t } = useLocale()
-const beeName = (kind: BeeKind) => t(`misc.book.bees.${kind}.name`)
-const portrait = computed(() => {
-  const slot = BOOK_BEES.indexOf(props.look?.kind ?? 'common')
-  return `${((slot % 4) * 100) / 3}% ${slot < 4 ? 0 : 100}%`
-})
-function choose(event: Event) {
-  const value = (event.target as HTMLSelectElement).value
-  const kind = props.available.find((k) => k === value)
-  if (kind || !value) emit('look', kind ?? null)
-}
 const pips = computed(() => ({
   level: props.farm.level,
   max: props.farm.levelMax,
@@ -237,22 +225,12 @@ onBeforeUnmount(() => clearTimeout(adviceTimer))
       >
         <GameIcon name="up-hive" />
       </RowButton>
-      <label v-if="look && available.length > 1" class="hive-panel__look">
-        <span class="hive-panel__portrait" aria-hidden="true" :style="{ backgroundPosition: portrait }"></span>
-        <span>
-          <b>{{ t('misc.book.look') }}</b>
-          <small>{{ look.choice ? beeName(look.kind) : `${t('misc.book.autoLook')} · ${beeName(look.auto)}` }}</small>
-        </span>
-        <select :aria-label="t('misc.book.look')" :value="look.choice ?? ''" @change="choose">
-          <option value="">{{ t('misc.book.autoLook') }} · {{ beeName(look.auto) }}</option>
-          <option v-for="kind in available" :key="kind" :value="kind">{{ beeName(kind) }}</option>
-        </select>
-      </label>
       <button v-if="farm.crew > 0" class="hive-panel__guest" @click="$emit('glade')">
         <img :src="guest ? guestPortrait(guest) : peony" alt="" />
         <span>
-          <b>{{ t('glade.bonus') }}</b>
-          <small>{{ guest ? t(`glade.${guest}`) : t('glade.title') }}</small>
+          <!-- особая пчела и её действующий бонус с учётом уровня -->
+          <b>{{ guest ? t(`glade.${guest}`) : t('glade.bonus') }}</b>
+          <small>{{ guest ? guestPower(guest, guestLevel) : t('glade.title') }}</small>
         </span>
         <b>›</b>
       </button>

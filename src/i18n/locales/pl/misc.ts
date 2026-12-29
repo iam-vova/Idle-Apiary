@@ -167,12 +167,7 @@ export const misc: Messages['misc'] = {
   },
   /** «Книга пасеки»: коллекция видов пчёл. */
   book: {
-    look: 'Wygląd pszczół',
-    autoLook: 'Według rośliny',
-    chooseHive: 'Wybierz ul',
     lookDone: 'Gotowe',
-    lookUndo: 'Cofnij',
-    lookHint: 'Wygląd nie zmienia zdolności pszczół.',
     title: 'Księga pasieki',
     progress: 'Odkryto {n} z {total}',
     tabs: {

@@ -167,12 +167,7 @@ export const misc = {
   },
   /** «Книга пасеки»: коллекция видов пчёл. */
   book: {
-    look: 'Облик пчёл',
-    autoLook: 'По сорту',
-    chooseHive: 'Выбрать для улья',
     lookDone: 'Готово',
-    lookUndo: 'Отменить',
-    lookHint: 'Облик не меняет способности пчёл.',
     title: 'Книга пасеки',
     progress: 'Открыто {n} из {total}',
     tabs: {

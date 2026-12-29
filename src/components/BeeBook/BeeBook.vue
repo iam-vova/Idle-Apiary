@@ -14,7 +14,6 @@ import {
 import { formatPlayTime, loadRecords } from '../../services/scenario-records'
 import { COMB_BOOST_SEC } from '../../services/map-events'
 import { BEE_SKIN, BOOK_BEES, BOOK_GUESTS, bookCells, bookNews, entryKey, herbarium } from '../../view-models/bee-book'
-import type { HiveLook } from '../../view-models/hive-looks'
 import { GLADE_RULES, VARIETIES } from '../../game/model/config'
 import { formatNumber, type MessageKey } from '../../i18n'
 import candleUrl from '../../assets/wax-casting/candle.webp'
@@ -46,7 +45,6 @@ const props = defineProps<{
   guests?: readonly string[]
   achievements: AchievementStore
   collection: ReturnType<typeof loadCollection>
-  hiveLooks: readonly HiveLook[]
   progress?: Record<string, { now: number; goal: number }>
   /** Сорта грядок и ульев на пасеке сейчас — для подсказки гербария. */
   apiary?: { beds: readonly string[]; hives: readonly string[] }
@@ -57,7 +55,7 @@ const props = defineProps<{
   /** Особая пчела, на странице которой открыть книгу; `choose` сразу показывает ульи. */
   special?: { id?: Guest; choose?: boolean }
 }>()
-const emit = defineEmits<{ close: []; look: [id: number, kind: BeeKind | null]; summon: [] }>()
+const emit = defineEmits<{ close: []; summon: [] }>()
 const { t } = useLocale()
 const tt = (key: string, params?: Record<string, string>) => t(key as MessageKey, params)
 
@@ -336,10 +334,6 @@ const freshShown = ref(freshSlot < 0)
 const detail = ref(freshSlot >= 0 || !!props.special?.id)
 const index = computed(() => picked.value[tab.value])
 const choosing = ref(!!props.special?.choose && !!props.special.id)
-const selectedBee = computed(() => {
-  const bee = cells.value[index.value]
-  return tab.value === 'bees' && bee?.found && props.hiveLooks.length ? bee.kind : null
-})
 watch([tab, index, detail], () => (choosing.value = false))
 const found = computed(() => tiles.value[tab.value].filter((x) => x.found).length)
 
@@ -866,7 +860,7 @@ useFocusTrap(dialogEl)
         class="bee-book__right"
         :class="{
           'bee-book__right--choosing': choosing,
-          'bee-book__right--dressable': selectedBee || selectedSpecial,
+          'bee-book__right--dressable': selectedSpecial,
           'bee-book__right--special': page.steps?.kind === 'level',
         }"
         aria-live="polite"
@@ -1034,40 +1028,7 @@ useFocusTrap(dialogEl)
           <svg class="bee-book__sprig" viewBox="0 0 90 48" aria-hidden="true"><use href="#bee-book-sprig" /></svg>
         </div>
 
-        <div v-if="selectedBee" class="bee-book__dress">
-          <button
-            class="bee-book__apply"
-            :class="{ 'bee-book__apply--go': !choosing }"
-            :aria-expanded="choosing"
-            @click="choosing = !choosing"
-          >
-            <Art :id="choosing ? 'book-check' : 'hive'" />
-            {{ choosing ? t('misc.book.lookDone') : t('misc.book.chooseHive') }}
-          </button>
-          <div v-if="choosing" class="bee-book__targets">
-            <p>{{ t('misc.book.lookHint') }}</p>
-            <!-- облик, выбранный вручную, можно отменить: улей вернётся к облику по своему сорту -->
-            <button
-              v-for="(hive, n) in hiveLooks"
-              :key="hive.id"
-              :aria-pressed="hive.kind === selectedBee"
-              :disabled="hive.kind === selectedBee && !hive.choice"
-              :class="{ 'bee-book__undo': hive.kind === selectedBee && hive.choice }"
-              @click="emit('look', hive.id, hive.kind === selectedBee ? null : selectedBee)"
-            >
-              <Art :id="`bee${BOOK_BEES.indexOf(hive.kind)}`" />
-              <span>
-                <b>
-                  {{ t('hive.panel.title', { n: String(n + 1) }) }} · {{ t(`hive.varieties.${hive.variety}.name`) }}
-                </b>
-                <small>{{ beeName(hive.kind) }}</small>
-              </span>
-              <strong v-if="hive.kind === selectedBee && hive.choice">{{ t('misc.book.lookUndo') }}</strong>
-              <Art v-else-if="hive.kind === selectedBee" id="book-check" />
-            </button>
-          </div>
-        </div>
-        <div v-else-if="selectedSpecial && glade" class="bee-book__dress bee-book__dress--special">
+        <div v-if="selectedSpecial && glade" class="bee-book__dress bee-book__dress--special">
           <button
             class="bee-book__apply"
             :class="{ 'bee-book__apply--go': !choosing }"
