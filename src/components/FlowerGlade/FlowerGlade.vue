@@ -12,6 +12,7 @@ import {
   repeatAmber,
   drawOdds,
   guarantees,
+  skill,
   type Guest,
   type Legend,
 } from '../../game/model/glade'
@@ -77,13 +78,17 @@ const title = computed(() => {
 /** Веточки у подписи «Выберите пчелу 5★», как в книге пасеки. */
 const SPRIG =
   'M32 34Q8 21 5 8Q32 11 32 34M49 26Q29 19 30 3Q49 8 49 26M57 21Q63 0 84 3Q76 17 57 21M45 29Q60 20 76 25Q62 40 45 29M25 36Q43 28 55 40Q40 49 25 36'
-/** Когда прилетит выбранная 5★: гарант — по имени, иначе «пчела 5★» (выбранная выпадет с шансом 50%). */
-const arrival = computed(() =>
-  t('glade.arrives', {
-    name: g.value.guaranteed && g.value.wish ? t(`glade.${g.value.wish}`) : t('glade.anyLegend'),
-    count: String(chance.value.legendary),
-  }),
-)
+/** Гарант 5★ и отдельно шанс, что это будет выбранная пчела: не обещаем её за N призывов. */
+const pityLine = computed(() => t('glade.pityLine', { count: String(chance.value.legendary) }))
+const wishLine = computed(() => {
+  const id = g.value.wish
+  if (!id) return t('glade.drawInfo')
+  if (g.value.guaranteed) return guaranteedText.value
+  return t('glade.wishChance', { name: t(`glade.${id}`), p: formatNumber(0.5, { style: 'percent' }) })
+})
+/** Короткий бонус для низкого экрана: «+10% к скорости улья». */
+const SHORT = { queen: 'swarm', luna: 'nectar' } as const satisfies Record<Legend, string>
+const shortPower = (id: Legend) => t(`glade.short.${SHORT[id]}`, { n: skill(id, g.value.collection[id] ?? 1) })
 const power = (id: Guest) => guestPower(id, g.value.collection[id] ?? 1)
 const levelLabel = guestLevel
 const nextAmber = computed(() => (prize.value ? repeatAmber(prize.value.kind, prize.value.level) : 0))
@@ -289,6 +294,7 @@ onBeforeUnmount(() => {
               {{ t(`glade.${id}`) }}
             </span>
             <span class="flower-glade__pick-power">{{ power(id) }}</span>
+            <span class="flower-glade__pick-short">{{ shortPower(id) }}</span>
           </button>
         </div>
         <div class="flower-glade__lower">
@@ -303,8 +309,8 @@ onBeforeUnmount(() => {
             </span>
           </button>
           <p class="flower-glade__arrival" aria-live="polite">
-            <template v-if="g.wish">{{ arrival }}</template>
-            <template v-else>{{ t('glade.drawInfo') }}</template>
+            <b>{{ pityLine }}</b>
+            <span>{{ wishLine }}</span>
           </p>
           <GameButton
             v-if="g.tickets > 0 || g.amber >= rules.price"

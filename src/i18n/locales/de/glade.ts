@@ -64,9 +64,13 @@ export const glade = {
   pityLegend: '5★-Garantie',
   targetChance: 'Chance auf deine 5★-Wahl',
   dupShort: 'Duplikate steigern die Biene bis Stufe {max}, danach gibt es Bernstein:',
-  anyLegend: 'Eine 5★-Biene',
-  arrives: {
-    one: '{name} kommt mit dem nächsten Ruf',
-    other: '{name} kommt in spätestens {count} Rufen',
+  short: {
+    swarm: '+{n}% Stocktempo',
+    nectar: '+{n} Nektar je Flug',
+  },
+  wishChance: '{name}: {p} Chance unter den 5★',
+  pityLine: {
+    one: 'Eine 5★-Biene in höchstens {count} Ruf',
+    other: 'Eine 5★-Biene in höchstens {count} Rufen',
   },
 }

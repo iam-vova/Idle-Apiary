@@ -64,11 +64,15 @@ export const glade = {
   pityLegend: 'Gwarancja 5★',
   targetChance: 'Szansa na wybraną 5★',
   dupShort: 'Duplikaty podnoszą poziom pszczoły do {max}, potem dają bursztyn:',
-  anyLegend: 'Pszczoła 5★',
-  arrives: {
-    one: '{name} przyleci przy następnym przywołaniu',
-    few: '{name} przyleci najpóźniej w ciągu {count} przywołań',
-    many: '{name} przyleci najpóźniej w ciągu {count} przywołań',
-    other: '{name} przyleci najpóźniej w ciągu {count} przywołań',
+  short: {
+    swarm: '+{n}% szybkości ula',
+    nectar: '+{n} nektaru na lot',
+  },
+  wishChance: '{name}: {p} szans wśród 5★',
+  pityLine: {
+    one: 'Pszczoła 5★: najwyżej {count} przywołanie',
+    few: 'Pszczoła 5★: najwyżej {count} przywołania',
+    many: 'Pszczoła 5★: najwyżej {count} przywołań',
+    other: 'Pszczoła 5★: najwyżej {count} przywołania',
   },
 }

@@ -64,9 +64,13 @@ export const glade = {
   pityLegend: 'Garantie 5★',
   targetChance: 'Chance d’avoir votre 5★ choisie',
   dupShort: 'Les doublons montent l’abeille jusqu’au niveau {max}, puis donnent de l’ambre\u00a0:',
-  anyLegend: 'Une abeille 5★',
-  arrives: {
-    one: '{name} arrive au prochain appel',
-    other: '{name} arrive en {count} appels au plus',
+  short: {
+    swarm: '+{n}\u00a0% de vitesse de la ruche',
+    nectar: '+{n} nectar par trajet',
+  },
+  wishChance: '{name}\u00a0: {p} de chance parmi les 5★',
+  pityLine: {
+    one: 'Abeille 5★ en {count} appel au plus',
+    other: 'Abeille 5★ en {count} appels au plus',
   },
 }

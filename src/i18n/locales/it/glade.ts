@@ -64,9 +64,13 @@ export const glade = {
   pityLegend: 'Garanzia 5★',
   targetChance: 'Probabilità della 5★ scelta',
   dupShort: 'I doppioni alzano l’ape fino al livello {max}, poi danno ambra:',
-  anyLegend: 'Un’ape 5★',
-  arrives: {
-    one: '{name} arriva alla prossima evocazione',
-    other: '{name} arriva entro {count} evocazioni',
+  short: {
+    swarm: '+{n}% velocità alveare',
+    nectar: '+{n} nettare per viaggio',
+  },
+  wishChance: '{name}: {p} di probabilità tra le 5★',
+  pityLine: {
+    one: 'Ape 5★ entro {count} evocazione',
+    other: 'Ape 5★ entro {count} evocazioni',
   },
 }

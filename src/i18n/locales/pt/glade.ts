@@ -64,9 +64,13 @@ export const glade = {
   pityLegend: 'Garantia 5★',
   targetChance: 'Chance da 5★ escolhida',
   dupShort: 'Repetidas sobem a abelha até o nível {max}, depois dão âmbar:',
-  anyLegend: 'Uma abelha 5★',
-  arrives: {
-    one: '{name} chega na próxima invocação',
-    other: '{name} chega em até {count} invocações',
+  short: {
+    swarm: '+{n}% velocidade da colmeia',
+    nectar: '+{n} néctar por viagem',
+  },
+  wishChance: '{name}: {p} de chance entre as 5★',
+  pityLine: {
+    one: 'Abelha 5★ em até {count} invocação',
+    other: 'Abelha 5★ em até {count} invocações',
   },
 }

@@ -64,9 +64,13 @@ export const glade = {
   pityLegend: '5★ garantisi',
   targetChance: 'Seçilen 5★ şansı',
   dupShort: 'Tekrarlar arıyı {max}. seviyeye kadar yükseltir, sonra kehribar verir:',
-  anyLegend: '5★ arı',
-  arrives: {
-    one: '{name} bir sonraki çağrıda gelir',
-    other: '{name} en geç {count} çağrıda gelir',
+  short: {
+    swarm: 'Kovan hızı +%{n}',
+    nectar: 'Uçuş başına +{n} nektar',
+  },
+  wishChance: '{name}: 5★ arasında {p} şans',
+  pityLine: {
+    one: '5★ arı en geç {count} çağrıda',
+    other: '5★ arı en geç {count} çağrıda',
   },
 }

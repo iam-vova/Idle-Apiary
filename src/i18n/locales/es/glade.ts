@@ -64,9 +64,13 @@ export const glade = {
   pityLegend: 'Garantía 5★',
   targetChance: 'Probabilidad de tu 5★ elegida',
   dupShort: 'Las repetidas suben la abeja hasta el nivel {max}; después dan ámbar:',
-  anyLegend: 'Una abeja 5★',
-  arrives: {
-    one: '{name} llega con la próxima invocación',
-    other: '{name} llega en {count} invocaciones o antes',
+  short: {
+    swarm: '+{n}% velocidad de colmena',
+    nectar: '+{n} néctar por viaje',
+  },
+  wishChance: '{name}: {p} de probabilidad entre las 5★',
+  pityLine: {
+    one: 'Abeja 5★ en {count} invocación como máximo',
+    other: 'Abeja 5★ en {count} invocaciones como máximo',
   },
 }
