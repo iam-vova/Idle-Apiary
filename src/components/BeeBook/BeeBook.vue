@@ -19,7 +19,6 @@ import { GLADE_RULES, VARIETIES } from '../../game/model/config'
 import { formatNumber, type MessageKey } from '../../i18n'
 import candleUrl from '../../assets/wax-casting/candle.webp'
 import starUrl from '../../assets/game-icons/star.webp'
-import goldenUrl from '../../assets/herbarium/golden-bee.webp'
 import BookBee from '../BookBee/BookBee.vue'
 import SpineArt from '../SpineArt/SpineArt.vue'
 import { awardsPage, hasAwardRig, loadAward } from '../../rendering/spine/awards'
@@ -386,11 +385,7 @@ function beePage(i: number): Page {
             : JAR_ART.map((art, k) => ({ art, label: honeyName(k), go: ['honey', k] as [BookTab, number] }))
   return {
     title: cell.found ? beeName(kind) : t('misc.book.whoIsIt'),
-    // золотая перерисована без короны, а её скелет Spine ещё с короной: в книге пока статичная картинка
-    hero:
-      kind === 'golden'
-        ? { art: `bee${i}`, src: cell.found ? goldenUrl : undefined, glint: cell.found, unknown: !cell.found }
-        : { art: `bee${i}`, glint: cell.found, unknown: !cell.found, live: cell.found ? BEE_SKIN[kind] : undefined },
+    hero: { art: `bee${i}`, glint: cell.found, unknown: !cell.found, live: cell.found ? BEE_SKIN[kind] : undefined },
     meta: cell.found ? undefined : t('misc.book.howTo'),
     text: tt(`misc.book.bees.${kind}.${cell.found ? 'about' : 'hint'}`),
     steps: { kind: 'trail', items },

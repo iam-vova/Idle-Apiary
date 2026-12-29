@@ -66,8 +66,6 @@ journal/wax/wax
   bounds: 1150,924,113,88
 journal/festival/bow
   bounds: 4,1058,145,78
-journal/golden/crown
-  bounds: 155,1058,128,78
 journal/buckwheat/bouquet
   bounds: 289,1058,108,78
 journal/scout/scarfB
@@ -148,3 +146,13 @@ journal/festival/mouth
   bounds: 962,1142,40,19
 journal/golden/mouth
   bounds: 1008,1142,40,19
+journal/golden/feelL
+  bounds: 1112,146,77,108
+journal/golden/feelR
+  bounds: 1196,146,80,77
+journal/golden/footFront
+  bounds: 156,1058,53,43
+journal/golden/footRear
+  bounds: 216,1058,48,42
+journal/golden/footMid
+  bounds: 1100,1142,56,46
