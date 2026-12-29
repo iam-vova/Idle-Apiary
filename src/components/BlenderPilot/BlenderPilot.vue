@@ -916,6 +916,21 @@ function flyToJarFrom(from: { x: number; y: number }, amount: number) {
   jarHeld += amount
   setTimeout(() => (jarHeld = Math.max(0, jarHeld - amount)), JAR_FLIGHT_MS)
 }
+/**
+ * Монеты продаж, которые уже на счету, но ещё не вылетели к плашке (лавка копит их 1,2–1,5 с). Плашка вычитает их
+ * вместе с летящими: иначе счётчик прыгал вверх при продаже, вниз при вылете и снова вверх при посадке.
+ */
+const coinsQueued = ref(0)
+let jarQueued = 0
+/**
+ * Число на плашке монет: считается в каждом кадре из текущего счёта, а не из панели фермы (она обновляется 4 раза
+ * в секунду и отставала от летящих монет — счётчик проседал на четверть секунды).
+ */
+const coinsShown = ref<number | null>(null)
+function updateCoinsShown() {
+  const value = Math.max(0, session.game.coins - coinsInFlight.value - coinsQueued.value)
+  if (value !== coinsShown.value) coinsShown.value = value
+}
 /** Продажи лавки копятся по ульям и вылетают раз в 1,2 с — иначе монеты сыпались бы с каждой партии. */
 const jarSales = new Map<number, { coins: number; toJar: number }>()
 let jarSalesAt = 0
@@ -930,12 +945,16 @@ function showJarSales(events: GameEvent[], now: number) {
     if (e.type !== 'honey') continue
     const sum = jarSales.get(e.hiveId) ?? { coins: 0, toJar: 0 }
     sum.coins += e.coins
+    jarQueued += e.coins
     sum.toJar += e.toJar
     jarSales.set(e.hiveId, sum)
     jarHeld += e.toJar // банка ждёт, пока этот мёд долетит
   }
+  coinsQueued.value = jarQueued + shopSales
   if (!jarSales.size || now - jarSalesAt < 1200) return
   jarSalesAt = now
+  jarQueued = 0
+  coinsQueued.value = shopSales
   for (const [hiveId, sum] of jarSales) {
     // лавка продаёт сама — монеты летят без звона (раз в 1,2 с он утомляет); ручной сбор до лавки — со звоном
     if (sum.coins > 0) flyCoins(hivePoint(hiveId), sum.coins, !!session.game.shop)
@@ -949,10 +968,12 @@ let shopSales = 0
 let shopSalesAt = 0
 function showShopSales(events: GameEvent[], now: number) {
   for (const e of events) if (e.type === 'honey' && e.by === 'shop') shopSales += e.coins
+  coinsQueued.value = jarQueued + shopSales
   if (shopSales <= 0 || now - shopSalesAt < 1500 || !scene) return
   shopSalesAt = now
   flyCoins(scene.placeScreenPoint('shop', 1.6), shopSales, true)
   shopSales = 0
+  coinsQueued.value = jarQueued
 }
 /** Видимое наполнение банки: плавно догоняет долетевший мёд. */
 function jarDisplay(dt: number) {
@@ -2260,6 +2281,7 @@ function step(now: number) {
     // лавка продала мёд — сцена показывает продажу на прилавке
     if (events.some((e) => e.type === 'honey' && e.by === 'shop' && e.coins > 0)) scene?.shopSale()
   }
+  updateCoinsShown()
   if (JAR && previous !== null) jarDisplay(now - previous)
   const boostNow = Math.ceil(boostLeft(session.game))
   if (boostNow !== boost.value) boost.value = boostNow
@@ -2496,7 +2518,7 @@ onBeforeUnmount(() => {
         :aria-label="t('hud.pilot.coins', { coins: String(farm.balance) })"
       >
         <GameIcon name="coin" />
-        {{ coins(Math.max(0, farm.balance - coinsInFlight)) }}
+        {{ coins(coinsShown ?? farm.balance) }}
       </span>
       <!-- Глава — рядом с монетами: прогресс читается вместе с ресурсами, справа остаются только служебные кнопки. -->
       <GameButton
