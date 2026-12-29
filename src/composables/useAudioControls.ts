@@ -14,7 +14,7 @@ import {
 
 /**
  * Кнопки музыки и звуков. Браузер разрешает звук только после жеста игрока — первый клик в любом месте
- * включает звук и музыку. В скрытой вкладке звук на паузе.
+ * включает звук и музыку (useAudioGestures). В скрытой вкладке звук на паузе.
  */
 // Общие для всех кнопок: на панели и в настройках переключатели должны совпадать.
 const soundOn = ref(isSoundOn())
@@ -22,28 +22,16 @@ const musicOn = ref(isMusicOn())
 const soundVolume = ref(readSoundVolume())
 const musicVolume = ref(readMusicVolume())
 
-export function useAudioControls() {
-  function start() {
-    unlockAudio()
-    startMusic()
-  }
-  function toggleMusic() {
-    setMusic((musicOn.value = !musicOn.value))
-    start()
-  }
-  function toggleSound() {
-    setSound((soundOn.value = !soundOn.value))
-    start()
-  }
-  /** Ползунок громкости; сдвинули выключенный звук — он включается. */
-  function changeVolume(kind: 'sound' | 'music', level: number) {
-    setVolume(kind, level)
-    const on = kind === 'sound' ? soundOn : musicOn
-    if (kind === 'sound') soundVolume.value = level
-    else musicVolume.value = level
-    if (level > 0 && !on.value) (kind === 'sound' ? toggleSound : toggleMusic)()
-    else start()
-  }
+function start() {
+  unlockAudio()
+  startMusic()
+}
+
+/**
+ * Жесты игрока будят звук: вызывается один раз в корне игры. Раньше слушатели жили в окне настроек и появлялись
+ * только с ним, поэтому после перезагрузки (смена истории) звук молчал, пока не открыть настройки.
+ */
+export function useAudioGestures() {
   const onVisibility = () => suspendAudio(document.visibilityState === 'hidden')
 
   // На iOS звук после прерывания (звонок, другое приложение) возобновляется только внутри жеста игрока:
@@ -62,5 +50,25 @@ export function useAudioControls() {
     for (const name of gestures) window.removeEventListener(name, start, true)
     document.removeEventListener('visibilitychange', onVisibility)
   })
+}
+
+export function useAudioControls() {
+  function toggleMusic() {
+    setMusic((musicOn.value = !musicOn.value))
+    start()
+  }
+  function toggleSound() {
+    setSound((soundOn.value = !soundOn.value))
+    start()
+  }
+  /** Ползунок громкости; сдвинули выключенный звук — он включается. */
+  function changeVolume(kind: 'sound' | 'music', level: number) {
+    setVolume(kind, level)
+    const on = kind === 'sound' ? soundOn : musicOn
+    if (kind === 'sound') soundVolume.value = level
+    else musicVolume.value = level
+    if (level > 0 && !on.value) (kind === 'sound' ? toggleSound : toggleMusic)()
+    else start()
+  }
   return { soundOn, musicOn, soundVolume, musicVolume, toggleMusic, toggleSound, changeVolume }
 }

@@ -119,6 +119,7 @@ import { useLocale } from '../../composables/useLocale'
 import type { MessageKey } from '../../i18n'
 import JourneyModal from '../JourneyModal/JourneyModal.vue'
 import SettingsModal from '../SettingsModal/SettingsModal.vue'
+import { useAudioGestures } from '../../composables/useAudioControls'
 import type { ScenarioState } from '../ScenarioMenu/ScenarioMenu.vue'
 import { formatPlayTime, loadRecords, recordFinish, type ScenarioId } from '../../services/scenario-records'
 import {
@@ -174,6 +175,8 @@ type Point = { x: number; y: number }
 
 /** Загруженный сценарий: «Маленькая пасека» (кампания), «Большая банка» или «Восковой шедевр». Смена — перезагрузка. */
 const SCENARIO = currentScenario()
+// звук и музыка включаются первым жестом игрока в любом месте, а не только в окне настроек
+useAudioGestures()
 /** Сценарий с целью на карте (банка или статуя): у них общий двигатель, отметки открытий и плашка цели. */
 const JAR = SCENARIO !== 'apiary'
 const GOAL = SCENARIO === 'statue' ? 'statue' : 'jar'
