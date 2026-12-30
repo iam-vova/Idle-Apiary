@@ -32,22 +32,31 @@ function start() {
  * только с ним, поэтому после перезагрузки (смена истории) звук молчал, пока не открыть настройки.
  */
 export function useAudioGestures() {
-  const onVisibility = () => suspendAudio(document.visibilityState === 'hidden')
+  // Ушли со вкладки или переключились в другое окно/приложение (вкладка при этом остаётся «видимой») — тишина;
+  // вернулись — звук снова. hasFocus ложен и когда фокус ушёл из рамки игры на страницу портала.
+  const onVisibility = () => suspendAudio(document.visibilityState === 'hidden' || !document.hasFocus())
 
   // На iOS звук после прерывания (звонок, другое приложение) возобновляется только внутри жеста игрока:
   // каждое касание будит приостановленный звук, а не только первое. Слушаем на погружении (capture): карта,
   // заставка и перетаскивание панелей гасят всплытие pointerdown, и после перезагрузки первый клик по ним
   // не включал звук. Клавиша — тоже жест (игра с клавиатуры).
   const gestures = ['pointerdown', 'touchend', 'keydown'] as const
-  for (const name of gestures) window.addEventListener(name, start, true)
+  // жест — игрок точно здесь, даже если событие фокуса потерялось
+  const wake = () => {
+    suspendAudio(document.visibilityState === 'hidden')
+    start()
+  }
+  for (const name of gestures) window.addEventListener(name, wake, true)
   document.addEventListener('visibilitychange', onVisibility)
   // в iframe портала visibilitychange приходит не всегда: возврат фокуса и страница из кэша тоже будят звук
   window.addEventListener('focus', onVisibility)
+  window.addEventListener('blur', onVisibility)
   window.addEventListener('pageshow', onVisibility)
   onBeforeUnmount(() => {
     window.removeEventListener('focus', onVisibility)
+    window.removeEventListener('blur', onVisibility)
     window.removeEventListener('pageshow', onVisibility)
-    for (const name of gestures) window.removeEventListener(name, start, true)
+    for (const name of gestures) window.removeEventListener(name, wake, true)
     document.removeEventListener('visibilitychange', onVisibility)
   })
 }
