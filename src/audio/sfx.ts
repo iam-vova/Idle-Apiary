@@ -68,8 +68,10 @@ function readVolumes(): { sound: number; music: number } {
 
 /** Площадка (CrazyGames) просит тишину: главнее кнопок звука и музыки в игре. */
 let platformMuted = false
-const sfxGain = () => (enabled && !platformMuted ? SFX_VOLUME * volumes.sound : 0)
-const musicGain = () => (musicEnabled && !platformMuted ? MUSIC_VOLUME * volumes.music : 0)
+// hidden — вкладка скрыта или окно не в фокусе: тишина и громкостью, а не только suspend() — браузер может его не
+// выполнить (Safari, зависший переход), и тогда музыка играла в фоне
+const sfxGain = () => (enabled && !platformMuted && !hidden ? SFX_VOLUME * volumes.sound : 0)
+const musicGain = () => (musicEnabled && !platformMuted && !hidden ? MUSIC_VOLUME * volumes.music : 0)
 
 export const isPlatformMuted = () => platformMuted
 /** Включить или снять тишину площадки; игровые настройки звука при этом не меняются. */
@@ -192,8 +194,22 @@ function sync() {
 
 /** Скрытая вкладка — тишина, чтобы не звучать в фоне. */
 export function suspendAudio(isHidden: boolean) {
+  const changed = hidden !== isHidden
   hidden = isHidden
   retries = 0
+  if (changed && ctx) {
+    // уходим — сразу ноль, возвращаемся — мягко
+    const at = ctx.currentTime
+    for (const [bus, gain] of [
+      [sfxBus, sfxGain()],
+      [musicBus, musicGain()],
+    ] as const) {
+      if (!bus) continue
+      bus.gain.cancelScheduledValues(at)
+      if (isHidden) bus.gain.setValueAtTime(0, at)
+      else bus.gain.setTargetAtTime(gain, at, 0.1)
+    }
+  }
   sync()
 }
 

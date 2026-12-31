@@ -6,7 +6,10 @@ class FakeContext {
   onstatechange: (() => void) | null = null
   currentTime = 0
   destination = {}
-  createGain = () => ({ gain: { value: 1, setTargetAtTime() {} }, connect() {} })
+  createGain = () => ({
+    gain: { value: 1, setTargetAtTime() {}, setValueAtTime() {}, cancelScheduledValues() {} },
+    connect() {},
+  })
   private set(next: AudioContextState) {
     return new Promise<void>((done) =>
       setTimeout(() => {
