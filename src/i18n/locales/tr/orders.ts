@@ -26,7 +26,7 @@ export const orders: Messages['orders'] = {
     bar: 'Balmumu külçesi',
     candle: 'Mum',
   },
-  hint: 'Gereken kovan: {names}, bir kovan seç ve çiçeğini değiştir',
+  hint: 'Gereken kovan: {names}. Bu çiçek için bir kovan kur',
   board: {
     title: 'İlan panosu',
     steps: {
@@ -121,10 +121,10 @@ export const orders: Messages['orders'] = {
     well: 'kuyu ve üçüncü çiçek tarhı',
     shop: 'bal dükkânı, üçüncü kovan ve kovan seviyesi 3',
     extractor: 'süzme makinesi, dördüncü çiçek tarhı ve tarh seviyesi 2',
-    hive4: 'dördüncü kovan, kovan ve dükkân seviyesi 4',
-    beds6: 'beşinci ve altıncı çiçek tarhı, tarh ve makine seviyesi 3',
+    hive4: 'dördüncü kovan, kovan ve dükkân seviyesi 4, kuyu seviyesi 3',
+    beds6: 'beşinci ve altıncı çiçek tarhı, tarh ve makine seviyesi 3, kuyu seviyesi 4',
     statueExtractor: 'dördüncü çiçek tarhı ve tarh seviyesi 2',
-    statueBeds6: 'beşinci ve altıncı çiçek tarhı, tarh seviyesi 3',
+    statueBeds6: 'beşinci ve altıncı çiçek tarhı, tarh seviyesi 3, kuyu seviyesi 4',
     autoWater: 'kovan ve dükkân seviyesi 5, otomatik sulama',
     coins300: '300 altın',
     swarm: 'oğul: 3 arı',

@@ -26,7 +26,7 @@ export const orders: Messages['orders'] = {
     bar: 'Pain de cire',
     candle: 'Bougie',
   },
-  hint: 'Il faut une ruche sur {names}\u00a0: choisis une ruche et change sa fleur',
+  hint: 'Il faut une ruche sur {names}. Construis une ruche de cette fleur',
   board: {
     title: 'Panneau d’annonces',
     steps: {
@@ -121,10 +121,10 @@ export const orders: Messages['orders'] = {
     well: 'un puits et un troisième parterre',
     shop: 'la boutique de miel, une troisième ruche et les ruches niveau 3',
     extractor: 'l’extracteur, un quatrième parterre et les parterres niveau 2',
-    hive4: 'une quatrième ruche, ruches et boutique niveau 4',
-    beds6: 'cinquième et sixième parterres, parterres et extracteur niveau 3',
+    hive4: 'une quatrième ruche, ruches et boutique niveau 4, puits niveau 3',
+    beds6: 'cinquième et sixième parterres, parterres et extracteur niveau 3, puits niveau 4',
     statueExtractor: 'un quatrième parterre et les parterres niveau 2',
-    statueBeds6: 'cinquième et sixième parterres, parterres niveau 3',
+    statueBeds6: 'cinquième et sixième parterres, parterres niveau 3, puits niveau 4',
     autoWater: 'ruches et boutique niveau 5, arrosage auto',
     coins300: '300 pièces',
     swarm: 'un essaim\u00a0: 3 abeilles',

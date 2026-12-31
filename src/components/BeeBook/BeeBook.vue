@@ -425,7 +425,13 @@ function guestPage(i: number): Page {
     status: seen
       ? {
           icon: 'book-check',
-          text: `${t('misc.book.chapter', { n: String(i + 1) })} · ${t('misc.book.met', { n: formatNumber(guestCount(i)) })}`,
+          // глава — только в кампании (в историях без глав гости есть сразу); счётчик — поймано или подобрано
+          text: [
+            props.campaign !== false && t('misc.book.chapter', { n: String(i + 1) }),
+            t(g === 'comb' ? 'misc.book.picked' : 'misc.book.caught', { n: formatNumber(guestCount(i)) }),
+          ]
+            .filter(Boolean)
+            .join(' · '),
         }
       : { icon: 'lock', text: t('misc.book.unknownGuest'), ochre: true },
   }
@@ -628,7 +634,8 @@ function fit() {
   const w = document.documentElement.clientWidth,
     hh = document.documentElement.clientHeight
   portrait.value = w / hh < 1.02
-  scale.value = Math.min(w / (portrait.value ? 900 : 1490), hh / (portrait.value ? 1600 : 1020))
+  // портрет: сцена 886 по центру, крестик выступает вправо на 22 — ширина под 2 × (443 + 22) и поля, иначе он за краем экрана
+  scale.value = Math.min(w / (portrait.value ? 950 : 1490), hh / (portrait.value ? 1600 : 1020))
   void nextTick(fitText)
 }
 /** Заголовки и подписи уменьшаются, пока не влезут в своё место (длинные названия на других языках). */

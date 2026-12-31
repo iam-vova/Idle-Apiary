@@ -101,6 +101,11 @@
     width: min(560px, 86vw);
     transform: translateX(-50%);
   }
+  // кнопка перезагрузки при ошибке: экран загрузки не ловит касания, а она должна
+  &__reload.game-button {
+    min-width: 200px;
+    pointer-events: auto;
+  }
   &__text {
     margin: 0;
     font-size: clamp(20px, 3vw, 28px);

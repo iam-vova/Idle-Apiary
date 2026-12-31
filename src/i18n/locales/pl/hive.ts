@@ -43,7 +43,7 @@ export const hive: Messages['hive'] = {
     honeyFull: 'Magazyn pełny. Dotknij ula, by zebrać miód',
     noBees: 'W ulu nie ma pszczół. Kup pszczołę',
     nectarFull: 'Magazyn nektaru pełny: ul nie nadąża. Ulepsz ul albo dodaj miodarkę',
-    noBeds: 'Brak rabat: {name}. Posadź je albo zmień gatunek ula',
+    noBeds: 'Brak rabat: {name}. Posadź rabatę dla tego ula',
     plantMore: 'Pszczołom brakuje nektaru: {name}. Posadź kolejną rabatę',
     careMore: 'Pszczołom brakuje nektaru: {name}. Ulepsz pielęgnację rabaty',
     bedsMaxed: 'Rabaty „{name}” są na maksimum: więcej pszczół nie doda miodu',

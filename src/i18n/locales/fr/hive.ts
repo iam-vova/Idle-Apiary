@@ -44,7 +44,7 @@ export const hive: Messages['hive'] = {
     noBees: 'Pas d’abeilles dans la ruche. Achète une abeille',
     nectarFull:
       'La réserve de nectar est pleine\u00a0: la ruche ne suit plus. Améliore la ruche ou ajoute un extracteur à miel',
-    noBeds: 'Aucun parterre de {name}. Plantes-en ou change la variété de la ruche',
+    noBeds: 'Aucun parterre de {name}. Plantes-en un pour cette ruche',
     plantMore: 'Les abeilles manquent de nectar\u00a0: {name}. Plante un autre parterre',
     careMore: 'Les abeilles manquent de nectar\u00a0: {name}. Soigne mieux les parterres',
     bedsMaxed: 'Les parterres de {name} sont au maximum\u00a0: plus d’abeilles n’ajouteront pas de miel',

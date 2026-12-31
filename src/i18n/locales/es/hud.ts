@@ -37,6 +37,7 @@ export const hud: Messages['hud'] = {
     text: 'Cargando…',
     aria: 'Cargando el colmenar',
     error: 'No se ha podido cargar el mapa. Vuelve a cargar la página.',
+    reload: 'Recargar',
   },
   upgradeList: {
     done: '¡Todo mejorado!',

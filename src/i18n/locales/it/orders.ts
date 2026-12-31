@@ -26,7 +26,7 @@ export const orders: Messages['orders'] = {
     bar: 'Panetto di cera',
     candle: 'Candela',
   },
-  hint: 'Serve un’arnia su {names}: scegli un’arnia e cambiale il fiore',
+  hint: 'Serve un’arnia su {names}. Costruisci un’arnia di quel fiore',
   board: {
     title: 'Bacheca',
     steps: {
@@ -121,10 +121,10 @@ export const orders: Messages['orders'] = {
     well: 'un pozzo e una terza aiuola',
     shop: 'bottega del miele, una terza arnia e arnie al livello 3',
     extractor: 'smielatore, una quarta aiuola e aiuole al livello 2',
-    hive4: 'una quarta arnia, arnie e bottega al livello 4',
-    beds6: 'quinta e sesta aiuola, aiuole e smielatore al livello 3',
+    hive4: 'una quarta arnia, arnie e bottega al livello 4, pozzo al livello 3',
+    beds6: 'quinta e sesta aiuola, aiuole e smielatore al livello 3, pozzo al livello 4',
     statueExtractor: 'una quarta aiuola e aiuole al livello 2',
-    statueBeds6: 'quinta e sesta aiuola, aiuole al livello 3',
+    statueBeds6: 'quinta e sesta aiuola, aiuole al livello 3, pozzo al livello 4',
     autoWater: 'arnie e bottega al livello 5, irrigazione automatica',
     coins300: '300 monete',
     swarm: 'uno sciame: 3 api',

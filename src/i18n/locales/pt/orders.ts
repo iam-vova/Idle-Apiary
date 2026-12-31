@@ -26,7 +26,7 @@ export const orders: Messages['orders'] = {
     bar: 'Barra de cera',
     candle: 'Vela',
   },
-  hint: 'Precisa de uma colmeia de {names}: escolha uma colmeia e troque a flor dela',
+  hint: 'Precisa de uma colmeia de {names}. Construa uma dessa flor',
   board: {
     title: 'Quadro de avisos',
     steps: {
@@ -121,10 +121,10 @@ export const orders: Messages['orders'] = {
     well: 'um poço e um terceiro canteiro',
     shop: 'loja de mel, uma terceira colmeia e colmeias nível 3',
     extractor: 'centrífuga, um quarto canteiro e canteiros nível 2',
-    hive4: 'uma quarta colmeia, colmeias e loja nível 4',
-    beds6: 'quinto e sexto canteiros, canteiros e centrífuga nível 3',
+    hive4: 'uma quarta colmeia, colmeias e loja nível 4, poço nível 3',
+    beds6: 'quinto e sexto canteiros, canteiros e centrífuga nível 3, poço nível 4',
     statueExtractor: 'um quarto canteiro e canteiros nível 2',
-    statueBeds6: 'quinto e sexto canteiros, canteiros nível 3',
+    statueBeds6: 'quinto e sexto canteiros, canteiros nível 3, poço nível 4',
     autoWater: 'colmeias e loja nível 5, rega automática',
     coins300: '300 moedas',
     swarm: 'um enxame: 3 abelhas',

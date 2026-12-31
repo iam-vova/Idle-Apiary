@@ -37,6 +37,7 @@ export const hud: Messages['hud'] = {
     text: 'Yükleniyor…',
     aria: 'Arılık yükleniyor',
     error: 'Harita yüklenemedi. Sayfayı yenile.',
+    reload: 'Yenile',
   },
   upgradeList: {
     done: 'Her şey geliştirildi!',

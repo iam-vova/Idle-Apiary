@@ -211,7 +211,7 @@ export const misc: Messages['misc'] = {
       },
       dew: {
         name: 'Pszczoła rosy',
-        about: 'Mieszka w kroplach rosy i odwiedza mokre grządki.',
+        about: 'Mieszka w kroplach rosy i odwiedza mokre rabaty.',
         hint: 'Lubi świeżość po podlewaniu. Podlej wszystkie grządki naraz, co najmniej trzy, i przyjrzyj się im.',
       },
       festive: {
@@ -277,8 +277,9 @@ export const misc: Messages['misc'] = {
     received: 'Zdobyto',
     bestTime: 'Najlepszy czas',
     progressOf: 'Postęp · {n} z {total}',
-    met: 'Wizyty w pasiece: {n}',
-    chapter: 'Rozdział {n}',
+    caught: 'Złapano: {n}',
+    picked: 'Podniesiono: {n}',
+    chapter: 'Od rozdziału {n}',
     orWord: 'lub',
     dewDrop: 'Lśniąca kropla',
     newBee: 'Nowa pszczoła w księdze: {name}',

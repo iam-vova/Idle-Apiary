@@ -181,8 +181,8 @@ export const misc: Messages['misc'] = {
     bees: {
       common: {
         name: 'Ape del bosco',
-        about: 'Raccoglie il nettare dai fiori e lo porta all’alveare.',
-        hint: 'Arriva con il primo alveare. Costruisci un alveare.',
+        about: 'Raccoglie il nettare dai fiori e lo porta all’arnia.',
+        hint: 'Arriva con la prima arnia. Costruisci un’arnia.',
       },
       golden: {
         name: 'Ape dorata',
@@ -196,13 +196,13 @@ export const misc: Messages['misc'] = {
       },
       lavender: {
         name: 'Ape della lavanda',
-        about: 'In un alveare di lavanda, un volo su due porta una doppia razione di nettare.',
-        hint: 'Arriva quando c’è un alveare e un’aiuola di lavanda.',
+        about: 'In un’arnia di lavanda, un volo su due porta una doppia razione di nettare.',
+        hint: 'Arriva quando c’è un’arnia e un’aiuola di lavanda.',
       },
       buckwheat: {
         name: 'Ape del grano saraceno',
-        about: 'In un alveare di grano saraceno, un volo su due porta una doppia razione di nettare.',
-        hint: 'Arriva quando c’è un alveare e un’aiuola di grano saraceno.',
+        about: 'In un’arnia di grano saraceno, un volo su due porta una doppia razione di nettare.',
+        hint: 'Arriva quando c’è un’arnia e un’aiuola di grano saraceno.',
       },
       wax: {
         name: 'Ape della cera',
@@ -223,16 +223,16 @@ export const misc: Messages['misc'] = {
     honey: {
       clover: {
         about: 'Chiaro e delicato, profuma di prato estivo. Ogni apiario comincia da qui.',
-        hint: 'Servono un alveare e un’aiuola di trifoglio.',
+        hint: 'Servono un’arnia e un’aiuola di trifoglio.',
       },
       lavender: {
         about: 'Profumato, leggermente amarognolo. Vale più del miele di prato.',
-        hint: 'Servono un alveare e un’aiuola di lavanda.',
+        hint: 'Servono un’arnia e un’aiuola di lavanda.',
       },
       buckwheat: {
         about:
           'Scuro e denso, dal sapore intenso. Il grano saraceno è la pianta che rigenera il nettare più in fretta.',
-        hint: 'Servono un alveare e un’aiuola di grano saraceno.',
+        hint: 'Servono un’arnia e un’aiuola di grano saraceno.',
       },
     },
     guests: {
@@ -249,8 +249,8 @@ export const misc: Messages['misc'] = {
       },
       comb: {
         name: 'Favo dorato',
-        about: 'Compare per poco accanto a un alveare e raddoppia la produzione di miele.',
-        hint: 'A volte compare accanto a un alveare. Notalo in tempo!',
+        about: 'Compare per poco accanto a un’arnia e raddoppia la produzione di miele.',
+        hint: 'A volte compare accanto a un’arnia. Notalo in tempo!',
       },
     },
     count: {
@@ -264,7 +264,7 @@ export const misc: Messages['misc'] = {
       title: 'Api speciali',
       hint: 'Le api speciali si evocano nella Radura fiorita con un biglietto o con l’ambra.',
       locked: 'Non ancora evocata',
-      free: 'Non ancora in un alveare',
+      free: 'Non ancora in un’arnia',
       level: 'Liv. {n} di {max}',
       next: 'Liv. {n}: {bonus}',
       howLevel: 'Ottieni di nuovo quest’ape per salire di livello',
@@ -278,8 +278,9 @@ export const misc: Messages['misc'] = {
     received: 'Ottenuto',
     bestTime: 'Tempo migliore',
     progressOf: 'Progresso · {n} su {total}',
-    met: 'Visite all’apiario: {n}',
-    chapter: 'Capitolo {n}',
+    caught: 'Catturati: {n}',
+    picked: 'Raccolti: {n}',
+    chapter: 'Dal capitolo {n}',
     orWord: 'o',
     dewDrop: 'Goccia scintillante',
     newBee: 'Nuova ape nel libro: {name}',
@@ -288,21 +289,21 @@ export const misc: Messages['misc'] = {
       done: 'Erbario completo!',
       campaign: 'Trovi la lavanda e il grano saraceno nella storia «Il Piccolo Apiario».',
       lavender: {
-        both: 'Pianta la lavanda e costruisci un alveare di lavanda.',
-        hive: 'Costruisci un alveare di lavanda.',
+        both: 'Pianta la lavanda e costruisci un’arnia di lavanda.',
+        hive: 'Costruisci un’arnia di lavanda.',
         bed: 'Pianta la lavanda.',
         wait: 'Aspetta il primo barattolo di miele di lavanda.',
       },
       buckwheat: {
-        both: 'Pianta il grano saraceno e costruisci un alveare di grano saraceno.',
-        hive: 'Costruisci un alveare di grano saraceno.',
+        both: 'Pianta il grano saraceno e costruisci un’arnia di grano saraceno.',
+        hive: 'Costruisci un’arnia di grano saraceno.',
         bed: 'Pianta il grano saraceno.',
         wait: 'Aspetta il primo barattolo di miele di grano saraceno.',
       },
     },
     flowers: {
-      clover: { about: 'Ogni apiario comincia dal trifoglio. Piantalo accanto al primo alveare.' },
-      lavender: { about: 'La lavanda richiede semi e un alveare tutto suo.' },
+      clover: { about: 'Ogni apiario comincia dal trifoglio. Piantalo accanto alla prima arnia.' },
+      lavender: { about: 'La lavanda richiede semi e un’arnia tutta sua.' },
       buckwheat: { about: 'I semi arrivano dopo la lavanda. In questa aiuola il nettare si ricarica più in fretta.' },
     },
     trail: {
@@ -311,7 +312,7 @@ export const misc: Messages['misc'] = {
       coins: 'Monete',
       jarHoney: 'Miele nel barattolo',
       bars: 'Panetti di cera',
-      byHive: 'Vicino all’alveare',
+      byHive: 'Vicino all’arnia',
       double: '×2 miele',
       seconds: '{n} s',
       candles: 'Candele',
@@ -328,7 +329,7 @@ export const misc: Messages['misc'] = {
     all: 'Tutte le api',
     close: 'Chiudi',
     arrived: 'È arrivata un’ape rara: {name}!',
-    settled: '{name} si è trasferita in un alveare!',
+    settled: '{name} si è trasferita in un’arnia!',
   },
   /** Свободная игра: что пасека заработала без игрока. */
   away: {

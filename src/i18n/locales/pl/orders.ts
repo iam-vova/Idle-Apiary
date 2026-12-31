@@ -26,7 +26,7 @@ export const orders: Messages['orders'] = {
     bar: 'Kostka wosku',
     candle: 'Świeca',
   },
-  hint: 'Potrzebny ul na: {names}, wybierz ul i zmień jego kwiat',
+  hint: 'Potrzebny ul na: {names}. Zbuduj ul tego gatunku',
   board: {
     title: 'Tablica ogłoszeń',
     steps: {
@@ -126,10 +126,10 @@ export const orders: Messages['orders'] = {
     well: 'studnia i trzecia rabata',
     shop: 'sklepik z miodem, trzeci ul i ule na poziomie 3',
     extractor: 'miodarka, czwarta rabata i rabaty na poziomie 2',
-    hive4: 'czwarty ul, ule i sklepik na poziomie 4',
-    beds6: 'piąta i szósta rabata, rabaty i miodarka na poziomie 3',
+    hive4: 'czwarty ul, ule i sklepik na poziomie 4, studnia na poziomie 3',
+    beds6: 'piąta i szósta rabata, rabaty i miodarka na poziomie 3, studnia na poziomie 4',
     statueExtractor: 'czwarta rabata i rabaty na poziomie 2',
-    statueBeds6: 'piąta i szósta rabata, rabaty na poziomie 3',
+    statueBeds6: 'piąta i szósta rabata, rabaty na poziomie 3, studnia na poziomie 4',
     autoWater: 'ule i sklepik na poziomie 5, autopodlewanie',
     coins300: '300 monet',
     swarm: 'rój: 3 pszczoły',

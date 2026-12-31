@@ -43,7 +43,7 @@ export const hive: Messages['hive'] = {
     honeyFull: 'O estoque está cheio. Toque na colmeia para coletar o mel',
     noBees: 'Não há abelhas na colmeia. Compre uma abelha',
     nectarFull: 'O estoque de néctar está cheio: a colmeia não dá conta. Melhore a colmeia ou adicione uma centrífuga',
-    noBeds: 'Não há canteiros de {name}. Plante alguns ou troque a variedade da colmeia',
+    noBeds: 'Não há canteiros de {name}. Plante um para esta colmeia',
     plantMore: 'Falta néctar às abelhas: {name}. Plante outro canteiro',
     careMore: 'Falta néctar às abelhas: {name}. Melhore o cuidado do canteiro',
     bedsMaxed: 'Os canteiros de {name} estão no máximo: mais abelhas não darão mais mel',

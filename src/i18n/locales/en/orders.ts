@@ -26,7 +26,7 @@ export const orders: Messages['orders'] = {
     bar: 'Wax bar',
     candle: 'Candle',
   },
-  hint: 'Needs a hive on {names}: pick a hive and switch its flower',
+  hint: 'Needs a hive on {names}. Build a hive of that flower',
   board: {
     title: 'Order board',
     steps: {
@@ -121,10 +121,10 @@ export const orders: Messages['orders'] = {
     well: 'a well and a third flower bed',
     shop: 'honey shop, a third hive and hive level 3',
     extractor: 'extractor, a fourth flower bed and flower bed level 2',
-    hive4: 'a fourth hive, hive and shop level 4',
-    beds6: 'fifth and sixth flower beds, flower bed and extractor level 3',
+    hive4: 'a fourth hive, hive and shop level 4, well level 3',
+    beds6: 'fifth and sixth flower beds, flower bed and extractor level 3, well level 4',
     statueExtractor: 'a fourth flower bed and flower bed level 2',
-    statueBeds6: 'fifth and sixth flower beds, flower bed level 3',
+    statueBeds6: 'fifth and sixth flower beds, flower bed level 3, well level 4',
     autoWater: 'hive and shop level 5, auto-watering',
     coins300: '300 coins',
     swarm: 'a swarm: 3 bees',

@@ -37,6 +37,7 @@ export const hud: Messages['hud'] = {
     text: 'Lädt…',
     aria: 'Die Imkerei wird geladen',
     error: 'Die Karte konnte nicht geladen werden. Lade die Seite neu.',
+    reload: 'Neu laden',
   },
   upgradeList: {
     done: 'Alles ausgebaut!',

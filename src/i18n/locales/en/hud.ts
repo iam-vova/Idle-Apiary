@@ -37,6 +37,7 @@ export const hud: Messages['hud'] = {
     text: 'Loading…',
     aria: 'Loading the apiary',
     error: 'Couldn’t load the map. Reload the page to try again.',
+    reload: 'Reload',
   },
   upgradeList: {
     done: 'All upgraded!',

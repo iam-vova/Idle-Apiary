@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import logo from '../../assets/blender/loading/logo.webp'
 import keeper from '../../assets/blender/loading/keeper.webp'
 import { useLocale } from '../../composables/useLocale'
+import GameButton from '../../ui/GameButton/GameButton.vue'
 
 const props = defineProps<{
   /** Доля загруженного, 0…1. */
@@ -11,6 +12,7 @@ const props = defineProps<{
   failure: string
 }>()
 const { t } = useLocale()
+const reload = () => location.reload()
 const percent = computed(() => Math.round(Math.min(1, Math.max(0, props.progress)) * 100))
 </script>
 
@@ -24,6 +26,10 @@ const percent = computed(() => Math.round(Math.min(1, Math.max(0, props.progress
     </div>
     <div class="loading-screen__status" :role="failure ? 'alert' : 'status'">
       <p class="loading-screen__text">{{ failure || t('hud.loading.text') }}</p>
+      <!-- карта не загрузилась: перезагрузка одним нажатием, без поиска кнопки браузера (на телефоне и в рамке портала её нет) -->
+      <GameButton v-if="failure" primary class="loading-screen__reload" @click="reload">
+        {{ t('hud.loading.reload') }}
+      </GameButton>
       <div
         v-if="!failure"
         class="loading-screen__bar"

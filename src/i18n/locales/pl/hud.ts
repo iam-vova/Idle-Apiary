@@ -37,6 +37,7 @@ export const hud: Messages['hud'] = {
     text: 'Ładowanie…',
     aria: 'Ładowanie pasieki',
     error: 'Nie udało się wczytać mapy. Odśwież stronę.',
+    reload: 'Odśwież',
   },
   upgradeList: {
     done: 'Wszystko ulepszone!',

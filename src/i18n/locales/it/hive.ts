@@ -43,7 +43,7 @@ export const hive: Messages['hive'] = {
     honeyFull: 'La scorta è piena. Tocca l’arnia per raccogliere il miele',
     noBees: 'Non ci sono api nell’arnia. Compra un’ape',
     nectarFull: 'La scorta di nettare è piena: l’arnia non sta al passo. Migliora l’arnia o aggiungi uno smielatore',
-    noBeds: 'Nessuna aiuola di {name}. Piantane una o cambia la varietà dell’arnia',
+    noBeds: 'Nessuna aiuola di {name}. Piantane una per questa arnia',
     plantMore: 'Alle api manca nettare: {name}. Pianta un’altra aiuola',
     careMore: 'Alle api manca nettare: {name}. Migliora la cura dell’aiuola',
     bedsMaxed: 'Le aiuole di {name} sono al massimo: altre api non daranno più miele',

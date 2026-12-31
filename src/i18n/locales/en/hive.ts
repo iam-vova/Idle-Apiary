@@ -43,7 +43,7 @@ export const hive: Messages['hive'] = {
     honeyFull: 'Storage is full. Tap the hive to collect honey',
     noBees: 'No bees in the hive. Buy a bee',
     nectarFull: 'Nectar storage is full: the hive can’t keep up. Upgrade the hive or add a honey extractor',
-    noBeds: 'No beds of {name}. Plant some or switch the hive’s variety',
+    noBeds: 'No {name} beds. Plant one for this hive',
     plantMore: 'Bees are short on nectar: {name}. Plant another bed',
     careMore: 'Bees are short on nectar: {name}. Improve flower bed care',
     bedsMaxed: 'The {name} beds are maxed out: more bees won’t add honey',

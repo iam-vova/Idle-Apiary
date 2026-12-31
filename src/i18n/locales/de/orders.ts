@@ -26,7 +26,7 @@ export const orders: Messages['orders'] = {
     bar: 'Wachsbarren',
     candle: 'Kerze',
   },
-  hint: 'Braucht einen Stock für {names}: Wähle einen Stock und wechsle seine Blume',
+  hint: 'Braucht einen Stock für {names}. Baue einen Stock dieser Sorte',
   board: {
     title: 'Anschlagbrett',
     steps: {
@@ -121,10 +121,10 @@ export const orders: Messages['orders'] = {
     well: 'ein Brunnen und ein drittes Blumenbeet',
     shop: 'Hofladen, ein dritter Stock und Stockstufe 3',
     extractor: 'Honigschleuder, ein viertes Blumenbeet und Beetstufe 2',
-    hive4: 'ein vierter Stock, Stock- und Ladenstufe 4',
-    beds6: 'fünftes und sechstes Blumenbeet, Beet- und Schleuderstufe 3',
+    hive4: 'ein vierter Stock, Stock- und Ladenstufe 4, Brunnenstufe 3',
+    beds6: 'fünftes und sechstes Blumenbeet, Beet- und Schleuderstufe 3, Brunnenstufe 4',
     statueExtractor: 'ein viertes Blumenbeet und Beetstufe 2',
-    statueBeds6: 'fünftes und sechstes Blumenbeet, Beetstufe 3',
+    statueBeds6: 'fünftes und sechstes Blumenbeet, Beetstufe 3, Brunnenstufe 4',
     autoWater: 'Stock- und Ladenstufe 5, Auto-Gießen',
     coins300: '300 Münzen',
     swarm: 'ein Schwarm: 3 Bienen',

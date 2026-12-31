@@ -37,6 +37,7 @@ export const hud: Messages['hud'] = {
     text: 'Chargement…',
     aria: 'Chargement du rucher',
     error: 'La carte n’a pas pu se charger. Actualise la page.',
+    reload: 'Recharger',
   },
   upgradeList: {
     done: 'Tout est amélioré\u00a0!',

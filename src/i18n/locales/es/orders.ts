@@ -26,7 +26,7 @@ export const orders: Messages['orders'] = {
     bar: 'Barra de cera',
     candle: 'Vela',
   },
-  hint: 'Hace falta una colmena de {names}: elige una colmena y cambia su flor',
+  hint: 'Hace falta una colmena de {names}. Construye una de esa flor',
   board: {
     title: 'Tablón de anuncios',
     steps: {
@@ -121,10 +121,10 @@ export const orders: Messages['orders'] = {
     well: 'un pozo y una tercera parcela',
     shop: 'tienda de miel, una tercera colmena y colmenas nivel 3',
     extractor: 'extractor, una cuarta parcela y parcelas nivel 2',
-    hive4: 'una cuarta colmena, colmenas y tienda nivel 4',
-    beds6: 'quinta y sexta parcelas, parcelas y extractor nivel 3',
+    hive4: 'una cuarta colmena, colmenas y tienda nivel 4, pozo nivel 3',
+    beds6: 'quinta y sexta parcelas, parcelas y extractor nivel 3, pozo nivel 4',
     statueExtractor: 'una cuarta parcela y parcelas nivel 2',
-    statueBeds6: 'quinta y sexta parcelas, parcelas nivel 3',
+    statueBeds6: 'quinta y sexta parcelas, parcelas nivel 3, pozo nivel 4',
     autoWater: 'colmenas y tienda nivel 5, riego automático',
     coins300: '300 monedas',
     swarm: 'un enjambre: 3 abejas',

@@ -37,6 +37,7 @@ export const hud: Messages['hud'] = {
     text: 'Caricamento…',
     aria: 'Caricamento dell’apiario',
     error: 'Impossibile caricare la mappa. Ricarica la pagina.',
+    reload: 'Ricarica',
   },
   upgradeList: {
     done: 'Tutto migliorato!',

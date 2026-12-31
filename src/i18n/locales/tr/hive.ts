@@ -43,7 +43,7 @@ export const hive: Messages['hive'] = {
     honeyFull: 'Depo dolu. Balı toplamak için kovana dokun',
     noBees: 'Kovanda arı yok. Bir arı satın al',
     nectarFull: 'Nektar deposu dolu: kovan yetişemiyor. Kovanı geliştir ya da bir süzme makinesi kur',
-    noBeds: 'Tarh yok: {name}. Bir tarh ek ya da kovanın türünü değiştir',
+    noBeds: 'Tarh yok: {name}. Bu kovan için bir tarh ek',
     plantMore: 'Arılara nektar yetmiyor: {name}. Bir tarh daha ek',
     careMore: 'Arılara nektar yetmiyor: {name}. Tarh bakımını geliştir',
     bedsMaxed: 'Tarhlar sonuna kadar dolu: {name}. Daha fazla arı bal getirmez',

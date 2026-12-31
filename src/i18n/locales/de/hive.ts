@@ -44,7 +44,7 @@ export const hive: Messages['hive'] = {
     noBees: 'Keine Bienen im Stock. Kauf eine Biene',
     nectarFull:
       'Das Nektarlager ist voll: Der Stock kommt nicht nach. Bau den Stock aus oder stell eine Honigschleuder auf',
-    noBeds: 'Keine {name}-Beete. Pflanze welche oder wechsle die Sorte des Stocks',
+    noBeds: 'Keine {name}-Beete. Pflanze eins für diesen Stock',
     plantMore: 'Den Bienen fehlt Nektar: {name}. Pflanze noch ein Beet',
     careMore: 'Den Bienen fehlt Nektar: {name}. Verbessere die Beetpflege',
     bedsMaxed: 'Die {name}-Beete sind voll ausgebaut: Mehr Bienen bringen keinen Honig mehr',
