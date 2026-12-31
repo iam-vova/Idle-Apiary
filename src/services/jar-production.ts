@@ -26,7 +26,8 @@ export { JAR_RULES, goalRules, jarUnlockAt }
 const JAR_HIVE_UPGRADE = [50, 150, 500, 1500, 6000, 8000, 12000]
 export const JAR_CONFIG: Config = Object.freeze({
   ...CONFIG,
-  flowerRegen: 1.1, // было 1,6: клумбы стояли полными; темп сценария — в jar-pacing.test.ts
+  // было 1,6: клумбы стояли полными; 1,1 → 1,13 после очереди вылета по ульям (бот замедлился на ~1%); темп — в jar-pacing.test.ts
+  flowerRegen: 1.13,
   // развитие открыто сразу, его держат цены: поздние надставки, лавка и медогонка дорогие — успеют ли окупиться
   // до полной банки, решает игрок
   prices: Object.freeze({ ...CONFIG.prices, beeGrowth: 1.25, extraBed: [], hiveUpgrade: JAR_HIVE_UPGRADE }),
