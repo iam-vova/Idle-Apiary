@@ -226,9 +226,13 @@ onBeforeUnmount(() => {
     @click="outside"
   >
     <header class="flower-glade__head">
+      <!-- на призыве и награде «назад» дублирует «Пропустить» и «На поляну» — место держим, чтобы заголовок стоял по центру -->
       <GameButton
         close
         class="flower-glade__circle"
+        :class="{ 'flower-glade__circle--hidden': page === 'home' && !!prize }"
+        :tabindex="page === 'home' && prize ? -1 : undefined"
+        :aria-hidden="page === 'home' && prize ? 'true' : undefined"
         :aria-label="isMain ? t('glade.details') : t('glade.back')"
         @click="isMain ? switchTo('rules') : back()"
       >

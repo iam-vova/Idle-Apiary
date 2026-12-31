@@ -85,6 +85,9 @@
     width: 24px;
     height: 24px;
   }
+  &__circle--hidden {
+    visibility: hidden;
+  }
   &__back {
     transform: scaleX(-1);
   }
