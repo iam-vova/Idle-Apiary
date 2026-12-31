@@ -88,11 +88,10 @@ function withBadge(el: HTMLElement) {
     bt = r.top + badge.offsetTop * sy,
     br = bl + badge.offsetWidth * sx,
     bb = bt + badge.offsetHeight * sy
-  // счётчик торчит с одного угла — расширяем рамку на столько же со всех сторон, чтобы обводка оставалась
-  // симметричной вокруг кнопки, а не уезжала вверх-вправо
-  const dx = Math.max(0, r.left - bl, br - r.right),
-    dy = Math.max(0, r.top - bt, bb - r.bottom)
-  return new DOMRect(r.left - dx, r.top - dy, r.width + dx * 2, r.height + dy * 2)
+  // счётчик торчит с одного угла — расширяем рамку на столько же со всех четырёх сторон: зазор вокруг кнопки
+  // одинаковый, обводка не уезжает вверх-вправо
+  const d = Math.max(0, r.left - bl, br - r.right, r.top - bt, bb - r.bottom)
+  return new DOMRect(r.left - d, r.top - d, r.width + d * 2, r.height + d * 2)
 }
 function search() {
   const base = props.root.getBoundingClientRect()
